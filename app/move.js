@@ -1,7 +1,8 @@
-/* 從其他筆記 App 搬過來（12/27 Richard：一個連接鈕，找到他們的資料夾、整個搬進來、之後自己同步）。說明在 app/move.md。
+/* 一鍵匯入專案（12/27 Richard：一個連接鈕，找到別的筆記 App 匯出的資料夾、整個搬進來、之後自己同步）。說明在 app/move.md。
+   畫面上不出現任何 App 的名字（他 12/27 22:50 說的）：用看得出來的樣子描述，圖自己畫。名字只留在註解和比對檔名的地方。
    只讀不寫：來源那邊的檔案絕對不動。三種來源：自己選的檔案（可多選、可以是壓縮檔）、裝置上的資料夾、Google 雲端硬碟裡 Goodnotes／Notability 自動備份的資料夾。
    PDF 進來跟原本一樣，可以直接在上面寫；三星筆記的 .sdocx 連筆跡都可以再改，
-   但只有測試版會打包讀它的程式（window.__ntSdocx）：各家條款不准反向工程，正式版只收 PDF。 */
+   讀它的程式（window.__ntSdocx）只放在他自己用的版本，上架版用 MOVE_RAW=0 建，只收 PDF。 */
 (function () {
   'use strict';
   const D = document, FA = () => window.__ntFilesApi, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -9,8 +10,9 @@
   const T = () => { try { const f = parent !== window && parent.document.getElementById('fT'); return f && f.contentWindow; } catch (e) { return null; } };
   const drv = () => { try { return T().__mixDrive; } catch (e) { return null; } };
   const APPS = {
-    gn: { n: 'Goodnotes', drive: /^good ?notes/i }, nb: { n: 'Notability', drive: /^notability/i }, sn: { n: '三星筆記' }, on: { n: 'OneNote' }, an: { n: '備忘錄' } };
-  const RAW = { goodnotes: 'Goodnotes', note: 'Notability', ntb: 'Notability', one: 'OneNote', onepkg: 'OneNote' }, raw = !!window.__ntSdocx; if (!raw) RAW.sdocx = '三星筆記';
+    gn: { drive: /^good ?notes/i, n: '上方一排工具，有分頁標籤' }, nb: { drive: /^notability/i, n: '一條長長往下捲的紙' }, sn: { n: '平板內建的筆記（安卓）' }, on: { n: '左邊一排分頁，紙沒有邊界' }, an: { n: '平板內建的筆記（iPad）' }, any: { n: '' } };   /* any：一鍵那顆，不知道是哪個 App */
+  const BOX = '匯入的筆記', NAME = '一鍵匯入專案', look = a => { try { return window.__ntStyle(ORG[a]).look || APPS[a].n; } catch (e) { return APPS[a].n; } };   /* 描述和手勢設定共用一份（app/opstyle.js） */
+  const RAW = { goodnotes: 'gn', note: 'nb', ntb: 'nb', one: 'on', onepkg: 'on' }, raw = !!window.__ntSdocx; if (!raw) RAW.sdocx = 'sn';
   const ORG = { gn: 'goodnotes', nb: 'notability', sn: 'samsung', on: 'onenote', an: 'apple' };   /* 手勢層（app/gest.js）讀 nt_from，照原本那個 App 的習慣 */
   const PIC = /\.(png|jpe?g|webp|gif|heic)$/i, ext = n => (/\.([a-z0-9]+)$/i.exec(n) || ['', ''])[1].toLowerCase(), base = p => p.split('/').pop(), dirOf = p => p.split('/').slice(0, -1).join('/');
 
@@ -85,13 +87,15 @@
   const blobs = ps => [...new Set(ps.map(p => p.background && /^(local|asset):/.test(p.background.src) && p.background.src.split('#')[0]).filter(Boolean))];
   const pagesOf = async fs => { for (let i = 0; ; i++) try { return await window.__hnqFilePages(fs); } catch (e) { if (i > 60 || !/正在匯入/.test(e.message)) throw e; await wait(500); } };
   const index = async () => { const A = window.__hnqLibApi, l = window.__hnqLib().get(); return A.key() === 'library' ? l.index : A.peek('library'); };
-  /* 資料夾名稱照原本的；好幾層的接起來。最外面那層如果只是「Goodnotes」「Notability」這種 App 名字就拿掉 */
+  /* 全部放進筆記裡的一個資料夾（12/27 Richard）。以前叫「三星的檔案」「之前的檔案」的照舊用，不改名，原本的子資料夾在裡面照樣分開。認編號不認名字，他改了名字也找得到。
+     子資料夾名稱照原本的；好幾層的接起來。最外面那層如果只是「Goodnotes」「Notability」這種 App 名字就拿掉 */
   const split = (p, app) => { const a = p.normalize('NFC').split('/').filter(Boolean); a.pop(); while (a.length && /^(good ?notes( ?\d)?|notability|samsung ?notes|onenote|(auto ?|cloud )?backups?|自動備份|備份)$/i.test(a[0].trim())) a.shift(); return a.map(s => s.trim()).filter(Boolean); };
-  const folder = async dir => { const nm = dir.join('／').slice(0, 60); if (!nm) return null; const f = (await index()).subjects.find(s => s.name === nm); if (f) return f.id; const id = 'sub-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), C = FA().colors;
-    await window.__hnqIndex('library', ix => ix.subjects.some(s => s.name === nm) ? ix : { ...ix, subjects: ix.subjects.concat([{ id, name: nm, color: C[ix.subjects.length % C.length], paper: null, penId: null, folders: [] }]) }); return (await index()).subjects.find(s => s.name === nm).id; };
+  let boxes = null;
+  const folder = async a => { if (!boxes) boxes = (await get('box')) || {}; const nm = BOX, S = (await index()).subjects, f = S.find(s => s.id === boxes[a]) || S.find(s => s.name === nm); if (f) { if (boxes[a] !== f.id) { boxes[a] = f.id; await put('box', boxes); } return f.id; } const id = boxes[a] = 'sub-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), C = FA().colors;
+    await window.__hnqIndex('library', ix => ix.subjects.some(s => s.name === nm) ? ix : { ...ix, subjects: ix.subjects.concat([{ id, name: nm, color: C[ix.subjects.length % C.length], paper: null, penId: null, folders: [] }]) }); await put('box', boxes); return id; };
   const hash = async f => f.size > 2e8 ? 's' + f.size : [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
   const mine = (ps, L) => ps.some(p => !L.pg.includes(p.id) || (p.strokes || []).some(s => !/^mv/.test(s.id)) || Object.keys(p).some(k => !/^(id|width|height|paper|strokes|createdAt|title|background)$/.test(k) && p[k] != null && !(Array.isArray(p[k]) && !p[k].length)));
-  const dates = [];
+  const dates = []; let boxed = '';
   async function one(it, manual) {
     const dir = split(it.path, it.app), key = it.app + '|' + dir.concat(base(it.path)).join('/').normalize('NFC'), ix = await index(), live = id => ix.notebooks.some(n => n.id === id && !n.trashedAt); let L = led[key];
     if (L && !live(L.nb)) { if (!manual) return 'same'; L = null; }   /* 自己丟掉的，同步不會再放回來；自己再選一次檔案才會 */
@@ -112,7 +116,7 @@
         led[key] = { ...rec(L.nb), pg: pg.slice(0, pages.length) }; old.push(...was); dates.push([L.nb, it.t]); how = 'upd';
       } else { L = null; how = 'new'; }
     }
-    if (!L) { const nb = await window.__hnqAdd('library', { title: it.title, subjectId: await folder(dir), pages }); led[key] = rec(nb); dates.push([nb, it.t]); }
+    if (!L) { const box = await folder(it.app), nb = await window.__hnqAdd('library', { title: it.title, subjectId: box, pages }); led[key] = rec(nb); dates.push([nb, it.t, box, dir.join('／').slice(0, 60)]); boxed = box; }
     old.push(...old1.splice(0)); await put('led', led); await put('old', old); return how;
   }
   /* 換下來的舊講義檔：確定沒有任何一本還在用才刪（自動備份每天都會換新的 PDF，不清會一直長大） */
@@ -135,7 +139,7 @@
     const stem = p => p.replace(/\.[^.]+$/, '').toLowerCase(), has = x => new Set(all.filter(i => ext(i.path) === x).map(i => stem(i.path))), sd = raw ? has('sdocx') : new Set(), pd = has('pdf'), rw = {}, im = {}, out = [];
     for (const it of all) { const x = ext(it.path); if ((raw && x === 'sdocx') || (x === 'pdf' && !sd.has(stem(it.path)))) out.push(it); else if (RAW[x]) { if (!pd.has(stem(it.path))) rw[RAW[x]] = (rw[RAW[x]] || 0) + 1; } else if (pics && PIC.test(it.path)) (im[dirOf(it.path)] = im[dirOf(it.path)] || []).push(it); }
     for (const d in im) { const g = im[d].sort((a, b) => a.path.localeCompare(b.path, 'zh-TW', { numeric: true })), n = g.length > 1 ? (d ? base(d) : '照片') : g[0].title; out.push({ ...item(g[0].app, (d ? d + '/' : '') + n + '.img', g.map(x => x.s).join(), Math.max(...g.map(x => x.t)), async () => (await Promise.all(g.map(x => x.get()))).flat()), title: n }); }
-    for (const k in rw) bad.push([rw[k] + ' 份 ' + k + ' 專用檔', '匯出時改選 PDF']);
+    for (const k in rw) bad.push([rw[k] + ' 份專用檔', '匯出時改選 PDF', k]);
     return out;
   }
   const NM = () => { try { const n = window.NTMove || (top !== window && top.NTMove); return n && typeof n.list === 'function' ? n : null; } catch (e) { return null; } };
@@ -143,11 +147,11 @@
   const canDir = () => !!(NM() || window.showDirectoryPicker);
   async function pickDir(app) {
     const n = NM(); if (n) { const name = await new Promise((ok, no) => { const cb = (g, v) => g ? ok(v) : no(Object.assign(new Error(v), { name: 'AbortError' })); try { window.__ntMoveResult = cb; if (top !== window) top.__ntMoveResult = cb; } catch (e) {} n.pick(); }); return { k: 'native', app, name }; }
-    const h = await window.showDirectoryPicker({ id: 'ntmove', mode: 'read' }); return { k: 'dir', app, name: h.name, h };
+    const h = await window.showDirectoryPicker({ id: 'ntmove', mode: 'read', startIn: 'documents' }); return { k: 'dir', app, name: h.name, h };
   }
   async function listDir(s) {
     const out = [];
-    if (s.k === 'native') { const n = NM(); if (!n) return null; for (const f of JSON.parse(n.list() || '[]')) out.push(item(s.app, f.path, f.size + ':' + f.t, f.t, async () => { const P = []; for (let o = 0; ;) { const b = n.read(f.id, o); if (b == null || b === '!') throw new Error('讀不到'); if (!b) break; const x = atob(b), u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); P.push(u); o += u.length; await wait(0); } return [typed(new Blob(P), f.path)]; })); return out; }
+    if (s.k === 'native') { const n = NM(); if (!n) return null; const l = await n.list(); if (l == null) return null; /* iPad 外殼：資料夾被刪掉或權限沒了 → 要再連一次 */ for (const f of JSON.parse(l || '[]')) out.push(item(s.app, f.path, f.size + ':' + f.t, f.t, async () => { if (n.file) return [typed(await n.file(f.id), f.path)]; const P = []; for (let o = 0; ;) { const b = n.read(f.id, o); if (b == null || b === '!') throw new Error('讀不到'); if (!b) break; const x = atob(b), u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); P.push(u); o += u.length; await wait(0); } return [typed(new Blob(P), f.path)]; })); return out; }
     if ((await s.h.queryPermission({ mode: 'read' })) !== 'granted') return null;
     const walk = async (d, pre, n) => { for await (const e of d.values()) { if (e.name[0] === '.' || out.length > 5000) continue; if (e.kind === 'directory') { if (n < 8) await walk(e, pre + e.name + '/', n + 1); } else if (WANT.test(e.name)) { const f = await e.getFile(); out.push(item(s.app, pre + e.name, f.size + ':' + f.lastModified, f.lastModified, async () => { const g = await e.getFile(); return [typed(g, e.name)]; })); } } };
     await walk(s.h, '', 0); return out;
@@ -168,13 +172,14 @@
   const ready = () => { const l = window.__hnqLib && window.__hnqLib().get(); return !!(l && l.ready && l.index && l.status !== 'loading' && window.__hnqAdd && window.__hnqLibApi && FA()); };
   const locked = f => navigator.locks ? navigator.locks.request('nt-inbox', f) : f();
   async function run(list, manual, pics) {
-    if (job) return null; const J = job = { i: 0, n: 0, name: '', stop: false, quiet: !manual }, R = { neu: 0, upd: 0, same: 0, bad: [] }; paint(); let wl = null;
+    if (job) return null; const J = job = { i: 0, n: 0, name: '', stop: false, quiet: !manual }, R = { app: '', neu: 0, upd: 0, same: 0, bad: [] }; paint(); let wl = null;
     try {
       await load(); for (let i = 0; i < 100 && !ready(); i++) await wait(200); const L = await sort(await list(), pics, R.bad); J.n = L.length; L.sort((a, b) => a.t - b.t); if (manual) try { wl = await navigator.wakeLock.request('screen'); } catch (e) {}
       for (const it of L) { if (J.stop) break; if (!manual) while (!calm() && !J.stop) await wait(3000); J.name = it.title; paint();
         try { const r = await locked(() => one(it, manual)); R[r === 'new' ? 'neu' : r]++; } catch (e) { console.warn('[搬過來]', it.path, e); if (e && e.again) throw e; if (/空間|quota/i.test((e && (e.name + e.message)) || '')) { R.bad.push([it.title, '裝置空間不夠']); break; } R.bad.push([it.title, e.message && /[一-龥]/.test(e.message) ? e.message : '讀不到內容']); }
         J.i++; paint(); await wait(manual ? 0 : 300); }
-      if (dates.length) { const d = new Map(dates.splice(0)); await window.__hnqIndex('library', ix => ({ ...ix, notebooks: ix.notebooks.map(n => d.has(n.id) ? { ...n, updatedAt: new Date(d.get(n.id)) } : n) })); }
+      if (dates.length) { const D1 = dates.splice(0), d = new Map(D1.map(x => [x[0], x])), F = {}; D1.forEach(x => { if (x[3]) (F[x[2]] = F[x[2]] || new Set()).add(x[3]); });
+        await window.__hnqIndex('library', ix => ({ ...ix, subjects: ix.subjects.map(s => F[s.id] ? { ...s, folders: [...new Set([...(s.folders || []), ...F[s.id]])] } : s), notebooks: ix.notebooks.map(n => { const x = d.get(n.id); return x ? { ...n, updatedAt: new Date(x[1]), ...(x[3] ? { folder: x[3] } : {}) } : n; }) })); }
       await put('led', led); if (R.upd || old.length > 8) await locked(sweep).catch(e => console.warn('[搬過來] 清舊檔', e));
     } finally { if (wl) wl.release().catch(() => {}); job = null; }
     return R;
@@ -187,7 +192,7 @@
     try {
       if (s.k === 'dir' && ask && (await s.h.requestPermission({ mode: 'read' })) !== 'granted') throw Object.assign(new Error('要再連一次'), { again: 1 });
       let none = 0; const R = await run(async () => { const l = await lister(s, ask)(); if (!l) throw Object.assign(new Error('要再連一次'), { again: 1 }); none = !l.length; return l; }, ask, false); if (!R) return null;
-      R.none = none; s.t = Date.now(); s.again = 0; await save(); if (!ask && R.neu + R.upd) FA().toast(APPS[s.app].n + ' 同步了 ' + (R.neu + R.upd) + ' 本'); return R;
+      R.none = none; s.t = Date.now(); s.again = 0; await save(); if (!ask && R.neu + R.upd) FA().toast('匯入的筆記同步了 ' + (R.neu + R.upd) + ' 本'); return R;
     } catch (e) { if (e && e.again) { s.again = 1; await save(); } if (ask) throw e; console.warn('[搬過來] 同步', e); return null; }
   }
   let ticking = 0; const tick = async () => { if (ticking || job || !calm()) return; ticking = 1; try { await load(); for (const s of src) { if (Date.now() - (s.t || 0) < 6e5) continue; if (s.k === 'drive') { const d = drv(); if (!d || !d.readOk() || (!d.readLive() && !d.native)) { if (d && d.readOk() && !s.again) { s.again = 1; await put('src', src); paint(); } continue; } } await sync(s, false); } } catch (e) { console.warn('[搬過來]', e); } ticking = 0; };
@@ -199,22 +204,41 @@
     menu: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>', cloud: '<path d="M7 18.500h10.500a4 4 0 0 0 .6-7.950A6 6 0 0 0 6.400 9.300 4.600 4.600 0 0 0 7 18.500z"/>', all: '<path d="M4 7l2 2 3.500-4M4 16l2 2 3.500-4M13 7.500h7M13 16.500h7"/>', out: '<path d="M12 15V4M8 8l4-4 4 4M5 13v6.500h14V13"/>', dir: '<path d="M3.500 7.500a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', back: '<path d="M4 12h13M12 7l5 5-5 5"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', go: '<path d="M9 5l7 7-7 7"/>' };
   /* 每個 App：way = 要做的事（圖、字）。auto 是「之後自己同步」，once 是「搬一次」 */
   const HOW = {
-    gn: { auto: [['menu', '右上角選單，Cloud & Backup'], ['cloud', '自動備份開 Google Drive，格式選 PDF'], ['back', '回來按「連雲端硬碟」']], once: [['all', '選取全部資料夾'], ['out', '匯出，選 PDF'], ['back', '回來選那個檔']] },
-    nb: { auto: [['menu', '設定，Auto-Backup'], ['cloud', '選 Google Drive，格式選 PDF'], ['back', '回來按「連雲端硬碟」']], once: [['out', '分享，選 PDF'], ['back', '回來選那些檔']] },
-    sn: { once: [['all', raw ? '長按一則，再按「全部」' : '打開一則，或長按選多則'], ['out', raw ? '另存為檔案，選 Samsung Notes 檔案' : '另存為檔案，選 PDF'], ['dir', '存到一個新資料夾，回來選它']] },
+    gn: { auto: [['menu', '右上角選單，找到「備份」'], ['cloud', '自動備份到 Google 雲端硬碟，格式選 PDF'], ['back', '回來按「連雲端硬碟」']], once: [['all', '選取全部資料夾'], ['out', '匯出，選 PDF'], ['back', '回來選那個檔']] },
+    nb: { auto: [['menu', '設定，找到「自動備份」'], ['cloud', '選 Google 雲端硬碟，格式選 PDF'], ['back', '回來按「連雲端硬碟」']], once: [['out', '分享，選 PDF'], ['back', '回來選那些檔']] },
+    sn: { once: [['all', raw ? '長按一則，再按「全部」' : '打開一則，或長按選多則'], ['out', raw ? '另存為檔案，選它自己的格式' : '另存為檔案，選 PDF'], ['dir', '存到一個新資料夾，回來選它']] },
     on: { once: [['menu', '電腦版：檔案，匯出'], ['out', '選筆記本，再選 PDF'], ['back', '回來選那個檔']] },
     an: { once: [['out', '打開一則，分享成 PDF'], ['dir', '存到「檔案」'], ['back', '回來一次選全部']] } };
   let host = null, way = '';
+  /* 五種筆記的樣子，自己畫的示意圖：看畫面認得出是哪一種，不寫名字、不用標誌 */
+  const ART = {
+    gn: '<path d="M4 20h112M4 33h112M8 20V12a3 3 0 0 1 3-3h24a3 3 0 0 1 3 3v8M42 20v-6a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v6"/><g class="f"><circle cx="38" cy="26.500" r="2.500"/><circle cx="49" cy="26.500" r="2.500"/><circle cx="60" cy="26.500" r="2.500"/><circle cx="71" cy="26.500" r="2.500"/><circle cx="82" cy="26.500" r="2.500"/></g><path d="M34 80V41h52v39"/><path class="w" d="M42 52c5-7 8-7 9 0s5 6 9-1 8-4 9 1M42 66h24"/>',
+    nb: '<path d="M30 4v76M90 4v76" stroke-dasharray="3 5"/><path class="w" d="M40 16h34M40 27h40M40 38h28M40 49h38M40 60h22"/><path d="M102 24v34M97 52l5 6 5-6"/>',
+    sn: '<path d="M20 70h64M20 20h24M54 20h30"/><path class="w" d="M22 48c6-16 12-16 13-2s8 11 13-3 11-8 13 2 7 5 12 0"/><path d="M98 20l6-6 5 5-6 6-1 44-4 6-3-6z" class="p"/><path d="M99 36v10" class="w"/>',
+    on: '<path d="M34 4v76M8 16h18M8 28h18M8 52h18M8 64h18"/><rect class="s" x="6" y="35" width="22" height="10" rx="3"/><rect x="46" y="14" width="30" height="20" rx="2" stroke-dasharray="3 4"/><rect x="72" y="44" width="34" height="24" rx="2" stroke-dasharray="3 4"/><path class="w" d="M51 21h18M51 27h12M77 52c5-6 7-6 8 0s5 5 9-1 5-2 7 0M77 61h18"/>',
+    an: '<path d="M44 4v76M10 16h26M10 22h16M10 36h26M10 42h20M10 56h26M10 62h14"/><path class="w" d="M54 18h30M54 32h50M54 42h44M54 52h48"/><path d="M54 70h50"/><g class="f"><circle cx="66" cy="70" r="3.500"/><circle cx="79" cy="70" r="3.500"/><circle cx="92" cy="70" r="3.500"/></g>' };
+  const art = k => '<svg class="mvArt" viewBox="0 0 120 84" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="116" height="80" rx="9"/>' + ART[k] + '</svg>';
+  const PIC1 = '<svg viewBox="0 0 132 72" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g opacity=".5"><rect x="3" y="16" width="30" height="40" rx="5" transform="rotate(-10 18 36)"/></g><g opacity=".75"><rect x="14" y="13" width="30" height="42" rx="5"/></g><path d="M20 25h18M20 33h18M20 41h11"/><path d="M53 36h16M63 29l7 7-7 7"/><path d="M80 24a5 5 0 0 1 5-5h11l5 6h22a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H85a5 5 0 0 1-5-5z"/></svg>';
+  const srcN = s => s.k === 'drive' ? 'Google 雲端硬碟' : s.name;
+  /* 第一次打開（還沒登入）：整個畫面就是這一頁，外框 app/first.js 決定要不要出現。匯入完或跳過 → 登入 → 開場引導 */
+  let first = null; try { const f = parent !== window && parent.__ntFirst; if (f && f.on()) first = f; } catch (e) {}
+  const start = () => { const f = first; if (!f) return; first = null; app = way = err = ''; res = null; const b = D.getElementById('mvSkip'); if (b) b.remove(); f.done(); D.documentElement.classList.remove('ntFirst'); if (FA().sel() === 'move') FA().go('all'); };
+  if (first) { D.documentElement.classList.add('ntFirst'); const go = () => { const F = window.__ntFiles; if (!first) return; if (!first.on()) { first = null; return D.documentElement.classList.remove('ntFirst'); } if (!F || !FA() || !D.getElementById('nfList')) return setTimeout(go, 60);
+    if (!F.shown()) F.show(); FA().go('move'); const b = D.createElement('button'); b.type = 'button'; b.id = 'mvSkip'; b.textContent = '跳過'; b.onclick = start; D.getElementById('ntFiles').append(b); setTimeout(() => first && first.up(), 420); }   /* 等檔案頁自己的進場動畫做完再掀開，不然會透出後面的筆記 */; setTimeout(go, 0); }
+  const boxName = () => { const s = FA().subjects('note').find(x => x.id === boxed); return s ? s.name : '筆記'; };
   const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? '剛剛同步' : m < 60 ? m + ' 分鐘前同步' : m < 1440 ? Math.round(m / 60) + ' 小時前同步' : Math.round(m / 1440) + ' 天前同步'; };
   const canDrv = a => { const d = drv(); return !!(APPS[a].drive && d && d.readOk && d.readOk()); };
   const paint = () => { if (host && host.l.isConnected && FA().sel() === 'move') draw(host.h, host.l); };
   function draw(h, l) {
-    host = { h, l }; if (!led) load().then(paint, () => {}); l.__mg = ''; const back = app || res ? '<button type="button" class="mgBack" data-m="home" aria-label="上一頁"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' : window.__ntMerge ? window.__ntMerge.back : '', busy = job && !job.quiet;
-    let key, H, title = app ? APPS[app].n : '從其他 App 搬過來';
+    host = { h, l }; const sk = D.getElementById('mvSkip'); if (sk) sk.classList.toggle('no', !!(app || way || (job && !job.quiet) || (res && res.neu + res.upd + res.same))); if (!led) load().then(paint, () => {}); l.__mg = ''; const back = app || (res && !first) || way ? '<button type="button" class="mgBack" data-m="home" aria-label="上一頁"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' : !first && window.__ntMerge ? window.__ntMerge.back : '', busy = job && !job.quiet;
+    let key, H, title = app && app !== 'any' ? look(app) : way === 'how' && !res && !busy ? '原本的長哪樣' : first ? '' : NAME;
     if (busy) { key = 'job'; H = '<div class="mvBox"><b class="mvN"></b><div class="mvBar"><i></i></div><span class="mvS"></span><button type="button" class="nfBtn" data-m="stop">停止</button></div>'; }
-    else if (res) { const n = res.neu + res.upd; key = 'res' + res.id; H = '<div class="mvBox">' + (n || res.same ? svg(P.ok, 'mvOk') : '') + '<b>' + (n ? '搬好了 ' + n + ' 本' : res.none ? '雲端硬碟裡還沒有備份' : res.same ? '都已經搬過了' : '沒有找到可以搬的檔案') + '</b>' + (res.none ? '<span>剛打開的話，等它傳完再按一次</span>' : res.sync ? '<span>之後打開檔案頁就會自己同步</span>' : '') + '<div class="mvAct">' + (n || res.same ? '<button type="button" class="nfBtn pri" data-m="see">去看</button>' : '') + '<button type="button" class="nfBtn" data-m="home">' + (n ? '再搬一個' : '返回') + '</button></div></div><div data-nt-gest></div>' + (res.bad.length ? '<div class="mvBad"><b>' + res.bad.length + ' 項沒有搬</b>' + res.bad.slice(0, 30).map(x => '<p><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></p>').join('') + '</div>' : ''); }
-    else if (app) { const Hw = HOW[app], two = Hw.auto && canDrv(app), w = two && way !== 'once' ? 'auto' : 'once'; key = app + w + err; H = (two ? '<div class="mvSeg" role="tablist"><button type="button" role="tab" aria-selected="' + (w === 'auto') + '" data-m="auto">自動同步</button><button type="button" role="tab" aria-selected="' + (w === 'once') + '" data-m="once">只搬一次</button></div>' : '') + '<ol class="mvSt">' + Hw[w].map((s, i) => '<li>' + svg(P[s[0]]) + '<em>' + (i + 1) + '</em><span>' + s[1] + '</span></li>').join('') + '</ol><div class="mvAct">' + (w === 'auto' ? '<button type="button" class="nfBtn pri" data-m="drive">連雲端硬碟</button>' : (app === 'sn' && canDir() ? '<button type="button" class="nfBtn pri" data-m="dir">選資料夾</button><button type="button" class="nfBtn" data-m="file">選檔案</button>' : '<button type="button" class="nfBtn pri" data-m="file">選檔案</button>' + (canDir() ? '<button type="button" class="nfBtn" data-m="dir">選資料夾</button>' : ''))) + '</div>' + (err ? '<p class="mvErr" role="alert">' + esc(err) + '</p>' : '') + '<div data-nt-gest></div>'; }
-    else { const S = src || []; key = 'home' + JSON.stringify(S.map(s => [s.app, s.k, s.name, s.again, s.t && ago(s.t)])) + (job ? 1 : 0); H = '<div class="mvApps">' + Object.keys(APPS).map(k => '<button type="button" data-m="app" data-a="' + k + '">' + svg(P[k]) + '<b>' + APPS[k].n + '</b></button>').join('') + '</div>' + S.map((s, i) => '<div class="nfItem mgRow" role="button" tabindex="0" data-m="src" data-i="' + i + '"><i>' + svg(s.k === 'drive' ? P.cloud : P.dir) + '</i><b>' + APPS[s.app].n + '</b><span>' + esc(s.k === 'drive' ? 'Google 雲端硬碟' : s.name) + '・' + (job ? '同步中' : s.again ? '按一下，再連一次' : s.t ? ago(s.t) : '還沒同步') + '</span></div>').join(''); }
+    else if (res) { const n = res.neu + res.upd; key = 'res' + res.id; H = '<div class="mvBox">' + (n || res.same ? svg(P.ok, 'mvOk') : '') + '<b>' + (n ? '搬好了 ' + n + ' 本' : res.none ? '雲端硬碟裡還沒有備份' : res.same ? '都已經搬過了' : '這裡沒有 PDF') + '</b>' + (res.none ? '<span>剛打開的話，等它傳完再按一次</span>' : n ? '<span>放在「' + esc(boxName()) + '」</span>' : res.same ? '' : '<span>先在原本的 App 匯出成 PDF</span>') + '<div class="mvAct">' + (n || res.same ? '<button type="button" class="nfBtn pri" data-m="see">' + (first ? '開始使用' : '去看') + '</button>' : res.none ? '<button type="button" class="nfBtn pri" data-m="home">返回</button>' : '<button type="button" class="nfBtn pri" data-m="how">看怎麼匯出</button>') + '</div></div>' + (res.bad.length ? '<div class="mvBad"><b>' + res.bad.length + ' 項沒有搬</b>' + res.bad.slice(0, 30).map(x => '<p><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></p>').join('') + '</div>' : ''); }
+    else if (app) { const Hw = HOW[app], two = Hw.auto && canDrv(app), w = two && way !== 'once' ? 'auto' : 'once', dir = app === 'sn' && canDir() && way !== 'file', b = w === 'auto' ? ['drive', '連雲端硬碟', 'once', '改成只搬一次'] : dir ? ['dir', '選資料夾', 'wfile', '改選檔案'] : ['file', '選檔案', two ? 'auto' : app === 'sn' && canDir() ? 'wdir' : '', two ? '改成自動同步' : '改選資料夾']; key = app + w + way + err;
+      H = '<ol class="mvSt">' + Hw[w].map((s, i) => '<li>' + svg(P[s[0]]) + '<em>' + (i + 1) + '</em><span>' + s[1] + '</span></li>').join('') + '</ol><div class="mvAct"><button type="button" class="nfBtn pri" data-m="' + b[0] + '">' + b[1] + '</button>' + (b[2] ? '<button type="button" class="mvLn" data-m="' + b[2] + '">' + b[3] + '</button>' : '') + '</div>' + (err ? '<p class="mvErr" role="alert">' + esc(err) + '</p>' : '') + (first ? '' : '<div data-nt-gest></div>'); }
+    else if (way === 'how') { key = 'how'; H = '<div class="mvApps">' + Object.keys(HOW).map(k => '<button type="button" data-m="app" data-a="' + k + '">' + art(k) + '<b>' + look(k) + '</b></button>').join('') + '</div>'; }
+    /* 第一頁只有一顆鍵（12/27 Richard：「我就只要按一個鍵」）：選一次資料夾就全部進來。還沒匯出的人才需要看步驟 */
+    else { const S = src || []; key = 'home' + JSON.stringify([err, S.map(s => [s.app, s.k, s.name, s.again, s.t && ago(s.t)])]) + (job ? 1 : 0); H = '<button type="button" class="mvBig" data-m="one">' + PIC1 + '<b>' + NAME + '</b><span>' + (canDir() ? '選筆記的資料夾，全部搬進來' : '選筆記的檔案，全部搬進來') + '</span></button>' + (err ? '<p class="mvErr" role="alert">' + esc(err) + '</p>' : '') + S.map((s, i) => '<div class="nfItem mgRow" role="button" tabindex="0" data-m="src" data-i="' + i + '"><i>' + svg(s.k === 'drive' ? P.cloud : P.dir) + '</i><b>' + esc(srcN(s)) + '</b><span>' + (look(s.app) ? look(s.app) + '・' : '') + (job ? '同步中' : s.again ? '按一下，再連一次' : s.t ? ago(s.t) : '還沒同步') + '</span></div>').join('') + '<div class="mvAct"><button type="button" class="mvLn" data-m="how">還沒匯出？看怎麼做</button></div>'; }
     const hk = back + title; if (h.__mv !== hk || !h.querySelector('.mvT')) { h.innerHTML = back + '<b class="mvT">' + title + '</b>'; h.__mv = hk; }
     if (l.__mv !== key || !l.querySelector(':scope>.mvW')) { const was = l.querySelector(':scope>.mvW'); l.innerHTML = '<div class="mvW">' + H + '</div>'; if (was && l.__mv !== key && !key.startsWith('home' + '[') && !matchMedia('(prefers-reduced-motion:reduce)').matches) FA().move(l.firstChild, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); l.__mv = key; }
     if (busy) { l.querySelector('.mvN').textContent = job.n ? job.i + '／' + job.n : '尋找檔案'; l.querySelector('.mvBar i').style.transform = 'scaleX(' + (job.n ? job.i / job.n : 0) + ')'; l.querySelector('.mvS').textContent = job.stop ? '停止中' : job.name; }
@@ -227,32 +251,42 @@
   async function click(e) {
     const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
     if (m === 'app') { app = b.dataset.a; try { localStorage.setItem('nt_from', ORG[app]); } catch (x) {} dispatchEvent(new CustomEvent('nt-from', { detail: ORG[app] })); way = err = ''; const d = drv(); if (canDrv(app) && !d.native) d.warm(); return paint(); }
-    if (m === 'home') { app = err = ''; res = null; return paint(); }
+    if (m === 'home') { const up = app && !res; app = err = ''; res = null; way = up ? 'how' : ''; return paint(); }
+    if (m === 'how') { const k = res && (res.bad.find(x => x[2]) || [])[2], a = k; res = null; err = ''; app = a || ''; way = a ? '' : 'how'; return paint(); }
+    if (m === 'wfile' || m === 'wdir') { way = m === 'wfile' ? 'file' : ''; return paint(); }
     if (m === 'auto' || m === 'once') { way = m; err = ''; return paint(); }
     if (m === 'stop') { if (job) job.stop = true; return paint(); }
-    if (m === 'see') { app = ''; res = null; return FA().go('note'); }
+    if (m === 'see' && first) return start();
+    if (m === 'see') { app = way = ''; res = null; return FA().go(boxed && FA().subjects('note').some(x => x.id === boxed) ? 'note:' + boxed : 'note'); }
     if (job) { if (m !== 'src') FA().toast('正在同步，等一下再試'); return; }
     err = '';
     try {
-      if (m === 'file') { const fs = await files(), a = app; if (!fs.length) return; done(await run(async () => fs.map(f => item(a, f.webkitRelativePath || f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true)); }
-      else if (m === 'dir') { const s = await pickDir(app); await add(s); const R = await sync(s, true); if (R) { R.none = 0; R.sync = R.neu + R.upd + R.same > 0; } done(R); }
-      else if (m === 'drive') { await drv().readToken(true); const s = { k: 'drive', app, name: '' }; await add(s); const R = await sync(s, true); if (R) R.sync = !R.none; done(R); }
-      else if (m === 'src') { const s = src[+b.dataset.i]; if (!s) return; const v = s.again ? 'now' : await FA().dialog({ title: APPS[s.app].n, options: [{ label: '現在同步', value: 'now' }, { label: '停止同步', value: 'off' }] });
-        if (v === 'off') { src = src.filter(x => x !== s); if (s.k === 'native' && NM()) NM().clear(); if (s.k === 'drive' && !src.some(x => x.k === 'drive')) { const d = drv(); if (d && d.readOff) d.readOff(); } await put('src', src); paint(); } else if (v === 'now') { const R = await sync(s, true); if (R) R.sync = !R.none; done(R); } }
+      if (m === 'one') { let a = 'any'; try { a = Object.keys(ORG).find(k => ORG[k] === localStorage.getItem('nt_from')) || 'any'; } catch (x) {}
+        if (!canDir()) { const fs = await files(); if (fs.length) done(await run(async () => fs.map(f => item(a, f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true)); return; }
+        const s = await pickDir(a); if (a === 'any' && (/samsung|三星/i.test(s.name) || ((await listDir(s)) || []).some(x => ext(x.path) === 'sdocx'))) s.app = 'sn'; await add(s); const R = await sync(s, true); if (R) R.none = 0; done(R); }
+      else if (m === 'file') { const fs = await files(), a = app; if (!fs.length) return; done(await run(async () => fs.map(f => item(a, f.webkitRelativePath || f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true)); }
+      else if (m === 'dir') { const s = await pickDir(app); await add(s); const R = await sync(s, true); if (R) R.none = 0; done(R); }
+      else if (m === 'drive') { await drv().readToken(true); const s = { k: 'drive', app, name: '' }; await add(s); done(await sync(s, true)); }
+      else if (m === 'src') { const s = src[+b.dataset.i]; if (!s) return; if (s.again && s.k === 'native') { const n = await pickDir(s.app); s.name = n.name; s.again = 0; s.t = 0; await put('src', src); }   /* 資料夾權限沒了：重選一次才有用 */ const v = s.again || s.t === 0 ? 'now' : await FA().dialog({ title: srcN(s), options: [{ label: '現在同步', value: 'now' }, { label: '停止同步', value: 'off' }] });
+        if (v === 'off') { src = src.filter(x => x !== s); if (s.k === 'native' && NM()) NM().clear(); if (s.k === 'drive' && !src.some(x => x.k === 'drive')) { const d = drv(); if (d && d.readOff) d.readOff(); } await put('src', src); paint(); } else if (v === 'now') { const R = await sync(s, true); if (R && s.k !== 'drive') R.none = 0; done(R); } }
     } catch (x) { oops(x); }
   }
   D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nfList [data-e=move]'); if (b) FA().go('move', b.getBoundingClientRect()); });
   const st = D.createElement('style'); st.textContent = `#ntFiles#ntFiles .mvW{max-width:760px;padding:8px 14px 28px}#ntFiles#ntFiles .mvW svg{flex:none}
-  #ntFiles#ntFiles .mvApps{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:14px;margin-bottom:22px}
-  #ntFiles#ntFiles .mvApps button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;height:136px;padding:20px;border-radius:28px;display:flex;flex-direction:column;justify-content:space-between;color:var(--gdInk,var(--ink));background:var(--gdP,var(--gdF,rgba(127,127,127,.08)));box-shadow:var(--gdPs,inset 0 0 0 1px var(--line,rgba(127,127,127,.25)));transition:scale .2s cubic-bezier(.3,1.5,.5,1)}
-  #ntFiles#ntFiles .mvApps button:active{scale:.97}#ntFiles#ntFiles .mvApps button:focus-visible{outline:2px solid var(--gdLn,var(--accent));outline-offset:3px}#ntFiles#ntFiles .mvApps svg{width:38px;height:38px;stroke-width:1.400}#ntFiles#ntFiles .mvApps b{font-size:17px;font-weight:600}
-  #ntFiles#ntFiles .mvSeg{display:inline-flex;gap:4px;padding:4px;margin:0 0 20px;border-radius:24px;background:var(--fill,rgba(127,127,127,.1))}#ntFiles#ntFiles .mvSeg button{all:unset;box-sizing:border-box;cursor:pointer;height:44px;padding:0 20px;display:grid;place-items:center;border-radius:22px;font-size:15px;color:var(--mut);-webkit-tap-highlight-color:transparent}#ntFiles#ntFiles .mvSeg button[aria-selected=true]{color:var(--gdOn,var(--on-accent,#fff));background:var(--gdM,var(--accent))}#ntFiles#ntFiles .mvSeg button:focus-visible{outline:2px solid var(--gdLn,var(--accent))}
+  #ntFiles#ntFiles .mvApps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:22px}
+  #ntFiles#ntFiles .mvApps button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:196px;padding:20px;gap:16px;border-radius:28px;display:flex;flex-direction:column;text-wrap:balance;color:var(--gdInk,var(--ink));background:var(--gdP,var(--gdF,rgba(127,127,127,.08)));box-shadow:var(--gdPs,inset 0 0 0 1px var(--line,rgba(127,127,127,.25)));transition:scale .2s cubic-bezier(.3,1.5,.5,1)}
+  #ntFiles#ntFiles .mvApps button:active{scale:.97}#ntFiles#ntFiles .mvApps button:focus-visible{outline:2px solid var(--gdLn,var(--accent));outline-offset:3px}#ntFiles#ntFiles .mvApps svg{width:100%;max-width:170px;height:auto}#ntFiles#ntFiles .mvArt .f{fill:currentColor;stroke:none}#ntFiles#ntFiles .mvArt .w{stroke:var(--gdLn,var(--accent));stroke-width:2.600}#ntFiles#ntFiles .mvArt .s{fill:currentColor;fill-opacity:.16}#ntFiles#ntFiles .mvApps b{font-size:17px;font-weight:600}
+  #ntFiles#ntFiles .mvBig{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;width:100%;min-height:240px;padding:36px 24px;margin-bottom:20px;border-radius:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--gdOn,var(--on-accent,#fff));background:var(--gdM,var(--accent));transition:scale .2s cubic-bezier(.3,1.5,.5,1)}#ntFiles#ntFiles .mvBig:active{scale:.985}#ntFiles#ntFiles .mvBig:focus-visible{outline:2px solid var(--gdLn,var(--accent));outline-offset:4px}#ntFiles#ntFiles .mvBig svg{width:132px;height:72px;margin-bottom:12px}#ntFiles#ntFiles .mvBig b{font-size:28px;font-weight:650}#ntFiles#ntFiles .mvBig span{font-size:16px;opacity:.8}
+  #ntFiles#ntFiles .nfGrp{margin:18px 12px 6px;font-size:15px;font-weight:600;color:var(--mut)}
+  #ntFiles#ntFiles .mvLn{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:0 14px;display:inline-flex;align-items:center;font-size:16px;color:var(--mut);border-radius:24px;-webkit-tap-highlight-color:transparent}#ntFiles#ntFiles .mvLn:active{opacity:.6}#ntFiles#ntFiles .mvLn:focus-visible{outline:2px solid var(--gdLn,var(--accent))}
   #ntFiles#ntFiles .mvSt{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}#ntFiles#ntFiles .mvSt li{position:relative;padding:22px;border-radius:28px;display:flex;flex-direction:column;gap:18px;color:var(--gdInk,var(--ink));background:var(--gdP,var(--gdF,rgba(127,127,127,.08)));box-shadow:var(--gdPs,inset 0 0 0 1px var(--line,rgba(127,127,127,.25)))}#ntFiles#ntFiles .mvSt svg{width:40px;height:40px;stroke-width:1.400}#ntFiles#ntFiles .mvSt em{position:absolute;top:22px;right:24px;font-style:normal;font-size:17px;font-weight:600;opacity:.5}#ntFiles#ntFiles .mvSt span{font-size:16px;line-height:1.500}
   #ntFiles#ntFiles .mvAct{display:flex;flex-wrap:wrap;gap:12px}#ntFiles#ntFiles .mvAct .nfBtn,#ntFiles#ntFiles .mvBox>.nfBtn{min-height:48px;padding:0 26px;font-size:16px}#ntFiles#ntFiles .mvErr{margin:16px 0 0;font-size:15px;color:var(--gdInk,var(--ink))}
   #ntFiles#ntFiles .mvBox{display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:34px 30px;border-radius:32px;color:var(--gdInk,var(--ink));background:var(--gdP,var(--gdF,rgba(127,127,127,.08)));box-shadow:var(--gdPs,inset 0 0 0 1px var(--line,rgba(127,127,127,.25)))}#ntFiles#ntFiles .mvBox>b{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}#ntFiles#ntFiles .mvBox>span{font-size:15px;opacity:.78;min-height:1.500em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ntFiles#ntFiles .mvOk{width:44px;height:44px;color:var(--gdLn,var(--accent))}
   #ntFiles#ntFiles .mvBar{width:100%;height:8px;border-radius:4px;overflow:hidden;background:var(--fill-h,rgba(127,127,127,.18))}#ntFiles#ntFiles .mvBar i{display:block;height:100%;border-radius:4px;background:var(--gdLn,var(--accent));transform-origin:0 50%;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
   #ntFiles#ntFiles .mvBad{padding:22px 8px;color:var(--ink)}#ntFiles#ntFiles .mvBad p{display:flex;gap:16px;justify-content:space-between;margin:12px 0 0;font-size:15px}#ntFiles#ntFiles .mvBad p b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ntFiles#ntFiles .mvBad p span{flex:none;color:var(--mut)}
-  @media(max-width:640px){#ntFiles#ntFiles .mvSt li{flex-direction:row;align-items:center;padding:16px 48px 16px 18px}#ntFiles#ntFiles .mvSt{grid-template-columns:1fr;gap:10px}#ntFiles#ntFiles .mvApps{grid-template-columns:1fr 1fr}#ntFiles#ntFiles .mvApps button{height:116px}#ntFiles#ntFiles .mvSt em{top:calc(50% - .7em)}}`;
+  html.ntFirst #ntFiles#ntFiles>header,html.ntFirst #ntFiles#ntFiles #nfFolders,html.ntFirst :is(#nfNew,#v5Add,#v5Gear){display:none!important}html.ntFirst #ntFiles#ntFiles :has(>#nfHead){margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}html.ntFirst #ntFiles#ntFiles #nfList{display:flex;flex-direction:column}html.ntFirst #ntFiles#ntFiles .mvW{box-sizing:border-box;width:100%;margin:auto}html.ntFirst #ntFiles#ntFiles .mvAct{justify-content:center}html.ntFirst #ntFiles#ntFiles .mvBox{align-items:center;text-align:center}
+  html #ntFiles#ntFiles #mvSkip#mvSkip.no{display:none}html #ntFiles#ntFiles #mvSkip#mvSkip:not(.no){all:unset;box-sizing:border-box;position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 28px);min-height:48px;padding:0 20px;display:flex;align-items:center;font-size:17px;color:var(--mut);cursor:pointer;border-radius:24px;-webkit-tap-highlight-color:transparent}html #ntFiles#ntFiles #mvSkip#mvSkip:focus-visible{outline:2px solid var(--gdLn,var(--accent))}
+  @media(max-width:640px){#ntFiles#ntFiles .mvSt li{flex-direction:row;align-items:center;padding:16px 48px 16px 18px}#ntFiles#ntFiles .mvSt{grid-template-columns:1fr;gap:10px}#ntFiles#ntFiles .mvApps{grid-template-columns:1fr 1fr}#ntFiles#ntFiles .mvApps button{min-height:0;padding:14px}#ntFiles#ntFiles .mvSt em{top:calc(50% - .7em)}}`;
   D.head.append(st);
-  window.__ntMove = { draw, run: (fs, a) => run(async () => fs.map(f => item(a || 'gn', f.path || f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true), sync: tick, sources: async () => { await load(); return src; }, _led: () => led, _sdocx: sdocx, _zip: zipList };
+  window.__ntMove = { draw, run: (fs, a) => run(async () => fs.map(f => item(a || 'gn', f.path || f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true), sync: tick, _sync: sync, sources: async () => { await load(); return src; }, _led: () => led, _sdocx: sdocx, _zip: zipList };
 })();

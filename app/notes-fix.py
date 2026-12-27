@@ -17,7 +17,19 @@ def fix(n, rep):
     if k[0] < 25:
         raise SystemExit('app/notes-fix.py: 主色底白字的規則只找到 %d 條，樣式寫法改過了' % k[0])
     # B14 新增頁面→復原，畫面整片空白。根因：頁數變少後只重算頁面位置，鏡頭沒有跟著夾回範圍內。
-    n = rep(n, 'P.clear());this.onDocChange(e)})', 'P.clear());this.onDocChange(e),e.kind===`pages`&&this.cameraChanged()})', 'app 頁數改變後夾回鏡頭')
+    # 12/27 起由 view-keep.js 處理：夾回範圍，而且正在看的那頁留在原位。
+    n = rep(n, 'P.clear());this.onDocChange(e)})', 'P.clear());this.onDocChange(e),e.kind===`pages`&&__ntView.pages(this)})', 'app 頁數改變後夾回鏡頭')
+    # 視角一直留在原本的地方（12/27）。根因和做法寫在 app/view-keep.js；鏡頭的「自動移動」只剩那裡一個地方。
+    n = rep(n, 'this.fitted?this.cameraChanged():(this.fitted=!0,this.r.setPages(this.doc.pages),this.fitWidth())', 'this.fitted?__ntView.size(this):(this.fitted=!0,this.r.setPages(this.doc.pages),__ntView.load(this))', 'app 視角 換大小')
+    n = rep(n, 'this.clearSelection(),this.fitted&&this.fitWidth()', 'this.clearSelection(),this.fitted&&__ntView.load(this)', 'app 視角 打開筆記本')
+    n = rep(n, 'this.events.emit(`camera`,{...this.cam}),', 'this.events.emit(`camera`,{...this.cam}),__ntView.cam(this),', 'app 視角 記錄')
+    n = rep(n, 'let camAnim = 0;', 'let camAnim = 0, camGo = null; window.__nqCamStop = () => { cancelAnimationFrame(camAnim); const t = camGo; camGo = null; return t; };', 'app 視角 停下滑動')
+    n = rep(n, 'if (!done) camAnim = requestAnimationFrame(step); };\n    ed.cam = { ...from };', 'if (done) camGo = null; else camAnim = requestAnimationFrame(step); };\n    camGo = { ...to }; ed.cam = { ...from };', 'app 視角 滑動目的地')
+    n = rep(n, 'if (!e.target.closest?.("#nqBar")) cancelAnimationFrame(camAnim); }, true);', 'if (!e.target.closest?.("#nqBar")) { cancelAnimationFrame(camAnim); camGo = null; } }, true);', 'app 視角 碰到就停')
+    n = rep(n, 'try { if (ed?.fitWidth && !root.classList.contains("nq-typing")) { const c0 = ed.cam, wy = -c0.y / c0.scale; Object.getPrototypeOf(ed).fitWidth.call(ed); ed.cam = { ...ed.cam, y: -wy * ed.cam.scale }; ed.cameraChanged(); } } catch (e) {} root', 'root', 'app 視角 拿掉舊的換寬度縮放')
+    # 翻頁滑桿（12/27）：換算範圍改成鏡頭真的到得了的地方（原本兩端各有一段拖了紙不動），拖曳搬到 app/page-slide.js；總頁數分開，平常只寫第幾頁
+    n = rep(n, 'const yMax = Hh * 0.5, yMin = Hh * 0.4 - (last.y + last.h) * s;', 'const yMax = Math.min(Hh * 0.3, window.__nqTopY?.() ?? 28), yMin = Math.min(yMax - 1, Hh * 0.8 - (last.y + last.h) * s);', 'app 滑桿 範圍')
+    n = rep(n, 'if (tip.textContent !== tt) tip.textContent = tt; } };', 'if (tip.__t !== tt) { tip.__t = tt; const i = document.createElement("i"); i.textContent = tt.slice(tt.indexOf(" ")); tip.replaceChildren(tt.split(" ")[0], i); } } }; window.__nqRange = () => ed && range();', 'app 滑桿 頁碼')
     # B15 文字方塊的「完成」壓在字上。根因：用 getBoundingClientRect 量，輸入框正在放大動畫，量到的是縮小中的位置。改用不受動畫影響的版面尺寸。
     n = rep(n, 'const r = ta.getBoundingClientRect(); bt.style.left = clamp(r.right - 80',
             'const r = { top: ta.offsetTop, right: ta.offsetLeft + ta.offsetWidth, bottom: ta.offsetTop + ta.offsetHeight }; bt.style.left = clamp(r.right - 80', 'app 文字方塊完成鍵')
@@ -35,7 +47,7 @@ def fix(n, rep):
     n = rep(n, 'W.setAttribute("aria-label", "Claude API 與安裝版")', 'W.setAttribute("aria-label", "寫字手感與備份")', 'app 安裝版標籤')
     n = rep(n, "<p>這是手寫筆記的「安裝版」。筆記存在這台平板上；AI 功能用你自己的 Claude API 金鑰。</p>", "<p>筆記存在這台裝置上。</p>", 'app 安裝版說明')
     n = rep(n, "'<span><b>Claude API 與安裝版</b><small></small></span>'", "'<span><b>寫字手感與備份</b><small></small></span>'", 'app 安裝版入口')
-    n = rep(n, '(C.key() ? "金鑰已設定" : "還沒設定金鑰") + "・" + (C.relayS() ? "中轉已設定" : "中轉未設定")', '"低延遲筆跡、S Pen 側鍵、安裝、搬筆記"', 'app 安裝版入口說明')
+    n = rep(n, '(C.key() ? "金鑰已設定" : "還沒設定金鑰") + "・" + (C.relayS() ? "中轉已設定" : "中轉未設定")', '"低延遲筆跡、筆的側鍵、安裝、搬筆記"', 'app 安裝版入口說明')
     n = rep(n, '（設定 → Claude API 與安裝版）', '（設定 → 寫字手感與備份）', 'app 中轉說明')
     n = rep(n, 'border:0;background:light-dark(rgba(10,132,255,.08),rgba(10,132,255,.16));color:inherit;font:inherit;cursor:pointer}",', 'border:0;background:var(--acc-soft,rgba(127,127,127,.12));color:inherit;font:inherit;cursor:pointer}",', 'app 安裝版入口顏色')
     # B22 刪除這一頁沒有任何回饋。根因：只有一頁時改成清空內容（不能沒有頁），但沒有告訴他；多頁時也不知道可以復原。

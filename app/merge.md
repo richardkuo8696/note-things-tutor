@@ -16,3 +16,13 @@ Richard：「把重複部分刪掉、能合併的合併」「更簡單的操作�
 | 考試日期寫死學校行事曆 | 用家教模式填的 `nt_tutor.exam` |
 
 會切換筆記本的自動匯入只在檔案頁看得到時做，和 Claude 收件匣共用 `nt-inbox` 鎖。
+
+## 備份與同步：看得出有沒有連上（12/27）
+
+Richard：「一直按都沒有效果」「是沒連上，還是連上了沒有顯示？」三個根因：
+
+1. Android 11 起不准選「內部儲存空間」最上層和 Download，選資料夾的畫面常常停在那裡，只能退出；退出後 App 什麼都不說。→ 新外殼 `NTFolder.auto()` 直接用 Documents/Note Things（MediaStore，不用權限、不用選）；舊外殼退出時說下一步，選擇畫面從 Documents 開始。
+2. 連上以後字是淺金色疊在金色上，幾乎看不見。→ 字色照水的深淺算（`--cT`），右上角加勾。
+3. 自動備份失敗不說；App 重開後雲端權杖沒了，自動備份就一直沒做。→ `window.__ntBak` 記成功時間（`nt_dev_bak`、`nt_cloud_bak`）和失敗原因（`nt_*_err`），杯子上寫出來；App 裡先安靜拿權杖再備份。
+
+舊備份比新的大很多（重裝、換平板）時，先另存一份帶日期的再覆蓋。外殼寫完會核對檔案大小才算成功。檢查：`node app/test/link.js old`、`new`，`node app/test/faults.js bak`、`drive`。

@@ -46,7 +46,7 @@
   const cap0 = () => { const V15 = window.__v15, c = $('v15mcap'); if (!V15 || !V15.mcap || !V15.botRes || !c || !window.__ntLine) return setTimeout(cap0, 800);
     let t = 0, last = '', mem = 0, res = 0; const has = k => B.classList.contains(k), mob = () => has('v15m'), land = () => has('v15land');
     const ime = () => parseFloat(B.style.getPropertyValue('--v15ime')) || 0, kb = () => { const k = $('v15kb'); return mob() && has('agnv') && k && k.offsetHeight ? k : null; };
-    const at = () => { const q = $('qPanel'), k = kb(), r = land() && k ? k.offsetTop - 6 : !mob() && has('quiet') && q && q.offsetWidth ? q.getBoundingClientRect().top - 12 : (window.__ntLine.st().LY || innerHeight - 90) - (mob() ? 14 : 18); document.documentElement.style.setProperty('--lnCapB', Math.round(innerHeight - r) + 'px'); };
+    const at = () => { const q = $('qPanel'), k = kb(), r = land() && k ? k.offsetTop - 6 : !mob() && has('quiet') && q && q.offsetWidth ? q.getBoundingClientRect().top - 12 : (window.__ntLine.st().LY || innerHeight - 90) - (mob() ? 14 : has('quiet') ? 18 : 50); document.documentElement.style.setProperty('--lnCapB', Math.round(innerHeight - r) + 'px'); };
     /* 放得下幾個字：手機直拿最多五行，鍵盤開著最多兩行；一律從完整的句子開始 */
     const room = () => land() ? 88 : !mob() ? 110 : Math.floor((innerWidth - 68) / 16) * (ime() ? 2 : 5);
     const fill = () => { const n = room(), a = last.match(/[^。！？!?]+[。！？!?]*/g) || [last]; let o = ''; for (let i = a.length - 1; i >= 0 && (!o || (a[i] + o).length <= n); i--) o = a[i] + o; if (c.textContent !== o) c.textContent = o; at(); };

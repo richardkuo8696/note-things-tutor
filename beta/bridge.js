@@ -59,8 +59,9 @@ const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|�
    現在這幾種直接交給大腦做，先應一聲。深度模式、做成影片更直接：程式馬上做，不用等 AI 決定。mixa_appcmd=0 關。 */
 const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫寫看|來寫|我寫|我練習|我做)|(出|送|傳).{0,8}(練習|題目?).{0,4}(到|在|去).{0,3}(平板|筆記)/, '好，我出題給你。'], [/(看|讀|找|打開|查|列).{0,10}(雲端|硬碟)|(雲端|硬碟).{0,8}(看|讀|找|打開|查|有什麼|有哪些)/, '好，我看一下你的雲端。'], [/(記住|記下|記得).{0,12}(教法|方式|我喜歡|習慣)|以後(都|就|請|也|要).{0,14}(教|講|方式)|做成skill/i, '好，我記下來。'], [/考試範圍|考哪(裡|些|幾章)|(我|之前|上次)(有)?(放|上傳|存|傳)(過|上去)?的.{0,6}(資料|檔案|講義|筆記|投影片|簡報|pdf|考卷|考古題)|(資料夾|檔案)(裡|裏)/i, '好，我看一下你放的資料。', 1]];
 /* 「出一題考我」分鏡老師已經出題問了，大腦不用再出一題（以前會連問兩題）；「給老師看」也是分鏡老師就看完了 */
-const needTool = t => { t = String(t || ''); if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
-const toolLead = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
+const sideOwn = t => { try { return !!(window.__mixSide && window.__mixSide.own(t)); } catch (e) { return false; } };   /* 並排：看筆記頁、把題目寫上去由分鏡老師做完 */
+const needTool = t => { t = String(t || ''); if (sideOwn(t)) return false; if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
+const toolLead = t => { const n = norm(t); if (sideOwn(t)) return ''; if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
 /* 單獨一句就是插話的短詞：老師的稿子裡常常也有同樣的字，不可以當成回音丟掉。真的回音會連前後的字一起收進來 */
 const INTJ_RE = /^(老師|欸|誒|那|可是|啊|等等)*(為什麼(會這樣|這樣|呢)?|為何|不對|不是|不懂|我?(聽|看)不懂|什麼意思|什麼|等一下|等等|再(說|講)一(次|遍)|慢一點|太快了?|怎麼(會|來的)|蛤)(呢|啊|呀|吧|耶|欸|啦|了|老師)*$/, YN_RE = /^(老師)?(不對|不是)(啊|吧|喔|老師)*$/;
 /* 「大聲一點」「太小聲了」：1 變大、-1 變小；聽不出來就 0 */

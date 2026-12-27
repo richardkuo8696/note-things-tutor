@@ -12,32 +12,32 @@ const SBV=(()=>{
   /* 通用圖（mixa/gen.js，任何科目都能用）＋「每格都要有圖」。Richard 12/20 手機截圖：開場只放一張小文字卡（說「畫板上是三個基本閘」卻沒畫閘）。
      根因＝開場規則寫「一個 scene 或 text」，而且除了 text 沒有通用的圖可選；現在開場一定要有圖，text 只能當配角。 */
   const GEN='\n\n更多通用的圖（任何科目都能用，引擎排版、算比例、補動畫）：\n'+
-    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。\n'+
-    '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」。\n'+
-    '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。\n'+
+    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。要指出差多少加 "diff":{"from":"售價","to":"材料","label":"賺 42 元"}，差幾倍改寫 "ratio":{"from":…,"to":…,"label":"×2"}；要跟一條線比（原價、及格、平均）加 "ref":{"v":100,"label":"原價","gap":true}，gap 會標出每根差多少；從一個數一路加減到結果用 "mode":"waterfall"，增減寫正負數。\n'+
+    '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」；欄可加 "icon":"貓"，標題上面會有圖。\n'+
+    '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。並列的選項、不是做完一步算一步的，加 "done":false；會分岔、會合的流程改用 graph。\n'+
     '20. venn：集合、共同點與差異。{"kind":"venn","sets":[{"label":"貓","items":["會爬樹"]},{"label":"狗","items":["會看門"]}],"both":["哺乳類","寵物"]}（最多 3 個集合）\n'+
     '21. card：新名詞、定義、概念。{"kind":"card","term":"光合作用","en":"Photosynthesis","def":"植物用光把二氧化碳和水變成葡萄糖和氧氣","points":["在葉綠體進行"],"eg":"例：白天葉子冒出的氣泡是氧氣"}：比 text 大、清楚，介紹新名詞一律用 card。\n'+
     '22. pie：比例、組成（加起來是整體）。{"kind":"pie","items":[{"label":"氮","v":78},{"label":"氧","v":21},{"label":"其他","v":1}],"center":"空氣","hl":[1]}：百分比由引擎算。\n'+
-    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}\n'+
+    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}，marks 可加 "color"；推測、不確定的 range 加 "dash":true。\n'+
     '24. timeline：歷史事件、發展順序、里程碑（不需真實比例時用它，比 numline 好看）。{"kind":"timeline","items":[{"t":"1914","label":"一戰爆發","note":"小字"}],"hl":0}：hl＝現在講的那一個。\n'+
     '25. cycle：循環、週期、反覆的過程（水循環、細胞週期、PDCA）。{"kind":"cycle","items":["蒸發","凝結",{"label":"逕流","note":"小字"}],"center":"水循環","hl":1}\n'+
     '26. quad：2×2 分類、四象限（兩個維度高低）。{"kind":"quad","xlabel":"重要","ylabel":"緊急","names":["左下","右下","左上","右上"],"items":[{"label":"期末考","q":4}]}：q 1 左下、2 右下、3 左上、4 右上。\n'+
-    '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}\n'+
+    '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}（一點代表很多個時加 "per":1000,"unit":"人"）\n'+
     '28. gauge：數值落在哪個區段（pH、溫度、血壓、分數等級）。{"kind":"gauge","min":0,"max":14,"v":3,"label":"pH","zones":[{"to":7,"label":"酸性","color":"紅"},{"to":14,"label":"鹼性","color":"藍"}]}\n'+
-    '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX。\n'+
+    '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX；代完數字的答案加 "result":"3000"。\n'+
     '30. io：輸入→過程→輸出（化學反應、函數、機器、程式）。{"kind":"io","in":["CO₂","H₂O","光"],"box":"光合作用","note":"葉綠體","out":["葡萄糖","O₂"]}\n'+
     '31. stat：重要數字、常數、統計結果的大字卡。{"kind":"stat","items":[{"v":"9.8","unit":"m/s²","label":"重力加速度"}]}\n'+
     '32. pyramid：層級（需求層次、食物鏈、金字塔結構），由上到下。{"kind":"pyramid","items":["自我實現","尊重","愛與歸屬","安全","生理"],"hl":2}\n'+
     '33. balance：天平（等式兩邊、守恆、比重量）。{"kind":"balance","left":["2x","3"],"right":["11"],"label":"兩邊一樣重"}；要比輕重給 lw/rw 數字或每項 w。\n'+
     '34. fraction：分數長條或圓（等值分數、比大小、機率）。{"kind":"fraction","items":[{"n":1,"d":2},{"n":2,"d":4}]}；圓形加 "style":"circle"。\n'+
-    '35. check：條件清單 ✓✗（判斷條件、檢查步驟、性質是否成立）。{"kind":"check","items":[{"label":"連續","ok":true},{"label":"可微","ok":false},{"label":"有界"}],"result":"不可微"}\n'+
+    '35. check：條件清單 ✓✗（判斷條件、檢查步驟、性質是否成立）。{"kind":"check","items":[{"label":"連續","ok":true},{"label":"可微","ok":false},{"label":"有界"}],"hl":1,"result":"不可微"}（hl＝現在講第幾項）\n'+
     '36. sentence：句子拆解（文法、詞性、句型），每個字下面標角色。{"kind":"sentence","words":[{"t":"The cat","tag":"主詞"},{"t":"ate","tag":"動詞"},{"t":"the fish","tag":"受詞"}],"hl":1,"tr":"貓吃了魚"}\n'+
     '37. chat：對話泡泡（語言會話、角色對話、問答情境）。{"kind":"chat","msgs":[{"who":"A","t":"¿Cómo estás?","tr":"你好嗎？"},{"who":"B","t":"Muy bien.","tr":"很好。"}]}\n'+
     '38. derive：推導／計算過程，每步在 = 對齊、右邊寫這步做了什麼；下一格同一個 derive 多加一行，只會畫新的那行。{"kind":"derive","steps":[{"l":"V","r":"IR","note":"歐姆定律"},{"r":"2 \\\\times 5","note":"代入"},{"r":"10\\\\,\\\\text{V}"}],"hl":2}：l、r 是 LaTeX；只寫 r 就是接著上一行的「= …」；op 可換成 ≈、<、⇒。\n'+
     '39. matrix：矩陣、行列式（線性代數、聯立方程的係數）。{"kind":"matrix","name":"A","rows":[[2,-1],[1,3]],"hl":{"row":0,"col":1,"cells":["1,0"]},"bracket":"[|(|\\|","after":"= ad-bc","note":"小字"}\n'+
     '40. code：程式碼（任何語言、虛擬碼），行號＋上色；hl＝現在講的行，notes 在那行旁邊寫說明，out＝執行結果；下一格多一行只會畫新的那行。{"kind":"code","lang":"python","src":"x = 3\\nprint(x * 2)","hl":[1],"notes":{"1":"印出 6"},"out":"6"}\n'+
     '41. forces：受力圖（自由體圖、向量合成）：物體在中間、箭頭長度依大小比例由引擎算。{"kind":"forces","body":"box|ball|dot","label":"m","forces":[{"dir":"down","mag":10,"label":"mg"},{"dir":"up","mag":10,"label":"F_N"},{"dir":30,"mag":5,"label":"F"}],"incline":30,"components":true,"net":"合力向右"}：dir 是 up/down/left/right 或角度（從右邊逆時針）；incline 是斜面角度（可省）；components 畫斜向力的分量；label 用 _ 寫下標。\n'+
-    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號。\n'+
+    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號；一樣長的重複很多段寫 {"v":1,"n":15}；段可以有 "color"，走掉的段寫 "gone":true；時間分段（紅綠燈、排程）加 "axis":"秒"。\n'+
     '43. logic：邏輯閘電路（數位邏輯、布林代數、加法器）：給布林式就好，引擎排成課本的閘電路；values 給輸入 0/1 會算出每條線的值（1 的線橘色），下一格只改 values 線會換色。{"kind":"logic","expr":"(A AND B) OR NOT C","values":{"A":1,"B":0,"C":0}}；也可寫 A\'B + AB\'、A·B、A⊕B；多輸出或指定閘用 {"gates":[{"id":"x1","type":"XOR","in":["A","B"]}],"out":{"S":"x1"}}。\n'+
     '44. kmap：卡諾圖（2～4 變數化簡）。{"kind":"kmap","vars":["A","B","C","D"],"ones":[0,2,8,10],"dc":[5],"groups":[{"cells":[0,2,8,10],"label":"B\'D\'"}]}：格雷碼順序、跨邊界的圈由引擎畫；先只給 ones，下一格再加 groups 就會一圈一圈出現。\n'+
     '45. phasor：相量圖（交流電路、RLC、阻抗三角形、向量相加）。{"kind":"phasor","items":[{"label":"V_R","mag":6,"ang":0},{"label":"V_L","mag":8,"ang":90,"tail":"V_R","dash":true},{"label":"V_S","mag":10,"ang":53.1}],"angles":[["V_R","V_S","φ"]],"wave":true,"note":"V_S = V_R + V_L"}：ang 是度數（逆時針）；tail＝接在哪個向量的頭上；wave 在旁邊畫對應的正弦波看相位差。\n'+
@@ -48,7 +48,7 @@ const SBV=(()=>{
     '50. wave：會動的波。{"kind":"wave","type":"travel"}（行進波，自動標 λ、A、v）｜{"kind":"wave","type":"standing","n":3}（駐波，第 n 諧音，自動標節點 N、腹點 A）｜{"kind":"wave","type":"longitudinal"}（縱波／聲波，疏密＋壓力曲線）；可加 note。\n'+
     '51. levels：能階圖／半導體能帶。{"kind":"levels","levels":[{"label":"n=1","E":-13.6},{"label":"n=2","E":-3.4},{"label":"n=3","E":-1.51}],"transitions":[["n=3","n=2","656 nm"]],"unit":"eV"}（能階照能量比例放，往下的躍遷自動畫放出的光子）｜{"kind":"levels","type":"n-type","Eg":1.12}（能帶：intrinsic／n-type／p-type，自動畫 Ec、Ev、EF、電子電洞、施體受體能階）。\n'+
     '52. profile：反應能量圖（活化能、放熱吸熱、催化劑、多步反應）。{"kind":"profile","reactants":{"label":"A + B","E":50},"products":{"label":"C","E":10},"Ea":60,"catalyst":true}：只給能量數字，曲線、Ea 與 ΔH 箭頭程式畫；多步反應用 "peaks":[60,75],"intermediates":[40]。\n'+
-    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
+    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條；學生沒學過 μ、σ 時加 symbols:false）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
     '54. ptree：機率樹（條件機率、抽球、篩檢），葉子路徑機率由引擎乘。{"kind":"ptree","branches":[{"label":"紅","p":"3/5","branches":[{"label":"白","p":"2/4"},…]},…],"hl":["紅","白"]}；每層一樣用 levels:[[{label,p},…],…]；root 起點名。\n'+
     '55. unitcircle：單位圓三角函數（sin、cos、tan、特殊角、弧度、象限正負），精確值由引擎算。{"kind":"unitcircle","angle":"3π/4","show":["sin","cos","tan"],"signs":"astc"}；angle 可寫 30、"π/6"、"135°"；"special":true 標出所有特殊角弧度（"deg" 標度數）；signs:true 標各象限 (±,±)。\n'+
     '56. punnett：遺傳棋盤方格（孟德爾、單基因／雙基因雜交、X 性聯遺傳），配子、格子、基因型與表現型比例由引擎算。{"kind":"punnett","p1":"AaBb","p2":"AaBb","traits":{"A":["圓","皺"],"B":["黃","綠"]}}（traits＝[顯性名, 隱性名]）；性聯：{"p1":"XAXa","p2":"XAY","traits":{"A":["正常","色盲"]}}；hl:["aa"] 只亮某些格。\n'+
@@ -195,10 +195,10 @@ const SBV=(()=>{
     geo:[/地圖|地理|世界地圖|世界各地|首都|大陸|大洲|亞洲|歐洲|非洲|美洲|中東|東南亞|海洋|太平洋|大西洋|海峽|運河|河流|長江|黃河|絲路|絲綢之路|航線|航海|貶謫|被貶|流放|出塞|邊塞|西域|江南|嶺南|塞外|長安|洛陽|汴京|金陵|戰役|戰爭|二戰|一戰|殖民|帝國|朝代|疆域|版圖|遷徙|遊歷|出使|探險|大航海|哥倫布|鄭和|玄奘|經緯|緯度|經度|赤道|回歸線|時區|地球儀|globe|\bmap\b|geograph|countries|continent|voyage/i,
       '• map：地圖（國文詩人行跡、歷史、地理都用）。國名、地名直接寫中文（古今都可：長安、汴京、金陵、黃州、赤壁、潯陽、敦煌、君士坦丁堡、巴黎…），引擎內建座標，不要自己給經緯度（內建查不到才給 lon、lat）。'+
       '{"kind":"map","region":"中國古代","routes":[{"path":["汴京","黃州","惠州","儋州"],"label":"蘇軾被貶"}],"places":[{"name":"長安","type":"capital"},{"name":"泰山","type":"mountain"},{"name":"赤壁","type":"battle"},{"name":"玉門關","type":"pass"}],"rivers":["長江","黃河"]}｜'+
-      '陣營上色 {"kind":"map","groups":[{"label":"同盟國","names":["美國","英國","蘇聯","法國"]},{"label":"軸心國","names":["德國","日本","義大利"]}]}｜單純亮國家 {"highlight":["日本","韓國"]}。'+
+      '陣營上色 {"kind":"map","groups":[{"label":"同盟國","names":["美國","英國","蘇聯","法國"]},{"label":"軸心國","names":["德國","日本","義大利"]}]}｜單純亮國家 {"highlight":["日本","韓國"]}｜量兩地距離 routes 寫 {"from":"多佛","to":"加萊","dist":true}（虛線沒箭頭，公里數引擎算）。'+
       'region 可寫：世界、亞洲、東亞、中國、中國古代、江南、臺灣、日本、朝鮮半島、東南亞、南亞、中東、中亞、歐洲、西歐、東歐、地中海、非洲、北美、美國、南美、大洋洲、絲路、太平洋、大西洋、印度洋；不寫就依地點自動取景。'+
       'path 依序列出經過的地點，引擎畫大圓弧路線、一段一段畫出來並編號；海路加 "sea":true。海洋名稱、比例尺、指北、中國範圍的長江黃河由引擎自動加。\n'+
-      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}。講經緯度、時區、晝夜、地球是圓的時用。\n'],
+      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}；地軸要歪著畫加 "tilt":23.5（換格改數字，地軸會跟著歪）。講經緯度、時區、晝夜、地球是圓的時用。\n'],
     astro:[/太陽系|行星|恆星|衛星|月相|月亮|月球|盈虧|上弦|下弦|日食|月食|日蝕|月蝕|季節|四季|夏至|冬至|春分|秋分|晝夜|晝長|太陽高度|正午|日出方位|地軸|自轉|公轉|銀河|宇宙|太空|天文|地科|地球科學|赫羅|HR ?圖|星系|超新星|黑洞|白矮星|中子星|紅巨星|主序星|光度|地球內部|地殼|地函|地核|內核|外核|地震波|P ?波|S ?波|影區|planet|solar ?system|moon ?phase|eclipse|season|stellar|galaxy|supernova|black hole/i,
       '• solar：太陽系（行星照真實週期比例公轉、小行星帶、類地／類木行星；highlight 的行星列出距離、週期、大小）。{"kind":"solar","highlight":["地球","木星"]}｜只看內行星（距離真實比例）{"inner":true}。\n'+
       '• seasons：四季成因（地軸傾斜 23.5° 方向固定、二分二至位置、直射緯度；右邊算出某地正午太陽高度角與晝長）。{"kind":"seasons","lat":"臺北","highlight":"夏至"}（lat 可寫城市或緯度數字）。\n'+
@@ -208,7 +208,7 @@ const SBV=(()=>{
       '• starlife：恆星的一生（依質量走不同分支：白矮星／中子星／黑洞；壽命由質量算）。{"kind":"starlife","mass":1}。\n'+
       '• hr：赫羅圖（主序帶、巨星、超巨星、白矮星；內建常見恆星位置：太陽、天狼星、參宿四、參宿七、心宿二、織女星、北極星、比鄰星…）。{"kind":"hr","stars":["太陽","參宿四","天狼星B"]}。\n'+
       '• earthlayers：地球內部構造（地殼、地函、外核、內核，深度真實比例）。{"kind":"earthlayers"}｜地震波與 P 波、S 波影區 {"waves":true}。\n'+
-      '• globe（見上）也可以畫晝夜：{"kind":"globe","season":"冬至"}。\n'],
+      '• globe：地球儀（晝夜、季節）。{"kind":"globe","season":"冬至"}。\n'],
     solid:[/魔術方塊|魔方|rubik|方塊|積木|立方體|正方體|長方體|三視圖|展開圖|摺成|表面積|體積|圓柱|圓錐|圓台|角錐|稜柱|球體|多面體|立體幾何|截面|cube|cylinder|cone|sphere|pyramid|prism/i,
       '• rubik：魔術方塊（n 2～5；moves 照標準記號 R U R\' U\' 2 w M E S x y z 一步步真的轉；scramble:true 固定亂序；net:true 加展開圖）。{"kind":"rubik","n":3,"moves":"R U R\' U\'","net":true}。\n'+
       '• blocks：小方塊堆疊（數方塊、體積、三視圖）。heights 每格疊幾個，第一列在最後面；views:true 畫三視圖；highlight 標座標。{"kind":"blocks","heights":[[3,2,1],[2,1,0]],"views":true}｜長方體 {"kind":"blocks","size":[4,2,3],"unit":"cm"}。\n'+
@@ -260,6 +260,8 @@ const SBV=(()=>{
       '• 機械：{"kind":"mohr_circle","sx":80,"sy":20,"txy":30}；{"kind":"four_bar","a":2,"b":5,"c":4,"d":6}；{"kind":"heat_exchanger","Th_in":100,"Th_out":60,"Tc_in":20,"Tc_out":45}；{"kind":"pipe_flow","D":0.05,"v":0.8}；{"kind":"rankine_cycle","h1":192,"h2":200,"h3":3230,"h4":2300}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
       '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
+    board:[/棋|桌遊|桌上遊戲|board ?game|卡坦|catan|大富翁|跳棋|圍棋|迷宮|maze|六角|蜂[巢窩]|hexagon|座位|棋盤|格子|方格|像素|pixel|生命遊戲|game of life|細胞自動機|掃雷|踩地雷|數獨|戰艦|拼圖|鋪磚|地圖格/i,
+      '• board：格盤（棋類、桌遊、迷宮、座位、蜂巢、像素圖都用它）。方格 {"kind":"board","map":["#####","#S..#","##.E#"],"legend":{"#":{"color":"灰","solid":true},".":{},"S":{"t":"起","color":"綠"},"E":{"t":"終","color":"紅"}},"path":[[1,1],[1,2],[2,2],[2,3]]}；六角格 {"kind":"board","shape":"hex","rows":[3,4,5,4,3],"cells":{"0,0":{"t":"木","n":11,"color":"綠"}},"pieces":[{"id":"r","at":[2,2],"t":"盜","color":"黑"},{"id":"v1","at":[0,0],"v":2,"color":"紅"}],"edges":[{"at":[0,0],"e":1,"color":"紅"}],"hl":["0,0"]}。位置一律 [列,欄]，從 0 起；v＝放在那格的第幾個角、e＝第幾條邊（從最上面的角順時針）；棋盤深淺格加 "check":true；圍棋、五子棋下在線的交叉點加 "on":"cross"，pieces 的 color 寫黑／白；不能下的位置 "no":[[3,3]]、可以下的位置 pieces 加 "ghost":true。講到 d4、a1 這種格名就加 "coords":true（a–h、1–8，a1 在左下）；好幾條路線用 "paths":[{"pts":[[4,3],[2,3],[2,2]],"color":"紅"},…]，path 只有一條。下一格同一個 id 換 at，棋子會走過去。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
@@ -276,7 +278,14 @@ const SBV=(()=>{
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
   const SCN='\nscene 的物件：icon 或 label 直接寫中文名字就好，約 370 種常見的東西（動物、食物、交通工具、文具、實驗器材、人物、建築…）引擎有彩色插圖，不用自己畫 svg。';
   /* 引擎的基本說明是給「一次畫完一支」用的，寫 4～6 格、每格一兩句；上課版後面又規定 2～3 格、每格 2～3 句。兩個都看得到就互相打架，只留上課版的 */
-  const AP=__SB_AP__.replace('- 4～6 格。','- 格數照後面【回答方式】的規定。').replace('這格的旁白（口語、一兩句）','這格的旁白（口語）')+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
+  const AP=__SB_AP__.replace('- 4～6 格。','- 格數照後面【回答方式】的規定。').replace('這格的旁白（口語、一兩句）','這格的旁白（口語）')
+    /* 12/27 模型回饋：考生常想要、其實元件做得到但說明沒寫的用法 */
+    .replace('"index":true}\n7.','"index":true}：字多會自動換列，也可指定 "cols":每列幾個；"start":1 讓編號從 1 起；hl 的 used＝用過、劃掉。好幾排上下對照寫 "rows":[{"label":"七天","cells":[…],"hl":[2]}]；格子寫 7♥、K♠ 就是撲克牌，? 是蓋著的牌；跳著數、繞回開頭寫 "jumps":[{"from":5,"step":3,"label":"+3"}]。\n7.')
+    .replace('（國名中英文都可；','；places 加 "note":"小字說明"；往某方向走 {"from":"臺灣","dir":"東","km":800}；只看一帶加 "view":["長安","赤壁"]（或 [西,南,東,北]）（國名中英文都可；')
+    .replace('"dash":true,"label":"軌道"}]','"dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）、"count":10,"gone":4（十個走了四個）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
+    .replace('大寫單字母的點自動標名字，','要比大小、比位置的東西放同一塊 geo，不要拆兩塊（各自縮放就比不出來）；點寫 "r"＋"color" 不寫 label 就只畫圓不寫字，segs 可加 "width":8；點寫 "icon":"house" 就放小插圖（腳踩在那一點）。大寫單字母的點自動標名字，')
+    .replace('   要讓曲線移動（','   沒有式子、只有幾筆資料的曲線，f 換成 "pts":[[x,y],…]，引擎平滑連起來。把 x 軸分成幾段（階段、安全／危險）寫 "zones":[{"from":0,"to":3,"label":"安全","color":"綠"}]。\n   要讓曲線移動（')
+    .replace('自己畫 SVG 內容（不含外層 <svg>），','自己畫 SVG：{"kind":"svg","src":"<circle id=\'a\' cx=\'50\' cy=\'50\' r=\'20\' fill=\'red\'/>"}（不含外層 <svg>，屬性用單引號），').replace('要動的東西給 id，下一格改它的屬性，引擎會補動畫。','要動的東西給 id，下一格不用重寫整張，只寫 "set":{"那個id":{"fill":"red","x":40,"text":"新字"}}，引擎會補動畫（null＝拿掉）。要逐格加東西就寫 "viewBox":[0,0,320,180] 固定畫布，框才不會跳。')+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
   /* 12/20 用量（Sonnet 快取寫 63.7 萬 token，佔 Sonnet 費用一半）：分鏡的系統提示詞約 2.4 萬字，以前整段當一塊快取，
      尾巴的學科元件說明（kinSec）和各科提示（genx）每次依題目不同 → 整段 2.4 萬字每次都重寫快取（快取寫入是一般輸入的 1.25 倍），幾乎從沒讀到。
      改成兩塊：不變的規則（格式、元件、教法）一塊有快取，依題目變的放後面一塊。內容一字不差，只是前面那塊之後每次都讀快取（價格 1/25）。 */
@@ -328,6 +337,7 @@ const SBV=(()=>{
     '- 同一段裡前面的格已經 show 過、還沒 hide、種類也不變的面板，再 show 同一個 id 時不寫 "kind"，只寫有變的欄位；沒寫的欄位（包括 cap）全部照舊。\n'+
     '- "points"、"labels" 這種 {名稱:值} 只寫新增或改掉的那幾個，要拿掉的寫 null。\n'+
     '- 陣列欄位（segs、vecs、src、curves…）只是多幾項時，欄位名前面加 +，只寫多的那幾項："+segs":[…]。要改掉或拿掉舊的，才寫原本的欄位名和完整的新陣列。\n'+
+    '- items、nodes 這些清單裡有 id 的東西，要改其中一個就直接寫它的 id："g":{"ram":{"state":"hot"}}，其他的照舊。\n'+
     '- geo 要畫座標軸時寫 "axes":{"x":[-3,4],"y":[-2,3],"xl":"實軸","yl":"虛軸","ticks":true}，程式會畫好兩條軸、箭頭、原點和刻度；不要自己用點和線段拼軸。ticks 不需要就不寫。\n'+
     '例：第 0 格 "g":{"kind":"geo","axes":{"x":[-1,4],"y":[-1,3],"xl":"實軸","yl":"虛軸"},"points":{"A":[3,0]},"labels":{"A":"3"}}；下一格只寫 "g":{"points":{"P":[3,2]},"labels":{"P":"3+2i"},"+segs":[{"from":"A","to":"P","arrow":true,"color":"紅"}]}。\n'+
     '- 換成另一種圖，或這塊面板是這段第一次出現，照舊寫 kind 和完整內容。省的是重抄，不是畫面：該畫的一樣都要畫。';
@@ -598,11 +608,25 @@ const SBV=(()=>{
   /* 省著寫的面板補回完整內容（12/27）。根因：同一張圖連講三格，點、名稱、線段每格都重抄一次，上次實測「圖」佔了老師寫的字的六成。
      沒寫 kind（或有 + 開頭的欄位）＝在前一格的圖上改；補完才交給後面，引擎、上課紀錄、重疊檢查看到的都是完整的圖。 */
   const svObj=v=>v&&typeof v==='object'&&!Array.isArray(v),svCp=v=>JSON.parse(JSON.stringify(v));
-  function svMerge(b,p){const o=svCp(b||{});Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
+  const SVC=['cols','items','rows','cells','steps','src','curves','points','nodes','root','parts','frames','places','map'],SVS=/^(kind|hl|cap|state|marks|on|note)$/;   /* 只寫 hl 之類的小改：其他照舊（以前 compare 只給 hl，整張變空白） */
+  const SVL=/^(items|nodes|parts|pieces|curves|bodies)$/;
+  /* 用清單重寫、同一個 id 卻沒寫名字：是「只改這一項」，名字、圖示、顏色照舊；整份都是這種寫法時，沒提到的也留著（12/28 考試：擺設只剩 rice、drink，棋子變成空白圓點） */
+  const SVI=['label','title','t','icon','dot','count','size','at','color'],svName=x=>x.label??x.title??x.t??x.icon??x.dot;
+  function svList(old,v){if(!Array.isArray(old)||!v.length||!v.every(x=>svObj(x)&&x.id!=null))return v;const M=new Map(old.filter(x=>svObj(x)&&x.id!=null).map(x=>[String(x.id),x]));let part=0;
+    const n=v.map(x=>{const q=M.get(String(x.id));if(!q||svName(x)!=null||svName(q)==null)return x;part++;const o={};SVI.forEach(k=>{if(q[k]!==undefined)o[k]=q[k];});return Object.assign(o,x);});
+    if(!part||part<v.length||n.length>=old.length)return n;const W=new Map(n.map(x=>[String(x.id),x]));return old.map(x=>svObj(x)&&W.get(String(x.id))||x);}
+  function svMerge(b,p){const o=svCp(b||{});
+    /* 單排改多排：給了 rows 就不要再留著舊的 cells（以前 rows 被默默忽略，整段數字都沒出現） */
+    if(b&&o.kind==='cells'&&p.rows&&!p.cells)delete o.cells;if(b&&o.kind==='cells'&&p.cells&&!p.rows)delete o.rows;Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
       if(v===null){delete o[k];return;}
-      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels')){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
-      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=x;else L.push(x);});o[k]=L;return;}
-      o[k]=v;});
+      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels'||Object.values(v).some(x=>x===null))){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
+      /* 用 id 直接改清單裡的一項："g":{"ram":{"state":"hot"}}＝items（nodes、parts…）裡 id 是 ram 的那個只換 state；svg 的 set 也是一項一項累加 */
+      if(svObj(v)&&o[k]===undefined){for(const f of ['items','nodes','parts','pieces','curves','bodies']){const L=o[f],i=Array.isArray(L)?L.findIndex(y=>svObj(y)&&y.id!=null&&String(y.id)===k):-1;if(i>=0){o[f]=L.slice();o[f][i]=Object.assign({},L[i],v);return;}}}
+      /* 照上面的寫法多包一層也收："items":{"ram":{"state":"hot"}}；沒有舊清單時就當成整份清單 */
+      if(svObj(v)&&SVL.test(k)&&(Array.isArray(o[k])||o[k]===undefined)&&Object.values(v).every(x=>x===null||svObj(x))){let L=(o[k]||[]).slice();Object.entries(v).forEach(([n,x])=>{const i=L.findIndex(y=>svObj(y)&&String(y.id)===n);if(x===null){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=Object.assign({},L[i],x);else L.push(Object.assign({id:n},x));});o[k]=L;return;}
+      if(k==='set'&&svObj(v)&&svObj(o.set)){o.set=Object.assign({},o.set);Object.entries(v).forEach(([n,x])=>{o.set[n]=svObj(x)&&svObj(o.set[n])?Object.assign({},o.set[n],x):x;});return;}
+      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=svObj(x)&&svName(x)==null&&svName(L[i])!=null?Object.assign({},L[i],x):x;else L.push(x);});o[k]=L;return;}
+      o[k]=b&&SVL.test(k)&&Array.isArray(v)?svList(o[k],v):v;});
     /* 點拿掉了，名稱也一起拿掉 */
     if(svObj(p.points)&&svObj(o.labels))Object.entries(p.points).forEach(([n,x])=>{if(x===null&&!(svObj(p.labels)&&p.labels[n]!=null))delete o.labels[n];});return svCp(o);}
   function svAxes(p){const A0=p.axes;if(p.kind!=='geo'||!svObj(A0))return p;const o=svCp(p);delete o.axes;
@@ -622,7 +646,7 @@ const SBV=(()=>{
     const o=svCp(p),s=S[0];V.filter(v=>v.b&&v.s!==s).forEach(v=>{const t=o.labels[v.k];o.labels[v.k]='';o.points[v.k+'_v']=[+(v.a*s).toFixed(4),+(v.b*s).toFixed(4)];o.labels[v.k+'_v']=t;log('MIX A','複數「'+t+'」標錯位置，程式移到正確的地方');});return o;}
   function svFull(f,a){if(!SAVE()||!f||typeof f!=='object')return f;try{const M=a.sv||(a.sv={});[].concat(f.hide||[]).forEach(id=>{delete M[String(id)];});if(!svObj(f.show))return f;const sh={};
       const rc=a.recalls&&a.recalls[parseInt(f.recall,10)]||{},kp=a.keepFrom||{};
-      Object.entries(f.show).forEach(([id,p])=>{if(!svObj(p)){sh[id]=p;return;}const b=M[id]||rc[id]||kp[id],plus=Object.keys(p).some(k=>k[0]==='+');const patch=b&&(p.kind?p.kind===b.kind&&plus:true);
+      Object.entries(f.show).forEach(([id,p])=>{if(!svObj(p)){sh[id]=p;return;}const b=M[id]||rc[id]||kp[id],plus=Object.keys(p).some(k=>k[0]==='+');const patch=b&&(p.kind?p.kind===b.kind&&(plus||SVC.some(k=>b[k]!=null)&&!Object.keys(p).some(k=>!SVS.test(k))||Object.keys(p).some(k=>SVL.test(k)&&svObj(p[k])&&Array.isArray(b[k]))):true);
         const q=svMerge(patch?b:null,p);if(HKL)HKL.fix(id,q);if(!q.kind){sh[id]=p;return;}M[id]=q;sh[id]=cplxFix(svAxes(q));});
       return Object.assign({},f,{show:sh});}catch(e){log('MIX A','補回面板出錯：'+String(e&&e.message||e).slice(0,60));return f;}}
   /* 只有圖、沒有 say 的一格：以前整格不要（圖就沒了）→ 併到下一格一起出現 */
@@ -1124,8 +1148,27 @@ const SBV=(()=>{
     return '\n\n【深度模式（學生自己打開的）】他要學得深、學得透，不只直覺和結論。每個新觀念照這個順序分好幾段走完（看「已經講過」判斷走到哪，這段只做下一步，不要一段塞完）：為什麼需要它、解決什麼問題 → 定義 → 完整推導或證明，式子一條一條寫在畫面上，每一步說為什麼可以這樣做，不跳步 → 一題基本題一步一步算 → 一題變化題（換條件、特殊情況或反例）→ 常見錯誤 → 用 ask 問一個「為什麼」的問題確認他真的懂。推到關鍵的一步，用 ask 問他下一步會是什麼。學生要簡單一點、要跳過或換主題，就照他的。不用宣布深度模式。';}
   /* 「給老師看」（筆記這一頁的截圖）：window.__v15.showImg(jpegBase64)。只給接下來這一段、和 5 分鐘內又提到筆記的那幾段看；不當成講義抄寫切題。之後上傳新照片就以新的為準。 */
   let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;try{const L=window.__triLive;if(SHOW&&L)L.send(JSON.stringify({realtimeInput:{video:{data:SHOW.d,mimeType:'image/jpeg'}}}));}catch(e){}   /* 大腦那邊也要看得到，不然它接話時會沒看就評 */tlog('筆記','學生把筆記這一頁給老師看');};
-  const showFor=(req,stu)=>{if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
-  const imgNote=img=>SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
+  /* 並排上課（12/27 Richard：左邊開著老師、右邊自己寫或畫）。app/side.js 在筆記頁停筆後就先拍好最新一張，這裡直接拿、不用等。
+     只在他提到旁邊那一頁、或他剛在上面寫了新東西時才附圖（附圖的那段不能提早想，會慢一點，所以沒變就不附）。沒並排或 mixa_side=0：送出去的一字不差 */
+  const SDON=()=>{try{const S=window.__ntSide;return LSG('mixa_side')!=='0'&&S&&S.on()?S:null;}catch(e){return null;}};
+  /* SDASK 只收「明確要老師看那一頁」的話。「我算出來是六」「右邊那條線」是在回答或講老師的圖，不算；剛寫了新東西本來就會附圖（g.ink） */
+  const SDASK=/筆記|這一?頁|這張紙|紙上|講義|手寫|好不好看|我(的)?(右邊|右側|旁邊)|看(一下|看)?(右邊|右側|旁邊)|(右邊|右側|旁邊)(我|的紙|那張紙|這張紙)|(畫|寫|算)(得|的)(好|對|怎|如何|可以|像|正確)|(寫|畫|算|改)(好|完)(了|囉|啦)|幫我(看|改|檢查|批)|批改|再看(一次|一下|看)|你看(一下|看)?(我|這)|(看|讀)得到/;
+  const SDQ1=/(出|給|派|送|寫|放|再來|^來)((.{0,9}[^問主話標這那])?題|.{0,10}(練習|作業))|(題目|練習).{0,8}(出|寫|放|送|傳)(到|在|去|給)|考我|考考|測驗|小考|練習(一下|看看)?(吧|嗎|嘛)?[。！？!?]*$/,SDQ0=/(不要|不用|不想|別)(再|先)?(出|給我?|做|寫)?(題|練習|作業|考|測驗|小考)|想(要)?練習[^一看吧嗎嘛。！？!?]/,SDQUIZ={test:t=>SDQ1.test(t)&&!SDQ0.test(t)};
+  let SDI=null,SDQ=null;
+  window.__mixSide={did:(items,ids)=>{SDQ={t:Date.now(),items:(items||[]).slice(0,6),ids:ids||[]};},
+    /* 看旁邊那頁、把題目寫上去，分鏡老師這一段就做完了：不用再叫大腦接手（不然會回答兩次） */
+    own:t=>{t=String(t||'');return !!SDON()&&(SDASK.test(t)||SDQUIZ.test(t))&&!/雲端|硬碟|影片|重播|記住|記得|記下|skill|以後|提醒|鬧鐘|行事曆|考試範圍|深度|更深|下課/i.test(t);}};
+  function sideFor(stu){SDI=null;const S=SDON();if(!S||!stu)return '';let g=null;try{g=S.get();}catch(e){}if(!g)return '';const ask=SDASK.test(stu)&&!/(你|老師)(剛剛?|現在|又)?(畫|寫)的/.test(stu);
+    SDI={ask,g,d:g.has&&g.d&&(ask||g.ink)?g.d:''};return SDI.d;}
+  const sideTxt=stu=>{const S=SDON();if(!S||!stu)return '';const I=SDI,q=(I&&I.d||/我把筆記這一頁給你看/.test(stu))&&SDQ&&Date.now()-SDQ.t<7200000&&SDQ.ids.includes((S.get()||{}).id)?SDQ.items:null;
+    return '\n\n【並排】學生左右並排，旁邊開著他自己的筆記頁'+(I?'（現在在第 '+I.g.page+' 頁，共 '+I.g.pages+' 頁'+(I.d&&I.g.where?'；剛寫的在'+I.g.where:'')+'）':'')+'。'+(I&&I.ask&&!I.d?(I.g.has?'他提到那一頁，但畫面還沒拿到：請他停筆一下再說一次，不要假裝看到了。':'那一頁現在是空白的：他要你看那一頁的話就直接說還是空白的，不要假裝看到東西；不是的話照常回答。'):'')+
+      '他要你出題、給練習，或要把題目寫到筆記時：在 JSON 最外層 frames 後面加 "page":[{"q":"完整題目（數學式用 $...$）","a":"答案和關鍵步驟"}]，程式會把題目寫到那一頁讓他手寫（1～3 題，他說了幾題就照他的，最多 6 題；只出已經教過的）。這時不寫 ask，say 簡短說題目寫在他的筆記上了、寫完說一聲，不要念出答案、也不要畫出解法；要等他寫就加 "wait":true，他要你邊出題邊繼續講就照常教。平常口頭問他的小問題照舊用 ask，不用 page。'+
+      (q?'\n【旁邊那頁你出的題目】'+q.map((x,i)=>'\n'+(i+1)+'. '+String(x.q||'').slice(0,400)+'\n　參考答案：'+String(x.a||'').slice(0,600)).join('')+'\n他寫了就照圖對照批改：先說對或錯，錯就指出是哪一行、為什麼（參考答案有疑問就自己重算）。還沒寫的不要說出答案。':'');};
+  const sideNote=()=>SDI.ask?'（上面是學生旁邊那一頁筆記現在的樣子，可能是他手寫的字、算式、畫的圖，或他打開的講義。先看懂再回答：講義就照上面的內容講；算式指明是哪一行；畫的圖就依他在學的東西給具體評語，先說哪裡好，再挑一兩個最值得改的地方，說清楚在哪個位置、怎麼改。看不清楚就說看不清楚，不要猜，也不要只說很棒）\n':'（上面是學生旁邊那一頁筆記現在的樣子，他剛在上面寫了新東西。跟他這句話有關才用；無關就照常教，不用提）\n';
+  const sideTake=(sp,a)=>{const L=Array.isArray(sp.page)?sp.page.filter(x=>x&&x.q).slice(0,6):[];if(!L.length||a.sdDone)return;a.sdDone=1;const S=SDON(),bad=e=>{log('並排','題目寫不到筆記頁（'+String(e&&e.message||e).slice(0,40)+'），改另開一本');try{window.__ntSend&&window.__ntSend({title:a.title||'練習',subject:subjNow()||'家教練習',items:L});}catch(x){}};
+    if(!S)return bad('並排關掉了');S.put(L).then(r=>{window.__mixSide.did(L,r.ids);log('並排','題目寫到筆記頁：'+r.n+' 題');}).catch(bad);};
+  const showFor=(req,stu)=>{const pg=!(SHOW&&!SHOW.n)&&!(V15.lastImg&&Date.now()-V15.lastImg.t<60000&&!SDASK.test(stu||''))?sideFor(stu):(SDI=null,'');if(pg)return pg;if(SDI&&SDI.ask)return '';if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
+  const imgNote=img=>SDI&&SDI.d&&img===SDI.d?sideNote():SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
   /* 要先想一下的問題（推導、證明、看照片、很長的問題），真模型要 7～8 秒才寫出第一句，這段時間完全沒聲音，學生不知道老師有沒有聽到。
      推導不能少想（沒測過對不對），所以由程式先回一句短的，不叫 AI；第一格先寫好就不念（bridge narAck）。mixa_slead=0 關。 */
   const SLEAD=['好，我們從頭推一次，一步一步來。','好，這個我們自己推推看，先從起點開始。','可以，我帶你從最前面慢慢推過來。'],PLEAD=['好，我們來證明它，先看手上有什麼。','可以，我們一步一步證明給自己看。'];
@@ -1135,7 +1178,7 @@ const SBV=(()=>{
   const OPENT=u=>{const m=String(u||'').replace(/[，。！？,.!?、\s]/g,'').match(/^(?:老師|你好|嗨|那|今天|請|可以|你|我|想要|想|要|來|先|幫我)*(?:教我|學習|學|複習|了解|認識)(?:一下|關於|好|會)*((?!學|習)[^教]{2,10}?)(?:的?(?:課|內容|部分|觀念|概念|單元))?(?:吧|嗎|好嗎|好不好|謝謝|老師)*$/);return m&&!/[這那哪它他你我第題]|怎麼|為什麼|什麼|如何|東西|新的|一點|多少|作業|功課|考|\d/.test(m[1])?m[1]:'';};
   /* 已經上了一陣子（沒有大綱），又說要學一個還沒講過的主題：跟剛開課一樣先給路線。以前只有整堂課的第一句才給 */
   const newTp=u=>{const t=OPENT(u);return !!t&&!covTxt().includes(t);};
-  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
+  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':SDI&&SDI.d===img?(SDI.ask?'好，我看一下。':''):'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
     if(DODER(stu))return pick(/推導/.test(stu)?SLEAD:PLEAD);return stu.length>150?'好，我聽到了，我把你的問題整理一下。':'';}
   /* 他說要從頭、從零、打地基：這一段不帶「已經講過、不要重講」和舊大綱，直接排一條從最基礎開始的路線來教。
      正在選路線時（plans）說「打地基」是在選，路線留著；照講義教、解題中不算 */
@@ -1166,7 +1209,7 @@ const SBV=(()=>{
       if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=a.noJ?null:a.goF!=null?a.goF:stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu,prevA):null;a.jump=go;if(go!=null)msJump(go,a.goF!=null?go>OL.cur:goFwd);const cv=fr?'':covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':frTxt(fr,go,()=>olTxt(job,go)).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length&&!(MAT.held>=0&&newTp(stu))?'':m),rt=(fr||sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?covNew(hln):'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
-      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;a.mxAt='\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡';const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(HKL&&!(sv&&sv.only)?HKL.extra(String(job.req||''),stu,go,mt?String((MAT.items[MAT.pin>=0?MAT.pin:MAT.cur]||{}).t||'').slice(0,80):''):'')+(fr?'':cutTxt(!DRY));if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
+      const shw=showFor(job.req,stu);if(shw&&!DRY){if(SDI&&SDI.d===shw){log('並排','老師看了旁邊那一頁（'+(SDI.ask?'他問的':'他剛寫了新的')+'）');}else SHOW.n++;try{const S=SDON();S&&S.seen();}catch(e){}}const sdt=sideTxt(stu);const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;a.mxAt='\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡';const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(HKL&&!(sv&&sv.only)?HKL.extra(String(job.req||''),stu,go,mt?String((MAT.items[MAT.pin>=0?MAT.pin:MAT.cur]||{}).t||'').slice(0,80):''):'')+(fr?'':cutTxt(!DRY))+sdt;if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
       return {user,img,stu};}
   /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
      現在字停住約 0.55 秒就先把同一份請求送出去，結果先收著、畫面和聲音都不動；確認的字一樣就直接接上，你又往下講就取消。mixa_pre=0 關。 */
@@ -1361,7 +1404,7 @@ const SBV=(()=>{
     A=HS[HS.length]={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
     const ms0=MIX2()?msSnap():null;if(ms0)a.snap={prevA,ms0};
-    try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
+    try{await waitReady();{const S=SDON();if(S&&stuOf(job.req)&&(SDASK.test(stuOf(job.req))||(S.get()||{}).ink))await S.ready(900);}if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
       else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true,true);}
@@ -1384,7 +1427,7 @@ const SBV=(()=>{
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(rcl(svFull(s.frames[seen++],a),a),a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));(a.mx?msTake:olTake)(sp,a);if(ms0)a.msSp=sp;planRelease();matTake(sp,a);paceTake(sp);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{qSay(a,a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(svFull(f,a),a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));(a.mx?msTake:olTake)(sp,a);if(ms0)a.msSp=sp;planRelease();matTake(sp,a);sideTake(sp,a);paceTake(sp);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{qSay(a,a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(svFull(f,a),a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       covAdd(a);A.done=true;if(ms0&&ML)try{msAfter(a,a.msSp||{});}catch(e){tlog('混合','混合層：'+(e.message||e));}V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}

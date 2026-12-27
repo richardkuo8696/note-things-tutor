@@ -993,7 +993,7 @@
     const ax = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr, yr: [0, Im * 1.15], log: !lin, xticks: lin ? niceTicks(xr[0], xr[1], 4).filter(v => v >= xr[0] && v <= xr[1]) : null, k: 'rl', yticks: niceTicks(0, Im, 4), xfmt: v => v >= 1e6 ? f2(v / 1e6) + 'M' : v >= 1e3 ? f2(v / 1e3) + 'k' : f2(v), xl: 'f（Hz）', yl: 'I（A）' });
     const pts = Array.from({ length: 241 }, (_, i) => { const x = xr[0] * Math.pow(kq * kq, i / 240); return [ax.X(x), ax.Y(I(x))]; }), cv = el('path', { d: pathD(pts), fill: 'none', stroke: BLUE, 'stroke-width': 3, 'data-k': 'rl:c' }, sv); drawIn(cv, .3, 1);
     const hp = el('g', { 'data-k': 'rl:bw' }, sv); el('line', { x1: gx, x2: gx + gw, y1: ax.Y(Im / Math.SQRT2), y2: ax.Y(Im / Math.SQRT2), stroke: GRY, 'stroke-dasharray': '5 4', 'stroke-width': 1.4 }, hp);
-    if (fl > xr[0] && fh < xr[1]) { el('line', { x1: ax.X(fl), x2: ax.X(fh), y1: ax.Y(Im / Math.SQRT2), y2: ax.Y(Im / Math.SQRT2), stroke: PUR, 'stroke-width': 4 }, hp); txt(hp, `頻寬 ${f2(BW)} Hz`, ax.X(fh) + 14, ax.Y(Im / Math.SQRT2) + 24, { size: 13, weight: 700, fill: PUR, anchor: 'start' }); }
+    if (fl > xr[0] && fh < xr[1]) { el('line', { x1: ax.X(fl), x2: ax.X(fh), y1: ax.Y(Im / Math.SQRT2), y2: ax.Y(Im / Math.SQRT2), stroke: PUR, 'stroke-width': 4 }, hp); txt(hp, `頻寬 ${f2(BW)} Hz`, ax.X(fh) + 24, ax.Y(Im / Math.SQRT2) + 24, { size: 13, weight: 700, fill: PUR, anchor: 'start' }); }
     txt(hp, 'I/√2', gx + gw - 4, ax.Y(Im / Math.SQRT2) - 6, { size: 12, fill: SUB, anchor: 'end' }); fadeIn(hp, 1.4);
     const pk = el('g', { 'data-k': 'rl:pk' }, sv); el('line', { x1: ax.X(f0), x2: ax.X(f0), y1: ax.Y(0), y2: ax.Y(Im), stroke: ORG, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, pk); txt(pk, `f₀ = ${f2(f0)} Hz`, ax.X(f0), ax.Y(Im) - 10, { size: 14, weight: 800, fill: ORG }); fadeIn(pk, 1.2);
     const rows = [['f₀ = 1/(2π√LC)', `= ${f2(f0)} Hz（XL = XC，Z = R）`], ['Q = (1/R)√(L/C)', `= ${f2(Q)}　頻寬 = f₀/Q = ${f2(BW)} Hz`], ['共振電流 I = V/R', `= ${f2(Im)} A`]];
@@ -1873,18 +1873,18 @@
   R.ask = async p => {
     const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', FS = small ? 22 : 28, lab = String(p.label || '題目'), one = W(q, FS) * 1.05;
     /* 卡片寬度跟著題目長度：短題目一行剛好、長題目折成兩三行的方塊。以前一律 960 寬，和圖並排時整張被縮到看不清楚，前面的圖還被收掉 */
-    const W0 = p._w > 0 ? Math.max(300, p._w) : small ? 360 : Math.min(860, Math.max(one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150), 36 + arr(p.choices || p.options || p.opts).slice(0, 6).reduce((q, c) => q + 78 + W(String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c), 23), 0)));   /* 選項排得下一列就排一列 */
-    const up = p._w > 0 && p._w < 560, lines = G.wrap(q, FS, W0 - (up ? 48 : 150)), h1 = lines.length * FS * 1.45 + 44 + (up ? 46 : 0);   /* 窄欄：「題目」放在上面，字用整個寬度 */
+    const W0 = p._strip ? Math.min(p._w, one + 176) : p._w > 0 ? Math.max(300, p._w) : small ? 360 : Math.min(860, Math.max(one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150), 36 + arr(p.choices || p.options || p.opts).slice(0, 6).reduce((q, c) => q + 78 + W(String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c), 23), 0)));   /* 選項排得下一列就排一列 */
+    const bar = !!p._strip, up = !bar && p._w > 0 && p._w < 560, lines = G.wrap(q, FS, W0 - (up ? 48 : 150)), h1 = lines.length * FS * 1.45 + (bar ? 32 : 44) + (up ? 46 : 0);   /* 窄欄：「題目」放在上面，字用整個寬度 */
     /* 選項（choices）：以前寫了也不會出現，學生不知道有哪些可以選 */
     const CH = arr(p.choices || p.options || p.opts).map(c => String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c).replace(/^\s*[（(]?[A-Ha-h][).）、．]\s*/, '')).filter(Boolean).slice(0, 6), cf = small ? 19 : 23, cp = []; let cx = 24, cy = h1 - 4; CH.forEach((c, i) => { const w = Math.min(W0 - 48, W(c, cf) + 66); if (cx > 24 && cx + w > W0 - 20) { cx = 24; cy += cf + 34; } cp.push([c, i, cx, cy, w]); cx += w + 12; }); const h = CH.length ? cy + cf + 44 : h1;
     const g = el('g', { 'data-k': 'ask:b' }, sv); el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: soft(ORG, .1), stroke: ORG, 'stroke-width': 2.5 }, g);
     el('rect', { x: 22, y: up ? 20 : h1 / 2 < 60 ? h1 / 2 - 20 : 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, up ? 47 : h1 / 2 < 60 ? h1 / 2 + 7 : 51, { size: 21, weight: 800, fill: '#fff' });
-    lines.forEach((l, i) => txt(g, l, up ? 24 : 128, (up ? 66 : 22) + FS * 1.12 + i * FS * 1.45, { size: FS, weight: 800, anchor: 'start', k: 'ask:l' + i }));
+    lines.forEach((l, i) => txt(g, l, up ? 24 : 128, (up ? 66 : bar ? 16 : 22) + FS * 1.12 + i * FS * 1.45, { size: FS, weight: 800, anchor: 'start', k: 'ask:l' + i }));
     cp.forEach(([c, i, x, y, w]) => { const u = el('g', { 'data-k': 'ask:c' + i }, g), hh = cf + 22; el('rect', { x, y, width: w, height: hh, rx: hh / 2, fill: '#fff', stroke: soft(ORG, .45), 'stroke-width': 1.5 }, u); el('circle', { cx: x + hh / 2, cy: y + hh / 2, r: hh / 2 - 6, fill: soft(ORG, .2) }, u); txt(u, 'ABCDEF'[i], x + hh / 2, y + hh / 2, { size: cf - 4, weight: 800, fill: ORG, base: 'central' }); txt(u, c, x + hh + 6, y + hh / 2, { size: cf, weight: 600, anchor: 'start', base: 'central' }); });
     g.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: '0s', dur: '.35s', fill: 'freeze' }, g);
     el('animateTransform', { attributeName: 'transform', type: 'translate', from: '0 14', to: '0 0', begin: '0s', dur: '.45s', fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '.2 .8 .2 1' }, g);
     const pl = el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: 'none', stroke: ORG, 'stroke-width': 2.5, opacity: 0 }, sv); el('animate', { attributeName: 'opacity', values: '0;.8;0', begin: '.5s', dur: '1.6s', repeatCount: '2' }, pl);
-    sv.dataset.cap = 1.05; sv.dataset.bare = 1;   /* 和別的圖並排時不要被放得比主圖的字還大（12/22 抓 bug B40） */ return fin(sv, W0, h, 0, 0); };
+    if (!CH.length && !small) sv.dataset.tw = Math.round(one / 1.05); sv.dataset.cap = 1.05; sv.dataset.bare = 1;   /* 和別的圖並排時不要被放得比主圖的字還大（12/22 抓 bug B40） */ return fin(sv, W0, h, 0, 0); };
 
   /* ======== 老師常寫、以前沒有的種類（12/22）：畫不出結構時只剩一串圓點，或只剩標題 ======== */
   const nm2 = x => x && typeof x === 'object' ? String(x.label ?? x.name ?? x.title ?? x.text ?? x.t ?? '') : String(x ?? '');

@@ -49,7 +49,7 @@
       tc.requestAccessToken({ prompt: '' });
     });
   }
-  /* 「從其他 App 搬過來」（12/27，app/move.js）：drive.file 看不到別的 App 建的資料夾，要讀 Goodnotes、Notability 的自動備份得另外要「唯讀」。
+  /* 一鍵匯入專案（12/27，app/move.js）：drive.file 看不到別的 App 建的資料夾，要讀 Goodnotes、Notability 的自動備份得另外要「唯讀」。
      跟上面那把權杖完全分開：只有按「連雲端硬碟」才要、只讀不寫，不會拿去做備份。一樣的規則：不是自己按的就絕對不開 Google 視窗（App 外殼的安靜更新不會跳畫面，可以）。 */
   let rtok = null; try { rtok = JSON.parse(SS.get('nt_move_tok') || 'null'); } catch (e) {}
   const readOk = () => ready() && (NAT ? typeof NAT.driveRead === 'function' : !inApp), readLive = () => !!(rtok && rtok.exp > Date.now() + 60000);

@@ -8,7 +8,7 @@ const go=()=>{if(!on)return;on=false;const L=q;q=[];for(const[,f,a]of L)try{f(..
 document.addEventListener('DOMContentLoaded',()=>st.call(window,go,0));st.call(window,go,4000)})();</script><script id="ntCutJs">(()=>{const Z=/^@media[^{]*(?:width|height|orientation|aspect)/;
 const cut=window.__ntCut=css=>{const out=[];let a=0,d=0,b=-1;for(const m of css.matchAll(/\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|[{}]|@media[^{;]*/g)){const t=m[0],i=m.index;if(t[0]==='@'){if(!d&&Z.test(t)){out.push(css.slice(a,i));a=b=i}}else if(t==='{')d++;else if(t==='}'&&!--d&&b>=0){out.push(css.slice(a,i+1));a=i+1;b=-1}}out.push(css.slice(a));return d?[css]:out.filter(x=>x.trim())};
 const ID=new Set(['ntLineCss','ntGoldCss','ntFilesUi','lnMenuCss','lnSetCss','lnTypeCss']);
-new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@keyframes mxVb{50%{opacity:.25}}@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes v15spin{to{transform:rotate(360deg)}}@keyframes v15flow{to{stroke-dashoffset:-52}}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes planSpin{to{transform:rotate(360deg)}}@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxSpin{to{--uxA:360deg}}@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}@keyframes skT{from{opacity:.25}to{opacity:1}}@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}@keyframes nttLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes nttIn{from{opacity:0;translate:0 -6px}}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}@keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}@keyframes ntGeIn{from{outline-color:transparent}to{outline-color:transparent}}@keyframes ntGr{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(var(--z,1.7));opacity:0}}@keyframes ntGf{0%{opacity:.95}100%{opacity:0}}@keyframes ntGd{0%{stroke-dashoffset:var(--n);opacity:1}62%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes ntGt{to{opacity:.55}}</style><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['se',['settings.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['tt',['triThink.on']],['ne',['nttEnd']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
+new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@keyframes mxVb{50%{opacity:.25}}@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes v15spin{to{transform:rotate(360deg)}}@keyframes v15flow{to{stroke-dashoffset:-52}}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes planSpin{to{transform:rotate(360deg)}}@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxSpin{to{--uxA:360deg}}@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}@keyframes skT{from{opacity:.25}to{opacity:1}}@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}@keyframes nttLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes nttIn{from{opacity:0;translate:0 -6px}}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}@keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}@keyframes osGone{0%,42%{stroke-dashoffset:0}58%,84%{stroke-dashoffset:-1.050}85%{stroke-dashoffset:1.050}100%{stroke-dashoffset:0}}@keyframes osTap1{0%,20%{transform:scale(1.500)}30%,36%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osTap2{0%,12%{transform:scale(1.500)}19%{transform:scale(.82)}27%{transform:scale(1.500)}35%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osSwipe{0%,18%{transform:none}46%,70%{transform:translateX(-24px)}90%,100%{transform:none}}@keyframes osRun{0%{transform:translate(-11px,0)}42%{transform:translate(-11px,0)}58%,80%{transform:translate(23px,0)}100%{transform:none}}@keyframes osRing{0%{transform:scale(.2)}40%,80%{transform:scale(1.250)}100%{transform:scale(1)}}@keyframes osRub{0%{stroke-dashoffset:1.050}40%{stroke-dashoffset:0}58%,99%{stroke-dashoffset:-1.050}100%{stroke-dashoffset:0}}@keyframes ntGeIn{from{outline-color:transparent}to{outline-color:transparent}}@keyframes ntGr{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(var(--z,1.7));opacity:0}}@keyframes ntGf{0%{opacity:.95}100%{opacity:0}}@keyframes ntGd{0%{stroke-dashoffset:var(--n);opacity:1}62%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes ntGt{to{opacity:.55}}</style><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['se',['settings.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['tt',['triThink.on']],['ne',['nttEnd']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
 const put=w=>{const on=w[1].some(i=>{const e=E[i.id];return e&&e.isConnected&&(i.c?e.classList.contains(i.c):!i.x||e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
 const see=()=>{const N=[];for(const w of W)for(const i of w[1]){const e=document.getElementById(i.id);if(e&&e!==E[i.id]){E[i.id]=e;N.push(i)}}
 for(const i of N)new MutationObserver(()=>{for(const w of W)if(w[1].some(j=>j.id===i.id))put(w)}).observe(E[i.id],i.x?{childList:true}:{attributes:true,attributeFilter:['class']});
@@ -179,16 +179,27 @@ void main(){
   /* 12/22 抓 bug（B02）：上課中網路閃斷一下，學生那句話就不見了，還跳英文「Failed to fetch」。根因：連不上時沒有人重試。
      所有 AI 請求都經過這裡，所以只在這裡處理一次：連不上（fetch 直接失敗，伺服器沒收到）就等網路回來再送，最多約 12 秒；被取消（插話、結束上課）立刻放棄。
      有收到回應的（不管狀態碼）不重送，避免重複計費。 */
-  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); sg && sg.addEventListener('abort', f); });
+  /* 12/27 Richard：網路明明正常，卻一直跳「網路有問題」。根因：以前只要一個請求失敗、一條語音連線被伺服器關掉、或裝置說一聲 offline，就直接當成網路斷了，沒有人去確認。
+     現在全部問這裡：真的連一次我們的伺服器（不用登入、不花費用），隔 1.2 秒兩次都不通才算斷線。斷線後每 3 秒再試，通了就發 nt-net 讓提示自己收掉。
+     down()＝已確認不通；check()＝現在確認一次，回傳是不是不通。 */
+  const Net = window.__ntNet = (() => { let bad = false, p = null, tm = 0;
+    const hit = () => new Promise(ok => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000); F0(BASE + '/', { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ac.signal }).then(() => ok(true), () => ok(false)).then(() => clearTimeout(t)); });
+    const set = v => { clearTimeout(tm); if (v) tm = setTimeout(again, 3000); if (v === bad) return; bad = v; dispatchEvent(new CustomEvent('nt-net', { detail: v })); };
+    const again = async () => { if (document.hidden) { tm = setTimeout(again, 3000); return; } set(!(await hit())); };
+    const check = () => p || (p = (async () => { let up = await hit(); if (!up && !bad) { await new Promise(z => setTimeout(z, 1200)); up = await hit(); } p = null; set(!up); return !up; })());
+    addEventListener('offline', check); addEventListener('online', () => { if (bad) again(); }); if (navigator.onLine === false) check();
+    return { down: () => bad, check }; })();
+  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); removeEventListener('nt-net', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); addEventListener('nt-net', f); sg && sg.addEventListener('abort', f); });
   async function sure(u, o) {
-    const sg = o.signal, once = o.body && typeof o.body !== 'string';
+    const sg = o.signal, once = o.body && typeof o.body !== 'string'; let over = false; const done = () => { over = true; Tell.clear('net'); };
     for (let k = 0; ; k++) {
-      try { const r = await F(u, o); if (k) Tell.clear('net'); return r; }
-      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) throw e;
-        if (once || k >= 4) { Tell.clear('net'); throw Object.assign(new Error('網路斷了，這句沒有送出去。連上後再說一次'), { offline: true }); }
-        Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 });
-        await nap(navigator.onLine === false ? 4000 : [400, 900, 2000, 3000][k], sg);
-        if (sg && sg.aborted) throw new DOMException('Aborted', 'AbortError'); } } }
+      try { const r = await F(u, o); if (k) done(); return r; }
+      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) { over = true; throw e; }
+        if (once || k >= 4) { const off = await Net.check(); done(); throw Object.assign(new Error(off ? '網路斷了，這句沒有送出去。連上後再說一次' : '老師沒接上，這句沒有送出去。再說一次'), { offline: true }); }
+        /* 先安靜地重送；確認網路真的不通才說 */
+        if (!k) Net.check().then(off => { if (off && !over && !(sg && sg.aborted)) Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 }); });
+        await nap(k && Net.down() ? 4000 : [400, 900, 2000, 3000][k], sg);
+        if (sg && sg.aborted) { over = true; throw new DOMException('Aborted', 'AbortError'); } } } }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -215,6 +226,7 @@ void main(){
     [/麥克風打不開|NotFoundError/i, () => ({ id: 'mic', t: '找不到可以用的麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
     [/千問|語音連線|聽寫|念稿/, () => ({ id: 'voice', t: '語音暫時連不上。檢查網路後再按一次麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
     [/Failed to fetch|NetworkError|Load failed|網路斷了/i, () => ({ id: 'net', t: '網路斷了，這句沒有送出去。連上後再說一次', ms: 8000 })],
+    [/沒接上，這句沒有送出去/, () => ({ id: 'busy', t: '老師剛才沒接上，請再說一次', ms: 7000 })],
     [/429|忙線|(大腦|串流)錯誤 ?(5\d\d|.*overloaded)/i, () => ({ id: 'busy', t: 'AI 老師現在有點忙，請再說一次', ms: 7000 })],
     [/金鑰無效|大腦錯誤 401|還沒登入/, () => ({ id: 'auth', t: '登入過期了，請重新登入', ms: 7000 })],
     [/大腦(錯誤|串流錯誤)/, () => ({ id: 'busy', t: '剛剛沒有接上，請再說一次', ms: 7000 })],
@@ -239,7 +251,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
       if (o.act) { const n = document.createElement('button'); n.type = 'button'; n.textContent = o.act; d.appendChild(n); }
       /* 外框左上的膠囊、右上的「⋯」在窄畫面會擋到，往下移一排 */
       d.classList.toggle('lo', innerWidth < 1000 || document.body.classList.contains('v15m')); d.classList.add('on'); clearTimeout(this.tm); this.tm = setTimeout(() => this.clear(), o.ms || 5000); },
-    clear(id) { if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
+    clear(id) { if (id === 'net' && window.__ntTell) window.__ntTell.ok(); if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
     raw(m) { const s = String(m || '').trim(); if (!s) return false; for (const [re, f] of RULE) if (re.test(s)) { const o = f(); this.say(o.t, o); return true; } return false; },
     /* 監看舊的兩個出口：#hint 只轉出事的那幾種（平常的「連線中」「換你說」不用跳）；#btToast 全部轉 */
     watch() { const see = (el, all) => { if (!el || el.__ntW) return; el.__ntW = 1; let last = ''; const f = () => { const s = el.textContent; if (all ? el.style.display === 'none' : s === last) { last = s; return; } last = s; if (!this.raw(s) && all && s) this.say(s, { ms: 5000 }); };
@@ -251,8 +263,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
   /* 沒有網路：說清楚還能做什麼，回來了也說一聲。筆記頁和學習頁都載入這支，藏著的那頁不說 */
   const seen = () => { try { const f = window.frameElement; return !f || f.checkVisibility({ opacityProperty: true, visibilityProperty: true }); } catch (e) { return true; } };
   let wasOff = false;
-  addEventListener('offline', () => { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); });
-  addEventListener('online', () => { if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
+  addEventListener('nt-net', e => { if (e.detail) { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); return; } if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
 
   /* ---- 1：登入畫面 ---- */
   const Gate = {
@@ -394,7 +405,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1841）
+/* Note Things Beta：三段式語音轉接層（build 1227.1916）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -627,8 +638,9 @@ const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|�
    現在這幾種直接交給大腦做，先應一聲。深度模式、做成影片更直接：程式馬上做，不用等 AI 決定。mixa_appcmd=0 關。 */
 const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫寫看|來寫|我寫|我練習|我做)|(出|送|傳).{0,8}(練習|題目?).{0,4}(到|在|去).{0,3}(平板|筆記)/, '好，我出題給你。'], [/(看|讀|找|打開|查|列).{0,10}(雲端|硬碟)|(雲端|硬碟).{0,8}(看|讀|找|打開|查|有什麼|有哪些)/, '好，我看一下你的雲端。'], [/(記住|記下|記得).{0,12}(教法|方式|我喜歡|習慣)|以後(都|就|請|也|要).{0,14}(教|講|方式)|做成skill/i, '好，我記下來。'], [/考試範圍|考哪(裡|些|幾章)|(我|之前|上次)(有)?(放|上傳|存|傳)(過|上去)?的.{0,6}(資料|檔案|講義|筆記|投影片|簡報|pdf|考卷|考古題)|(資料夾|檔案)(裡|裏)/i, '好，我看一下你放的資料。', 1]];
 /* 「出一題考我」分鏡老師已經出題問了，大腦不用再出一題（以前會連問兩題）；「給老師看」也是分鏡老師就看完了 */
-const needTool = t => { t = String(t || ''); if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
-const toolLead = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
+const sideOwn = t => { try { return !!(window.__mixSide && window.__mixSide.own(t)); } catch (e) { return false; } };   /* 並排：看筆記頁、把題目寫上去由分鏡老師做完 */
+const needTool = t => { t = String(t || ''); if (sideOwn(t)) return false; if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
+const toolLead = t => { const n = norm(t); if (sideOwn(t)) return ''; if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
 /* 單獨一句就是插話的短詞：老師的稿子裡常常也有同樣的字，不可以當成回音丟掉。真的回音會連前後的字一起收進來 */
 const INTJ_RE = /^(老師|欸|誒|那|可是|啊|等等)*(為什麼(會這樣|這樣|呢)?|為何|不對|不是|不懂|我?(聽|看)不懂|什麼意思|什麼|等一下|等等|再(說|講)一(次|遍)|慢一點|太快了?|怎麼(會|來的)|蛤)(呢|啊|呀|吧|耶|欸|啦|了|老師)*$/, YN_RE = /^(老師)?(不對|不是)(啊|吧|喔|老師)*$/;
 /* 「大聲一點」「太小聲了」：1 變大、-1 變小；聽不出來就 0 */
@@ -2906,7 +2918,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
       tc.requestAccessToken({ prompt: '' });
     });
   }
-  /* 「從其他 App 搬過來」（12/27，app/move.js）：drive.file 看不到別的 App 建的資料夾，要讀 Goodnotes、Notability 的自動備份得另外要「唯讀」。
+  /* 一鍵匯入專案（12/27，app/move.js）：drive.file 看不到別的 App 建的資料夾，要讀 Goodnotes、Notability 的自動備份得另外要「唯讀」。
      跟上面那把權杖完全分開：只有按「連雲端硬碟」才要、只讀不寫，不會拿去做備份。一樣的規則：不是自己按的就絕對不開 Google 視窗（App 外殼的安靜更新不會跳畫面，可以）。 */
   let rtok = null; try { rtok = JSON.parse(SS.get('nt_move_tok') || 'null'); } catch (e) {}
   const readOk = () => ready() && (NAT ? typeof NAT.driveRead === 'function' : !inApp), readLive = () => !!(rtok && rtok.exp > Date.now() + 60000);
@@ -16033,32 +16045,32 @@ const SBV=(()=>{
   /* 通用圖（mixa/gen.js，任何科目都能用）＋「每格都要有圖」。Richard 12/20 手機截圖：開場只放一張小文字卡（說「畫板上是三個基本閘」卻沒畫閘）。
      根因＝開場規則寫「一個 scene 或 text」，而且除了 text 沒有通用的圖可選；現在開場一定要有圖，text 只能當配角。 */
   const GEN='\n\n更多通用的圖（任何科目都能用，引擎排版、算比例、補動畫）：\n'+
-    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。\n'+
-    '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」。\n'+
-    '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。\n'+
+    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。要指出差多少加 "diff":{"from":"售價","to":"材料","label":"賺 42 元"}，差幾倍改寫 "ratio":{"from":…,"to":…,"label":"×2"}；要跟一條線比（原價、及格、平均）加 "ref":{"v":100,"label":"原價","gap":true}，gap 會標出每根差多少；從一個數一路加減到結果用 "mode":"waterfall"，增減寫正負數。\n'+
+    '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」；欄可加 "icon":"貓"，標題上面會有圖。\n'+
+    '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。並列的選項、不是做完一步算一步的，加 "done":false；會分岔、會合的流程改用 graph。\n'+
     '20. venn：集合、共同點與差異。{"kind":"venn","sets":[{"label":"貓","items":["會爬樹"]},{"label":"狗","items":["會看門"]}],"both":["哺乳類","寵物"]}（最多 3 個集合）\n'+
     '21. card：新名詞、定義、概念。{"kind":"card","term":"光合作用","en":"Photosynthesis","def":"植物用光把二氧化碳和水變成葡萄糖和氧氣","points":["在葉綠體進行"],"eg":"例：白天葉子冒出的氣泡是氧氣"}：比 text 大、清楚，介紹新名詞一律用 card。\n'+
     '22. pie：比例、組成（加起來是整體）。{"kind":"pie","items":[{"label":"氮","v":78},{"label":"氧","v":21},{"label":"其他","v":1}],"center":"空氣","hl":[1]}：百分比由引擎算。\n'+
-    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}\n'+
+    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}，marks 可加 "color"；推測、不確定的 range 加 "dash":true。\n'+
     '24. timeline：歷史事件、發展順序、里程碑（不需真實比例時用它，比 numline 好看）。{"kind":"timeline","items":[{"t":"1914","label":"一戰爆發","note":"小字"}],"hl":0}：hl＝現在講的那一個。\n'+
     '25. cycle：循環、週期、反覆的過程（水循環、細胞週期、PDCA）。{"kind":"cycle","items":["蒸發","凝結",{"label":"逕流","note":"小字"}],"center":"水循環","hl":1}\n'+
     '26. quad：2×2 分類、四象限（兩個維度高低）。{"kind":"quad","xlabel":"重要","ylabel":"緊急","names":["左下","右下","左上","右上"],"items":[{"label":"期末考","q":4}]}：q 1 左下、2 右下、3 左上、4 右上。\n'+
-    '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}\n'+
+    '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}（一點代表很多個時加 "per":1000,"unit":"人"）\n'+
     '28. gauge：數值落在哪個區段（pH、溫度、血壓、分數等級）。{"kind":"gauge","min":0,"max":14,"v":3,"label":"pH","zones":[{"to":7,"label":"酸性","color":"紅"},{"to":14,"label":"鹼性","color":"藍"}]}\n'+
-    '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX。\n'+
+    '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX；代完數字的答案加 "result":"3000"。\n'+
     '30. io：輸入→過程→輸出（化學反應、函數、機器、程式）。{"kind":"io","in":["CO₂","H₂O","光"],"box":"光合作用","note":"葉綠體","out":["葡萄糖","O₂"]}\n'+
     '31. stat：重要數字、常數、統計結果的大字卡。{"kind":"stat","items":[{"v":"9.8","unit":"m/s²","label":"重力加速度"}]}\n'+
     '32. pyramid：層級（需求層次、食物鏈、金字塔結構），由上到下。{"kind":"pyramid","items":["自我實現","尊重","愛與歸屬","安全","生理"],"hl":2}\n'+
     '33. balance：天平（等式兩邊、守恆、比重量）。{"kind":"balance","left":["2x","3"],"right":["11"],"label":"兩邊一樣重"}；要比輕重給 lw/rw 數字或每項 w。\n'+
     '34. fraction：分數長條或圓（等值分數、比大小、機率）。{"kind":"fraction","items":[{"n":1,"d":2},{"n":2,"d":4}]}；圓形加 "style":"circle"。\n'+
-    '35. check：條件清單 ✓✗（判斷條件、檢查步驟、性質是否成立）。{"kind":"check","items":[{"label":"連續","ok":true},{"label":"可微","ok":false},{"label":"有界"}],"result":"不可微"}\n'+
+    '35. check：條件清單 ✓✗（判斷條件、檢查步驟、性質是否成立）。{"kind":"check","items":[{"label":"連續","ok":true},{"label":"可微","ok":false},{"label":"有界"}],"hl":1,"result":"不可微"}（hl＝現在講第幾項）\n'+
     '36. sentence：句子拆解（文法、詞性、句型），每個字下面標角色。{"kind":"sentence","words":[{"t":"The cat","tag":"主詞"},{"t":"ate","tag":"動詞"},{"t":"the fish","tag":"受詞"}],"hl":1,"tr":"貓吃了魚"}\n'+
     '37. chat：對話泡泡（語言會話、角色對話、問答情境）。{"kind":"chat","msgs":[{"who":"A","t":"¿Cómo estás?","tr":"你好嗎？"},{"who":"B","t":"Muy bien.","tr":"很好。"}]}\n'+
     '38. derive：推導／計算過程，每步在 = 對齊、右邊寫這步做了什麼；下一格同一個 derive 多加一行，只會畫新的那行。{"kind":"derive","steps":[{"l":"V","r":"IR","note":"歐姆定律"},{"r":"2 \\\\times 5","note":"代入"},{"r":"10\\\\,\\\\text{V}"}],"hl":2}：l、r 是 LaTeX；只寫 r 就是接著上一行的「= …」；op 可換成 ≈、<、⇒。\n'+
     '39. matrix：矩陣、行列式（線性代數、聯立方程的係數）。{"kind":"matrix","name":"A","rows":[[2,-1],[1,3]],"hl":{"row":0,"col":1,"cells":["1,0"]},"bracket":"[|(|\\|","after":"= ad-bc","note":"小字"}\n'+
     '40. code：程式碼（任何語言、虛擬碼），行號＋上色；hl＝現在講的行，notes 在那行旁邊寫說明，out＝執行結果；下一格多一行只會畫新的那行。{"kind":"code","lang":"python","src":"x = 3\\nprint(x * 2)","hl":[1],"notes":{"1":"印出 6"},"out":"6"}\n'+
     '41. forces：受力圖（自由體圖、向量合成）：物體在中間、箭頭長度依大小比例由引擎算。{"kind":"forces","body":"box|ball|dot","label":"m","forces":[{"dir":"down","mag":10,"label":"mg"},{"dir":"up","mag":10,"label":"F_N"},{"dir":30,"mag":5,"label":"F"}],"incline":30,"components":true,"net":"合力向右"}：dir 是 up/down/left/right 或角度（從右邊逆時針）；incline 是斜面角度（可省）；components 畫斜向力的分量；label 用 _ 寫下標。\n'+
-    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號。\n'+
+    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號；一樣長的重複很多段寫 {"v":1,"n":15}；段可以有 "color"，走掉的段寫 "gone":true；時間分段（紅綠燈、排程）加 "axis":"秒"。\n'+
     '43. logic：邏輯閘電路（數位邏輯、布林代數、加法器）：給布林式就好，引擎排成課本的閘電路；values 給輸入 0/1 會算出每條線的值（1 的線橘色），下一格只改 values 線會換色。{"kind":"logic","expr":"(A AND B) OR NOT C","values":{"A":1,"B":0,"C":0}}；也可寫 A\'B + AB\'、A·B、A⊕B；多輸出或指定閘用 {"gates":[{"id":"x1","type":"XOR","in":["A","B"]}],"out":{"S":"x1"}}。\n'+
     '44. kmap：卡諾圖（2～4 變數化簡）。{"kind":"kmap","vars":["A","B","C","D"],"ones":[0,2,8,10],"dc":[5],"groups":[{"cells":[0,2,8,10],"label":"B\'D\'"}]}：格雷碼順序、跨邊界的圈由引擎畫；先只給 ones，下一格再加 groups 就會一圈一圈出現。\n'+
     '45. phasor：相量圖（交流電路、RLC、阻抗三角形、向量相加）。{"kind":"phasor","items":[{"label":"V_R","mag":6,"ang":0},{"label":"V_L","mag":8,"ang":90,"tail":"V_R","dash":true},{"label":"V_S","mag":10,"ang":53.1}],"angles":[["V_R","V_S","φ"]],"wave":true,"note":"V_S = V_R + V_L"}：ang 是度數（逆時針）；tail＝接在哪個向量的頭上；wave 在旁邊畫對應的正弦波看相位差。\n'+
@@ -16069,7 +16081,7 @@ const SBV=(()=>{
     '50. wave：會動的波。{"kind":"wave","type":"travel"}（行進波，自動標 λ、A、v）｜{"kind":"wave","type":"standing","n":3}（駐波，第 n 諧音，自動標節點 N、腹點 A）｜{"kind":"wave","type":"longitudinal"}（縱波／聲波，疏密＋壓力曲線）；可加 note。\n'+
     '51. levels：能階圖／半導體能帶。{"kind":"levels","levels":[{"label":"n=1","E":-13.6},{"label":"n=2","E":-3.4},{"label":"n=3","E":-1.51}],"transitions":[["n=3","n=2","656 nm"]],"unit":"eV"}（能階照能量比例放，往下的躍遷自動畫放出的光子）｜{"kind":"levels","type":"n-type","Eg":1.12}（能帶：intrinsic／n-type／p-type，自動畫 Ec、Ev、EF、電子電洞、施體受體能階）。\n'+
     '52. profile：反應能量圖（活化能、放熱吸熱、催化劑、多步反應）。{"kind":"profile","reactants":{"label":"A + B","E":50},"products":{"label":"C","E":10},"Ea":60,"catalyst":true}：只給能量數字，曲線、Ea 與 ΔH 箭頭程式畫；多步反應用 "peaks":[60,75],"intermediates":[40]。\n'+
-    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
+    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條；學生沒學過 μ、σ 時加 symbols:false）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
     '54. ptree：機率樹（條件機率、抽球、篩檢），葉子路徑機率由引擎乘。{"kind":"ptree","branches":[{"label":"紅","p":"3/5","branches":[{"label":"白","p":"2/4"},…]},…],"hl":["紅","白"]}；每層一樣用 levels:[[{label,p},…],…]；root 起點名。\n'+
     '55. unitcircle：單位圓三角函數（sin、cos、tan、特殊角、弧度、象限正負），精確值由引擎算。{"kind":"unitcircle","angle":"3π/4","show":["sin","cos","tan"],"signs":"astc"}；angle 可寫 30、"π/6"、"135°"；"special":true 標出所有特殊角弧度（"deg" 標度數）；signs:true 標各象限 (±,±)。\n'+
     '56. punnett：遺傳棋盤方格（孟德爾、單基因／雙基因雜交、X 性聯遺傳），配子、格子、基因型與表現型比例由引擎算。{"kind":"punnett","p1":"AaBb","p2":"AaBb","traits":{"A":["圓","皺"],"B":["黃","綠"]}}（traits＝[顯性名, 隱性名]）；性聯：{"p1":"XAXa","p2":"XAY","traits":{"A":["正常","色盲"]}}；hl:["aa"] 只亮某些格。\n'+
@@ -16216,10 +16228,10 @@ const SBV=(()=>{
     geo:[/地圖|地理|世界地圖|世界各地|首都|大陸|大洲|亞洲|歐洲|非洲|美洲|中東|東南亞|海洋|太平洋|大西洋|海峽|運河|河流|長江|黃河|絲路|絲綢之路|航線|航海|貶謫|被貶|流放|出塞|邊塞|西域|江南|嶺南|塞外|長安|洛陽|汴京|金陵|戰役|戰爭|二戰|一戰|殖民|帝國|朝代|疆域|版圖|遷徙|遊歷|出使|探險|大航海|哥倫布|鄭和|玄奘|經緯|緯度|經度|赤道|回歸線|時區|地球儀|globe|\bmap\b|geograph|countries|continent|voyage/i,
       '• map：地圖（國文詩人行跡、歷史、地理都用）。國名、地名直接寫中文（古今都可：長安、汴京、金陵、黃州、赤壁、潯陽、敦煌、君士坦丁堡、巴黎…），引擎內建座標，不要自己給經緯度（內建查不到才給 lon、lat）。'+
       '{"kind":"map","region":"中國古代","routes":[{"path":["汴京","黃州","惠州","儋州"],"label":"蘇軾被貶"}],"places":[{"name":"長安","type":"capital"},{"name":"泰山","type":"mountain"},{"name":"赤壁","type":"battle"},{"name":"玉門關","type":"pass"}],"rivers":["長江","黃河"]}｜'+
-      '陣營上色 {"kind":"map","groups":[{"label":"同盟國","names":["美國","英國","蘇聯","法國"]},{"label":"軸心國","names":["德國","日本","義大利"]}]}｜單純亮國家 {"highlight":["日本","韓國"]}。'+
+      '陣營上色 {"kind":"map","groups":[{"label":"同盟國","names":["美國","英國","蘇聯","法國"]},{"label":"軸心國","names":["德國","日本","義大利"]}]}｜單純亮國家 {"highlight":["日本","韓國"]}｜量兩地距離 routes 寫 {"from":"多佛","to":"加萊","dist":true}（虛線沒箭頭，公里數引擎算）。'+
       'region 可寫：世界、亞洲、東亞、中國、中國古代、江南、臺灣、日本、朝鮮半島、東南亞、南亞、中東、中亞、歐洲、西歐、東歐、地中海、非洲、北美、美國、南美、大洋洲、絲路、太平洋、大西洋、印度洋；不寫就依地點自動取景。'+
       'path 依序列出經過的地點，引擎畫大圓弧路線、一段一段畫出來並編號；海路加 "sea":true。海洋名稱、比例尺、指北、中國範圍的長江黃河由引擎自動加。\n'+
-      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}。講經緯度、時區、晝夜、地球是圓的時用。\n'],
+      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}；地軸要歪著畫加 "tilt":23.5（換格改數字，地軸會跟著歪）。講經緯度、時區、晝夜、地球是圓的時用。\n'],
     astro:[/太陽系|行星|恆星|衛星|月相|月亮|月球|盈虧|上弦|下弦|日食|月食|日蝕|月蝕|季節|四季|夏至|冬至|春分|秋分|晝夜|晝長|太陽高度|正午|日出方位|地軸|自轉|公轉|銀河|宇宙|太空|天文|地科|地球科學|赫羅|HR ?圖|星系|超新星|黑洞|白矮星|中子星|紅巨星|主序星|光度|地球內部|地殼|地函|地核|內核|外核|地震波|P ?波|S ?波|影區|planet|solar ?system|moon ?phase|eclipse|season|stellar|galaxy|supernova|black hole/i,
       '• solar：太陽系（行星照真實週期比例公轉、小行星帶、類地／類木行星；highlight 的行星列出距離、週期、大小）。{"kind":"solar","highlight":["地球","木星"]}｜只看內行星（距離真實比例）{"inner":true}。\n'+
       '• seasons：四季成因（地軸傾斜 23.5° 方向固定、二分二至位置、直射緯度；右邊算出某地正午太陽高度角與晝長）。{"kind":"seasons","lat":"臺北","highlight":"夏至"}（lat 可寫城市或緯度數字）。\n'+
@@ -16229,7 +16241,7 @@ const SBV=(()=>{
       '• starlife：恆星的一生（依質量走不同分支：白矮星／中子星／黑洞；壽命由質量算）。{"kind":"starlife","mass":1}。\n'+
       '• hr：赫羅圖（主序帶、巨星、超巨星、白矮星；內建常見恆星位置：太陽、天狼星、參宿四、參宿七、心宿二、織女星、北極星、比鄰星…）。{"kind":"hr","stars":["太陽","參宿四","天狼星B"]}。\n'+
       '• earthlayers：地球內部構造（地殼、地函、外核、內核，深度真實比例）。{"kind":"earthlayers"}｜地震波與 P 波、S 波影區 {"waves":true}。\n'+
-      '• globe（見上）也可以畫晝夜：{"kind":"globe","season":"冬至"}。\n'],
+      '• globe：地球儀（晝夜、季節）。{"kind":"globe","season":"冬至"}。\n'],
     solid:[/魔術方塊|魔方|rubik|方塊|積木|立方體|正方體|長方體|三視圖|展開圖|摺成|表面積|體積|圓柱|圓錐|圓台|角錐|稜柱|球體|多面體|立體幾何|截面|cube|cylinder|cone|sphere|pyramid|prism/i,
       '• rubik：魔術方塊（n 2～5；moves 照標準記號 R U R\' U\' 2 w M E S x y z 一步步真的轉；scramble:true 固定亂序；net:true 加展開圖）。{"kind":"rubik","n":3,"moves":"R U R\' U\'","net":true}。\n'+
       '• blocks：小方塊堆疊（數方塊、體積、三視圖）。heights 每格疊幾個，第一列在最後面；views:true 畫三視圖；highlight 標座標。{"kind":"blocks","heights":[[3,2,1],[2,1,0]],"views":true}｜長方體 {"kind":"blocks","size":[4,2,3],"unit":"cm"}。\n'+
@@ -16281,6 +16293,8 @@ const SBV=(()=>{
       '• 機械：{"kind":"mohr_circle","sx":80,"sy":20,"txy":30}；{"kind":"four_bar","a":2,"b":5,"c":4,"d":6}；{"kind":"heat_exchanger","Th_in":100,"Th_out":60,"Tc_in":20,"Tc_out":45}；{"kind":"pipe_flow","D":0.05,"v":0.8}；{"kind":"rankine_cycle","h1":192,"h2":200,"h3":3230,"h4":2300}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
       '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
+    board:[/棋|桌遊|桌上遊戲|board ?game|卡坦|catan|大富翁|跳棋|圍棋|迷宮|maze|六角|蜂[巢窩]|hexagon|座位|棋盤|格子|方格|像素|pixel|生命遊戲|game of life|細胞自動機|掃雷|踩地雷|數獨|戰艦|拼圖|鋪磚|地圖格/i,
+      '• board：格盤（棋類、桌遊、迷宮、座位、蜂巢、像素圖都用它）。方格 {"kind":"board","map":["#####","#S..#","##.E#"],"legend":{"#":{"color":"灰","solid":true},".":{},"S":{"t":"起","color":"綠"},"E":{"t":"終","color":"紅"}},"path":[[1,1],[1,2],[2,2],[2,3]]}；六角格 {"kind":"board","shape":"hex","rows":[3,4,5,4,3],"cells":{"0,0":{"t":"木","n":11,"color":"綠"}},"pieces":[{"id":"r","at":[2,2],"t":"盜","color":"黑"},{"id":"v1","at":[0,0],"v":2,"color":"紅"}],"edges":[{"at":[0,0],"e":1,"color":"紅"}],"hl":["0,0"]}。位置一律 [列,欄]，從 0 起；v＝放在那格的第幾個角、e＝第幾條邊（從最上面的角順時針）；棋盤深淺格加 "check":true；圍棋、五子棋下在線的交叉點加 "on":"cross"，pieces 的 color 寫黑／白；不能下的位置 "no":[[3,3]]、可以下的位置 pieces 加 "ghost":true。講到 d4、a1 這種格名就加 "coords":true（a–h、1–8，a1 在左下）；好幾條路線用 "paths":[{"pts":[[4,3],[2,3],[2,2]],"color":"紅"},…]，path 只有一條。下一格同一個 id 換 at，棋子會走過去。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
@@ -16297,7 +16311,14 @@ const SBV=(()=>{
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
   const SCN='\nscene 的物件：icon 或 label 直接寫中文名字就好，約 370 種常見的東西（動物、食物、交通工具、文具、實驗器材、人物、建築…）引擎有彩色插圖，不用自己畫 svg。';
   /* 引擎的基本說明是給「一次畫完一支」用的，寫 4～6 格、每格一兩句；上課版後面又規定 2～3 格、每格 2～3 句。兩個都看得到就互相打架，只留上課版的 */
-  const AP="你是一位會畫教學動畫的老師。學生問一個問題，你用「分鏡」回答：一格一格講，每格有一句旁白，畫面上有 1～3 塊面板。\n你只輸出一個 JSON（不要其他文字、不要 ```）。你只決定「要教什麼、每塊面板裡是什麼」；面板放哪、多大、字多大、怎麼動、怎麼避開重疊，全部由引擎決定，你不用也不能寫面板位置。\n\n格式：\n{\"title\":\"主題（2–8 字）\",\"frames\":[{\"say\":\"這格的旁白（口語、一兩句）\",\"show\":{\"面板id\":{面板內容}},\"hide\":[\"要收掉的面板id\"],\"focus\":[\"面板id:要框起來的文字\"]}, ...]}\n- 4～6 格。面板會一直留著，直到你 hide 它；同一個 id 再 show 一次＝更新內容，引擎會自動把「同一個東西」平滑移過去、新東西一筆一筆畫出來，所以要演變化就重複 show 同一個 id、只改一部分。\n- focus 讓引擎把那段文字框起來、其他面板變淡；寫「面板id:文字」，文字必須真的出現在那塊面板裡。\n- 每塊面板可加 \"cap\":\"小標題\"。\n\n面板種類（用你最熟的標準語言寫，引擎用成熟的繪圖器畫）：\n1. tex：式子。{\"kind\":\"tex\",\"src\":[\"一行 LaTeX\",\"第二行\"]}。化學方程式用 \\ce{...}（mhchem）。中文寫在 \\text{} 裡。\n2. text：重點條列。{\"kind\":\"text\",\"src\":[\"一句\",\"**強調**的一句\"]}\n3. table：表格。{\"kind\":\"table\",\"head\":[\"欄1\",\"欄2\"],\"rows\":[[\"a\",\"b\"]],\"hl\":[[列,欄]]}（hl 從 0 起算，標出重點格）\n4. graph：Mermaid 語法（flowchart、stateDiagram-v2、sequenceDiagram、timeline、mindmap、樹也用 flowchart TD）。{\"kind\":\"graph\",\"src\":\"flowchart LR\\n A[...] --> B[...]\"}。節點 id 前後格保持一樣，引擎才知道是同一個節點。\n5. plot：函數與座標圖，你只給式子和語意，座標由引擎算。\n   {\"kind\":\"plot\",\"x\":[xmin,xmax],\"y\":[ymin,ymax]（可省，引擎自己算）,\"xlabel\":\"\",\"ylabel\":\"\",\n    \"curves\":[{\"id\":\"f\",\"f\":\"JS 式子用 x，例 0.5*x^2+1、npdf(x,70,10)、sin(x)\",\"label\":\"\",\"dash\":false}],\n    \"points\":[{\"on\":\"曲線id\",\"x\":數值,\"label\":\"A\",\"drop\":true}  或 {\"on\":\"曲線1\",\"on2\":\"曲線2\",\"label\":\"均衡\"}（兩曲線交點，引擎算） 或 {\"at\":[x,y],\"label\":\"\"}],\n    \"lines\":[{\"through\":[\"A\",\"B\"],\"label\":\"割線\"}（過兩個已命名點的直線；只要兩點之間的線段加 \"extend\":false）, {\"tangent\":\"f\",\"x\":數值,\"label\":\"切線\"}, {\"tangent\":\"f\",\"slopeOf\":[\"A\",\"B\"],\"mark\":\"c\"}（找斜率等於 AB 的切點，引擎算）, {\"x\":數值,\"label\":\"垂直線\"}, {\"y\":數值,\"label\":\"水平線\"}],\n    \"shade\":[{\"under\":\"曲線id\",\"from\":a,\"to\":b,\"label\":\"面積\"}],\"xticks\":{\"數值\":\"文字\"}（可省）,\"equal\":true（兩軸一單位一樣長：要畫圓、角度、幾何形狀時加）}\n   要讓曲線移動（例如需求線右移）：下一格 show 同一個面板，同一個 curve id 改式子，引擎會補動畫。\n6. cells：一排格子（陣列、序列、時刻、編碼、步驟）。{\"kind\":\"cells\",\"cells\":[\"50\",\"30\"],\"hl\":{\"0\":\"hot|ok|dim|key\"},\"marks\":{\"0\":\"指標文字\"},\"groups\":[{\"span\":[0,2],\"label\":\"一組\"}],\"index\":true}\n7. music：ABC notation 樂譜。{\"kind\":\"music\",\"src\":\"X:1\\nK:C\\n...\"}（和弦名可用 \"C\" 標在音符前）\n8. chem：分子結構 SMILES。{\"kind\":\"chem\",\"src\":\"CCO\"}\n9. circuit：SPICE 風格網表，一行一個元件「名稱 節點1 節點2 數值」，名稱字首決定種類：R 電阻、C 電容、L 電感、V 電壓源、I 電流源、D 二極體、B 電池、X 燈泡、S 開關（數值寫 closed＝閉合、open＝斷開，旁白說開關狀態時一定要寫）、G 檢流計、A 安培計、M 伏特計；接地節點寫 0。引擎自動排出直角接線圖。{\"kind\":\"circuit\",\"src\":\"V1 n1 0 9V\\nR1 n1 n2 100Ω\\n...\"}\n10. map：地圖（世界或區域；國文詩人行跡、歷史、地理都用）。國名、地名直接寫中文，古今地名（長安、汴京、黃州、赤壁…）座標由引擎內建，不用給經緯度；路線用 {\"path\":[地名…]} 依序列出。{\"kind\":\"map\",\"highlight\":[\"Serbia\",{\"name\":\"Germany\",\"color\":\"#c9d8f0\",\"label\":\"德國\"}],\"places\":[{\"name\":\"Sarajevo\",\"label\":\"塞拉耶佛\",\"lon\":18.4,\"lat\":43.9}],\"routes\":[{\"from\":\"地名\",\"to\":\"地名\",\"label\":\"\"}]}（國名中英文都可；內建查不到的地名才給 lon、lat）\n11. scene：實物、角色、過程（誰對誰做了什麼、東西怎麼移動或變化）。你只寫有哪些東西和箭頭，位置、大小由引擎排。\n   {\"kind\":\"scene\",\"layout\":\"row|cycle|column|grid\",\"items\":[{\"id\":\"dog\",\"icon\":\"dog\",\"label\":\"狗\",\"note\":\"小字說明\",\"color\":\"藍\",\"count\":3,\"state\":\"hot|dim\",\"at\":[欄,列]},{\"id\":\"na\",\"dot\":\"Na⁺\",\"color\":\"藍\",\"count\":3}],\"arrows\":[{\"from\":\"bell\",\"to\":\"dog\",\"label\":\"聲音\",\"color\":\"藍\",\"dash\":false}]}\n   icon 寫一兩個英文字（dog、bell、factory、virus、sun、globe、plane、gear、person、battery、flame…），引擎從 6000 個向量圖示裡找；icon 只給「一看就認得形狀」的實物，抽象的東西（快取、記憶體、程序、能量、權利、概念）不要給 icon，引擎畫成有字的卡片，不要拿比喻圖示（咖啡杯、工廠）代替；count 畫幾個（3 個鈉離子就 count:3）；state hot＝強調、dim＝淡掉；at 指定格子位置（不寫就依 layout 排，cycle＝排成一圈）。同一個 id 下一格改 at、color、state、count、label，引擎會補動畫。「A 裡面有 B」用 \"groups\":[{\"id\":\"cpu\",\"label\":\"CPU\",\"items\":[\"core\",\"l1\"]}]，引擎畫外框把它們框起來，框的 id 也能當箭頭端點。粒子（離子、電子、原子、分子、細胞這類小東西）不要用 icon，改寫 \"dot\":\"圈裡的字\"（例 Na⁺、e⁻、H₂O），引擎畫成帶字的圓圈。圖示只用在常見實物（人、動物、建築、交通工具、工具、天氣、天體）；有位置、角度、長度關係的（光線、受力、軌道、三角形、透視）用 geo；其他畫不像的東西才用 svg。找不到圖示時引擎會改畫方框並回報。\n12. geo：幾何與相對位置（三角形、光線折射反射、受力圖、軌道、日地月位置、透視線、帆與風的角度…）。你只給點和要連什麼，座標比例、角度弧、標籤位置由引擎算；x 向右、y 向上、角度從 +x 逆時針（度）。\n   {\"kind\":\"geo\",\"points\":{\"A\":[0,0],\"B\":[4,0],\"C\":{\"from\":\"A\",\"len\":3,\"ang\":60},\"M\":{\"mid\":[\"A\",\"B\"]},\"S\":{\"at\":[6,2],\"r\":0.5,\"label\":\"太陽\",\"color\":\"黃\"}},\"labels\":{\"M\":\"\"},\"segs\":[[\"A\",\"B\"],{\"from\":\"B\",\"to\":\"C\",\"label\":\"a\",\"color\":\"藍\",\"dash\":false,\"arrow\":false,\"extend\":0}],\"polys\":[{\"pts\":[\"A\",\"B\",\"C\"],\"fill\":\"藍\"}],\"circles\":[{\"c\":\"A\",\"r\":2,\"dash\":true,\"label\":\"軌道\"}],\"vecs\":[{\"from\":\"A\",\"len\":2,\"ang\":90,\"label\":\"N\",\"color\":\"藍\"}],\"angles\":[{\"at\":\"A\",\"from\":\"B\",\"to\":\"C\",\"label\":\"60°\"},{\"at\":\"B\",\"from\":\"A\",\"to\":\"C\",\"right\":true}]}\n   大寫單字母的點自動標名字，其他點要顯示就給 label；不想顯示的點在 labels 給空字串。座標可以直接寫算式字串（\"4*cosd(30)\"）。不要自己算座標，交給引擎：{\"foot\":[\"P\",\"A\",\"B\"]}＝P 到直線 AB 的垂足、{\"inter\":[\"A\",\"B\",\"C\",\"D\"]}＝兩直線交點、{\"rot\":[\"P\",\"O\",90]}＝P 繞 O 轉 90°、{\"mirror\":[\"P\",\"A\",\"B\"]}＝對 AB 鏡射、{\"on\":[\"O\",半徑,角度]}＝圓上一點、{\"from\":\"A\",\"len\":2,\"perp\":[\"A\",\"B\"]} 或 \"along\"/\"toward\"＝沿某方向走。vecs 的方向也可以寫 \"dir\":\"down|up|left|right\" 或 \"perp\"/\"along\":[\"A\",\"B\"]，長度可省。\n   影子（日食、月食、本影半影）：points 裡光源與物體給 r，再加 \"shadows\":[{\"light\":\"S\",\"obj\":\"M\",\"len\":4}]，切線與影子範圍由引擎算。\n   斜面受力直接寫 {\"kind\":\"geo\",\"incline\":{\"ang\":30,\"forces\":[\"mg\",\"N\",\"f\"],\"components\":true,\"block\":\"m\",\"slide\":\"down|up\"}}：坡、木塊、各力方向與重力分解由引擎畫（f 方向與 slide 相反；可再加自己的 points/segs）。\n12b. tree：樹（二元樹、分類、族譜、機率樹、決策樹、句法樹），位置由引擎排。{\"kind\":\"tree\",\"root\":{\"label\":\"8\",\"children\":[{\"label\":\"3\",\"edge\":\"左\",\"hl\":\"hot|ok|dim|key\",\"note\":\"小字\"},null]},\"dir\":\"TD|LR\"}：二元樹缺的孩子寫 null（引擎留位置），edge 是連線上的字（機率樹寫機率），同一節點前後格給同一個 id。\n13. atom：原子（波耳模型）。{\"kind\":\"atom\",\"el\":\"Na\",\"ion\":1,\"lost\":1,\"hl\":\"valence\"}：殼層電子數由引擎算，ion＝帶幾價（+1 少一個電子），lost＝畫出失去的電子，hl valence＝強調最外層。\n14. layers：分層結構。{\"kind\":\"layers\",\"style\":\"stack|ring\",\"items\":[{\"label\":\"地殼\",\"note\":\"小字\"},\"地函\"],\"hl\":[0],\"arrow\":\"down\",\"arrowLabel\":\"\"}：stack 由上到下（網路分層、大氣層、食物鏈階層），ring 同心圓由外到內（地球內部、細胞、洋蔥）。\n15. keys：鋼琴鍵盤。{\"kind\":\"keys\",\"from\":\"C4\",\"to\":\"C5\",\"hl\":{\"C4\":\"1\",\"E4\":\"3\",\"G4\":\"5\"}}：hl 標出要按的鍵，值是寫在鍵旁的字。\n16. svg：以上都不適合時（實物示意：蹺蹺板、月相、引擎剖面、心臟、透視圖…）自己畫 SVG 內容（不含外層 <svg>），座標隨意，引擎會自動裁切邊界、縮放、讓字不重疊。要動的東西給 id，下一格改它的屬性，引擎會補動畫。\n\n數值交給引擎算：任何文字（旁白、表格、式子、標籤）裡寫 {=算式} 或 {=算式|小數位}，引擎會算好代入，例如 「pH 約 {=-log10(0.5*0.1/49.5)|2}」。要算的數字一律這樣寫，不要自己心算；可用 sin/cos（弧度）、sind/cosd/asind（度）、sqrt、log、C(n,k)、fact(n)、sum(a,b,i=>…)、prod(a,b,i=>…)。\n\n顏色：旁白要說「藍線、紅點」時，就在那個 curve／point／line／route 加 \"color\":\"藍\"（紅、橘、黃、綠、青、藍、紫、灰、黑），svg 裡也用同一個顏色；沒給顏色就不要在旁白提顏色。\n\n畫面要演出旁白：旁白說到的每個東西、動作、變化、方向、數量分布和前後狀態，畫面上都要看得到，而且用圖演（箭頭、移動、長條、形狀改變、顏色改變），只寫在文字框裡不算。同一個東西前後狀態要一致（拿走了就不在原處、變大了就真的變大）。實物要畫成它真正的形狀與排列，不要用一排格子或一行字代替。\n\n面板：畫面同時最多 3 塊，新 show 的優先，放不下時引擎會收掉最舊的；不再需要的面板自己 hide。一張關係圖的線多到 8 條以上就很難看懂，分幾格逐步加。\n\n實物（svg）：東西之間的位置關係要真實，桿子、湯匙、線不可穿過另一個實體的邊（除非它本來就在裡面）。\n\n原則：先想清楚學生要懂的 2～4 個重點，再決定每格要畫什麼。實物與過程優先用 scene、有幾何關係的用 geo；能用 1～15 的就不要用 svg（標準語言你寫得最準）。數字、交點、切點這類能交給引擎算的就交給引擎。\n".replace('- 4～6 格。','- 格數照後面【回答方式】的規定。').replace('這格的旁白（口語、一兩句）','這格的旁白（口語）')+GEN+SCN, FIRST0="\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面只放最基本、不可能錯的東西（一個 scene 或 text，最多 3 個東西），要能馬上畫。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。", RP="引擎畫這一格時，下面這些字疊在一起，引擎自己挪不開（列出的是「面板id：互相疊到的字」）：\n{OV}\n請重寫這一格，讓畫面不重疊：同一塊面板裡少放幾個標籤、把字寫短、把東西分散（scene 改 layout 或 at、geo 把點拉開），或換更合適的面板種類。旁白意思與內容正確性不變，跟前後格一致。只輸出 {\"frame\":重寫後的這一格}（格式同作者：say/show/hide/focus）。";
+  const AP="你是一位會畫教學動畫的老師。學生問一個問題，你用「分鏡」回答：一格一格講，每格有一句旁白，畫面上有 1～3 塊面板。\n你只輸出一個 JSON（不要其他文字、不要 ```）。你只決定「要教什麼、每塊面板裡是什麼」；面板放哪、多大、字多大、怎麼動、怎麼避開重疊，全部由引擎決定，你不用也不能寫面板位置。\n\n格式：\n{\"title\":\"主題（2–8 字）\",\"frames\":[{\"say\":\"這格的旁白（口語、一兩句）\",\"show\":{\"面板id\":{面板內容}},\"hide\":[\"要收掉的面板id\"],\"focus\":[\"面板id:要框起來的文字\"]}, ...]}\n- 4～6 格。面板會一直留著，直到你 hide 它；同一個 id 再 show 一次＝更新內容，引擎會自動把「同一個東西」平滑移過去、新東西一筆一筆畫出來，所以要演變化就重複 show 同一個 id、只改一部分。\n- focus 讓引擎把那段文字框起來、其他面板變淡；寫「面板id:文字」，文字必須真的出現在那塊面板裡。\n- 每塊面板可加 \"cap\":\"小標題\"。\n\n面板種類（用你最熟的標準語言寫，引擎用成熟的繪圖器畫）：\n1. tex：式子。{\"kind\":\"tex\",\"src\":[\"一行 LaTeX\",\"第二行\"]}。化學方程式用 \\ce{...}（mhchem）。中文寫在 \\text{} 裡。\n2. text：重點條列。{\"kind\":\"text\",\"src\":[\"一句\",\"**強調**的一句\"]}\n3. table：表格。{\"kind\":\"table\",\"head\":[\"欄1\",\"欄2\"],\"rows\":[[\"a\",\"b\"]],\"hl\":[[列,欄]]}（hl 從 0 起算，標出重點格）\n4. graph：Mermaid 語法（flowchart、stateDiagram-v2、sequenceDiagram、timeline、mindmap、樹也用 flowchart TD）。{\"kind\":\"graph\",\"src\":\"flowchart LR\\n A[...] --> B[...]\"}。節點 id 前後格保持一樣，引擎才知道是同一個節點。\n5. plot：函數與座標圖，你只給式子和語意，座標由引擎算。\n   {\"kind\":\"plot\",\"x\":[xmin,xmax],\"y\":[ymin,ymax]（可省，引擎自己算）,\"xlabel\":\"\",\"ylabel\":\"\",\n    \"curves\":[{\"id\":\"f\",\"f\":\"JS 式子用 x，例 0.5*x^2+1、npdf(x,70,10)、sin(x)\",\"label\":\"\",\"dash\":false}],\n    \"points\":[{\"on\":\"曲線id\",\"x\":數值,\"label\":\"A\",\"drop\":true}  或 {\"on\":\"曲線1\",\"on2\":\"曲線2\",\"label\":\"均衡\"}（兩曲線交點，引擎算） 或 {\"at\":[x,y],\"label\":\"\"}],\n    \"lines\":[{\"through\":[\"A\",\"B\"],\"label\":\"割線\"}（過兩個已命名點的直線；只要兩點之間的線段加 \"extend\":false）, {\"tangent\":\"f\",\"x\":數值,\"label\":\"切線\"}, {\"tangent\":\"f\",\"slopeOf\":[\"A\",\"B\"],\"mark\":\"c\"}（找斜率等於 AB 的切點，引擎算）, {\"x\":數值,\"label\":\"垂直線\"}, {\"y\":數值,\"label\":\"水平線\"}],\n    \"shade\":[{\"under\":\"曲線id\",\"from\":a,\"to\":b,\"label\":\"面積\"}],\"xticks\":{\"數值\":\"文字\"}（可省）,\"equal\":true（兩軸一單位一樣長：要畫圓、角度、幾何形狀時加）}\n   要讓曲線移動（例如需求線右移）：下一格 show 同一個面板，同一個 curve id 改式子，引擎會補動畫。\n6. cells：一排格子（陣列、序列、時刻、編碼、步驟）。{\"kind\":\"cells\",\"cells\":[\"50\",\"30\"],\"hl\":{\"0\":\"hot|ok|dim|key\"},\"marks\":{\"0\":\"指標文字\"},\"groups\":[{\"span\":[0,2],\"label\":\"一組\"}],\"index\":true}\n7. music：ABC notation 樂譜。{\"kind\":\"music\",\"src\":\"X:1\\nK:C\\n...\"}（和弦名可用 \"C\" 標在音符前）\n8. chem：分子結構 SMILES。{\"kind\":\"chem\",\"src\":\"CCO\"}\n9. circuit：SPICE 風格網表，一行一個元件「名稱 節點1 節點2 數值」，名稱字首決定種類：R 電阻、C 電容、L 電感、V 電壓源、I 電流源、D 二極體、B 電池、X 燈泡、S 開關（數值寫 closed＝閉合、open＝斷開，旁白說開關狀態時一定要寫）、G 檢流計、A 安培計、M 伏特計；接地節點寫 0。引擎自動排出直角接線圖。{\"kind\":\"circuit\",\"src\":\"V1 n1 0 9V\\nR1 n1 n2 100Ω\\n...\"}\n10. map：地圖（世界或區域；國文詩人行跡、歷史、地理都用）。國名、地名直接寫中文，古今地名（長安、汴京、黃州、赤壁…）座標由引擎內建，不用給經緯度；路線用 {\"path\":[地名…]} 依序列出。{\"kind\":\"map\",\"highlight\":[\"Serbia\",{\"name\":\"Germany\",\"color\":\"#c9d8f0\",\"label\":\"德國\"}],\"places\":[{\"name\":\"Sarajevo\",\"label\":\"塞拉耶佛\",\"lon\":18.4,\"lat\":43.9}],\"routes\":[{\"from\":\"地名\",\"to\":\"地名\",\"label\":\"\"}]}（國名中英文都可；內建查不到的地名才給 lon、lat）\n11. scene：實物、角色、過程（誰對誰做了什麼、東西怎麼移動或變化）。你只寫有哪些東西和箭頭，位置、大小由引擎排。\n   {\"kind\":\"scene\",\"layout\":\"row|cycle|column|grid\",\"items\":[{\"id\":\"dog\",\"icon\":\"dog\",\"label\":\"狗\",\"note\":\"小字說明\",\"color\":\"藍\",\"count\":3,\"state\":\"hot|dim\",\"at\":[欄,列]},{\"id\":\"na\",\"dot\":\"Na⁺\",\"color\":\"藍\",\"count\":3}],\"arrows\":[{\"from\":\"bell\",\"to\":\"dog\",\"label\":\"聲音\",\"color\":\"藍\",\"dash\":false}]}\n   icon 寫一兩個英文字（dog、bell、factory、virus、sun、globe、plane、gear、person、battery、flame…），引擎從 6000 個向量圖示裡找；icon 只給「一看就認得形狀」的實物，抽象的東西（快取、記憶體、程序、能量、權利、概念）不要給 icon，引擎畫成有字的卡片，不要拿比喻圖示（咖啡杯、工廠）代替；count 畫幾個（3 個鈉離子就 count:3）；state hot＝強調、dim＝淡掉；at 指定格子位置（不寫就依 layout 排，cycle＝排成一圈）。同一個 id 下一格改 at、color、state、count、label，引擎會補動畫。「A 裡面有 B」用 \"groups\":[{\"id\":\"cpu\",\"label\":\"CPU\",\"items\":[\"core\",\"l1\"]}]，引擎畫外框把它們框起來，框的 id 也能當箭頭端點。粒子（離子、電子、原子、分子、細胞這類小東西）不要用 icon，改寫 \"dot\":\"圈裡的字\"（例 Na⁺、e⁻、H₂O），引擎畫成帶字的圓圈。圖示只用在常見實物（人、動物、建築、交通工具、工具、天氣、天體）；有位置、角度、長度關係的（光線、受力、軌道、三角形、透視）用 geo；其他畫不像的東西才用 svg。找不到圖示時引擎會改畫方框並回報。\n12. geo：幾何與相對位置（三角形、光線折射反射、受力圖、軌道、日地月位置、透視線、帆與風的角度…）。你只給點和要連什麼，座標比例、角度弧、標籤位置由引擎算；x 向右、y 向上、角度從 +x 逆時針（度）。\n   {\"kind\":\"geo\",\"points\":{\"A\":[0,0],\"B\":[4,0],\"C\":{\"from\":\"A\",\"len\":3,\"ang\":60},\"M\":{\"mid\":[\"A\",\"B\"]},\"S\":{\"at\":[6,2],\"r\":0.5,\"label\":\"太陽\",\"color\":\"黃\"}},\"labels\":{\"M\":\"\"},\"segs\":[[\"A\",\"B\"],{\"from\":\"B\",\"to\":\"C\",\"label\":\"a\",\"color\":\"藍\",\"dash\":false,\"arrow\":false,\"extend\":0}],\"polys\":[{\"pts\":[\"A\",\"B\",\"C\"],\"fill\":\"藍\"}],\"circles\":[{\"c\":\"A\",\"r\":2,\"dash\":true,\"label\":\"軌道\"}],\"vecs\":[{\"from\":\"A\",\"len\":2,\"ang\":90,\"label\":\"N\",\"color\":\"藍\"}],\"angles\":[{\"at\":\"A\",\"from\":\"B\",\"to\":\"C\",\"label\":\"60°\"},{\"at\":\"B\",\"from\":\"A\",\"to\":\"C\",\"right\":true}]}\n   大寫單字母的點自動標名字，其他點要顯示就給 label；不想顯示的點在 labels 給空字串。座標可以直接寫算式字串（\"4*cosd(30)\"）。不要自己算座標，交給引擎：{\"foot\":[\"P\",\"A\",\"B\"]}＝P 到直線 AB 的垂足、{\"inter\":[\"A\",\"B\",\"C\",\"D\"]}＝兩直線交點、{\"rot\":[\"P\",\"O\",90]}＝P 繞 O 轉 90°、{\"mirror\":[\"P\",\"A\",\"B\"]}＝對 AB 鏡射、{\"on\":[\"O\",半徑,角度]}＝圓上一點、{\"from\":\"A\",\"len\":2,\"perp\":[\"A\",\"B\"]} 或 \"along\"/\"toward\"＝沿某方向走。vecs 的方向也可以寫 \"dir\":\"down|up|left|right\" 或 \"perp\"/\"along\":[\"A\",\"B\"]，長度可省。\n   影子（日食、月食、本影半影）：points 裡光源與物體給 r，再加 \"shadows\":[{\"light\":\"S\",\"obj\":\"M\",\"len\":4}]，切線與影子範圍由引擎算。\n   斜面受力直接寫 {\"kind\":\"geo\",\"incline\":{\"ang\":30,\"forces\":[\"mg\",\"N\",\"f\"],\"components\":true,\"block\":\"m\",\"slide\":\"down|up\"}}：坡、木塊、各力方向與重力分解由引擎畫（f 方向與 slide 相反；可再加自己的 points/segs）。\n12b. tree：樹（二元樹、分類、族譜、機率樹、決策樹、句法樹），位置由引擎排。{\"kind\":\"tree\",\"root\":{\"label\":\"8\",\"children\":[{\"label\":\"3\",\"edge\":\"左\",\"hl\":\"hot|ok|dim|key\",\"note\":\"小字\"},null]},\"dir\":\"TD|LR\"}：二元樹缺的孩子寫 null（引擎留位置），edge 是連線上的字（機率樹寫機率），同一節點前後格給同一個 id。\n13. atom：原子（波耳模型）。{\"kind\":\"atom\",\"el\":\"Na\",\"ion\":1,\"lost\":1,\"hl\":\"valence\"}：殼層電子數由引擎算，ion＝帶幾價（+1 少一個電子），lost＝畫出失去的電子，hl valence＝強調最外層。\n14. layers：分層結構。{\"kind\":\"layers\",\"style\":\"stack|ring\",\"items\":[{\"label\":\"地殼\",\"note\":\"小字\"},\"地函\"],\"hl\":[0],\"arrow\":\"down\",\"arrowLabel\":\"\"}：stack 由上到下（網路分層、大氣層、食物鏈階層），ring 同心圓由外到內（地球內部、細胞、洋蔥）。\n15. keys：鋼琴鍵盤。{\"kind\":\"keys\",\"from\":\"C4\",\"to\":\"C5\",\"hl\":{\"C4\":\"1\",\"E4\":\"3\",\"G4\":\"5\"}}：hl 標出要按的鍵，值是寫在鍵旁的字。\n16. svg：以上都不適合時（實物示意：蹺蹺板、月相、引擎剖面、心臟、透視圖…）自己畫 SVG 內容（不含外層 <svg>），座標隨意，引擎會自動裁切邊界、縮放、讓字不重疊。要動的東西給 id，下一格改它的屬性，引擎會補動畫。\n\n數值交給引擎算：任何文字（旁白、表格、式子、標籤）裡寫 {=算式} 或 {=算式|小數位}，引擎會算好代入，例如 「pH 約 {=-log10(0.5*0.1/49.5)|2}」。要算的數字一律這樣寫，不要自己心算；可用 sin/cos（弧度）、sind/cosd/asind（度）、sqrt、log、C(n,k)、fact(n)、sum(a,b,i=>…)、prod(a,b,i=>…)。\n\n顏色：旁白要說「藍線、紅點」時，就在那個 curve／point／line／route 加 \"color\":\"藍\"（紅、橘、黃、綠、青、藍、紫、灰、黑），svg 裡也用同一個顏色；沒給顏色就不要在旁白提顏色。\n\n畫面要演出旁白：旁白說到的每個東西、動作、變化、方向、數量分布和前後狀態，畫面上都要看得到，而且用圖演（箭頭、移動、長條、形狀改變、顏色改變），只寫在文字框裡不算。同一個東西前後狀態要一致（拿走了就不在原處、變大了就真的變大）。實物要畫成它真正的形狀與排列，不要用一排格子或一行字代替。\n\n面板：畫面同時最多 3 塊，新 show 的優先，放不下時引擎會收掉最舊的；不再需要的面板自己 hide。一張關係圖的線多到 8 條以上就很難看懂，分幾格逐步加。\n\n實物（svg）：東西之間的位置關係要真實，桿子、湯匙、線不可穿過另一個實體的邊（除非它本來就在裡面）。\n\n原則：先想清楚學生要懂的 2～4 個重點，再決定每格要畫什麼。實物與過程優先用 scene、有幾何關係的用 geo；能用 1～15 的就不要用 svg（標準語言你寫得最準）。數字、交點、切點這類能交給引擎算的就交給引擎。\n".replace('- 4～6 格。','- 格數照後面【回答方式】的規定。').replace('這格的旁白（口語、一兩句）','這格的旁白（口語）')
+    /* 12/27 模型回饋：考生常想要、其實元件做得到但說明沒寫的用法 */
+    .replace('"index":true}\n7.','"index":true}：字多會自動換列，也可指定 "cols":每列幾個；"start":1 讓編號從 1 起；hl 的 used＝用過、劃掉。好幾排上下對照寫 "rows":[{"label":"七天","cells":[…],"hl":[2]}]；格子寫 7♥、K♠ 就是撲克牌，? 是蓋著的牌；跳著數、繞回開頭寫 "jumps":[{"from":5,"step":3,"label":"+3"}]。\n7.')
+    .replace('（國名中英文都可；','；places 加 "note":"小字說明"；往某方向走 {"from":"臺灣","dir":"東","km":800}；只看一帶加 "view":["長安","赤壁"]（或 [西,南,東,北]）（國名中英文都可；')
+    .replace('"dash":true,"label":"軌道"}]','"dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）、"count":10,"gone":4（十個走了四個）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
+    .replace('大寫單字母的點自動標名字，','要比大小、比位置的東西放同一塊 geo，不要拆兩塊（各自縮放就比不出來）；點寫 "r"＋"color" 不寫 label 就只畫圓不寫字，segs 可加 "width":8；點寫 "icon":"house" 就放小插圖（腳踩在那一點）。大寫單字母的點自動標名字，')
+    .replace('   要讓曲線移動（','   沒有式子、只有幾筆資料的曲線，f 換成 "pts":[[x,y],…]，引擎平滑連起來。把 x 軸分成幾段（階段、安全／危險）寫 "zones":[{"from":0,"to":3,"label":"安全","color":"綠"}]。\n   要讓曲線移動（')
+    .replace('自己畫 SVG 內容（不含外層 <svg>），','自己畫 SVG：{"kind":"svg","src":"<circle id=\'a\' cx=\'50\' cy=\'50\' r=\'20\' fill=\'red\'/>"}（不含外層 <svg>，屬性用單引號），').replace('要動的東西給 id，下一格改它的屬性，引擎會補動畫。','要動的東西給 id，下一格不用重寫整張，只寫 "set":{"那個id":{"fill":"red","x":40,"text":"新字"}}，引擎會補動畫（null＝拿掉）。要逐格加東西就寫 "viewBox":[0,0,320,180] 固定畫布，框才不會跳。')+GEN+SCN, FIRST0="\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面只放最基本、不可能錯的東西（一個 scene 或 text，最多 3 個東西），要能馬上畫。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。", RP="引擎畫這一格時，下面這些字疊在一起，引擎自己挪不開（列出的是「面板id：互相疊到的字」）：\n{OV}\n請重寫這一格，讓畫面不重疊：同一塊面板裡少放幾個標籤、把字寫短、把東西分散（scene 改 layout 或 at、geo 把點拉開），或換更合適的面板種類。旁白意思與內容正確性不變，跟前後格一致。只輸出 {\"frame\":重寫後的這一格}（格式同作者：say/show/hide/focus）。";
   /* 12/20 用量（Sonnet 快取寫 63.7 萬 token，佔 Sonnet 費用一半）：分鏡的系統提示詞約 2.4 萬字，以前整段當一塊快取，
      尾巴的學科元件說明（kinSec）和各科提示（genx）每次依題目不同 → 整段 2.4 萬字每次都重寫快取（快取寫入是一般輸入的 1.25 倍），幾乎從沒讀到。
      改成兩塊：不變的規則（格式、元件、教法）一塊有快取，依題目變的放後面一塊。內容一字不差，只是前面那塊之後每次都讀快取（價格 1/25）。 */
@@ -16337,7 +16358,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.86ab0bfb10.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.90a00881b7.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -16349,6 +16370,7 @@ const SBV=(()=>{
     '- 同一段裡前面的格已經 show 過、還沒 hide、種類也不變的面板，再 show 同一個 id 時不寫 "kind"，只寫有變的欄位；沒寫的欄位（包括 cap）全部照舊。\n'+
     '- "points"、"labels" 這種 {名稱:值} 只寫新增或改掉的那幾個，要拿掉的寫 null。\n'+
     '- 陣列欄位（segs、vecs、src、curves…）只是多幾項時，欄位名前面加 +，只寫多的那幾項："+segs":[…]。要改掉或拿掉舊的，才寫原本的欄位名和完整的新陣列。\n'+
+    '- items、nodes 這些清單裡有 id 的東西，要改其中一個就直接寫它的 id："g":{"ram":{"state":"hot"}}，其他的照舊。\n'+
     '- geo 要畫座標軸時寫 "axes":{"x":[-3,4],"y":[-2,3],"xl":"實軸","yl":"虛軸","ticks":true}，程式會畫好兩條軸、箭頭、原點和刻度；不要自己用點和線段拼軸。ticks 不需要就不寫。\n'+
     '例：第 0 格 "g":{"kind":"geo","axes":{"x":[-1,4],"y":[-1,3],"xl":"實軸","yl":"虛軸"},"points":{"A":[3,0]},"labels":{"A":"3"}}；下一格只寫 "g":{"points":{"P":[3,2]},"labels":{"P":"3+2i"},"+segs":[{"from":"A","to":"P","arrow":true,"color":"紅"}]}。\n'+
     '- 換成另一種圖，或這塊面板是這段第一次出現，照舊寫 kind 和完整內容。省的是重抄，不是畫面：該畫的一樣都要畫。';
@@ -16619,11 +16641,25 @@ const SBV=(()=>{
   /* 省著寫的面板補回完整內容（12/27）。根因：同一張圖連講三格，點、名稱、線段每格都重抄一次，上次實測「圖」佔了老師寫的字的六成。
      沒寫 kind（或有 + 開頭的欄位）＝在前一格的圖上改；補完才交給後面，引擎、上課紀錄、重疊檢查看到的都是完整的圖。 */
   const svObj=v=>v&&typeof v==='object'&&!Array.isArray(v),svCp=v=>JSON.parse(JSON.stringify(v));
-  function svMerge(b,p){const o=svCp(b||{});Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
+  const SVC=['cols','items','rows','cells','steps','src','curves','points','nodes','root','parts','frames','places','map'],SVS=/^(kind|hl|cap|state|marks|on|note)$/;   /* 只寫 hl 之類的小改：其他照舊（以前 compare 只給 hl，整張變空白） */
+  const SVL=/^(items|nodes|parts|pieces|curves|bodies)$/;
+  /* 用清單重寫、同一個 id 卻沒寫名字：是「只改這一項」，名字、圖示、顏色照舊；整份都是這種寫法時，沒提到的也留著（12/28 考試：擺設只剩 rice、drink，棋子變成空白圓點） */
+  const SVI=['label','title','t','icon','dot','count','size','at','color'],svName=x=>x.label??x.title??x.t??x.icon??x.dot;
+  function svList(old,v){if(!Array.isArray(old)||!v.length||!v.every(x=>svObj(x)&&x.id!=null))return v;const M=new Map(old.filter(x=>svObj(x)&&x.id!=null).map(x=>[String(x.id),x]));let part=0;
+    const n=v.map(x=>{const q=M.get(String(x.id));if(!q||svName(x)!=null||svName(q)==null)return x;part++;const o={};SVI.forEach(k=>{if(q[k]!==undefined)o[k]=q[k];});return Object.assign(o,x);});
+    if(!part||part<v.length||n.length>=old.length)return n;const W=new Map(n.map(x=>[String(x.id),x]));return old.map(x=>svObj(x)&&W.get(String(x.id))||x);}
+  function svMerge(b,p){const o=svCp(b||{});
+    /* 單排改多排：給了 rows 就不要再留著舊的 cells（以前 rows 被默默忽略，整段數字都沒出現） */
+    if(b&&o.kind==='cells'&&p.rows&&!p.cells)delete o.cells;if(b&&o.kind==='cells'&&p.cells&&!p.rows)delete o.rows;Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
       if(v===null){delete o[k];return;}
-      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels')){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
-      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=x;else L.push(x);});o[k]=L;return;}
-      o[k]=v;});
+      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels'||Object.values(v).some(x=>x===null))){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
+      /* 用 id 直接改清單裡的一項："g":{"ram":{"state":"hot"}}＝items（nodes、parts…）裡 id 是 ram 的那個只換 state；svg 的 set 也是一項一項累加 */
+      if(svObj(v)&&o[k]===undefined){for(const f of ['items','nodes','parts','pieces','curves','bodies']){const L=o[f],i=Array.isArray(L)?L.findIndex(y=>svObj(y)&&y.id!=null&&String(y.id)===k):-1;if(i>=0){o[f]=L.slice();o[f][i]=Object.assign({},L[i],v);return;}}}
+      /* 照上面的寫法多包一層也收："items":{"ram":{"state":"hot"}}；沒有舊清單時就當成整份清單 */
+      if(svObj(v)&&SVL.test(k)&&(Array.isArray(o[k])||o[k]===undefined)&&Object.values(v).every(x=>x===null||svObj(x))){let L=(o[k]||[]).slice();Object.entries(v).forEach(([n,x])=>{const i=L.findIndex(y=>svObj(y)&&String(y.id)===n);if(x===null){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=Object.assign({},L[i],x);else L.push(Object.assign({id:n},x));});o[k]=L;return;}
+      if(k==='set'&&svObj(v)&&svObj(o.set)){o.set=Object.assign({},o.set);Object.entries(v).forEach(([n,x])=>{o.set[n]=svObj(x)&&svObj(o.set[n])?Object.assign({},o.set[n],x):x;});return;}
+      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=svObj(x)&&svName(x)==null&&svName(L[i])!=null?Object.assign({},L[i],x):x;else L.push(x);});o[k]=L;return;}
+      o[k]=b&&SVL.test(k)&&Array.isArray(v)?svList(o[k],v):v;});
     /* 點拿掉了，名稱也一起拿掉 */
     if(svObj(p.points)&&svObj(o.labels))Object.entries(p.points).forEach(([n,x])=>{if(x===null&&!(svObj(p.labels)&&p.labels[n]!=null))delete o.labels[n];});return svCp(o);}
   function svAxes(p){const A0=p.axes;if(p.kind!=='geo'||!svObj(A0))return p;const o=svCp(p);delete o.axes;
@@ -16643,7 +16679,7 @@ const SBV=(()=>{
     const o=svCp(p),s=S[0];V.filter(v=>v.b&&v.s!==s).forEach(v=>{const t=o.labels[v.k];o.labels[v.k]='';o.points[v.k+'_v']=[+(v.a*s).toFixed(4),+(v.b*s).toFixed(4)];o.labels[v.k+'_v']=t;log('MIX A','複數「'+t+'」標錯位置，程式移到正確的地方');});return o;}
   function svFull(f,a){if(!SAVE()||!f||typeof f!=='object')return f;try{const M=a.sv||(a.sv={});[].concat(f.hide||[]).forEach(id=>{delete M[String(id)];});if(!svObj(f.show))return f;const sh={};
       const rc=a.recalls&&a.recalls[parseInt(f.recall,10)]||{},kp=a.keepFrom||{};
-      Object.entries(f.show).forEach(([id,p])=>{if(!svObj(p)){sh[id]=p;return;}const b=M[id]||rc[id]||kp[id],plus=Object.keys(p).some(k=>k[0]==='+');const patch=b&&(p.kind?p.kind===b.kind&&plus:true);
+      Object.entries(f.show).forEach(([id,p])=>{if(!svObj(p)){sh[id]=p;return;}const b=M[id]||rc[id]||kp[id],plus=Object.keys(p).some(k=>k[0]==='+');const patch=b&&(p.kind?p.kind===b.kind&&(plus||SVC.some(k=>b[k]!=null)&&!Object.keys(p).some(k=>!SVS.test(k))||Object.keys(p).some(k=>SVL.test(k)&&svObj(p[k])&&Array.isArray(b[k]))):true);
         const q=svMerge(patch?b:null,p);if(HKL)HKL.fix(id,q);if(!q.kind){sh[id]=p;return;}M[id]=q;sh[id]=cplxFix(svAxes(q));});
       return Object.assign({},f,{show:sh});}catch(e){log('MIX A','補回面板出錯：'+String(e&&e.message||e).slice(0,60));return f;}}
   /* 只有圖、沒有 say 的一格：以前整格不要（圖就沒了）→ 併到下一格一起出現 */
@@ -17145,8 +17181,27 @@ const SBV=(()=>{
     return '\n\n【深度模式（學生自己打開的）】他要學得深、學得透，不只直覺和結論。每個新觀念照這個順序分好幾段走完（看「已經講過」判斷走到哪，這段只做下一步，不要一段塞完）：為什麼需要它、解決什麼問題 → 定義 → 完整推導或證明，式子一條一條寫在畫面上，每一步說為什麼可以這樣做，不跳步 → 一題基本題一步一步算 → 一題變化題（換條件、特殊情況或反例）→ 常見錯誤 → 用 ask 問一個「為什麼」的問題確認他真的懂。推到關鍵的一步，用 ask 問他下一步會是什麼。學生要簡單一點、要跳過或換主題，就照他的。不用宣布深度模式。';}
   /* 「給老師看」（筆記這一頁的截圖）：window.__v15.showImg(jpegBase64)。只給接下來這一段、和 5 分鐘內又提到筆記的那幾段看；不當成講義抄寫切題。之後上傳新照片就以新的為準。 */
   let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;try{const L=window.__triLive;if(SHOW&&L)L.send(JSON.stringify({realtimeInput:{video:{data:SHOW.d,mimeType:'image/jpeg'}}}));}catch(e){}   /* 大腦那邊也要看得到，不然它接話時會沒看就評 */tlog('筆記','學生把筆記這一頁給老師看');};
-  const showFor=(req,stu)=>{if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
-  const imgNote=img=>SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
+  /* 並排上課（12/27 Richard：左邊開著老師、右邊自己寫或畫）。app/side.js 在筆記頁停筆後就先拍好最新一張，這裡直接拿、不用等。
+     只在他提到旁邊那一頁、或他剛在上面寫了新東西時才附圖（附圖的那段不能提早想，會慢一點，所以沒變就不附）。沒並排或 mixa_side=0：送出去的一字不差 */
+  const SDON=()=>{try{const S=window.__ntSide;return LSG('mixa_side')!=='0'&&S&&S.on()?S:null;}catch(e){return null;}};
+  /* SDASK 只收「明確要老師看那一頁」的話。「我算出來是六」「右邊那條線」是在回答或講老師的圖，不算；剛寫了新東西本來就會附圖（g.ink） */
+  const SDASK=/筆記|這一?頁|這張紙|紙上|講義|手寫|好不好看|我(的)?(右邊|右側|旁邊)|看(一下|看)?(右邊|右側|旁邊)|(右邊|右側|旁邊)(我|的紙|那張紙|這張紙)|(畫|寫|算)(得|的)(好|對|怎|如何|可以|像|正確)|(寫|畫|算|改)(好|完)(了|囉|啦)|幫我(看|改|檢查|批)|批改|再看(一次|一下|看)|你看(一下|看)?(我|這)|(看|讀)得到/;
+  const SDQ1=/(出|給|派|送|寫|放|再來|^來)((.{0,9}[^問主話標這那])?題|.{0,10}(練習|作業))|(題目|練習).{0,8}(出|寫|放|送|傳)(到|在|去|給)|考我|考考|測驗|小考|練習(一下|看看)?(吧|嗎|嘛)?[。！？!?]*$/,SDQ0=/(不要|不用|不想|別)(再|先)?(出|給我?|做|寫)?(題|練習|作業|考|測驗|小考)|想(要)?練習[^一看吧嗎嘛。！？!?]/,SDQUIZ={test:t=>SDQ1.test(t)&&!SDQ0.test(t)};
+  let SDI=null,SDQ=null;
+  window.__mixSide={did:(items,ids)=>{SDQ={t:Date.now(),items:(items||[]).slice(0,6),ids:ids||[]};},
+    /* 看旁邊那頁、把題目寫上去，分鏡老師這一段就做完了：不用再叫大腦接手（不然會回答兩次） */
+    own:t=>{t=String(t||'');return !!SDON()&&(SDASK.test(t)||SDQUIZ.test(t))&&!/雲端|硬碟|影片|重播|記住|記得|記下|skill|以後|提醒|鬧鐘|行事曆|考試範圍|深度|更深|下課/i.test(t);}};
+  function sideFor(stu){SDI=null;const S=SDON();if(!S||!stu)return '';let g=null;try{g=S.get();}catch(e){}if(!g)return '';const ask=SDASK.test(stu)&&!/(你|老師)(剛剛?|現在|又)?(畫|寫)的/.test(stu);
+    SDI={ask,g,d:g.has&&g.d&&(ask||g.ink)?g.d:''};return SDI.d;}
+  const sideTxt=stu=>{const S=SDON();if(!S||!stu)return '';const I=SDI,q=(I&&I.d||/我把筆記這一頁給你看/.test(stu))&&SDQ&&Date.now()-SDQ.t<7200000&&SDQ.ids.includes((S.get()||{}).id)?SDQ.items:null;
+    return '\n\n【並排】學生左右並排，旁邊開著他自己的筆記頁'+(I?'（現在在第 '+I.g.page+' 頁，共 '+I.g.pages+' 頁'+(I.d&&I.g.where?'；剛寫的在'+I.g.where:'')+'）':'')+'。'+(I&&I.ask&&!I.d?(I.g.has?'他提到那一頁，但畫面還沒拿到：請他停筆一下再說一次，不要假裝看到了。':'那一頁現在是空白的：他要你看那一頁的話就直接說還是空白的，不要假裝看到東西；不是的話照常回答。'):'')+
+      '他要你出題、給練習，或要把題目寫到筆記時：在 JSON 最外層 frames 後面加 "page":[{"q":"完整題目（數學式用 $...$）","a":"答案和關鍵步驟"}]，程式會把題目寫到那一頁讓他手寫（1～3 題，他說了幾題就照他的，最多 6 題；只出已經教過的）。這時不寫 ask，say 簡短說題目寫在他的筆記上了、寫完說一聲，不要念出答案、也不要畫出解法；要等他寫就加 "wait":true，他要你邊出題邊繼續講就照常教。平常口頭問他的小問題照舊用 ask，不用 page。'+
+      (q?'\n【旁邊那頁你出的題目】'+q.map((x,i)=>'\n'+(i+1)+'. '+String(x.q||'').slice(0,400)+'\n　參考答案：'+String(x.a||'').slice(0,600)).join('')+'\n他寫了就照圖對照批改：先說對或錯，錯就指出是哪一行、為什麼（參考答案有疑問就自己重算）。還沒寫的不要說出答案。':'');};
+  const sideNote=()=>SDI.ask?'（上面是學生旁邊那一頁筆記現在的樣子，可能是他手寫的字、算式、畫的圖，或他打開的講義。先看懂再回答：講義就照上面的內容講；算式指明是哪一行；畫的圖就依他在學的東西給具體評語，先說哪裡好，再挑一兩個最值得改的地方，說清楚在哪個位置、怎麼改。看不清楚就說看不清楚，不要猜，也不要只說很棒）\n':'（上面是學生旁邊那一頁筆記現在的樣子，他剛在上面寫了新東西。跟他這句話有關才用；無關就照常教，不用提）\n';
+  const sideTake=(sp,a)=>{const L=Array.isArray(sp.page)?sp.page.filter(x=>x&&x.q).slice(0,6):[];if(!L.length||a.sdDone)return;a.sdDone=1;const S=SDON(),bad=e=>{log('並排','題目寫不到筆記頁（'+String(e&&e.message||e).slice(0,40)+'），改另開一本');try{window.__ntSend&&window.__ntSend({title:a.title||'練習',subject:subjNow()||'家教練習',items:L});}catch(x){}};
+    if(!S)return bad('並排關掉了');S.put(L).then(r=>{window.__mixSide.did(L,r.ids);log('並排','題目寫到筆記頁：'+r.n+' 題');}).catch(bad);};
+  const showFor=(req,stu)=>{const pg=!(SHOW&&!SHOW.n)&&!(V15.lastImg&&Date.now()-V15.lastImg.t<60000&&!SDASK.test(stu||''))?sideFor(stu):(SDI=null,'');if(pg)return pg;if(SDI&&SDI.ask)return '';if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
+  const imgNote=img=>SDI&&SDI.d&&img===SDI.d?sideNote():SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
   /* 要先想一下的問題（推導、證明、看照片、很長的問題），真模型要 7～8 秒才寫出第一句，這段時間完全沒聲音，學生不知道老師有沒有聽到。
      推導不能少想（沒測過對不對），所以由程式先回一句短的，不叫 AI；第一格先寫好就不念（bridge narAck）。mixa_slead=0 關。 */
   const SLEAD=['好，我們從頭推一次，一步一步來。','好，這個我們自己推推看，先從起點開始。','可以，我帶你從最前面慢慢推過來。'],PLEAD=['好，我們來證明它，先看手上有什麼。','可以，我們一步一步證明給自己看。'];
@@ -17156,7 +17211,7 @@ const SBV=(()=>{
   const OPENT=u=>{const m=String(u||'').replace(/[，。！？,.!?、\s]/g,'').match(/^(?:老師|你好|嗨|那|今天|請|可以|你|我|想要|想|要|來|先|幫我)*(?:教我|學習|學|複習|了解|認識)(?:一下|關於|好|會)*((?!學|習)[^教]{2,10}?)(?:的?(?:課|內容|部分|觀念|概念|單元))?(?:吧|嗎|好嗎|好不好|謝謝|老師)*$/);return m&&!/[這那哪它他你我第題]|怎麼|為什麼|什麼|如何|東西|新的|一點|多少|作業|功課|考|\d/.test(m[1])?m[1]:'';};
   /* 已經上了一陣子（沒有大綱），又說要學一個還沒講過的主題：跟剛開課一樣先給路線。以前只有整堂課的第一句才給 */
   const newTp=u=>{const t=OPENT(u);return !!t&&!covTxt().includes(t);};
-  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
+  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':SDI&&SDI.d===img?(SDI.ask?'好，我看一下。':''):'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
     if(DODER(stu))return pick(/推導/.test(stu)?SLEAD:PLEAD);return stu.length>150?'好，我聽到了，我把你的問題整理一下。':'';}
   /* 他說要從頭、從零、打地基：這一段不帶「已經講過、不要重講」和舊大綱，直接排一條從最基礎開始的路線來教。
      正在選路線時（plans）說「打地基」是在選，路線留著；照講義教、解題中不算 */
@@ -17187,7 +17242,7 @@ const SBV=(()=>{
       if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=a.noJ?null:a.goF!=null?a.goF:stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu,prevA):null;a.jump=go;if(go!=null)msJump(go,a.goF!=null?go>OL.cur:goFwd);const cv=fr?'':covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':frTxt(fr,go,()=>olTxt(job,go)).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length&&!(MAT.held>=0&&newTp(stu))?'':m),rt=(fr||sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?covNew(hln):'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
-      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;a.mxAt='\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡';const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(HKL&&!(sv&&sv.only)?HKL.extra(String(job.req||''),stu,go,mt?String((MAT.items[MAT.pin>=0?MAT.pin:MAT.cur]||{}).t||'').slice(0,80):''):'')+(fr?'':cutTxt(!DRY));if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
+      const shw=showFor(job.req,stu);if(shw&&!DRY){if(SDI&&SDI.d===shw){log('並排','老師看了旁邊那一頁（'+(SDI.ask?'他問的':'他剛寫了新的')+'）');}else SHOW.n++;try{const S=SDON();S&&S.seen();}catch(e){}}const sdt=sideTxt(stu);const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;a.mxAt='\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡';const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(HKL&&!(sv&&sv.only)?HKL.extra(String(job.req||''),stu,go,mt?String((MAT.items[MAT.pin>=0?MAT.pin:MAT.cur]||{}).t||'').slice(0,80):''):'')+(fr?'':cutTxt(!DRY))+sdt;if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
       return {user,img,stu};}
   /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
      現在字停住約 0.55 秒就先把同一份請求送出去，結果先收著、畫面和聲音都不動；確認的字一樣就直接接上，你又往下講就取消。mixa_pre=0 關。 */
@@ -17382,7 +17437,7 @@ const SBV=(()=>{
     A=HS[HS.length]={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
     const ms0=MIX2()?msSnap():null;if(ms0)a.snap={prevA,ms0};
-    try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
+    try{await waitReady();{const S=SDON();if(S&&stuOf(job.req)&&(SDASK.test(stuOf(job.req))||(S.get()||{}).ink))await S.ready(900);}if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
       else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true,true);}
@@ -17405,7 +17460,7 @@ const SBV=(()=>{
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(rcl(svFull(s.frames[seen++],a),a),a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));(a.mx?msTake:olTake)(sp,a);if(ms0)a.msSp=sp;planRelease();matTake(sp,a);paceTake(sp);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{qSay(a,a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(svFull(f,a),a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));(a.mx?msTake:olTake)(sp,a);if(ms0)a.msSp=sp;planRelease();matTake(sp,a);sideTake(sp,a);paceTake(sp);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{qSay(a,a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(svFull(f,a),a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       covAdd(a);A.done=true;if(ms0&&ML)try{msAfter(a,a.msSp||{});}catch(e){tlog('混合','混合層：'+(e.message||e));}V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
@@ -21961,7 +22016,16 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const calm = (f, n = 0) => idle(() => n > 40 ? 0 : performance.now() - touch < 1200 || D.hidden ? setTimeout(() => calm(f, n + 1), 900) : f());
   if (!RM.matches) setTimeout(() => calm(warm), 2500);
   const solid = s => { const L = (s || '').match(/rgba?\([^)]+\)/g); if (!L) return ''; const v = L.map(q => q.match(/[\d.]+/g).map(Number)).filter(q => q.length < 4 || q[3] >= .35); return v.length ? `rgb(${[0, 1, 2].map(i => Math.round(v.reduce((n, q) => n + q[i], 0) / v.length)).join()})` : ''; };   /* 漸層底取平均色 */
-  function tone(el, cs) { for (const e of [el, el.firstElementChild]) if (e) { const c = e === el ? cs : getComputedStyle(e), k = solid(c.backgroundColor) || solid(c.backgroundImage); if (k) return k; } const v = solid(getComputedStyle(D.body).backgroundColor); return v || 'rgb(250,249,246)'; }
+  /* 柔底的顏色＝面板自己的底。面板本身沒有底、是由幾塊拼起來的（筆記的問 AI 列），就取裡面最大一塊有底的；
+     真的找不到才用這個外觀的面板色。以前找不到時一律用米白，深色外觀打開問 AI 就亮起一條白光（12/27 Richard 的 iPad）。
+     這種拼起來的面板也不墊柔底（bare）：柔底是一整塊方的，中間的空隙會跟著變黑，在白紙上像一團墨 */
+  const bare = (el, cs) => !solid(cs.backgroundColor) && !solid(cs.backgroundImage) && !!el.querySelector(':scope>form'), NOFOG = { run() {}, end() {} };
+  function tone(el, cs) {
+    const of = c => solid(c.backgroundColor) || solid(c.backgroundImage); let k = of(cs); if (k) return k; const A = el.offsetWidth * el.offsetHeight * .15; let best = 0;
+    for (const e of el.querySelectorAll(':scope>*,:scope>*>*')) { const a = e.offsetWidth * e.offsetHeight; if (!(a > A && a > best)) continue; const q = of(getComputedStyle(e)); if (q) { best = a; k = q; } }
+    return k || solid(cs.getPropertyValue('--gdPanF')) || hex(cs.getPropertyValue('--gdPanF')) || solid(getComputedStyle(D.body).backgroundColor) || (/dark/.test(cs.colorScheme) || lum(cs.color) > 140 ? 'rgb(28,28,29)' : 'rgb(250,249,246)');
+  }
+  const hex = s => { const m = /^\s*#([\da-f]{6})/i.exec(s || ''), n = m && parseInt(m[1], 16); return m ? `rgb(${n >> 16},${n >> 8 & 255},${n & 255})` : ''; }, lum = c => { const v = (String(c).match(/[\d.]+/g) || [0, 0, 0]).map(Number); return v[0] * .3 + v[1] * .59 + v[2] * .11; };
   let turn = 0;
   /* at(p)＝面板在進度 p 的框（中心、寬、高）。run(彈簧) 可以一直換：打斷時從新的彈簧接著走 */
   function soft(at, col) {
@@ -21984,7 +22048,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     const [tx, ty = '0px'] = P[1] === 'none' ? ['0px'] : P[1].split(' '), sc = P[0] === 'none' ? '1' : P[0];   /* 加在面板自己的位置上，置中的視窗不會跑掉 */
     const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.3, .8, p);
     /* 用寫在元素上的 transition，不用動畫：樣式表裡標 !important 的位置、透明度會壓過動畫，壓不過 transition */
-    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
+    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: bare(el, cs) ? NOFOG : soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
     J.run = () => {
       const now = performance.now(), dir = J.out, g = dir ? 0 : 1, K = SPR[dir ? (J.quick ? 2 : 1) : 0], u = J.S ? Math.min((now - J.t0) / 1000, J.S.T / 1000) : 0, S = J.S ? spring(J.S.at(u), J.S.vel(u), g, K) : spring(1 - g, 0, g, K), t = S.T; if (J.S) { const v = clamp(S.at(0), -.05, 1.05); set(el, 'transition', 'none'); set(el, 'opacity', see(v)); set(el, 'translate', `calc(${tx} + ${(x * (1 - v)).toFixed(2)}px) calc(${ty} + ${(y * (1 - v)).toFixed(2)}px)`); set(el, 'scale', sc.split(' ').map(q => q * (s0 + (1 - s0) * v)).join(' ')); void el.offsetWidth; }   /* 打斷：先釘在當下的樣子。直接改方向的話，瀏覽器會自作主張把時間縮短，速度就接不起來 */
       J.S = S; J.t0 = now;
@@ -22385,6 +22449,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #lnRt.on{display:flex;animation:lnRtI .45s .24s ease-out backwards}   /* 等圖卡的標題先往下讓開才淡進來，不然兩行字疊在一起一瞬間 */
   #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.7;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
   #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:600;flex-shrink:0}
+  @media(min-width:560px){#lnRt button{height:42px;margin-block:-2px -10px;padding-bottom:8px}}   /* 平板：按得到的範圍往下長，不伸到左上切換列底下 */
   #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid currentColor;transition:all .4s}
   #lnRt button.did i{background:currentColor}#lnRt button.now i{width:9px;height:9px;border-color:var(--ln);background:var(--ln)}
   #lnRt button s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
@@ -22405,7 +22470,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important}
   html.ln body #cvBar#cvBar{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 「對話」收進右上角「⋯」（more.js），主畫面不放 */
-  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:38px;top:calc(var(--lnCy,var(--lnLY,0px)) - 66px);bottom:auto}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
+  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:38px;top:calc(var(--lnCy,var(--lnLY,0px)) - var(--lnCo,66px));bottom:auto}html.ln body.u2home:not(.v15m) #nttBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 73px)}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
   html.ln.lnTwo body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:12px}   /* 上課中右邊多一顆一樣大的「下課」：兩顆的左右緣剛好對齊上面那張縮圖卡（12～108px） */
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
@@ -22454,7 +22519,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.ln body.u2home :is(#lnHome,#lnCv){transition:opacity .28s ease}html.ln body.u2home.agmenu :is(#lnHome,#lnCv){opacity:.16}
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
-  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
+  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:var(--lnMoT,calc(var(--v15st,env(safe-area-inset-top,0px)) + 14px));right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
   #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .55s cubic-bezier(.28,.4,.1,1),translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s .3s}
@@ -22766,11 +22831,14 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   let rcK = '';
   /* 左側欄（12/25）：家教鍵和「剛才的圖」疊在圖卡左邊，都在底下那條線的上方。打字列伸到左邊時整欄往上讓。
      手機沒有左側欄：直拿放麥克風左邊、線的下方；橫拿放麥克風那一欄的最下面。 */
+  /* 右上「更多」和外框左上切換列同一條水平線：直接量切換列的中心 */
+  let moT = ''; function moTop() { if (parent === window) return; try { const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (!n.height || f.top > n.top + 20) return; const v = Math.round(n.top + n.height / 2 - f.top - 22) + 'px'; if (v !== moT) { moT = v; H.style.setProperty('--lnMoT', v); } } catch (e) {} }
+  setInterval(() => { if (!document.hidden) moTop(); }, 1000); addEventListener('resize', () => setTimeout(moTop, 30)); setTimeout(moTop, 0);
   function knots() {
     const L = past(), n = L.length, on = lesson() && n > 0, P2 = !phone() && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), q = P2 && P2.getBoundingClientRect(), base = Math.round(q && q.left < 104 && q.top < LY && q.bottom > LY - 160 ? Math.max(240, q.top + 8) : LY), nb = $('nttBtn');
-    if (nb && !phone()) { const v = base + 'px'; [nb, $('lnEnd')].forEach(e => { if (e && e.style.getPropertyValue('--lnCy') !== v) e.style.setProperty('--lnCy', v); }); }
+    if (nb && !phone()) { const v = base + 'px'; /* 夠寬：和語音鍵同一條水平線（12/27 Richard）；打字時、並排的一半太窄才往上讓 */ const co = q || W < 700 ? '66px' : '22px'; if (H.style.getPropertyValue('--lnCo') !== co) H.style.setProperty('--lnCo', co); [nb, $('lnEnd')].forEach(e => { if (e && e.style.getPropertyValue('--lnCy') !== v) e.style.setProperty('--lnCy', v); }); }
     rc.classList.toggle('on', on); H.classList.toggle('lnRc', on); if (!on) { rcK = ''; tray(false); return; }
-    let x = 12, y = base - (nb ? 160 : 100);
+    let x = 12, y = base - (nb ? q || W < 700 ? 160 : 128 : 100);
     if (phone()) { const land = B.classList.contains('v15land'), v = [$('v15kb'), $('v15bar')].map(e => e && e.offsetWidth ? e.getBoundingClientRect() : null).filter(Boolean), typing = B.classList.contains('quiet') || B.classList.contains('agnv');
       if (land) { x = W - 72; y = Math.min(LY - 52, HH - 60); } else { x = 14; y = Math.max(LY + 12, Math.min(HH - 48, v.length ? v[0].top + v[0].height / 2 - 20 : LY + 24)); }
       if (typing || !land && v.some(b => b.left < x + 60 && b.bottom > y && b.top < y + 40)) { x = 10; y = LY - (land ? 56 : 51); } }
@@ -22903,7 +22971,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #lnGoB{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #lnHit{position:fixed;z-index:5;left:32px;right:32px;height:48px;display:none;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#lnHit.on{display:block}
   html.ln body.live #vbtn#vbtn{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-  #lnEnd{all:unset;box-sizing:border-box;position:fixed;z-index:20;left:var(--lnEx,64px);top:calc(var(--lnCy,0px) - 66px);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transition:top .55s cubic-bezier(.28,.4,.1,1),opacity .5s ease,visibility 0s .5s}
+  #lnEnd{all:unset;box-sizing:border-box;position:fixed;z-index:20;left:var(--lnEx,64px);top:calc(var(--lnCy,0px) - var(--lnCo,66px));width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transition:top .55s cubic-bezier(.28,.4,.1,1),opacity .5s ease,visibility 0s .5s}
   #lnEnd.on{opacity:1;visibility:visible;pointer-events:auto;transition:top .55s cubic-bezier(.28,.4,.1,1),opacity .3s ease,visibility 0s}
   #lnEnd:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   /* 手機：下課在語音鍵右邊，和左邊的「＋」對稱 */
@@ -23368,7 +23436,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const cap0 = () => { const V15 = window.__v15, c = $('v15mcap'); if (!V15 || !V15.mcap || !V15.botRes || !c || !window.__ntLine) return setTimeout(cap0, 800);
     let t = 0, last = '', mem = 0, res = 0; const has = k => B.classList.contains(k), mob = () => has('v15m'), land = () => has('v15land');
     const ime = () => parseFloat(B.style.getPropertyValue('--v15ime')) || 0, kb = () => { const k = $('v15kb'); return mob() && has('agnv') && k && k.offsetHeight ? k : null; };
-    const at = () => { const q = $('qPanel'), k = kb(), r = land() && k ? k.offsetTop - 6 : !mob() && has('quiet') && q && q.offsetWidth ? q.getBoundingClientRect().top - 12 : (window.__ntLine.st().LY || innerHeight - 90) - (mob() ? 14 : 18); window.__ntVar('--lnCapB', Math.round(innerHeight - r) + 'px','#v15mcap'); };
+    const at = () => { const q = $('qPanel'), k = kb(), r = land() && k ? k.offsetTop - 6 : !mob() && has('quiet') && q && q.offsetWidth ? q.getBoundingClientRect().top - 12 : (window.__ntLine.st().LY || innerHeight - 90) - (mob() ? 14 : has('quiet') ? 18 : 50); window.__ntVar('--lnCapB', Math.round(innerHeight - r) + 'px','#v15mcap'); };
     /* 放得下幾個字：手機直拿最多五行，鍵盤開著最多兩行；一律從完整的句子開始 */
     const room = () => land() ? 88 : !mob() ? 110 : Math.floor((innerWidth - 68) / 16) * (ime() ? 2 : 5);
     const fill = () => { const n = room(), a = last.match(/[^。！？!?]+[。！？!?]*/g) || [last]; let o = ''; for (let i = a.length - 1; i >= 0 && (!o || (a[i] + o).length <= n); i--) o = a[i] + o; if (c.textContent !== o) c.textContent = o; at(); };
@@ -23392,6 +23460,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 (() => {
   const LN = window.__ntLine; if (!LN) return; const H = document.documentElement, B = document.body, $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
   const live = () => { try { return !!(window.__qlive() || {}).want; } catch (e) { return B.classList.contains('live'); } }, quiet = () => B.classList.contains('quiet') || B.classList.contains('agnv');
+  /* 網路是不是真的不通，一律問 mixa/server.js 的 __ntNet（真的連一次伺服器），不看 navigator.onLine 也不看錯誤訊息的字 */
+  const NET = window.__ntNet || { down: () => navigator.onLine === false, check: async () => navigator.onLine === false }, down = NET.down;
   const app = !!window.NativePocket || /; wv\)/.test(navigator.userAgent);
   const css = document.createElement('style'); css.id = 'lnTellCss'; css.textContent = `
   html.ln #btToast#btToast{display:none!important}
@@ -23430,7 +23500,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     busy: () => show('busy', 'mic', '麥克風正在被別的程式用', '關掉正在錄音或通話的程式，再按一次。', S(typeB(), ['再試一次', again, 1])),
     none: () => show('none', 'mic', '找不到麥克風', '這台裝置沒有可以用的麥克風，用打字也能上課。', S(['再試一次', again], typeB(1))),
     net: () => show('net', 'net', '現在沒有網路', B.classList.contains('v15m') && parent === window ? '老師要連上網路才能回答。' : '老師要連上網路才能回答。筆記還是可以照常寫。', [['知道了'], ['再試一次', again, 1]]),
-    off: () => show('off', 'net', '連不上老師', '檢查一下網路，再按一次。', [['知道了'], ['再試一次', again, 1]]),
+    off: d => show('off', d ? 'net' : 'bad', '連不上老師', d ? '檢查一下網路，再按一次。' : '等幾秒，再按一次。', [['知道了'], ['再試一次', again, 1]]),
     drop: () => show('drop', 'net', '網路斷了', '連上之後老師會接著講。', [], 0),
     slow: () => show('slow', 'net', '連線不太穩', '正在重新連線，等一下就好。', [], 4500),
     cap: () => show('cap', 'time', '今天的語音時間用完了', '還是可以打字問老師，明天就能再用說的。', S(['知道了'], typeB(1))),
@@ -23438,17 +23508,23 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     again: t => { const q = ask; if (!q) return t ? T.net() : T.full(); show('again', t ? 'net' : 'bad', t || '老師剛才沒接上', '你問的是「' + (q.length > 40 ? q.slice(0, 39) + '…' : q) + '」', [typeB(), ['再送一次', () => { try { window.__qsend(q); } catch (e) {} }, 1]]); },
     login: () => show('login', 'bad', '登入過期了', '重新登入後就能接著上課，學過的內容都還在。', [['知道了'], ['重新登入', () => { try { top.location.reload(); } catch (e) { location.reload(); } }, 1]]),
     full: () => show('full', 'time', '老師現在有點忙', '等幾秒，再說一次剛才那句。', [], 7000),
+    voice: () => show('voice', 'bad', '老師的聲音沒有出來', '再說一次剛才那句。', S(typeB()), 7000),
     err: () => show('err', 'bad', '剛才那一步沒有成功', '再說一次，或換個方式問問看。', [], 5000)
   };
+  let vN = 0, vT = 0;
   function read(s) {
     s = String(s || ''); if (!s) return;
-    if (/這句沒有送出去/.test(s) && live()) return T.again('網路斷了'); if (kind === 'again' && /重新連線/.test(s)) return;   /* 重試到底了：給「再送一次」，別再寫等一下就好 */
-    if (/連不上老師/.test(s) && navigator.onLine !== false) return T.off(); if (kind === 'off' && /重新連線|已結束/.test(s)) return;   /* 一開始就連不上：課已經停了，不會自己接回來 */
+    if (/這句沒有送出去/.test(s) && live()) return T.again(/網路斷了/.test(s) ? '網路斷了' : ''); if (kind === 'again' && /重新連線/.test(s)) return;   /* 重試到底了：給「再送一次」，別再寫等一下就好 */
+    if (/連不上老師/.test(s) && !down()) { T.off(); NET.check().then(d => { if (d && kind === 'off') T.off(1); }); return; } if (kind === 'off' && /重新連線|已結束/.test(s)) return;   /* 一開始就連不上：課已經停了，不會自己接回來 */
     if (/點數(已)?用完|花費已到上限/.test(s)) return T.pts(s);
     if (/麥克風被拒|NotAllowed|Permission/.test(s)) return T.mic(); if (/別的程式占用|NotReadable/.test(s)) return T.busy(); if (/麥克風打不開/.test(s)) return /NotFound/.test(s) ? T.none() : T.busy();
     if (/每日語音上限|額度|用完/.test(s)) return T.cap(); if (/登入|401|金鑰|通行密碼/.test(s)) return T.login();
     if (/429|529|overload|錯誤 ?5\d\d/i.test(s)) return T.full();
-    if (navigator.onLine === false) return live() ? T.drop() : T.net(); if (/重新連線|連不上|關閉|逾時|網路|timeout|fetch|Network|聽寫|念稿|50\d|529|overload/i.test(s)) return T.slow();
+    if (down()) return live() ? T.drop() : /重新連線/.test(s) ? T.slow() : T.net();
+    /* 聽寫、念稿的服務退回一句（網路是好的）：會自己接回來，偶爾一次不用說；一分鐘內第二次才講 */
+    if (/聽寫|念稿/.test(s)) { const n = Date.now(); vN = n - vT < 60000 ? vN + 1 : 1; vT = n; if (vN > 1 && /念稿/.test(s)) T.voice(); return; }
+    if (/重新連線/.test(s)) return;
+    if (/連不上|連不到|關閉|逾時|網路|timeout|fetch|Network/i.test(s)) { NET.check().then(d => d ? (live() ? T.drop() : T.net()) : T.err()); return; }
     T.err();
   }
   window.__lnTell = read; /* mixa/server.js 斷線重送時用 */
@@ -23459,11 +23535,18 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 額度用完：用量圓圈那支會跳一張只寫「已用完」的小窗，課卻還開著、老師一直請你再說一次。改成這張（什麼時候恢復、現在能做什麼），並停下這堂課 */
   new MutationObserver(() => { const q = $('ntqScrim'), f = q && q.querySelector('.ntq-full'); if (!f) return; const m = (f.querySelector('.ntq-note') || f).textContent; q.remove(); T.pts(m); if (live()) again(); }).observe(B, { childList: true });
 
-  /* 沒網路：按下去之前就講，不要讓他等；「再試一次」一定放行（有些裝置會誤報沒網路） */
-  const stop = e => { if (navigator.onLine !== false || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
+  /* 沒網路：按下去之前就講，不要讓他等；「再試一次」一定放行（剛接回來、還沒確認到的那一下） */
+  const stop = e => { if (!down() || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
     if (e.type === 'keydown' ? e.key === 'Enter' && !e.isComposing && t.closest('#qIn,#v15kb input,#v15kb textarea') : t.closest('#vbtn,.lnG,#qSend,#qOpts button,.mxVoice')) { e.preventDefault(); e.stopImmediatePropagation(); T.net(); } };
   window.addEventListener('click', stop, true); window.addEventListener('keydown', stop, true);
-  addEventListener('offline', () => { if (live()) T.drop(); }); addEventListener('online', () => { if (kind === 'net' || kind === 'off' || kind === 'drop' || kind === 'slow') hide(); });
+  const ok = () => { if (kind === 'net' || kind === 'drop' || kind === 'slow') hide(); };
+  addEventListener('nt-net', e => { if (e.detail) { if (live()) T.drop(); } else { ok(); if (kind === 'off') hide(); } });
+  /* 語音鍵上方的小字：聽寫那條連線斷了，bridge 一律寫「網路斷了，正在接回來」。伺服器自己關掉的，一秒多就接回來、你說的話也先存著，不用說；
+     確認真的沒網路才照寫，三秒還沒接回來就只說正在接麥克風 */
+  const hintW = f => { let dn = 0, shown = 0; return (t, ms) => { t = String(t || '');
+    if (/^網路斷了/.test(t)) { const my = dn = Date.now(); shown = 0; NET.check().then(d => { if (dn === my && d) { shown = 1; f(t, ms); } }); setTimeout(() => { if (dn === my && !shown) { shown = 1; f('正在接回麥克風', ms); } }, 3000); return; }
+    const skip = !shown && /^接回來了，請說/.test(t); dn = 0; shown = 0;   /* 沒說過斷，就不用說接回來 */ if (!skip) f(t, ms); }; };
+  (function w(n) { const f = window.__triHint; if (f) window.__triHint = hintW(f); else if (n < 40) setTimeout(w, 500, n + 1); })(0);
   document.addEventListener('pointerdown', e => { if (kind && !box.contains(e.target) && kind !== 'drop') hide(); }, true);
 
   /* 第一次使用：麥克風上面一句話，開始過一次就不再出現 */
@@ -23474,41 +23557,159 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
       tip.style.setProperty('--tpX', r.left + r.width / 2 + 'px'); tip.style.setProperty('--tpY', r.top - 16 + 'px'); } } tip.classList.toggle('on', !!on); };
   const done = () => { if (told) return; told = 1; try { localStorage.setItem('nt_told', '1'); } catch (e) {} place(); };
   if (!told) { setTimeout(place, 1900); new MutationObserver(() => { if (live()) done(); else place(); }).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(H, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(box, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', place); }
-  window.__ntTell = { place: () => told || place(), read, show: k => T[k] && T[k](), hide };
+  window.__ntTell = { place: () => told || place(), read, show: k => T[k] && T[k](), hide, ok };
+})();
+
+/*NT_RUB*/
+/* 拿筆來回塗、轉圈就擦掉底下的筆跡（12/27 Richard）。說明在 app/scratch.md
+   這個動作有專利訴訟（gest.md）。Richard 12/27 22:18 決定上架版也可以帶；律師若有意見：build.py 把 SCRATCH 換成空字串（或刪掉頁面裡 NT_RUB 到 NT_RUB_END 那段註解之間），功能就完全沒有了
+   （引擎只留一個空的掛鉤 __ntScratch，設定的開關也是有這支才會出現）。
+   nt_rub_<App>＝1 開、0 關；沒改過＝照那個 App 本來有沒有。 */
+(() => {
+  if (window.__ntRub) return;
+  const DEF = { goodnotes: 1, onenote: 1, apple: 2 };   /* 2＝塗完筆要停一下才擦（Apple 的做法）；Note Things、Samsung、Notability 官方說明沒有，預設關 */
+  const app = () => { try { return localStorage.getItem('nt_gest') || 'own'; } catch (e) { return 'own'; } };
+  const on = k => { let v = null; try { v = localStorage.getItem('nt_rub_' + k); } catch (e) {} return v === null ? !!DEF[k] : v === '1'; };
+  const toggle = k => { const v = !on(k); try { v === !!DEF[k] ? localStorage.removeItem('nt_rub_' + k) : localStorage.setItem('nt_rub_' + k, v ? '1' : '0'); } catch (e) {} return v; };
+  window.__ntRub = { on, toggle, name: '塗一塗擦掉', row: k => [DEF[k] === 2 ? '筆來回塗，停一下' : '筆快速來回塗、轉圈', '擦掉底下的字'] };
+  if (window.LINE_PAGE !== 'notes') return;
+
+  /* ---------- 這一筆花多久、最後停了多久（用筆真正的時間，不受畫面卡住影響） ---------- */
+  let T = null;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') T = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, tm: e.timeStamp, len: 0, up: 0 }; }, true);
+  const step = e => { if (!T || e.pointerId !== T.id) return; const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of L.length ? L : [e]) { const d = Math.hypot(p.clientX - T.x, p.clientY - T.y); if (d > 3) { T.len += d; T.x = p.clientX; T.y = p.clientY; T.tm = p.timeStamp; } } };
+  addEventListener('pointermove', step, true); addEventListener('pointerup', e => { if (T && e.pointerId === T.id) T.up = e.timeStamp; }, true);
+
+  /* ---------- 幾何 ---------- */
+  const even = (P, n) => { let L = 0; const D = [0]; for (let i = 1; i < P.length; i++) D.push(L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y)); if (!L) return { p: [P[0]], L: 0 }; const o = []; let j = 1; for (let i = 0; i <= n; i++) { const d = L * i / n; while (j < P.length - 1 && D[j] < d) j++; const f = (d - D[j - 1]) / (D[j] - D[j - 1] || 1), a = P[j - 1], b = P[j]; o.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }); } return { p: o, L }; };
+  const hull = P => { const S = [...P].sort((a, b) => a.x - b.x || a.y - b.y), c = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), half = Q => { const h = []; for (const p of Q) { while (h.length > 1 && c(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(S), ...half(S.reverse())]; };
+  const area = h => Math.abs(h.reduce((s, p, i) => { const q = h[(i + 1) % h.length]; return s + p.x * q.y - q.x * p.y; }, 0)) / 2;
+  /* 離外框多遠：正的在裡面 */
+  const depth = (h, p) => { let m = 1e9; for (let i = 0; i < h.length; i++) { const a = h[i], b = h[(i + 1) % h.length], l = Math.hypot(b.x - a.x, b.y - a.y); if (l) m = Math.min(m, ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / l); } return m; };
+  /* 來回幾次：試十二個方向，取來回最多的；每一趟要走過整體寬度的一半以上才算 */
+  function sweeps(p) {
+    let best = { n: 0, ext: 0, at: [] };
+    for (let k = 0; k < 12; k++) {
+      const c = Math.cos(k * Math.PI / 12), s = Math.sin(k * Math.PI / 12), v = p.map(q => q.x * c + q.y * s), lo = Math.min(...v), hi = Math.max(...v), H = (hi - lo) * .5; if (!H) continue;
+      let d = 0, e = 0, a = 0, b = 0, at = []; for (let i = 1; i < v.length; i++) {
+        if (!d) { if (v[i] > v[b]) b = i; if (v[i] < v[a]) a = i; if (v[b] - v[a] > H) { d = b > a ? 1 : -1; e = i; } continue; }
+        if ((v[i] - v[e]) * d > 0) e = i; else if ((v[e] - v[i]) * d > H) { at.push(e); d = -d; e = i; } }
+      if (at.length > best.n) best = { n: at.length, ext: hi - lo, at };
+    }
+    return best;
+  }
+  const cross = (a, b, c, d) => { const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+  /* 底下那一筆自己就是塗黑、陰影線：再塗一層是加深，不是要擦 */
+  function shade(P) { if (P.length < 12) return false; const { p, L } = even(P, 160), w = sweeps(p); if (w.n < 5) return false; const A = area(hull(p)); if (L / Math.sqrt(A || 1) > 11) return true; let s = 0; for (let i = 1; i < w.at.length; i++) { const a = p[w.at[i - 1]], b = p[w.at[i]]; let l = 0; for (let j = w.at[i - 1]; j < w.at[i]; j++) l += Math.hypot(p[j + 1].x - p[j].x, p[j + 1].y - p[j].y); if (Math.hypot(b.x - a.x, b.y - a.y) > l * .94) s++; } return s >= (w.at.length - 1) * .7; }
+
+  /* 這一筆是不是在擦：回傳要擦掉的筆跡，不是就回傳空的 */
+  function find(P, S, t) {
+    if (P.length < 12) return []; const { p, L } = even(P, 240), w = sweeps(p); if (w.n < 4 || w.n / t < 5) return [];   /* 至少五趟、一秒五趟以上：慢慢畫的線圈、陰影線不算 */
+    let h = hull(p); if (h.length < 3) return []; const A = area(h), xs = p.map(q => q.x), ys = p.map(q => q.y), bx = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    if (depth(h, { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length }) < 0) h = h.reverse();
+    const mid = { x: (bx[0] + bx[2]) / 2, y: (bx[1] + bx[3]) / 2 }, thin = A / Math.max(bx[2] - bx[0], bx[3] - bx[1], 1), pad = Math.max(1.5, thin * .12), inn = p.filter(q => depth(h, q) > thin * .22).length / p.length;
+    if (inn < .12 && w.n < 8) return [];   /* 中間是空的：在圈重點，不是在塗 */
+    const hit = [], tiny = []; let X = 0, deep = 0, all = 0;
+    for (const s of S) {
+      const q = s.points; if (s.kind !== 'pen' || !q || !q.length) continue; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const u of q) { a = Math.min(a, u.x); b = Math.min(b, u.y); c = Math.max(c, u.x); d = Math.max(d, u.y); } if (c < bx[0] - pad || a > bx[2] + pad || d < bx[1] - pad || b > bx[3] + pad) continue;
+      const e = even(q, 60), D = e.p.map(u => depth(h, u)), inside = D.filter(v => v > -pad).length / D.length; if (inside < .65) continue;   /* 大部分都在塗的範圍裡才擦；只碰到一角的長線、座標軸不動 */
+      let n = 0; for (let i = 1; i < e.p.length; i++) for (let j = 1; j < p.length; j++) if (cross(e.p[i - 1], e.p[i], p[j - 1], p[j])) n++;
+      if (!n) { const m = Math.max(3, thin * .22) ** 2; if (inside > .8 && e.p.filter(u => p.some(v => (u.x - v.x) ** 2 + (u.y - v.y) ** 2 < m)).length > e.p.length * .7) tiny.push(s); continue; }   /* 和塗的方向平行，沒有交叉：靠別筆確定是在擦之後，貼著的一起擦 */
+      const k = shade(q); hit.push(s); if (k) continue; X += n; all += e.L; deep += e.L * D.filter(v => v > thin * .16).length / D.length;
+    }
+    if (X < 3 || deep < all * .35) return [];   /* 底下的線都貼著外圍：在幫畫好的框塗黑 */
+    return [...hit, ...tiny];
+  }
+
+  /* 引擎放開筆時問一聲：true＝這一筆是在擦，不要留下來 */
+  window.__ntScratch = (E, d) => { try {
+    const k = app(); if (!on(k) || !T || !d || d.tool.tool !== 'pen' || d.from) return false; const hold = DEF[k] === 2; if (d.snapped && !hold) return false; if (hold && (T.up || performance.now()) - T.tm < 260) return false;
+    const t = (T.tm - T.t0) / 1000; if (t < .2 || t > 6 || T.len < 90 || T.len / t < 350) return false;
+    const g = E.doc.page(d.pageId); if (!g) return false; const R = find(d.points, window.__nqInk.V ? window.__nqInk.V(g) : g.strokes, t); if (!R.length) return false;
+    E.doc.commit({ kind: 'strokes', removed: R, added: [] }); return true;
+  } catch (e) { return false; } };
+  window.__ntRub.find = find;
+})();
+
+/*NT_RUB_END*/
+/* 操作風格的名稱和小動畫（12/27 Richard：正式版畫面不出現任何別家 App 名稱，但要看得懂是哪一種）
+   設定（gest.js）和匯入（move.js）共用，畫面上的字只在這裡改。鍵是內部代號（nt_gest、nt_from），不可以顯示出來。
+   n＝名稱，g＝最好認的動作，look＝那種 App 長什麼樣子，art＝自己畫的手勢小動畫。說明在 app/gest.md */
+(() => {
+  if (window.__ntStyle) return;
+  const f = (x, y, c) => '<circle class="osF ' + c + '" cx="' + x + '" cy="' + y + '" r="5.500"/>', INK = 'M13 21c5-9 9-9 11-1s6 8 10-1 8-8 11 0 7 6 13-3';
+  const PEN = (c, b) => '<g class="' + c + '"><path class="osW" d="m24 22 3-7.500 11-11 5 5-11 11z"/><path d="m24 22 3-7.500 11-11 5 5-11 11zM27 14.500l5 5"/>' + (b ? '<path class="osB" d="m33.500 13.500 3.500-3.500"/>' : '') + '</g>';
+  const art = (k, s) => '<svg class="osA os-' + k + '" aria-hidden="true" viewBox="0 0 72 48" width="72" height="48" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect class="osP" x="1.500" y="1.500" width="69" height="45" rx="9"/><path class="osI" pathLength="1" d="' + INK + '"/>' + s + '</svg>';
+  const S = {
+    own: { n: 'Note Things', g: '筆尖按住不動，擦掉', look: '原本的操作', art: art('own', '<circle class="osR" cx="24" cy="21" r="8"/>' + PEN('osN')) },
+    goodnotes: { n: '雙點', g: '兩指點兩下，復原', look: '上方一排工具，有分頁標籤', art: art('two', f(29, 36, 'osT2') + f(44, 34, 'osT2')) },
+    samsung: { n: '側鍵', g: '按住筆的側鍵，擦掉', look: '平板內建的筆記（安卓）', art: art('side', PEN('osM', 1)) },
+    notability: { n: '單點', g: '兩指點一下，復原', look: '一條長長往下捲的紙', art: art('one', f(29, 36, 'osT1') + f(44, 34, 'osT1')) },
+    apple: { n: '三指滑', g: '三指往左滑，復原', look: '平板內建的筆記（iPad）', art: art('swipe', '<g class="osS">' + f(34, 37, '') + f(47, 34, '') + f(60, 37, '') + '</g>') },
+    onenote: { n: '塗抹', g: '筆來回塗，擦掉', look: '左邊一排分頁，紙沒有邊界', art: art('rub', '<path class="osZ" pathLength="1" d="m13 27 7-15 4 17 7-18 5 18 6-18 5 17 6-16 4 13"/>') }
+  };
+  /* 只播三次就停在原本的樣子，不會一直耗電；不用 opacity（筆記頁的省效能程式會改寫它） */
+  const css = document.createElement('style'); css.id = 'ntOpCss';
+  css.textContent = `.osA{display:block;flex:none;overflow:hidden}.osP{stroke-opacity:.28}.osI{stroke-width:2.4}.osF{fill:currentColor;fill-opacity:.32;stroke:none}.osW{fill:var(--osBg,#fff);stroke:none}.osB{stroke-width:4.500}.osZ{stroke-opacity:.5;stroke-width:3.400}.osR{stroke-opacity:.4}
+  .osA :is(.osF,.osR){transform-box:fill-box;transform-origin:center}.osI,.osZ{stroke-dasharray:1 2}
+  @media(prefers-reduced-motion:no-preference){.osA *{animation:0s cubic-bezier(.28,.4,.1,1) .5s 3}
+  .osA .osI{animation-name:osGone;animation-duration:3s}.osA .osT1{animation-name:osTap1;animation-duration:3s}.osA .osT2{animation-name:osTap2;animation-duration:3s}.osA .osS{animation-name:osSwipe;animation-duration:3s}.osA .osM{animation-name:osRun;animation-duration:3s}.osA .osR{animation-name:osRing;animation-duration:3s}.osA .osZ{animation-name:osRub;animation-duration:3s;animation-timing-function:linear}}
+  
+  
+  
+  
+  
+  
+  `;
+  (document.head || document.documentElement).append(css);
+  window.__ntStyle = k => S[k] || S.own; window.__ntStyle.keys = Object.keys(S);
 })();
 
 /* 熟悉的手勢（12/27 Richard：第一次打開先問原本用哪個筆記 App，手勢照舊；之後在設定改）。說明與來源在 app/gest.md
    nt_gest = own｜goodnotes｜samsung｜notability｜apple｜onenote（沒有＝own，和以前完全一樣）
    筆記頁：聽手指、套用；學習頁：設定裡的「筆記操作」。開場畫面放一個空的 <div data-nt-gest>，這裡看 nt_from（選到的 App）自己填。
-   不做「塗掉就擦除」「畫圈就選取」：這兩個手勢有專利訴訟（gest.md），沒問過律師前不要加。 */
+   「塗一塗擦掉」獨立在 app/scratch.js，可以整個拿掉；「畫圈就選取」不做：這兩個手勢有專利訴訟（gest.md）。 */
 (() => {
   if (window.__ntGest) return;
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
   const AND = /Android/.test(navigator.userAgent);
-  /* tb＝工具列多放哪幾顆；pp＝紙張面板最前面放哪幾種（都是引擎自己畫的線）。two／three＝幾指點幾下；swipe＝三指左右滑；four＝四指點一下收起工具列；back＝擦完自動換回筆。只放官方說明查得到的 */
+  /* tb＝工具列多放哪幾顆；pp＝紙張面板最前面放哪幾種（都是引擎自己畫的線）。two／three＝幾指點幾下；swipe＝三指左右滑；four＝四指點一下收起工具列；back＝擦完自動換回筆。只放官方說明查得到的。這裡的鍵只是內部代號，畫面上的名稱和小動畫在 app/opstyle.js */
   const P = {
-    own: { n: 'Note Things' },
-    goodnotes: { n: 'Goodnotes', two: 2, three: 2, tb: ['shape', 'text', 'laser', 'ruler'], pp: ['blank', 'dots', 'grid', ['lines', 24], ['lines', 36], 'cornell'] },
-    samsung: { n: 'Samsung Notes', spen: 1, tb: ['conv', 'text', 'shape'], pp: ['blank', ['lines', 28], ['lines', 40], 'grid', 'dots', 'staff'] },
-    notability: { n: 'Notability', two: 1, three: 1, swipe: 1, four: 1, back: 1, tb: ['text', 'ruler', 'laser'], pp: ['blank', ['lines', 30], 'grid', 'dots', ['grid', 40], ['dots', 40]] },
-    apple: { n: 'Apple 備忘錄', swipe: 1, tb: ['ruler', 'text', 'conv'], pp: ['blank', ['lines', 24], ['lines', 34], ['lines', 46], ['grid', 22], ['grid', 40]] },
-    onenote: { n: 'OneNote', tb: ['shape', 'text', 'ruler', 'laser'], pp: ['blank', ['lines', 24], ['lines', 34], ['grid', 18], ['grid', 28], ['grid', 44]] }
+    own: {},
+    goodnotes: { two: 2, three: 2, tb: ['tape', 'shape', 'text', 'laser', 'note', 'zoom', 'ruler'], pp: ['blank', 'dots', 'grid', ['lines', 24], ['lines', 36], 'cornell'] },
+    samsung: { spen: 1, tb: ['note', 'conv', 'text', 'zoom', 'shape'], pp: ['blank', ['lines', 28], ['lines', 40], 'grid', 'dots', 'staff'] },
+    notability: { two: 1, three: 1, swipe: 1, four: 1, back: 1, tb: ['tape', 'text', 'zoom', 'note', 'ruler', 'laser'], pp: ['blank', ['lines', 30], 'grid', 'dots', ['grid', 40], ['dots', 40]] },
+    apple: { swipe: 1, tb: ['ruler', 'text', 'conv'], pp: ['blank', ['lines', 24], ['lines', 34], ['lines', 46], ['grid', 22], ['grid', 40]] },
+    onenote: { tb: ['shape', 'text', 'ruler', 'laser'], pp: ['blank', ['lines', 24], ['lines', 34], ['grid', 18], ['grid', 28], ['grid', 44]] }
   };
   const I = d => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
   const TL = { shape: ['形狀'],   /* 引擎本來就有，平常收在「更多」 */
     text: ['文字方塊', I('<path d="M5 7V5h14v2M12 5v14M9.500 19h5"/>'), () => window.__nqTextBox()],
     ruler: ['直尺', I('<path d="M3.500 15.500 15.500 3.500l5 5-12 12z"/><path d="m7 12 2 2M10 9l2.500 2.500M13 6l2 2"/>'), () => window.__nqToolbox('ruler')],
     laser: ['雷射筆', I('<path d="m4 20 8.500-8.500"/><circle cx="15.500" cy="8.500" r="2"/><path d="M15.500 2.800v1.400M21.200 8.500h-1.400M19.500 4.500l-1 1M19.500 12.500l-1-1"/>'), () => window.__nqLaserSet(!H.classList.contains('nq-laser'))],
-    conv: ['手寫轉文字', I('<path d="M4 7V5h10v2M9 5v12M6.500 17h5"/><path d="M15 12.500c1.500-1.200 2.600-1.200 3.400 0 .7 1-.3 2.600-1.900 3.500h3"/>'), () => window.__nqToolbox('text')] };
+    conv: ['手寫轉文字', I('<path d="M4 7V5h10v2M9 5v12M6.500 17h5"/><path d="M15 12.500c1.500-1.200 2.600-1.200 3.400 0 .7 1-.3 2.600-1.900 3.500h3"/>'), () => window.__nqToolbox('text')],
+    tape: ['膠帶', I('<path d="M3 9h18v6H3z"/><path d="m7 15 4-6M12 15l4-6"/>'), () => window.__nqStick.tape()],
+    note: ['便利貼', I('<path d="M4.500 4.500h15v9.500l-5.500 5.500H4.500z"/><path d="M19.500 14H14v5.500M8 9h8"/>'), () => window.__nqStick.note()],
+    zoom: ['放大書寫', I('<rect x="3" y="10.500" width="18" height="10" rx="2.500"/><path d="M6.500 16.500c1.300-3.200 2.700-3.200 3.400-.6s2 2.600 3.200-.4M14.500 3.500H21v3.300h-6.500z"/>'), () => window.__nqZoom()],
+    table: ['表格', I('<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M3.500 10h17M3.500 14.500h17M9.500 5v14M15 5v14"/>'), () => window.__nqInsert.table()],
+    axes: ['座標軸', I('<path d="M5 20V4M5 4 3 6.500M5 4l2 2.500M4 19h17M21 19l-2.500-2M21 19l-2.500 2"/>'), () => window.__nqInsert.axes()] };
+  /* 工具列上本來就有、收在「更多」裡的鍵：釘上去時按下＝代按原本那顆 */
+  const VIA = { snap: '框選截圖', stamp: '印章', paper: '紙張', calc: '計算機', review: '複習' }; for (const k in VIA) TL[k] = [VIA[k], '', () => press(VIA[k])];
+  /* 平常就在上面的；筆、橡皮擦、插入圖片、更多固定，不給拿掉 */
+  const STD = { hl: '螢光筆', lasso: '套索', ai: 'AI 筆', undo: '復原', redo: '重做' }, SK = Object.keys(STD);
+  const navEl = () => document.querySelector('main > nav[aria-label="工具列"]'), press = l => { const b = navEl() && navEl().querySelector('button[aria-label="' + l + '"]'); if (!b) return; H.classList.add('nq-moreopen'); b.click(); setTimeout(() => H.classList.remove('nq-moreopen'), 400); };
   const H = document.documentElement, PN = { blank: '空白', dots: '點格', grid: '方格', lines: '橫線', cornell: '康乃爾', staff: '五線譜' };
   const cur = () => { const k = get('nt_gest', 'own'); return P[k] ? k : 'own'; };
+  /* 釘在上方的：每種操作各記一份 nt_pin_<App>；沒改過＝現在的樣子加上那個 App 才有的（預設版一顆都不多） */
+  const def = k => [...SK, ...(P[k].tb || [])], mine = k => { try { const a = JSON.parse(get('nt_pin_' + k, 'null')); return Array.isArray(a) ? a.filter(x => STD[x] || TL[x]) : null; } catch (e) { return null; } }, pinned = k => mine(k) || def(k);
+  const pin = x => { const k = cur(), a = x == null ? null : pinned(k).includes(x) ? pinned(k).filter(y => y !== x) : [...pinned(k), x]; put('nt_pin_' + k, a && [...a].sort().join() !== def(k).sort().join() ? JSON.stringify(a) : null); pins(); redraw(); }, redraw = () => document.querySelectorAll('.ntGe').forEach(e => e.__draw && e.__draw());
   const set = k => { if (!P[k]) return; put('nt_gest', k); apply(); document.querySelectorAll('.ntGe').forEach(e => e.__draw && e.__draw()); };
   const rows = k => { const p = P[k], L = [], t = n => n > 1 ? '點兩下' : '點一下';
     if (p.two) L.push(['兩指' + t(p.two), '復原']); if (p.three) L.push(['三指' + t(p.three), '重做']); if (k === 'own') L.push(['三指點一下', '重做']);
     if (p.swipe) L.push(['三指往左、往右滑', '復原、重做']); if (p.four) L.push(['四指點一下', '收起工具列']);
     if (AND) L.push(['按住筆側鍵', '橡皮擦']); if (k === 'own') L.push(['筆尖按住不動', '橡皮擦']);
-    if (p.back) L.push(['擦完', '自動換回筆']); L.push(['畫完停住', '變成標準形狀']); L.push(['兩指', '縮放、移動']); if (p.tb) L.unshift(['工具列多了', p.tb.map(k => TL[k][0]).join('、')]); return L; };
+    if (p.back) L.push(['擦完', '自動換回筆']); const R = window.__ntRub; if (R && R.on(k)) L.push(R.row(k)); L.push(['畫完停住', '變成標準形狀']); L.push(['兩指', '縮放、移動']); if (p.tb) L.unshift(['工具列多了', p.tb.map(k => TL[k][0]).join('、')]); return L; };
 
   /* ---------- 套用到筆記引擎 ---------- */
   function apply() {
@@ -23531,16 +23732,19 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     for (const e of document.querySelectorAll('#nqGest .r')) if (e.firstChild.textContent === '按住筆尖不動') e.style.display = k === 'own' ? '' : 'none';   /* 選了別家就沒有這個手勢，小卡也不要寫 */
     pins();
   }
-  /* 放得下幾顆就放幾顆，其他留在「更多」：左上切換鍵加原本的工具列約 970，一顆 50；筆盒每多一支筆 34 */
-  const room = () => { const nav = document.querySelector('main > nav[aria-label="工具列"]'), v = nav && nav.dataset.side && nav.dataset.side !== 'top'; return v ? 0 : Math.max(0, Math.floor((innerWidth - 970 - 34 * Math.max(0, document.querySelectorAll('#nqPB .pbt').length - 5)) / 50)); };
+  /* 放得下幾顆就放幾顆，其他左右滑。左上切換鍵加原本的工具列約 980，一顆 50，筆盒每多一支筆 34；拿下一顆就多一個位置。
+     直拿或小平板本來就會排成兩排（notes-ui 的 lnR2），工具列自己一排，扣掉切換鍵約 312 再算 */
+  const room = (off, want) => { const nav = navEl(), v = nav && nav.dataset.side && nav.dataset.side !== 'top'; if (v) return 0; const w = innerWidth - 975 + 50 * off - 34 * Math.max(0, document.querySelectorAll('#nqPB .pbt').length - 5), f = x => Math.max(0, Math.floor(x / 50)), a = f(w); return a >= want || innerWidth >= 1100 ? a : f(w + 279); };
   function pins() {
-    const nav = document.querySelector('main > nav[aria-label="工具列"]'), k = (P[cur()].tb || []).slice(0, room()), w = k.filter(x => TL[x][1]), mo = nav && nav.querySelector('#nqMore'); let s = document.getElementById('ntPin'); H.classList.toggle('ntShp', k.includes('shape')); H.dataset.ntTb = k.join(' ');
-    if (!w.length) { if (s) s.remove(); return; } if (!nav || !mo) return;
+    const nav = navEl(); if (!nav) return; const all = pinned(cur()), off = SK.filter(x => !all.includes(x)), n = room(off.length, all.filter(x => TL[x]).length), x0 = n ? all.filter(x => TL[x] && (x !== 'shape')) : [], shp = all.includes('shape') && (x0.length ? n > 1 : n > 0), w = x0, k = shp ? ['shape', ...x0] : x0, mo = nav.querySelector('#nqMore'); let s = document.getElementById('ntPin'); H.classList.toggle('ntShp', shp); H.dataset.ntTb = k.join(' '); H.dataset.ntOff = off.join(' '); H.classList.toggle('ntOwn', cur() === 'own');
+    /* 拿下來的收進「更多」，排最前面 */
+    const mx = window.__nqMoreExtra; if (mx) { const key = off.join(); if (mx.k !== key) { mx.k = key; for (let i = mx.length; i--;) if (mx[i][0].startsWith('__s_')) mx.splice(i, 1); mx.unshift(...off.map(x => { const b = nav.querySelector('button[aria-label="' + STD[x] + '"]'); return ['__s_' + x, STD[x], b ? b.innerHTML : '', () => press(STD[x])]; })); } }
+    if (!w.length) { if (s) s.remove(); return; } const fit = Math.max(1, n - (shp ? 1 : 0));
     if (!s) { s = document.createElement('span'); s.id = 'ntPin'; }
-    if (s.dataset.k !== w.join()) { s.dataset.k = w.join(); s.replaceChildren(...w.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.dataset.p = x; b.setAttribute('aria-label', TL[x][0]); b.innerHTML = TL[x][1]; b.onclick = e => { e.stopPropagation(); if (x !== 'laser') window.__nqLaserSet && H.classList.contains('nq-laser') && window.__nqLaserSet(false); TL[x][2](); lit(); setTimeout(lit, 400); }; return b; })); }
-    if (s.parentElement !== nav) nav.insertBefore(s, mo); lit();
+    if (s.dataset.k !== w.join()) { s.dataset.k = w.join(); w.forEach(x => { if (VIA[x]) { const b = nav.querySelector('button[aria-label="' + VIA[x] + '"]'); if (b) TL[x][1] = b.innerHTML; } }); s.replaceChildren(...w.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.dataset.p = x; b.setAttribute('aria-label', TL[x][0] + (VIA[x] ? '（上方）' : '')); b.innerHTML = TL[x][1]; b.onclick = e => { e.stopPropagation(); if (x !== 'laser') window.__nqLaserSet && H.classList.contains('nq-laser') && window.__nqLaserSet(false); TL[x][2](); lit(); setTimeout(lit, 400); }; return b; })); }
+    s.style.setProperty('--n', Math.min(fit, w.length)); s.classList.toggle('more', w.length > fit); if (s.parentElement !== nav) nav.insertBefore(s, mo); /* 「更多」還沒長出來也先放，順序看 order，不用等下一輪 */ lit();   /* 釘得比放得下的多：這一段可以左右滑 */
   }
-  const lit = () => { const s = document.getElementById('ntPin'); if (!s) return; const R = document.getElementById('nqRuler'), on = { ruler: !!(R && R.classList.contains('on')), laser: H.classList.contains('nq-laser') }; for (const b of s.children) if (b.dataset.p in on) { b.classList.toggle('on', on[b.dataset.p]); b.setAttribute('aria-pressed', on[b.dataset.p]); } };
+  const lit = () => { const s = document.getElementById('ntPin'); if (!s) return; const R = document.getElementById('nqRuler'), on = { ruler: !!(R && R.classList.contains('on')), laser: H.classList.contains('nq-laser'), tape: !!(window.__nqStick && window.__nqStick.armed), zoom: !!(window.__nqStick && window.__nqStick.zoomed) }; for (const b of s.children) if (b.dataset.p in on) { b.classList.toggle('on', on[b.dataset.p]); b.setAttribute('aria-pressed', on[b.dataset.p]); } };
 
   /* ---------- 手指：剛寫完、手掌、不是同時落下的都不算 ---------- */
   if (window.LINE_PAGE === 'notes') {
@@ -23578,36 +23782,45 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
     /* 拿雷射筆時改按別的工具＝收起雷射筆；引擎重畫工具列會把這幾顆拿掉，補回去 */
     addEventListener('click', e => { const b = e.target.closest && e.target.closest('main > nav[aria-label="工具列"] button[class*="_tool_"],main > nav .pbt'); if (b && H.classList.contains('nq-laser') && !H.classList.contains('nq-laserpen')) window.__nqLaserSet(false); setTimeout(lit, 60); }, true);
-    setInterval(() => { if (!document.hidden && P[cur()].tb) pins(); }, 1500); addEventListener('resize', () => pins());
+    setInterval(() => { if (!document.hidden) pins(); }, 1500); addEventListener('resize', () => pins());
     let n = 0; const boot = setInterval(() => { if (window.__hnqSet) { clearInterval(boot); apply(); } else if (++n > 200) clearInterval(boot); }, 150);
   }
-  addEventListener('storage', e => { if (e.key === 'nt_gest') { apply(); document.querySelectorAll('.ntGe').forEach(x => x.__draw && x.__draw()); } });
+  addEventListener('storage', e => { if (e.key && e.key.startsWith('nt_pin_')) { if (window.LINE_PAGE === 'notes') pins(); redraw(); } if (e.key === 'nt_gest') { apply(); document.querySelectorAll('.ntGe').forEach(x => x.__draw && x.__draw()); } });
 
   /* ---------- 畫面：選一個，下面列出會有的手勢 ---------- */
   const css = document.createElement('style'); css.id = 'ntGeCss';
   css.textContent = `.ntGe{text-align:left}.ntGe .ntGeC{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
   html body .ntGe.ntGe .ntGeC button{all:unset;box-sizing:border-box;min-height:44px;padding:0 18px;border-radius:22px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer;color:inherit;background:var(--gdF,rgba(127,127,127,.14));-webkit-tap-highlight-color:transparent;transition:scale .15s}
-  html body .ntGe.ntGe .ntGeC button:active{scale:.96}html body .ntGe.ntGe .ntGeC button[aria-checked=true]:not(#_#_#_#_){font-weight:600;background:var(--gdM,#1d1d1f)!important;color:var(--gdOn,#fff)!important;box-shadow:var(--gdMs,none)!important}
+  html body .ntGe.ntGe .ntGeC button:active{scale:.96}.ntGeP{margin:4px 0 18px}.ntGeP>b{display:block;font-size:15px;font-weight:600;margin:0 0 8px}html body .ntGe.ntGe .ntGeR{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:-6px 0 0 -4px;border-radius:22px;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}html body .ntGe.ntGe .ntGeR[hidden]{display:none}html body .ntGe.ntGe .ntGeC button:is([aria-checked=true],[aria-pressed=true]):not(#_#_#_#_){font-weight:600;background:var(--gdM,#1d1d1f)!important;color:var(--gdOn,#fff)!important;box-shadow:var(--gdMs,none)!important}
   html body .ntGe.ntGe .ntGeC button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:2px}
   .ntGe dl{margin:0;display:grid;grid-template-columns:max-content 1fr;font-size:15px;line-height:1.5}.ntGe dt,.ntGe dd{margin:0;padding:10px 0;border-top:1px solid var(--gdFl,rgba(127,127,127,.22))}.ntGe dt{padding-right:28px;font-weight:600}.ntGe dt:first-of-type,.ntGe dd:first-of-type{border-top:0}
-  .ntGe .ntGeT{margin:14px 0 0;font-size:12px;line-height:1.5;opacity:.66}`;
+  .ntGe .ntGeS{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:10px;margin:6px 0 20px}
+  html body .ntGe.ntGe .ntGeS button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px 10px 10px;border-radius:20px;cursor:pointer;color:inherit;background:var(--gdF,rgba(127,127,127,.14));--osBg:var(--gdPanF,#f1f1f3);-webkit-tap-highlight-color:transparent;transition:scale .15s}html body .ntGe.ntGe .ntGeS button:active{scale:.97}
+  .ntGeS span{min-width:0;font-size:15px;font-weight:600;line-height:1.35}.ntGeS i{font-style:normal;text-wrap:balance;display:block;margin-top:2px;font-size:13px;font-weight:400;line-height:1.4}
+  html body .ntGe.ntGe .ntGeS button[aria-checked=true]:not(#_#_#_#_){background:var(--gdM,#1d1d1f)!important;color:var(--gdOn,#fff)!important;box-shadow:var(--gdMs,none)!important;--osBg:var(--gdM,#1d1d1f)}
+  html body .ntGe.ntGe .ntGeS button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:2px}`;
   if (window.LINE_PAGE === 'notes') { const B = 'main > nav[aria-label="工具列"]', T = 'html.lnN.ntShp ' + B + ':not([data-side=left]):not([data-side=right]):not(#_#_)';
-    css.textContent += `#ntPin{display:contents}#ntPin>button{order:12}html.lnN #ntPin>button.on{background:var(--gdF,rgba(127,127,127,.16))!important;border-radius:14px!important}
-    ${T} button[class*="_tool_"][aria-label="形狀"]{width:44px!important;min-width:44px!important;opacity:1!important;visibility:visible;pointer-events:auto}
-    html.ntShp #nqMoreM [data-l="形狀"],html[data-nt-tb~=ruler] #nqMoreM [data-l="__ruler"],html[data-nt-tb~=conv] #nqMoreM [data-l="__text"]{display:none!important}`; }
+    css.textContent += `#ntPin{order:12;display:flex;flex:none;align-items:center;width:calc(var(--n)*50px);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}#ntPin::-webkit-scrollbar{display:none}#ntPin.more{-webkit-mask:linear-gradient(90deg,transparent 0,#000 12px calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent 0,#000 12px calc(100% - 14px),transparent)}html.lnN #ntPin>button{flex:none;width:44px!important;margin:0 3px!important;scroll-snap-align:center}
+    ${SK.map(k => 'html[data-nt-off~=' + k + ']:not(.nq-moreopen) ' + B + ':not(#_#_#_) button[aria-label="' + STD[k] + '"]').join()}{display:none!important}
+    ${Object.keys(TL).filter(k => k !== 'text').map(k => 'html[data-nt-tb~=' + k + '] #nqMoreM [data-l="' + (VIA[k] || { shape: '形狀', conv: '__text' }[k] || '__' + k) + '"]').join()}{display:none!important}
+    html.ntOwn #nqImgMenu :is([data-a=table],[data-a=axes],[data-a=gest]),html:not(.ntOwn) #nqMoreM :is([data-l=__table],[data-l=__axes],[data-l=__gest]){display:none!important}
+    @media(min-width:700px){html #nqMoreM.on,html #nqMoreM{display:grid;grid-template-columns:repeat(2,minmax(168px,1fr))}#nqMoreM button.sep{grid-column:1/-1}}html.lnN #ntPin>button.on{background:var(--gdF,rgba(127,127,127,.16))!important;border-radius:14px!important}
+    ${T} button[class*="_tool_"][aria-label="形狀"]{width:44px!important;min-width:44px!important;opacity:1!important;visibility:visible;pointer-events:auto}`; }
   (document.head || document.documentElement).append(css);
   /* from：開場用，只給「原本的」和「Note Things」兩個選；不給就列出全部（設定） */
   function mount(el, from) {
     if (!el) return; el.classList.add('ntGe'); const keys = from && P[from] && from !== 'own' ? [from, 'own'] : Object.keys(P); if (from && P[from] && get('nt_gest_from') !== from) { put('nt_gest_from', from); set(from); }   /* 重畫時不要蓋掉他剛改選的 */
-    el.innerHTML = '<div class="ntGeC" role="radiogroup" aria-label="筆記操作"></div><dl></dl><p class="ntGeT">各名稱為其所有者的商標，Note Things 與他們沒有合作關係。</p>'; const c = el.firstChild, dl = el.children[1];
-    keys.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'radio'); b.textContent = P[k].n; b.onclick = e => { e.stopPropagation(); set(k); }; c.append(b); });
-    el.__draw = () => { const k = cur(); [...c.children].forEach(b => b.setAttribute('aria-checked', b.dataset.k === k)); dl.replaceChildren(...rows(k).flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); };
+    el.innerHTML = '<div class="ntGeS" role="radiogroup" aria-label="筆記操作"></div><dl></dl>'; const c = el.firstChild, dl = el.children[1]; let pb = null, rb = null;
+    if (!from) { pb = document.createElement('div'); pb.className = 'ntGeP'; pb.innerHTML = '<b>上方工具列</b><div class="ntGeC" role="group" aria-label="上方工具列"></div>'; const g = pb.lastChild; for (const x of [...SK, ...Object.keys(TL)]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.x = x; b.textContent = STD[x] || TL[x][0]; b.onclick = e => { e.stopPropagation(); pin(x); }; g.append(b); } const r = document.createElement('button'); r.type = 'button'; r.className = 'ntGeR'; r.textContent = '恢復預設'; r.onclick = e => { e.stopPropagation(); pin(null); }; pb.append(r); dl.before(pb);
+      if (window.__ntRub) { rb = document.createElement('div'); rb.className = 'ntGeP'; rb.innerHTML = '<b>筆的手勢</b><div class="ntGeC"><button type="button" data-rub></button></div>'; const b = rb.querySelector('button'); b.textContent = window.__ntRub.name; b.onclick = e => { e.stopPropagation(); window.__ntRub.toggle(cur()); redraw(); }; dl.before(rb); } }
+    keys.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'radio'); const s = window.__ntStyle(k); b.setAttribute('aria-label', s.n + '：' + s.g + '。' + s.look); b.innerHTML = s.art + '<span>' + s.n + '<i>' + s.look + '</i></span>'; b.onclick = e => { e.stopPropagation(); set(k); const v = b.firstChild; v.replaceWith(v.cloneNode(true)); /* 選了就再示範一次 */ }; c.append(b); });
+    el.__draw = () => { const k = cur(); [...c.children].forEach(b => b.setAttribute('aria-checked', b.dataset.k === k)); if (pb) { const a = pinned(k); pb.querySelectorAll('[data-x]').forEach(b => b.setAttribute('aria-pressed', a.includes(b.dataset.x))); pb.lastChild.hidden = !mine(k); } if (rb) rb.querySelector('button').setAttribute('aria-pressed', window.__ntRub.on(k)); dl.replaceChildren(...rows(k).filter(x => !pb || x[0] !== '工具列多了').flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); };
     el.__draw();
   }
   /* 開場、「從其他 App 搬過來」（app/move.js）留的空位：一出現就填。用動畫事件偵測，不必一直盯著整頁 */
   css.textContent += '[data-nt-gest]:empty{display:block;min-height:1px;animation:ntGeIn .01s!important}[data-nt-gest]{margin-top:22px}';
   addEventListener('animationstart', e => { if (e.animationName === 'ntGeIn' && get('nt_from')) mount(e.target, get('nt_from')); }, true);
-  window.__ntGest = { mount, set, cur, apps: Object.keys(P) };
+  window.__ntGest = { mount, set, cur, pin, pins, lit: () => lit(), pinned: () => pinned(cur()), apps: Object.keys(P) };
 
   /* ---------- 設定：平板的學習頁（筆記頁在旁邊那一頁）；手機沒有筆記頁，不放 ---------- */
   if (window.LINE_PAGE === 'learn' && parent !== window) {
@@ -23878,10 +24091,6 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
     const L = await ink(s, c, '圈起來', ring, ac, 4, hits); if (!L) return; s.box.classList.add('think'); await open(s); await nap(420); s.box.classList.remove('think'); if (!alive(s)) return;
     s.glow.style.cssText = `left:${x}px;top:${y + k * 2.9}px;width:${k * 5.4}px;height:${k * 3}px`; s.glow.classList.add('on'); await hand(s, word('水', x - .7 * k, y + k * 2.05, k * 1.35), ac, k * .075, 3); await look(s, 1900); s.glow.classList.remove('on');
   }
-  /* 五、原本的筆記搬過來（12/27）：按檔案夾，停在「從其他 App 搬過來」那一頁。沒有要搬的按跳過，或直接去別的地方 */
-  async function bring(s) {
-    const g = () => seen($('bFolder')); if (!g() || !await tap(s, g, '舊筆記搬過來')) return; press($('bFolder')); for (let i = 0; i < 60 && alive(s); i++) { const w = W('N'); if (w && w.__ntFiles && w.__ntFiles.shown() && w.__ntMove && w.__ntFilesApi) { w.__ntFilesApi.go('move'); break; } await nap(50); } s.stay = 1; await nap(300);
-  }
 
   /* ---------- 路線 ---------- */
   const seg = m => D.querySelector('#seg button[data-m=' + m + ']'), mic = () => q('T', '#vbtn'), plus = () => q('T', '#inkBar button[data-t=add]') || q('T', '#v15plus') || byText('T', 'button[aria-label^="加"]', '') || q('T', '#v15kb button:not(#vbtn)');
@@ -23928,16 +24137,18 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
       s.rs = () => { size(); clearTimeout(s.fix); s.fix = setTimeout(() => refit(s), 60); setTimeout(() => refit(s), 500); if (s.fr) { const A = area(), k = Math.min(A.w / s.W, A.h / s.H); s.fr.style.left = A.l + (A.w - s.W * k) / 2 + 'px'; s.fr.style.top = A.t + 'px'; s.fr.style.transform = `scale(${k})`; } }; addEventListener('resize', s.rs);
       setup(); D.body.append(box); mist(s, 0); hush(true);
       (async () => { if (SHELL && !D.body.classList.contains('L')) { press(seg('L')); await nap(500); } engine(s);
-        for (const f of SHELL ? [speak, shoot, write, circle, bring] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write && !s.stay) await home(s); if (!alive(s)) return; }
-        await open(s); const m = !s.stay && mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
+        for (const f of SHELL ? [speak, shoot, write, circle] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write) await home(s); if (!alive(s)) return; }
+        await open(s); const m = mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
     });
   }
   window.__ntWater = { run, stop, on: () => !!S, at: () => S && S.t && S.box.classList.contains('idle') ? { x: S.t.x, y: S.t.y, rx: S.t.rx, ry: S.t.ry, text: S.text, kind: S.kind } : null };
 
   /* ---------- 第一次打開：登入完、首頁排好、沒在上課才流 ---------- */
-  const fresh = () => { if (ls(KEY) || ls('nt_told')) return false; try { return !W('T').__ntLine.items(4).some(t => t.note); } catch (e) { return true; } };
+  const fresh = () => { if (ls(KEY)) return false; if (ls('nt_first') === 'in') return true;   /* 剛從第一頁進來的新使用者：匯入過筆記也要看 */
+    if (ls('nt_told')) return false; try { return !W('T').__ntLine.items(4).some(t => t.note); } catch (e) { return true; } };
   let calm = 0, tries = 0; const watch = () => {
-    if (ls(KEY) || S || ++tries > 1200) return; let ok = false; try { const w = W('T'), d = w.document, g = d.getElementById('ntGate'), b = d.body.classList, v = d.getElementById('vbtn'); ok = D.visibilityState === 'visible' && w.__ntLine && b.contains('u2home') && !b.contains('live') && !b.contains('quiet') && !(g && w.getComputedStyle(g).display !== 'none') && v && v.offsetWidth > 0 && !d.documentElement.classList.contains('ntBoot') && (!SHELL || (D.body.classList.contains('L') && !D.body.classList.contains('S') && $('cover').classList.contains('off') && W('N').__v5BarSize && q('N', 'nav button[aria-label="筆"]'))); } catch (e) {}
+    if (ls(KEY) || S) return; if (D.documentElement.classList.contains('ntFirst')) { calm = 0; setTimeout(watch, 250); return; }   /* 還在第一頁（一鍵匯入）：不算時間 */
+    if (++tries > 1200) return; let ok = false; try { const w = W('T'), d = w.document, g = d.getElementById('ntGate'), b = d.body.classList, v = d.getElementById('vbtn'); ok = D.visibilityState === 'visible' && w.__ntLine && b.contains('u2home') && !b.contains('live') && !b.contains('quiet') && !(g && w.getComputedStyle(g).display !== 'none') && v && v.offsetWidth > 0 && !d.documentElement.classList.contains('ntBoot') && (!SHELL || (D.body.classList.contains('L') && !D.body.classList.contains('S') && $('cover').classList.contains('off') && W('N').__v5BarSize && q('N', 'nav button[aria-label="筆"]'))); } catch (e) {}
     calm = ok ? calm + 1 : 0; if (calm >= 4) { if (fresh()) run(); return; } setTimeout(watch, 250); };
   setTimeout(watch, 900);
 })();

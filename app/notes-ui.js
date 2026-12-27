@@ -2,8 +2,8 @@
    1. 工具列、左下頁碼列、面板、選單、AI 對話框全部是同一種圓角玻璃：看得到底下的紙滑過去，上緣一道亮邊。
    2. 選到的工具上有一顆「玻璃珠」，換工具時滑過去；珠子底部是一小筆，用你手上那支筆的顏色和粗細。
    3. 左下只留本子名稱、頁碼、加頁；符合寬度、刪頁、匯出收進「更多」；點頁碼就是頁面總覽。
-   4. 右邊捲動條是一條線，每一頁一個節點。
-   5. 筆在寫的時候，紙上的按鈕全部退開，停筆就回來。
+   4. 右邊捲動條是一條線加一個握把，旁邊寫第幾頁（拖曳在 page-slide.js）。
+   5. 筆在寫的時候，周圍的按鈕縮放模糊退開，手拿開就回來（app/focus.js）。
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
   'use strict';
@@ -15,7 +15,7 @@
   const css = el('style', 'ntLineCss');
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
-  html.lnN{--lnH:68px;--lnT:10px;--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
+  html{--lnS:env(safe-area-inset-top,0px)}html.lnN{--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
     --gl:rgba(255,255,255,.72);--glE:transparent;--glS:0 0 0 1px rgba(0,0,0,.09),0 12px 32px -20px rgba(0,0,0,.3);
     --gp:rgba(250,249,247,.96);--gb:rgba(0,0,0,.06);--gc:rgba(255,255,255,.5)}
   html.lnN.ntSm{--gl:rgba(253,253,252,.97)}
@@ -28,8 +28,11 @@
   #lnBk{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
   /* 紙面上下兩端慢慢融進狀態列、導覽列的底色（App 外殼用的是同一個 --v5bg），不要一刀切。只是兩條不動的漸層，不用即時模糊，寫字不會變慢 */
   #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
-  #lnEd::before,#lnEd::after{content:"";position:absolute;left:0;right:0;top:0;height:44px;--e:var(--v5bg,#d5d4d0);background:linear-gradient(var(--e),color-mix(in srgb,var(--e) 88%,transparent) 12%,color-mix(in srgb,var(--e) 66%,transparent) 26%,color-mix(in srgb,var(--e) 40%,transparent) 42%,color-mix(in srgb,var(--e) 19%,transparent) 58%,color-mix(in srgb,var(--e) 7%,transparent) 74%,color-mix(in srgb,var(--e) 2%,transparent) 88%,transparent)}
-  #lnEd::after{top:auto;bottom:0;rotate:180deg}
+  /* 12/28 Richard：像 Vision Pro、不要過於凸顯。最靠邊接得上底色，往內很快變淡，尾巴拉長到看不出在哪裡結束 */
+  #lnEd::before,#lnEd::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(116px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(color-mix(in srgb,var(--e) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--e) 81.2%,transparent) 8.3%,color-mix(in srgb,var(--e) 64.6%,transparent) 16.7%,color-mix(in srgb,var(--e) 50.1%,transparent) 25.0%,color-mix(in srgb,var(--e) 37.8%,transparent) 33.3%,color-mix(in srgb,var(--e) 27.4%,transparent) 41.7%,color-mix(in srgb,var(--e) 18.9%,transparent) 50.0%,color-mix(in srgb,var(--e) 12.2%,transparent) 58.3%,color-mix(in srgb,var(--e) 7.2%,transparent) 66.7%,color-mix(in srgb,var(--e) 3.6%,transparent) 75.0%,color-mix(in srgb,var(--e) 1.4%,transparent) 83.3%,color-mix(in srgb,var(--e) 0.3%,transparent) 91.7%,transparent)}
+  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}
+  /* 內容自己化開的那三層由 app/edge-veil.js 畫；這裡只有位置。黑或白的漸層疊在上面，淡淡的 */
+  #lnEd canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
   html.lnN.gd.gdK :is(${PB},${TB}){background:#1c1c1d!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
   /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
@@ -73,13 +76,14 @@
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_preview_"]){background:var(--gc)!important;border-radius:14px!important}
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"]):is([aria-pressed=true],[class*="_on_"],[class*="_active_"]){background:var(--gdA)!important;box-shadow:var(--gdAs)!important;border-color:transparent!important}
   html.lnN.lnDk .pbd i{outline:1.5px solid rgba(255,240,210,.45);outline-offset:0}
-  html.lnN.lnR2{--lnH:126px;--lnT:68px}
+  html.lnN.lnR2{--lnH:calc(126px + var(--lnS));--lnT:calc(68px + var(--lnS))}
   /* 工具列 */
   html.lnN ${TB}{${GL}}
   html.lnN ${TT}${AN}{top:var(--lnT)!important;bottom:auto!important;height:52px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;left:auto!important;right:14px!important;transform:none!important;border-radius:26px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:visible!important}
-  html.lnN.lnR2 ${TT}${AN}{left:50%!important;right:auto!important;transform:translateX(-50%)!important}
+  html.lnN.lnR2 ${TT}${AN}{left:14px!important;right:auto!important;transform:none!important}   /* 真的放不下才兩排：和上面那排左緣對齊 */
+  html.lnN.lnTi ${TT}${AN} .ib{max-width:var(--tiW,41px)!important;min-width:0!important}   /* 直拿：每顆窄一點，跟外框的切換排成一排 */
   /* 放左側、右側：貼著邊，上面避開切換鍵、下面避開頁碼列；面板和選單開在旁邊 */
-  html.lnN.lnV{--lnH:0px}
+  html.lnN.lnV{--lnH:var(--lnS)}
   html.lnN ${TV}${AN}{top:76px!important;bottom:76px!important;left:14px!important;right:auto!important;width:54px!important;height:max-content!important;min-height:0!important;max-height:calc(100dvh - 152px)!important;margin:auto 0!important;padding:6px 0!important;box-sizing:border-box;align-items:center!important;transform:none!important;border-radius:27px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:hidden auto!important;scrollbar-width:none;touch-action:pan-y}
   html.lnN ${NV}[data-side=right]${AN}${AN}{left:auto!important;right:22px!important}
   html.lnN.lnV #lnBead{left:50%;top:0}html.lnN.lnV #nqPB{display:flex!important;flex-direction:column!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}html.lnN.lnV #nqPB :is(.pbd,.pbt){margin:0!important}
@@ -105,7 +109,22 @@
   /* 左下 */
   html.lnN ${PB}{${GL};border-radius:22px!important;padding-left:8px!important;padding-right:6px!important;left:max(var(--safe-l,0px),14px)!important;bottom:max(var(--safe-b,0px),14px)!important;transition:opacity .25s ease,translate .25s ease}
   /* 慣用左手：頁碼列到右下、圓鍵到左下，寫字的手不會擋到（原本左右同時拉住，整條變成滿寬） */
-  html.lnN.lnLH ${PB}{left:auto!important;right:max(var(--safe-r,0px),24px)!important}html.lnN.lnLH #nqAI#nqAI{left:14px!important;right:auto!important;bottom:max(var(--safe-b,0px),18px)!important}
+  
+  /* 下面這一排只有一條線：頁碼列、問 AI 的輸入列、圓鍵同高 48、同樣離底 --rB；左右和紙的邊緣切齊。
+     以前三個各自定位（離底 14、68、20，高 48、52、46），直拿時最明顯。輸入列的左右由 row() 算好放在 --dkL、--dkW */
+  html.lnN{--rB:max(var(--safe-b,0px),16px);--rX:20px}
+  @media(max-width:559px){html.lnN{--rX:12px}}
+  html.lnN ${PB}${AN}{left:var(--rX)!important;right:auto!important;bottom:var(--rB)!important;height:48px!important;box-sizing:border-box!important;border-radius:24px!important}
+  html.lnN.lnLH ${PB}${AN}{left:auto!important;right:var(--rX)!important}
+  html.lnN #nqAI#nqAI{width:48px!important;height:48px!important;box-sizing:border-box!important;right:var(--rX)!important;bottom:var(--rB)!important}
+  html.lnN.lnLH #nqAI#nqAI{left:var(--rX)!important;right:auto!important;bottom:var(--rB)!important}
+  html.lnN #nqAI#nqAI.tuck{opacity:1;scale:1;pointer-events:auto}
+  html.lnN main [class*="_dock_"]:has(>form[class*="_bar_"]){left:var(--dkL,50%)!important;width:var(--dkW,360px)!important;min-width:0!important;bottom:var(--rB)!important}
+  html.lnN main [class*="_dock_"]>form[class*="_bar_"]{height:48px!important;box-sizing:border-box!important;border-radius:24px!important;padding:3px!important}
+  html.lnN:not(.lnBc) ${PB} [class*="_title_"]>span{max-width:var(--bT,220px)!important;opacity:1!important}
+  html.lnN.lnBc ${PB} [class*="_title_"]>span{max-width:0!important;opacity:0;transition:max-width .28s cubic-bezier(.28,.4,.1,1),opacity .14s!important}
+  html.lnN.lnBh.nq-ai ${PB}{opacity:0!important;pointer-events:none!important}   /* 很窄（並排的一半）：問 AI 開著時頁碼列先讓開，輸入列用整排 */
+  html.lnN #nqWelcome .wH{display:none!important}html.lnN #nqWelcome#nqWelcome{padding:8px!important}html.lnN #nqWelcome .wC button{height:40px!important;border-radius:20px!important;padding:0 15px!important}   /* 只留選項，少蓋住一點紙 */
   html.lnN ${PB}::before,html.lnN ${PB}::after{display:none!important}
   html.lnN ${PB} .ib{color:var(--lnI)!important;opacity:.72;border-radius:14px!important}html.lnN ${PB} .ib:hover{opacity:1}
   html.lnN ${PB} [class*="_sep_"]{display:none!important}
@@ -128,13 +147,17 @@
   html.lnN{--mono:Inter,"Noto Sans TC",system-ui,sans-serif}html.lnN [class*="_slider_"] input::-webkit-slider-runnable-track{height:3px!important}html.lnN [class*="_slider_"] input::-webkit-slider-thumb{width:20px;height:20px;margin-top:-8.5px!important;box-shadow:0 0 0 1px rgba(40,30,12,.16),0 1px 3px rgba(20,16,8,.18)}
   /* 捲動條 */
   html.lnN #nqBar{top:calc(var(--lnH) + 20px)!important}
-  html.lnN #nqBar #nqThumb{width:4px!important;right:8px!important;border-radius:4px!important;background:var(--lnA,#b07d23)!important;box-shadow:none!important;opacity:.55!important}html.lnN #nqBar #nqThumb::after{display:none}
-  html.lnN #nqBar.drag #nqThumb{width:6px!important;right:7px!important;opacity:.95!important}
-  html.lnN #nqBar #nqTrack{display:none}
-  #lnPg{position:absolute;inset:0;pointer-events:none}#lnPg::before{content:"";position:absolute;right:9.25px;top:0;bottom:0;width:1.5px;background:var(--lnP,#1b1b1b);opacity:.22}
-  #lnPg i{position:absolute;right:5.5px;width:9px;height:9px;margin-top:-4.5px;box-sizing:border-box;border-radius:50%;background:var(--lnF,#fcfaf5);border:2px solid color-mix(in srgb,var(--lnP,#1b1b1b) 55%,var(--lnF,#fcfaf5));transition:scale .25s cubic-bezier(.34,1.4,.64,1),background .2s,border-color .2s}
-  #lnPg i.on{background:var(--lnA);border-color:var(--lnA);scale:1.35;z-index:1}
-  html.lnW ${PB},html.lnW #nqAI,html.lnW #nqBar{opacity:0!important;pointer-events:none!important}
+  /* 一條線加一個握把，頁碼在握把旁邊（12/27 起沒有一頁一個圓點）。滑桿不接觸控，誰能拖由 page-slide.js 判斷，紙邊才寫得到字 */
+  html.lnN #nqBar#nqBar{pointer-events:none!important}
+  html.lnN #nqBar #nqTrack{display:block;opacity:.2!important;width:2px!important;right:11px!important;background:var(--lnP,#1b1b1b)!important;transition:none}
+  html.lnN #nqBar #nqThumb{width:6px!important;right:9px!important;border-radius:6px!important;background:var(--lnA,#b07d23)!important;box-shadow:none!important;opacity:1!important;transition:width .22s cubic-bezier(.2,.8,.2,1),right .22s cubic-bezier(.2,.8,.2,1)!important}html.lnN #nqBar #nqThumb::after{display:none}
+  html.lnN #nqBar.drag #nqThumb{width:12px!important;right:6px!important}
+  html.lnN #nqBar #nqTip{right:14px;opacity:1;transform:translateY(-50%);transform-origin:right center;padding:5px 7px!important;border:0!important;border-radius:11px!important;font:600 12px/1 var(--mono)!important;font-variant-numeric:tabular-nums!important;color:var(--lnP,#1b1b1b)!important;background:color-mix(in srgb,var(--lnF,#fcfaf5) 86%,transparent)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}
+  html.lnN #nqBar #nqTip i{display:none;font-style:normal;font-weight:500;opacity:.7}html.lnN #nqBar.drag #nqTip i{display:inline}
+  html.lnN #nqBar.drag #nqTip{transform:translate(-44px,-50%) scale(1.5);color:var(--lnF,#fcfaf5)!important;background:var(--lnP,#1b1b1b)!important}   /* 拖的時候放大、往裡讓開，不被手指蓋住 */
+  /* 工具列放右邊時，滑桿換到左邊，頁碼在它右側；兩個疊在一起手指會按錯 */
+  html.lnN.lnPL #nqBar#nqBar{left:0;right:auto;top:84px!important}html.lnN.lnPL #nqBar #nqTrack{left:11px;right:auto!important}html.lnN.lnPL #nqBar #nqThumb{left:9px;right:auto!important;transition:width .22s cubic-bezier(.2,.8,.2,1),left .22s cubic-bezier(.2,.8,.2,1)!important}html.lnN.lnPL #nqBar.drag #nqThumb{left:6px;right:auto!important}
+  html.lnN.lnPL #nqBar #nqTip{left:14px;right:auto;transform-origin:left center}html.lnN.lnPL #nqBar.drag #nqTip{transform:translate(44px,-50%) scale(1.5)}
   /* 面板、選單、對話框 */
   html.lnN,html.lnN body{--acc:var(--lnA)!important}
   html.lnN aside[class*="_sheet_"],html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome),html.lnN main form.glass.solid{${GL};background:var(--gp)!important}
@@ -226,6 +249,7 @@
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
   const edg = el('div', 'lnEd'); edg.setAttribute('aria-hidden', 'true');
+  window.__lnEdge = edg;   /* app/edge-veil.js 往裡面放模糊的畫布 */
   const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
   const ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
@@ -233,17 +257,39 @@
   /* ---------- 排版：跟外框左上的切換同一排放得下就一排，放不下兩排 ---------- */
   let navR = 0, lk = '';
   function navSpan() { try { if (parent === window) return 0; const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (!n.width || n.left > f.right - 40 || n.right < f.left + 4 || n.top > f.top + 60 || n.bottom < f.top) return 0; return n.right - f.left; } catch (e) { return 0; } }
+  /* 左上切換列（外框）和右上工具列共用同一個上緣：工具列直接量切換列在哪裡，不要兩邊各算各的。
+     以前外框照螢幕大小算（6～12px）、這裡固定 10px，又只有外框讀得到系統列的高度，兩塊就差幾個像素（12/27 Richard） */
+  let topS = null; const lnS = () => { let v = 0; try { if (parent === window) return 0; const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (n.height && f.top < n.top + 20) v = Math.max(0, Math.round((n.top + n.height / 2 - f.top - 36) * 2) / 2); } catch (e) { return topS || 0; } if (v !== topS) { topS = v; H.style.setProperty('--lnS', v + 'px'); } return v; };
+  /* 上面盡量排成一排。放不下時依序：外框的「學習／筆記」只留圖示 → 工具每顆窄一點 → 還是不行才兩排。
+     只有大小或工具有變才重量一次，平常每半秒只比對，不會一直觸發排版 */
+  let fit = '', fitT = false; const PH = () => { try { return parent !== window && parent.document.documentElement; } catch (e) { return null; } };
+  function oneRow(n, on) {
+    const P = PH(), F = H.classList.contains('nt-files'), sp0 = navSpan(), sig = () => [on, F, innerWidth, navSpan(), n.offsetWidth, H.classList.contains('lnTi')].join(); if (sig() === fit) return fitT;
+    const nv = v => { if (!P || P.classList.contains('nvC') === v) return; P.classList.toggle('nvC', v); try { parent.segPos(); } catch (e) {} }, ti = v => H.classList.toggle('lnTi', v);
+    if (F) { nv(false); fit = sig(); window.__ntFilesLine && window.__ntFilesLine(); return fitT; }   /* 檔案頁上面放得下，切換列的字留著 */
+    const ok = () => { navR = navSpan(); return !(navR > 0) || navR + 10 + n.offsetWidth + 14 <= innerWidth; };
+    ti(false); if (sp0 > 0 || !on || (P && P.ownerDocument.body.classList.contains('S'))) nv(false); fitT = false;
+    if (on && !ok()) { nv(true); if (!ok()) { ti(true); H.style.setProperty('--tiW', '41px'); if (!ok()) H.style.setProperty('--tiW', '38px'); if (!ok()) { ti(false); nv(false); ok(); fitT = true; } } } else navR = navSpan();
+    fit = sig(); key = ''; return fitT;
+  }
+  /* 下面那一排：輸入列放在頁碼列和圓鍵中間，盡量置中；頁碼列的名字擋到就先收起來 */
+  let rk = ''; function row() {
+    const p = pbar(); if (!p) return; const t = p.querySelector('[class*="_title_"]>span'), ai = H.classList.contains('nq-ai'), k0 = [innerWidth, ai, p.childElementCount, t && t.textContent, (p.querySelector('[class*="_count_"]') || {}).textContent, H.classList.contains('lnLH')].join(); if (k0 === rk) return; rk = k0;
+    const W = innerWidth, X = W < 560 ? 12 : 20, G = 10, was = H.classList.contains('lnBc'); if (t) t.style.setProperty('transition', 'none', 'important');
+    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.offsetWidth) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
+    const L = H.classList.contains('lnLH'), box = pw => { const a = pw ? X + pw + G : X, b = X + 48 + G, w = Math.min(560, W - a - b), l = L ? b : a, r = W - (L ? a : b); return [Math.max(l + w / 2, Math.min(W / 2, r - w / 2)), w]; };
+    let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
+    H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');
+  }
+  let nf = false; new MutationObserver(() => { const f = H.classList.contains('nt-files'); if (f !== nf) { nf = f; layout(); } else if (H.classList.contains('lnN')) row(); }).observe(H, { attributes: true, attributeFilter: ['class'] });
   function layout() {
+    lnS();
     const n = bar(), ok = !!n; H.classList.toggle('lnN', ok); if (!ok) return;
     if (bead.parentElement !== n) { n.appendChild(bead); key = ''; }
-    const V = n.matches(TV); H.classList.toggle('lnV', V); try { H.classList.toggle('lnLH', window.__hnqSet.get().hand === 'left'); } catch (e) {} navR = navSpan(); const two = !V && navR > 0 && navR + 12 + n.offsetWidth + 14 > innerWidth; H.classList.toggle('lnR2', two);
-    const k = [innerWidth, innerHeight, two, V && n.dataset.side].join(); if (k !== lk) { const first = !lk; lk = k; key = ''; const e = ed(); if (e && !first) try { e.fitWidth(); } catch (x) {}  settle(); }
+    const V = n.matches(TV); H.classList.toggle('lnV', V); H.classList.toggle('lnPL', V && n.dataset.side === 'right'); try { H.classList.toggle('lnLH', window.__hnqSet.get().hand === 'left'); } catch (e) {} const two = V ? (navR = navSpan(), oneRow(n, 0), false) : oneRow(n, 1); H.classList.toggle('lnR2', two); row();
+    const k = [innerWidth, innerHeight, two, V && n.dataset.side].join(); if (k !== lk) { lk = k; key = ''; const e = ed(); if (e) window.__ntView.size(e); }   /* 工具列換排、換邊：視角交給 view-keep.js，不要在這裡縮放或跳頁 */
   }
-  /* 換大小後，筆記自己還會依寬度比例縮放一次鏡頭（並排來回切時頁首會空一截或被蓋住）：等它做完，回到原本那一頁的頁首 */
-  let sT = [], pgI = 0; const stop = () => { sT.forEach(clearTimeout); sT = []; }; addEventListener('pointerdown', stop, true); addEventListener('wheel', stop, { capture: true, passive: true });
-  function settle() { stop(); const i = pgI; sT = [250, 700, 1300, 1900].map((t, j) => setTimeout(() => { const e = ed(), z = e && e.r && e.r.slots[i]; if (z && Math.abs(e.cam.x - innerWidth / 2) > 3) try { e.fitWidth(); } catch (x) {}   /* 很快進出並排：引擎會拿舊的寬度晚一步縮放，紙只剩半邊 */
-    if (z && Math.abs(e.cam.y + z.y * e.cam.scale - window.__nqTopY()) > 2) try { e.goToPage(i); } catch (x) {} if (j === 3) sT = []; }, t)); }
-  const barH = () => H.classList.contains('lnV') ? (navR > 0 ? 64 : 4) : H.classList.contains('lnR2') ? 126 : 68;
+  const barH = () => H.classList.contains('lnV') ? (navR > 0 ? 64 : 4) : (H.classList.contains('lnR2') ? 126 : 68) + (topS || 0);
   window.__nqTopY = () => H.classList.contains('lnN') ? barH() + 12 : 28;   /* 頁面從工具列下面開始；往上捲時從玻璃底下經過 */
 
   /* ---------- 玻璃珠：選到的工具 ---------- */
@@ -308,26 +354,10 @@
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nqMore'), n = bar(); if (!b || !n || !n.matches(TV)) return; requestAnimationFrame(() => { const m = D.getElementById('nqMoreM'); if (!m || !m.classList.contains('on')) return; const q = n.getBoundingClientRect(), r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight; m.style.left = (n.dataset.side === 'left' ? q.right + 10 : q.left - w - 10) + 'px'; m.style.top = clamp(r.bottom - h, 12, innerHeight - h - 12) + 'px'; }); }, true);
   function pages() { const p = pbar(); if (p && mo.parentElement !== p) p.appendChild(mo); const c = p && p.querySelector('[class*="_count_"]'); if (c && !c.title) { c.title = '頁面總覽'; } }
 
-  /* ---------- 右邊捲動條的節點 ---------- */
-  const pg = el('div', 'lnPg'); let pk = '';
-  function nodes() {
-    const b = D.getElementById('nqBar'), th = D.getElementById('nqThumb'), e = ed(); if (!b || !e || !e.r) return; if (pg.parentElement !== b) b.prepend(pg);
-    if (!sT.length) pgI = e.pageIndex || 0;
-    const sl = e.r.slots, s = e.cam.scale, Hh = e.r.size.h; if (!sl.length) return; const last = sl[sl.length - 1], yM = Hh * .5, yN = Hh * .4 - (last.y + last.h) * s, sp = Math.max(1, yM - yN), T = b.clientHeight, t = th.offsetHeight;
-    const step = Math.max(1, Math.ceil(sl.length / Math.max(2, T / 16))), k = [sl.length, s.toFixed(3), T, t, e.pageIndex].join(); if (k === pk) return; pk = k;
-    const L = sl.length < 2 ? [] : sl.map((q, i) => i).filter(i => i % step === 0 || i === e.pageIndex); while (pg.children.length < L.length) pg.append(el('i')); while (pg.children.length > L.length) pg.lastChild.remove();
-    L.forEach((i, j) => { const f = clamp((yM - (window.__nqTopY() - sl[i].y * s)) / sp, 0, 1), c = pg.children[j]; c.style.top = (f * (T - t) + t / 2).toFixed(1) + 'px'; c.classList.toggle('on', i === e.pageIndex); });
-  }
-
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
+  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
     let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
-
-  /* ---------- 寫字時退開 ---------- */
-  let wr = 0, wT = 0; const ink = () => { try { return /pen|highlighter|eraser/.test(window.__hnqUI.get().tool); } catch (e) { return false; } };
-  addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button || !(e.target.tagName === 'CANVAS') || !ink()) return; clearTimeout(wT); wr = setTimeout(() => H.classList.add('lnW'), 220); }, true);
-  const up = () => { clearTimeout(wr); clearTimeout(wT); wT = setTimeout(() => H.classList.remove('lnW'), 700); }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
   const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
@@ -362,14 +392,14 @@
 
   H.style.setProperty('--lnAx', '640px');   /* 先建好那條規則，第一次點才不用當場加樣式表 */
   /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
-  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!e.isTrusted || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
+  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!(e.isTrusted || window.__ntTap === b) || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
     const r = b.getBoundingClientRect(), H = D.documentElement, on = (b.id === 'nqMore' || /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '')) && r.top < 140 && innerWidth > 460;
     H.classList.toggle('lnAx', on); H.classList.toggle('lnAxR', on && r.left > innerWidth / 2); if (on) H.style.setProperty('--lnAx', Math.round(Math.max(214, Math.min(innerWidth - 214, r.left + r.width / 2))) + 'px'); }, true);
 
   /* 筆記 AI 出錯時給學生看的話；第二個值＝能不能重送 */
   window.__nqErr = (code, msg, old) => /點數|花費已到上限/.test(msg) ? [/這個月/.test(msg) ? '這個月的額度用完了，下個月會自動補滿。筆記照常能寫。' : '今天的額度用完了，明天會自動補滿。筆記照常能寫。', 0]
     : code === 'rate_limited' ? ['老師現在有點忙，等幾秒再送。', 1] : /還沒登入|登入|not_granted|session_expired/.test(code + msg) ? ['登入過期了，到「學習」重新登入就能接著問。', 0]
-    : navigator.onLine === false || /網路|fetch|連不到|Network|Load failed/i.test(msg) ? ['網路斷了，這句還沒送出去。', 1] : old ? [old.replace(/這個檢視/g, '現在').replace(/ ?Claude ?/g, '老師'), 0] : ['老師剛才沒接上。', 1];
+    : /沒接上/.test(msg) ? ['老師剛才沒接上。', 1] : (window.__ntNet && __ntNet.down()) || /網路|fetch|連不到|Network|Load failed/i.test(msg) ? ['網路斷了，這句還沒送出去。', 1] : old ? [old.replace(/這個檢視/g, '現在').replace(/ ?Claude ?/g, '老師'), 0] : ['老師剛才沒接上。', 1];
 
   /* 編輯紙上的數學文字：框裡不露出原始碼。show 給學生改，back 把沒動到的式子換回原本的寫法；動過的那一段照他打的存 */
   window.__lnTx = src => { const M = window.__nqMx; if (!M) return null; let full; try { full = M.fix(src).replace(/\u200b/g, ''); } catch (e) { return null; } const seg = [], SU = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ', SD = '₀₁₂₃₄₅₆₇₈₉₊₋ₙ', un = (A, x) => [...x].map(c => '0123456789+-n'[A.indexOf(c)]).join('');
@@ -392,13 +422,13 @@
   D.addEventListener('pointerdown', e => { if (e.isTrusted && e.target.closest?.('#nqMore')) putAway(true); else if (e.isTrusted && e.isPrimary && e.target.tagName === 'CANVAS' && e.target.closest('main') && !e.target.closest('aside')) addEventListener('pointerup', () => setTimeout(() => putAway(), 0), { once: true, capture: true }); }, true);
 
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
-  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
+  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
   /* 單獨打開筆記頁（沒有外框傳配色）：自己套白金／黑金，不然一半深一半淺，左下的字看不見 */
   if (parent === window && window.__ntGold && window.__v5Pal) { const m = matchMedia('(prefers-color-scheme:dark)'), go = () => { try { window.__v5Pal(window.__ntGold.pal({ id: 'system', dark: m.matches })); slow(); } catch (e) {} }; setTimeout(go, 0); m.addEventListener('change', go); }
   try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
   const mores = () => { const w = D.getElementById('nqWelcome'); if (!w) return; if (!w.classList.contains('on')) { if (w.classList.contains('lnAll')) w.classList.remove('lnAll'); return; }
     const c = w.querySelector('.wC'); if (w.dataset.sig !== 'note' || !c || c.querySelector('.lnMr')) return; const b = D.createElement('button'); b.type = 'button'; b.className = 'lnMr'; b.textContent = '更多'; b.onclick = e => { e.stopPropagation(); w.classList.add('lnAll'); }; c.append(b); };
   if (parent !== window) try { new MutationObserver(() => desk()).observe(parent.document.documentElement, { attributes: true, attributeFilter: ['data-lk'] }); } catch (e) {}
-  setInterval(slow, 500); setInterval(() => { if (!D.hidden) { follow(); nodes(); mores(); } }, 120); addEventListener('resize', () => setTimeout(slow, 40)); slow();
+  setInterval(slow, 500); setInterval(() => { if (!D.hidden) { follow(); mores(); } }, 120); addEventListener('resize', () => setTimeout(slow, 40)); slow();
   window.__ntLineN = { slow, st: () => ({ navR, bx, two: H.classList.contains('lnR2'), key, desk: dk }) };
 })();

@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { device: "iPad Pro 11", only: "test1Learn test2Notes test3Portrait test4Pencil test5Split test6NotesPortrait test7Update test8Touch" }   # 全部測；其他只測 Pencil 與版面
+          - { device: "iPad Pro 11", only: "test1Learn test2Notes test3Portrait test4Pencil test5Split test6NotesPortrait test7Update test8Touch test10Move" }   # 全部測；其他只測 Pencil 與版面
           - { device: "iPad Pro 11", only: "test3Portrait test9Voice" }   # 語音手勢要有聲音裝置，自己一台
           - { device: "iPad mini", only: "test4Pencil test5Split test6NotesPortrait" }
           - { device: "iPad (A", only: "test4Pencil test5Split test6NotesPortrait test8Touch" }   # 一般款；iPad Air 11 吋的畫面大小和它相同
@@ -91,15 +91,21 @@ jobs:
         run: |
           set -o pipefail
           A=(); for t in $ONLY; do A+=("-only-testing:NoteThingsUITests/SmokeTests/$t"); done
-          xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$SIM" -derivedDataPath ios/build/sim ${A[@]+"${A[@]}"} test-without-building 2>&1 \
-            | grep -E "PROBE|error:|Test Case.*(passed|failed)|\*\* "
+          go() {
+            xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$SIM" -derivedDataPath ios/build/sim ${A[@]+"${A[@]}"} test-without-building 2>&1 \
+              | tee /tmp/test.log | grep -E "PROBE|error:|Test Case.*(passed|failed)|\*\* "
+          }
+          go && exit 0
+          # 慢的機器上，模擬器的輔助使用服務一分鐘內沒準備好，測試程式還沒開始任何一項就結束。只有這種情況重新開始一次；有跑到的測試沒過就是沒過
+          if grep -q "failed to initialize for UI testing" /tmp/test.log && ! grep -q "Test Case.*started" /tmp/test.log; then echo "模擬器還沒準備好，一項都沒開始，重新開始一次"; go && exit 0; fi
+          echo "沒過，完整記錄的最後一段："; tail -60 /tmp/test.log | cut -c1-600; exit 1
       - name: Upload screenshots
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           shopt -s nullglob
           mkdir /tmp/up
-          for f in /tmp/nt-shots/*/*; do cp "$f" "/tmp/up/$(basename "$(dirname "$f")")_$(basename "$f")"; done
+          for f in /tmp/nt-shots/*/*; do [ -f "$f" ] || continue; cp "$f" "/tmp/up/$(basename "$(dirname "$f")")_$(basename "$f")"; done
           F=(/tmp/up/*); [ ${#F[@]} -gt 0 ] || exit 0
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" --title "Note Things iPad 建置 ${{ github.run_number }}（未簽章）" --notes "" --prerelease || true
           gh release upload "$TAG" "${F[@]}" --clobber
