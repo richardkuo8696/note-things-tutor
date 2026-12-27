@@ -1282,8 +1282,8 @@ html:is([data-nh-4],#zz.zz) #nqImgBox .del{display:none}
 #nqThumb::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:14px;margin:-7px 0 0 -1.5px;border-radius:2px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.75) 0 2px,transparent 2px 4px);opacity:0;transition:opacity .2s}#nqBar.drag #nqThumb::after{opacity:1}
 /* 優化 8：寫字時的專注模式，其他浮動元件淡到 15%，抬筆後回來（題目卡保留，方便看題） */
 #nqAI,#nqLBtn,#nqQG,#nqExam,.nqTbMore,#nqGlow{transition:opacity .35s ease}
-html.nq-inking :is(#nqAI,#nqLBtn,#nqExam,.nqTbMore):not(.tuck){opacity:.15!important}
-html.nq-inking ._bar_a0upv_1,html.nq-inking :where(.glass)[aria-label^="切換到"]:is(button,.nq-none){opacity:.15;transition:opacity .35s ease}
+html.nq-inking :is(#nqLBtn,#nqExam):not(.tuck){opacity:.15!important}
+html.nq-inking :where(.glass)[aria-label^="切換到"]:is(button,.nq-none){opacity:.15;transition:opacity .35s ease}
 /* 優化 12：按壓回饋一致、鍵盤焦點清楚 */
 :is(#nqRad,#nqPg,.nq3,#nqSide,#nqZW,#nqImgBar,#nqCard,#nqWelcome,#nqOnb,.nqEmpty) button:not(:disabled):active{scale:.96}
 :is(#nqRad,#nqPg,.nq3,#nqSide,#nqZW,#nqImgBar,#nqCard,#nqWelcome,#nqOnb,.nqEmpty) button{transition:scale .25s var(--nqSp),filter .25s var(--nqSp)}
@@ -1527,7 +1527,7 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
 <script type="application/json" id="nqData">
 /*NQ_START*/{"title": "", "items": []}/*NQ_END*/
 </script>
-<script charset="utf-8" src="mixa/v/notes4.a13539d172.js"></script>
+<script charset="utf-8" src="mixa/v/notes4.e3f70ba4b4.js"></script>
 <script>
 /* 紙張面板：換預設紙張、格線、顏色、間距時，每一頁保留自己的內容（貼上的題目、題目附圖、講義、Claude 寫的字、文字框）；
    只換紙張本身與版面框線。「所有頁面」也只改那一項設定，不會把這一頁的題目複製到每一頁。一次復原就回到換之前。 */
@@ -3422,7 +3422,7 @@ document.addEventListener('click', function (e) {
 })();
 
 </script>
-<script id="ntGold" charset="utf-8" src="mixa/v/notes8.c30796f036.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.b0e924c2f4.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes10.ec7b718d92.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes11.1a36d00cb0.js"></script><script>
+<script id="ntGold" charset="utf-8" src="mixa/v/notes8.c30796f036.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.26d5e9d2fb.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes10.ec7b718d92.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes11.1a36d00cb0.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。
