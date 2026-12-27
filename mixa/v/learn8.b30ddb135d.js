@@ -3629,7 +3629,7 @@ const SBV=(()=>{
      照片抄寫、拍照解題的驗算仍用 Sonnet。HKL 還沒載入好時照省錢版的做法上課 */
   const HK=(()=>{let v=false;try{v=sessionStorage.getItem('mixa_haiku')==='1';}catch(e){}if(v)window.__hkOn=1;return ()=>v;})();let HKL=null;
   const S56=HK()?'claude-haiku-5-5':'claude-sonnet-5-6',S55='claude-sonnet-5-5';
-  if(HK())setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/haiku.10f8810145.js';e.onload=()=>{try{HKL=window.__mixHKlib({win:()=>fr&&fr.contentWindow,OL:()=>OL,on:()=>OLON()&&!MAT.on,subj:()=>String(subjNow()||''),cov:()=>String(covTxt()||''),sys:()=>sbSys(sbFixed(),'',matSys('')),call:o=>Claude.call(Object.assign({m:S56},o)),parse:parseAll,log:tlog,
+  if(HK())setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/haiku.0e058cfc7d.js';e.onload=()=>{try{HKL=window.__mixHKlib({win:()=>fr&&fr.contentWindow,OL:()=>OL,on:()=>OLON()&&!MAT.on,subj:()=>String(subjNow()||''),cov:()=>String(covTxt()||''),sys:()=>sbSys(sbFixed(),'',matSys('')),call:o=>Claude.call(Object.assign({m:S56},o)),parse:parseAll,log:tlog,
     steps:k=>TC.pts&&TC.of===OL.secs?tcOf(k).map(p=>p.t):[]});window.__mixHK=HKL;warmT=-1e9;}catch(x){log('MIX A','Haiku 手冊載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','Haiku 手冊載入失敗');document.head.appendChild(e);},0);
   /* 接話用自己的短提示（12/20 22:00 Richard 體感不到接話）：以前沿用 2.4 萬字的分鏡規則、最後才說「只說一句」，Sonnet 常照樣寫分鏡 JSON → 被丟掉。 */
   const ACK_SYS='你是正在跟學生語音上課的老師。學生剛說完話，白板的畫面和正式講解要再幾秒才準備好。現在你先用一句很短、自然的口語（6 到 22 個字）回應他，讓他馬上知道你聽到了：例如照他的要求說你會怎麼帶他看、請他稍等你畫給他看、或說他也可以先問別的。每次依對話判斷怎麼說，不要每次都同一句。只輸出這句話本身：純文字，不要 JSON、引號、括號或表情符號；不要講內容本身、結論、數字或公式，不要判斷他答對或答錯，不要問學科問題。只有在學生只是說「好」「嗯」「繼續」這種簡短附和時，才只輸出一個字：略';

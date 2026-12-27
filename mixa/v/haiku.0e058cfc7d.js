@@ -58,7 +58,7 @@ window.__mixHKlib = function (X) {
       qt: 'if', ask: '如果放大器只放大 20 倍，波形會怎麼變？', hint: '想想每繞一圈回來，是變大還是變小。' }],
     ['國文：先給情境，再逐詞，最後講作者為什麼這樣寫（典故、處境、和前後文的關係），不要只翻譯', { title: '為什麼提到曹植', frames: [
       { say: '李白喝酒喝到一半，突然提到三百年前的一個人，陳王，就是曹植。', show: { g: { kind: 'gloss', words: [{ t: '陳王', n: '曹植' }, { t: '昔時', n: '從前' }, { t: '宴', n: '設宴' }, { t: '平樂', n: '平樂觀，宴會的地方' }], hl: [0], tr: '從前曹植在平樂觀設宴' } } },
-      { say: '會喝酒的古人那麼多，為什麼偏偏選他？曹植很有才華，可是哥哥當了皇帝以後一直防著他，他的本事沒有地方用。', show: { s: { kind: 'scene', layout: 'row', items: [{ id: 'a', icon: '人', label: '曹植', note: '有才華' }, { id: 'b', icon: '皇冠', label: '哥哥曹丕', note: '當了皇帝' }], arrows: [{ from: 'b', to: 'a', label: '防著他', color: '紅' }] } } },
+      { say: '會喝酒的古人那麼多，為什麼偏偏選他？曹植很有才華，可是哥哥當了皇帝以後一直防著他，他的本事沒有地方用。', show: { s: { kind: 'scene', layout: 'row', items: [{ id: 'a', icon: '男人', label: '曹植', note: '有才華' }, { id: 'b', icon: '皇冠', label: '哥哥曹丕', note: '當了皇帝' }], arrows: [{ from: 'b', to: 'a', label: '防著他', color: '紅' }] } } },
       { say: '把兩個人放在一起看就懂了。李白也覺得自己有才華，卻不被重用。所以他表面上在說喝酒，其實是在說自己。', show: { c: { kind: 'compare', cols: [{ title: '曹植', color: '藍', items: ['才高八斗', '被哥哥猜忌', '設宴痛飲'] }, { title: '李白', color: '橘', items: ['自認有才', '離開長安，不受重用', '勸朋友痛飲'] }], rows: ['才華', '處境', '怎麼做'], hl: ['0:1', '1:1'] } }, hide: ['s'] }],
       qt: 'why', ask: '李白如果只是想說喝酒很開心，為什麼不必提到曹植？', hint: '想想曹植的處境。' }]
   ];
@@ -140,11 +140,13 @@ window.__mixHKlib = function (X) {
   }
 
   /* ── 每段附上：最合適的幾種圖、這一節的備課筆記。提早想和正式送的要一字不差，同一句話十秒內用同一份 ── */
+  /* 他正在選路線：看得出選哪一條，就先給那條第一節的筆記，第一段正課才不會沒有準備 */
+  const picked = (P, stu) => { const u = String(stu || ''), m = u.match(/[一二兩三四1-4]/), i = P.findIndex(p => u.includes(p.name) || (p.name.length > 3 && u.length > 2 && p.name.includes(u.replace(/[，。！？,.!?\s]|我要|我想|選|走|就|那條|這條/g, '') || '\n'))), k = i >= 0 ? i : m ? '一二三四'.indexOf(m[0]) >= 0 ? '一二三四'.indexOf(m[0]) : m[0] === '兩' ? 1 : +m[0] - 1 : /好|都可以|隨便|開始/.test(u) ? 0 : -1; return P[k] ? NOTE.get(key(P[k].secs, 0)) : null; };
   let last = { k: '', t: 0, v: '' };
   function extra(req, stu, go, mat) {
     const O = X.OL(), k = go != null ? go : O.cur, id = req + '|' + (O.secs ? key(O.secs, k) : ''); if (last.k === id && T() - last.t < 10000) return last.v;
     const W = [[X.subj(), .4], [stu || String(req || '').slice(0, 200), stu && stu.length > 5 ? 1.6 : .6]], in1 = !mat && O.secs && k < O.secs.length; if (in1) W.push([O.secs[k], 2], [X.steps(k).join('；'), 1.4], [O.name, .5]); if (mat) W.push([mat, 1.4]);
-    const L = take(rank(W), 6, 2200), n = in1 ? NOTE.get(key(O.secs, k)) : null;
+    const L = take(rank(W), 6, 2200), n = in1 ? NOTE.get(key(O.secs, k)) : O.plans ? picked(O.plans, stu) : null;
     const v = (L.length ? '\n\n【這段可能合適的圖】（參考，你有更好的就用你的；說明書裡都有）\n' + L.map(r => '• ' + r.sig + '｜' + r.use + (r.doc ? '｜' + r.doc : '')).join('\n') : '') + (n && n.txt ? '\n\n【這一節的備課筆記】（你課前寫好、算過的，只給你看，不要照念也不要提到它；挑這一段用得到的，不必一次講完，還沒教到的先不要說出來。學生問別的就先回答他）\n' + n.txt : '');
     last = { k: id, t: T(), v }; return v;
   }
@@ -152,12 +154,12 @@ window.__mixHKlib = function (X) {
   /* ── 防呆 ── */
   /* 以逗號、句號為單位念；整句是給自己的指示就不念。沒寫完的最後一小段先等著，前面念過的不會變 */
   const LEAK = /sec_done|分鏡|備課筆記|面板 ?id|畫面上要(寫|畫|放|顯示|出現)|這一?格要(畫|寫|放|講)|(呼叫|使用|用|先) ?(show|hide|focus|kind)(?![a-z])|JSON 最外層|"(kind|show|say|ask|frames)"|(最後|接著|然後|再)問學生|(照|依)(前面的|系統)?(規定|提示詞)/i;
-  let nLeak = 0; const say = (t, done) => { const P = String(t).match(/[^，。！？；\n]*[，。！？；\n]+|[^，。！？；\n]+$/g) || []; let o = ''; P.forEach((x, i) => { if (i === P.length - 1 && !done && !/[，。！？；\n]$/.test(x)) return; if (LEAK.test(x)) { if (done && nLeak++ < 20) X.log('防呆', '不念：' + x.slice(0, 30)); return; } o += x; }); return o; };
+  const leaked = new Set(), say = (t, done) => { const P = String(t).match(/[^，。！？；\n]*[，。！？；\n]+|[^，。！？；\n]+$/g) || []; let o = ''; P.forEach((x, i) => { if (i === P.length - 1 && !done && !/[，。！？；\n]$/.test(x)) return; if (LEAK.test(x)) { if (!leaked.has(x) && leaked.size < 40) { leaked.add(x); X.log('防呆', '不念：' + x.slice(0, 30)); } return; } o += x; }); return o; };
   const ask1 = q => { const P = String(q).match(/[^？?]*[？?]+/g) || []; if (P.length < 2) return q; const r = P.slice(1).join('').replace(/\s/g, ''); if (r.length <= 7) return q; X.log('防呆', '一次問了 ' + P.length + ' 題，只留第一題'); return P[0].trim(); };
   /* 忘了寫 kind、欄位大小寫不同：看得出是哪一種就補 */
   const nm = s => String(s).toLowerCase().replace(/[_\-\s°]/g, '');
   function fix(id, p) {
-    if (!p || typeof p !== 'object' || Array.isArray(p)) return; if (!p.kind) { const w = typeof p.type === 'string' && KDN[p.type] ? p.type : KDN[id] ? id : ''; if (w) { p.kind = w; if (p.type === w) delete p.type; } else { const ks = Object.keys(p).filter(k => !/^(cap|id|pin|hl|note|title|color|label|unit)$/.test(k)), c = ks.length ? KD.filter(r => r.f.length && ks.every(k => r.f.includes(k))).sort((a, b) => a.f.length - b.f.length || a.i - b.i)[0] : null; if (c) p.kind = c.names[0]; } if (p.kind) X.log('防呆', '沒寫 kind，補成 ' + p.kind); }
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return; if (!p.kind) { const w = typeof p.type === 'string' && KDN[p.type] ? p.type : KDN[id] ? id : ''; if (w) { p.kind = w; if (p.type === w) delete p.type; } else if (typeof p.src === 'string') { p.kind = /^\s*[RCLVIDBSUQM]\w* \S+ \S+/m.test(p.src) ? 'circuit' : /^\s*(flowchart|graph |sequenceDiagram|mindmap|stateDiagram)/.test(p.src) ? 'graph' : /\\/.test(p.src) ? 'tex' : ''; if (!p.kind) delete p.kind; } else { const ks = Object.keys(p).filter(k => !/^(cap|id|pin|hl|note|title|color|label|unit)$/.test(k)), c = ks.length ? KD.filter(r => r.f.length && ks.every(k => r.f.includes(k))).sort((a, b) => a.f.length - b.f.length || a.i - b.i)[0] : null; if (c) p.kind = c.names[0]; } if (p.kind) X.log('防呆', '沒寫 kind，補成 ' + p.kind); }
     const r = KDN[p.kind]; if (!r) return; Object.keys(p).forEach(k => { if (r.f.includes(k)) return; const m = r.f.find(x => nm(x) === nm(k)); if (m && p[m] === undefined && k.length > 2) { p[m] = p[k]; delete p[k]; } });
   }
   return { guide: GUIDE, tick, extra, say, ask: ask1, fix, NET, DEMO, NOTE, tryFig, netBad, pick: (t, s) => take(rank([[s || '', .4], [t, 2]]), 6, 2200).map(r => r.names[0]) };
