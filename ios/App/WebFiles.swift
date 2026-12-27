@@ -8,6 +8,7 @@ final class WebFiles: NSObject, WKURLSchemeHandler {
     static let home = URL(string: origin + "/app.html")!
 
     var root: URL { didSet { root = root.standardizedFileURL } }   // 只在重新載入整頁前換，同一頁不會混到兩個版本
+    let move = MoveFolder()
     private let queue = DispatchQueue(label: "web-files", qos: .userInitiated, attributes: .concurrent)
     private var live = Set<ObjectIdentifier>()   // 只在主執行緒用：被取消的請求不可以再回覆，否則會當掉
 
@@ -21,7 +22,7 @@ final class WebFiles: NSObject, WKURLSchemeHandler {
         let file = root.appendingPathComponent(url.path).standardizedFileURL
         let inside = file.path.hasPrefix(root.path + "/")
         queue.async {
-            let data = inside ? try? Data(contentsOf: file, options: .mappedIfSafe) : nil
+            let data = url.path.hasPrefix("/__move/") ? self.move.answer(url) : inside ? try? Data(contentsOf: file, options: .mappedIfSafe) : nil
             DispatchQueue.main.async {
                 guard self.live.remove(id) != nil else { return }
                 let head = ["Content-Type": data == nil ? "text/plain" : Self.mime(file.pathExtension),
