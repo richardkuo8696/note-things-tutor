@@ -62,8 +62,8 @@ def office():
     (v / f).write_bytes(b)
     return '<script id="ntOffice">\n%s\n</script>' % rep(R('app/office.js'), '@@OFFICE@@', 'mixa/v/' + f, 'app office 檔名')
 OFFICE = office()
-if OFFICE.count('</script') != 1:
-    sys.exit('app/build.py: office.js 不可含 </script')
+if OFFICE.count('</script') != 1 or '</head>' in OFFICE or '</body>' in OFFICE:
+    sys.exit('app/build.py: office.js 不可含 </script、</head>、</body>（下面會用它們找插入點）')
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
