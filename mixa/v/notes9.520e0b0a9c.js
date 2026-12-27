@@ -389,7 +389,7 @@
 
   window.__ntVar('--lnAx', '640px','aside');   /* 先建好那條規則，第一次點才不用當場加樣式表 */
   /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
-  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!e.isTrusted || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
+  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!(e.isTrusted || window.__ntTap === b) || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
     const r = b.getBoundingClientRect(), H = D.documentElement, on = (b.id === 'nqMore' || /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '')) && r.top < 140 && innerWidth > 460;
     H.classList.toggle('lnAx', on); H.classList.toggle('lnAxR', on && r.left > innerWidth / 2); if (on) window.__ntVar('--lnAx', Math.round(Math.max(214, Math.min(innerWidth - 214, r.left + r.width / 2))) + 'px','aside'); }, true);
 
@@ -944,15 +944,17 @@
    不卡的做法：
    1. 整段彈簧先算好交給瀏覽器的合成層跑（只動 scale、opacity，不要加 filter；工具列的樣式有 transform:none!important，會壓過動畫，所以不用 transform），每一格都不用程式，寫字的程式再忙也不會掉格。
    2. 隨時可以打斷：從當下的位置和速度接著走，所以連續寫字、停一下又寫都不會跳。
-   3. 筆離開紙不等於手拿開：筆還懸在紙上（S Pen、有懸停的 Apple Pencil）就繼續退開，不會一個字閃一次；筆往按鈕靠近就馬上回來。
+   3. 筆離開紙不等於手拿開：筆還懸在紙上（S Pen、有懸停的 Apple Pencil）就繼續退開，不會一個字閃一次；筆往按鈕移過去就馬上回來。
    4. 退開時按鈕畫得比較小，按下去照「原本的位置」算是哪一顆，不會按錯。
+   5. 能不能按和看起來回來了沒是兩件事（12/27 22:14 Richard：「寫完馬上要用橡皮擦，不要再等那一下，但還是要有柔和的過渡」）：筆一離開紙，第一下就算數，動畫自己在後面走完。
+      以前覺得要等：筆抬起 0.7 秒才開始回來，再走 0.8 秒，看不清楚就不敢按（模擬時橡皮擦其實按得到）；另外寫完 0.25 秒內手指按到按鈕邊邊會被當手掌，可能漏掉。
    關掉：localStorage nt_calm=0（按鈕就一直不動）。測試 node app/test/focus.js */
 (() => {
   'use strict';
   try { if (localStorage.getItem('nt_calm') === '0') return; } catch (e) {}
   const D = document, RM = matchMedia('(prefers-reduced-motion:reduce)'), now = () => performance.now();
-  const AWAY = .5, BACK = .8, DIM = .5, DIMP = .34;   /* 退開、回來的彈簧反應時間（秒，都不回彈）；退開後模糊的那張剩多少濃度；蓋在紙上的（左下、右下）再淡一點，深色外觀才不會是一塊灰 */
-  const HOLD = 700, LEFT = 420, NEAR = 64;   /* 沒有懸停的筆抬起多久算拿開；懸停的筆離開感應範圍多久算拿開；筆離按鈕多近就先回來 */
+  const AWAY = .5, BACK = .55, DIM = .5, DIMP = .34;   /* 退開、回來的彈簧反應時間（秒，都不回彈）；退開後模糊的那張剩多少濃度；蓋在紙上的（左下、右下）再淡一點，深色外觀才不會是一塊灰 */
+  const HOLD = 450, LEFT = 180, AHEAD = 260;   /* 沒有懸停的筆抬起多久算拿開；懸停的筆離開感應範圍多久算拿開；照筆現在的方向和速度，幾毫秒內會到按鈕就先回來 */
   let up = null; try { up = parent !== window && parent.document.getElementById('nav') ? parent : null; } catch (e) {}
   const PILL = ['main > nav[aria-label="工具列"]', 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])', '#nqAI'], FADE = ['#nqBar', '.nqTbMore'];
 
@@ -1004,7 +1006,7 @@
   /* 只在從原樣開始退開時量一次；之後打斷、回來都用同一份 */
   function pick() {
     set = []; let fx = 0, fy = 0; if (up) try { const r = frameElement.getBoundingClientRect(); fx = r.left; fy = r.top; } catch (e) {}
-    const add = (e, W, x, y, pill) => { const s = seen(e, W); if (!s) return; const r = s.r, m = Math.max(r.width, r.height); set.push({ e, W, pill, dim: W === window && !e.matches('nav') ? DIMP : DIM, plain: s.plain, k: Math.max(.8, Math.min(.93, 1 - 26 / m)), x: r.left + x, y: r.top + y, w: r.width, h: r.height, bs: pill ? [...(e.matches('button') ? [e] : e.querySelectorAll('button'))].map(b => { const q = b.getBoundingClientRect(); return { b, l: q.left + x, t: q.top + y, r: q.right + x, d: q.bottom + y }; }).filter(q => q.r > q.l) : [] }); };
+    const add = (e, W, x, y, pill) => { const s = seen(e, W); if (!s) return; const r = s.r, m = Math.max(r.width, r.height); set.push({ e, W, pill, paper: W === window && !e.matches('nav'), dim: W === window && !e.matches('nav') ? DIMP : DIM, plain: s.plain, k: Math.max(.8, Math.min(.93, 1 - 26 / m)), x: r.left + x, y: r.top + y, w: r.width, h: r.height, bs: pill ? [...(e.matches('button') ? [e] : e.querySelectorAll('button'))].map(b => { const q = b.getBoundingClientRect(); return { b, l: q.left + x, t: q.top + y, r: q.right + x, d: q.bottom + y }; }).filter(q => q.r > q.l) : [] }); };
     for (const s of PILL) D.querySelectorAll(s).forEach(e => add(e, window, fx, fy, true)); for (const s of FADE) D.querySelectorAll(s).forEach(e => add(e, window, fx, fy, false));
     if (up) add(up.document.getElementById('nav'), up, 0, 0, true); set.fx = fx; set.fy = fy;
   }
@@ -1024,12 +1026,14 @@
   /* 回到原樣：最後一格就是原樣，拿掉動畫不會跳。圖層多留 20 秒，馬上再寫就不用重新準備 */
   function rest() { set.forEach(q => { [q.a, ...(q.g || [])].forEach(a => a && a.cancel()); q.a = q.g = null; const o = shots.get(q.e); o && o.L.forEach(g => { g.style.display = 'none'; }); }); S = null; if ([...shots.values()].some(o => o.dirty)) soon(); const L = set; clearTimeout(wcT); wcT = setTimeout(() => { wcT = 0; L.forEach(q => { q.e.style.willChange = ''; }); }, 20000); }
 
-  let down = 0, dT = 0, bT = 0, last = 0, prev = -1e9, wd = 0;
+  let down = 0, dT = 0, bT = 0, last = 0, lift = -1e9, ux = 0, uy = 0, H = [], prev = -1e9, wd = 0;
   const back = ms => { clearTimeout(dT); clearTimeout(bT); if (!g) return; if (!ms) return go(0); bT = setTimeout(() => go(0), ms); };
   const draws = () => { try { return !/lasso|image|text|hand/.test(window.__hnqUI.get().tool); } catch (e) { return true; } };
   /* 筆落下 70 毫秒後才開始，第一點墨水先出來；只點一下不動作，但連續寫的短筆畫算 */
   function pen(e) { down = e.pointerId + 1; last = now(); clearTimeout(bT); clearTimeout(dT); const f = () => go(1); if (last - prev < 900) dT = setTimeout(f, 16); else dT = setTimeout(f, 70); prev = last; clearInterval(wd); wd = setInterval(() => { if (!g && !down) clearInterval(wd); else if (down && now() - last > 6000) { down = 0; back(0); } }, 2000); }   /* 筆的「抬起」偶爾會被系統吃掉，不能一直停在退開 */
-  const near = (x, y) => set.some(q => q.pill && x > q.x - NEAR && x < q.x + q.w + NEAR && y > q.y - NEAR && y < q.y + q.h + NEAR);
+  const inn = (q, x, y, m) => x > q.x - m && x < q.x + q.w + m && y > q.y - m && y < q.y + q.h + m;
+  /* 懸著的筆是不是要去按按鈕：已經在按鈕上，或離開剛寫的地方、朝著按鈕過去。在工具列旁邊寫字的小移動不算 */
+  function coming(x, y) { const t = now(); H.push([x, y, t]); while (H.length > 2 && t - H[0][2] > 80) H.shift(); if (set.some(q => q.pill && inn(q, x, y, 0))) return true; if (Math.hypot(x - ux, y - uy) < 60) return false; const [a, b, c] = H[0], d = t - c; if (d < 12) return false; const X = x + (x - a) / d * AHEAD, Y = y + (y - b) / d * AHEAD; return set.some(q => q.pill && [.25, .5, .75, 1].some(k => inn(q, x + (X - x) * k, y + (Y - y) * k, 10))); }
 
   /* 退開時按下去：照原本的位置找是哪一顆鍵 */
   let want = null, eat = 0;
@@ -1037,19 +1041,19 @@
   function listen(W, main) {
     const X = e => e.clientX + (main ? set.fx || 0 : 0), Y = e => e.clientY + (main ? set.fy || 0 : 0), kill = e => { e.preventDefault(); e.stopImmediatePropagation(); };
     W.addEventListener('pointerdown', e => {
-      if (want) { want = null; } const finger = e.pointerType === 'touch', palm = finger && (down || now() - last < 250 || Math.max(e.width || 0, e.height || 0) > 45);
-      if (S && !palm && at()[0] > .03) { const h = hit(X(e), Y(e)); if (h) { back(0); if (h.b && h.b.isConnected && !h.b.disabled && !h.b.contains(e.target)) { want = { b: h.b, id: e.pointerId, x: X(e), y: Y(e) }; kill(e); } return; } }
+      want = null; eat = 0; const finger = e.pointerType === 'touch', big = Math.max(e.width || 0, e.height || 0) > 45, h0 = S && at()[0] > .01 ? hit(X(e), Y(e)) : null, palm = finger && (down || big || (now() - lift < 250 && !(h0 && h0.b && !h0.q.paper)));   /* 手掌會放在紙上（左下、右下），不會放在最上面：上面那兩條筆一離開就能按 */
+      if (h0 && !palm) { const h = h0; { back(0); if (h.b && h.b.isConnected && !h.b.disabled) { want = { b: h.b, id: e.pointerId, x: X(e), y: Y(e) }; kill(e); } return; } }
       if (main && !finger && !e.button && e.target.tagName === 'CANVAS' && draws()) return pen(e);
       if (!palm) back(0);
     }, true);
-    const end = e => { if (want && want.id === e.pointerId) { const w = want; want = null; kill(e); eat = now(); if (e.type === 'pointerup' && Math.hypot(X(e) - w.x, Y(e) - w.y) < 16) w.b.click(); return; } if (down === e.pointerId + 1) { down = 0; last = now(); clearTimeout(dT); back(HOLD); } };
+    const end = e => { if (want && want.id === e.pointerId) { const w = want; want = null; kill(e); eat = now(); if (e.type === 'pointerup' && Math.hypot(X(e) - w.x, Y(e) - w.y) < 24) { window.__ntTap = w.b; try { w.b.click(); } finally { window.__ntTap = null; } } return; } if (down === e.pointerId + 1) { down = 0; last = lift = now(); ux = X(e); uy = Y(e); H = []; clearTimeout(dT); back(HOLD); } };
     W.addEventListener('pointerup', end, true); W.addEventListener('pointercancel', end, true);
     W.addEventListener('click', e => { if (e.isTrusted && now() - eat < 400) { eat = 0; kill(e); } }, true);
     W.addEventListener('blur', () => { if (!D.hasFocus() && !down) back(0); });
   }
   listen(window, true); if (up) listen(up, false);
   /* 懸在紙上的筆：手還在 */
-  addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (e.buttons) { last = now(); return; } if (!g) return; if (down === e.pointerId + 1) down = 0; if (near(e.clientX + set.fx, e.clientY + set.fy)) return back(0); if (e.pointerType === 'pen') { last = now(); back(HOLD); } }, { capture: true, passive: true });
+  addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (e.buttons) { last = now(); return; } if (!g) return; if (down === e.pointerId + 1) down = 0; if (coming(e.clientX + set.fx, e.clientY + set.fy)) return back(0); if (e.pointerType === 'pen') { last = now(); back(HOLD); } }, { capture: true, passive: true });
   D.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'pen' && !down) back(LEFT); });
   D.addEventListener('visibilitychange', () => { if (D.hidden) { down = 0; back(0); } });
   addEventListener('resize', () => { down = 0; back(0); });
