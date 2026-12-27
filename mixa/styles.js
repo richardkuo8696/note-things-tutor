@@ -281,7 +281,7 @@
   /* 對照：每一欄一張淡色卡、標題就是大字，同一列上下對齊、中間一條細線；講到的那一列亮起來 */
   const compareCards = (p, C, mode) => {
     const sv = el('svg', {}), IC9 = C.some(c => c._ic) ? 118 : 0, rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), n0 = C.length, IT = c => arr(c.items || c.points), gap = mode === 'versus' ? 40 : 18, ic = mode === 'pros' ? 44 : 26;
-    const rl = rows.length ? Math.min(150, Math.max(...rows.map(r => W(r, 21))) + 26) : 0;
+    const rl = rows.length ? Math.min(AW() - gap * n0 > 700 ? 190 : 150, Math.max(...rows.map(r => W(r, 21))) + 26) : 0;
     const cw = Math.max(170, Math.min(400, (AW() - rl - gap * (n0 - 1)) / Math.max(1, n0), Math.max(...C.map(c => Math.max(W(c.title, 30), ...IT(c).map(s => Math.min(W(s, 23), 340) + ic + 14)))) + 58));
     const L = C.map(c => IT(c).map(s => wrap(s, 23, cw - 48 - ic))), n = Math.max(1, ...L.map(x => x.length), rows.length), HH = 82 + IC9;
     const rh = [...Array(n)].map((_, r) => Math.max(1, ...L.map(x => (x[r] || ['']).length)) * 31 + 27); let y = HH; const ys = rh.map(h => { const a = y; y += h; return a; });

@@ -3530,7 +3530,7 @@ const SBV=(()=>{
       '陣營上色 {"kind":"map","groups":[{"label":"同盟國","names":["美國","英國","蘇聯","法國"]},{"label":"軸心國","names":["德國","日本","義大利"]}]}｜單純亮國家 {"highlight":["日本","韓國"]}｜量兩地距離 routes 寫 {"from":"多佛","to":"加萊","dist":true}（虛線沒箭頭，公里數引擎算）。'+
       'region 可寫：世界、亞洲、東亞、中國、中國古代、江南、臺灣、日本、朝鮮半島、東南亞、南亞、中東、中亞、歐洲、西歐、東歐、地中海、非洲、北美、美國、南美、大洋洲、絲路、太平洋、大西洋、印度洋；不寫就依地點自動取景。'+
       'path 依序列出經過的地點，引擎畫大圓弧路線、一段一段畫出來並編號；海路加 "sea":true。海洋名稱、比例尺、指北、中國範圍的長江黃河由引擎自動加。\n'+
-      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}。講經緯度、時區、晝夜、地球是圓的時用。\n'],
+      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}；地軸要歪著畫加 "tilt":23.5（換格改數字，地軸會跟著歪）。講經緯度、時區、晝夜、地球是圓的時用。\n'],
     astro:[/太陽系|行星|恆星|衛星|月相|月亮|月球|盈虧|上弦|下弦|日食|月食|日蝕|月蝕|季節|四季|夏至|冬至|春分|秋分|晝夜|晝長|太陽高度|正午|日出方位|地軸|自轉|公轉|銀河|宇宙|太空|天文|地科|地球科學|赫羅|HR ?圖|星系|超新星|黑洞|白矮星|中子星|紅巨星|主序星|光度|地球內部|地殼|地函|地核|內核|外核|地震波|P ?波|S ?波|影區|planet|solar ?system|moon ?phase|eclipse|season|stellar|galaxy|supernova|black hole/i,
       '• solar：太陽系（行星照真實週期比例公轉、小行星帶、類地／類木行星；highlight 的行星列出距離、週期、大小）。{"kind":"solar","highlight":["地球","木星"]}｜只看內行星（距離真實比例）{"inner":true}。\n'+
       '• seasons：四季成因（地軸傾斜 23.5° 方向固定、二分二至位置、直射緯度；右邊算出某地正午太陽高度角與晝長）。{"kind":"seasons","lat":"臺北","highlight":"夏至"}（lat 可寫城市或緯度數字）。\n'+
@@ -3593,7 +3593,7 @@ const SBV=(()=>{
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
       '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
     board:[/棋|桌遊|桌上遊戲|board ?game|卡坦|catan|大富翁|跳棋|圍棋|迷宮|maze|六角|蜂[巢窩]|hexagon|座位|棋盤|格子|方格|像素|pixel|生命遊戲|game of life|細胞自動機|掃雷|踩地雷|數獨|戰艦|拼圖|鋪磚|地圖格/i,
-      '• board：格盤（棋類、桌遊、迷宮、座位、蜂巢、像素圖都用它）。方格 {"kind":"board","map":["#####","#S..#","##.E#"],"legend":{"#":{"color":"灰","solid":true},".":{},"S":{"t":"起","color":"綠"},"E":{"t":"終","color":"紅"}},"path":[[1,1],[1,2],[2,2],[2,3]]}；六角格 {"kind":"board","shape":"hex","rows":[3,4,5,4,3],"cells":{"0,0":{"t":"木","n":11,"color":"綠"}},"pieces":[{"id":"r","at":[2,2],"t":"盜","color":"黑"},{"id":"v1","at":[0,0],"v":2,"color":"紅"}],"edges":[{"at":[0,0],"e":1,"color":"紅"}],"hl":["0,0"]}。位置一律 [列,欄]，從 0 起；v＝放在那格的第幾個角、e＝第幾條邊（從最上面的角順時針）；棋盤深淺格加 "check":true；圍棋、五子棋下在線的交叉點加 "on":"cross"，pieces 的 color 寫黑／白；不能下的位置 "no":[[3,3]]、還沒下的 "ghost":true。下一格同一個 id 換 at，棋子會走過去。\n'],
+      '• board：格盤（棋類、桌遊、迷宮、座位、蜂巢、像素圖都用它）。方格 {"kind":"board","map":["#####","#S..#","##.E#"],"legend":{"#":{"color":"灰","solid":true},".":{},"S":{"t":"起","color":"綠"},"E":{"t":"終","color":"紅"}},"path":[[1,1],[1,2],[2,2],[2,3]]}；六角格 {"kind":"board","shape":"hex","rows":[3,4,5,4,3],"cells":{"0,0":{"t":"木","n":11,"color":"綠"}},"pieces":[{"id":"r","at":[2,2],"t":"盜","color":"黑"},{"id":"v1","at":[0,0],"v":2,"color":"紅"}],"edges":[{"at":[0,0],"e":1,"color":"紅"}],"hl":["0,0"]}。位置一律 [列,欄]，從 0 起；v＝放在那格的第幾個角、e＝第幾條邊（從最上面的角順時針）；棋盤深淺格加 "check":true；圍棋、五子棋下在線的交叉點加 "on":"cross"，pieces 的 color 寫黑／白；不能下的位置 "no":[[3,3]]、可以下的位置 pieces 加 "ghost":true。講到 d4、a1 這種格名就加 "coords":true（a–h、1–8，a1 在左下）；好幾條路線用 "paths":[{"pts":[[4,3],[2,3],[2,2]],"color":"紅"},…]，path 只有一條。下一格同一個 id 換 at，棋子會走過去。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
@@ -3930,18 +3930,23 @@ const SBV=(()=>{
   const svObj=v=>v&&typeof v==='object'&&!Array.isArray(v),svCp=v=>JSON.parse(JSON.stringify(v));
   const SVC=['cols','items','rows','cells','steps','src','curves','points','nodes','root','parts','frames','places','map'],SVS=/^(kind|hl|cap|state|marks|on|note)$/;   /* 只寫 hl 之類的小改：其他照舊（以前 compare 只給 hl，整張變空白） */
   const SVL=/^(items|nodes|parts|pieces|curves|bodies)$/;
+  /* 用清單重寫、同一個 id 卻沒寫名字：是「只改這一項」，名字、圖示、顏色照舊；整份都是這種寫法時，沒提到的也留著（12/28 考試：擺設只剩 rice、drink，棋子變成空白圓點） */
+  const SVI=['label','title','t','icon','dot','count','size','at','color'],svName=x=>x.label??x.title??x.t??x.icon??x.dot;
+  function svList(old,v){if(!Array.isArray(old)||!v.length||!v.every(x=>svObj(x)&&x.id!=null))return v;const M=new Map(old.filter(x=>svObj(x)&&x.id!=null).map(x=>[String(x.id),x]));let part=0;
+    const n=v.map(x=>{const q=M.get(String(x.id));if(!q||svName(x)!=null||svName(q)==null)return x;part++;const o={};SVI.forEach(k=>{if(q[k]!==undefined)o[k]=q[k];});return Object.assign(o,x);});
+    if(!part||part<v.length||n.length>=old.length)return n;const W=new Map(n.map(x=>[String(x.id),x]));return old.map(x=>svObj(x)&&W.get(String(x.id))||x);}
   function svMerge(b,p){const o=svCp(b||{});
     /* 單排改多排：給了 rows 就不要再留著舊的 cells（以前 rows 被默默忽略，整段數字都沒出現） */
     if(b&&o.kind==='cells'&&p.rows&&!p.cells)delete o.cells;if(b&&o.kind==='cells'&&p.cells&&!p.rows)delete o.rows;Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
       if(v===null){delete o[k];return;}
-      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels')){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
+      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels'||Object.values(v).some(x=>x===null))){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
       /* 用 id 直接改清單裡的一項："g":{"ram":{"state":"hot"}}＝items（nodes、parts…）裡 id 是 ram 的那個只換 state；svg 的 set 也是一項一項累加 */
       if(svObj(v)&&o[k]===undefined){for(const f of ['items','nodes','parts','pieces','curves','bodies']){const L=o[f],i=Array.isArray(L)?L.findIndex(y=>svObj(y)&&y.id!=null&&String(y.id)===k):-1;if(i>=0){o[f]=L.slice();o[f][i]=Object.assign({},L[i],v);return;}}}
       /* 照上面的寫法多包一層也收："items":{"ram":{"state":"hot"}}；沒有舊清單時就當成整份清單 */
       if(svObj(v)&&SVL.test(k)&&(Array.isArray(o[k])||o[k]===undefined)&&Object.values(v).every(x=>x===null||svObj(x))){let L=(o[k]||[]).slice();Object.entries(v).forEach(([n,x])=>{const i=L.findIndex(y=>svObj(y)&&String(y.id)===n);if(x===null){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=Object.assign({},L[i],x);else L.push(Object.assign({id:n},x));});o[k]=L;return;}
       if(k==='set'&&svObj(v)&&svObj(o.set)){o.set=Object.assign({},o.set);Object.entries(v).forEach(([n,x])=>{o.set[n]=svObj(x)&&svObj(o.set[n])?Object.assign({},o.set[n],x):x;});return;}
-      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=x;else L.push(x);});o[k]=L;return;}
-      o[k]=v;});
+      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=svObj(x)&&svName(x)==null&&svName(L[i])!=null?Object.assign({},L[i],x):x;else L.push(x);});o[k]=L;return;}
+      o[k]=b&&SVL.test(k)&&Array.isArray(v)?svList(o[k],v):v;});
     /* 點拿掉了，名稱也一起拿掉 */
     if(svObj(p.points)&&svObj(o.labels))Object.entries(p.points).forEach(([n,x])=>{if(x===null&&!(svObj(p.labels)&&p.labels[n]!=null))delete o.labels[n];});return svCp(o);}
   function svAxes(p){const A0=p.axes;if(p.kind!=='geo'||!svObj(A0))return p;const o=svCp(p);delete o.axes;
