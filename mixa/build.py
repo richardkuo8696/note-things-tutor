@@ -394,18 +394,24 @@ def usage_fix(s):
     return s
 
 
+def haiku_think(s):
+    return sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&!window.__hkThink&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
+
+
 def page():
     s = mic_guard(sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
     s = v15b.kinema_beta(s)
+    # Haiku 上課測試版：講課、排階梯、備課、填圖要先想（adaptive），其他小工作照舊不想
+    s = haiku_think(s)
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things：MIX A 引擎</title>', '標題')
     hud = (ROOT / 'vcmp' / 'hud.js').read_text(encoding='utf8').replace('@@ENGINE@@', 'MIX A')
     br = vb.bridge_js('sb').replace("'語音對照 · '", "'MIX A · '").replace("'分鏡引擎＋'", "'MIX A＋'")
     # Beta 規則會把「後面的 Kinema 畫圖」改成 Sonnet；MIX A 的 kin 面板照計畫用 Haiku 填（Sonnet 已經在分鏡裡規劃好了），不要被改
-    br = sub1(br, "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
-              "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
+    br = sub1(br, "if (b && !HKON() && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
+              "if (b && !HKON() && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
     # 語音靈敏版（vlab.html 那套：0.25 秒人聲即停、搶先回答、專有名詞提示、不轉簡＋念法修正、即時顯示聽到的字）也開在 MIX A（Richard 12/19 10:38）
     br = learner_hooks(br)
     br = lesson_hooks(br)
@@ -527,6 +533,10 @@ def page():
                    ('（國名用英文 Natural Earth 名稱）', '（國名中英文都可；內建查不到的地名才給 lon、lat）')]:
         assert p['AP'].count(_o) == 1, '地圖說明錨點變了：' + _o
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
+    # Haiku 上課測試版的手冊（haiku.html 才載入）：圖的說明書 kinds.txt 塞進去，單獨一支檔案
+    import json as _jk
+    _kt = _jk.dumps((D / 'kinds.txt').read_text(encoding='utf8'), ensure_ascii=False).encode('utf8')
+    js = sub1(js, '@@HAIKU@@', versioned(D / 'haiku.js', 'haiku', lambda b: b.replace(b'__KINDS__', _kt, 1)), 'Haiku 手冊')
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
     js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
