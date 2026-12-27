@@ -39,6 +39,19 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
 WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
 MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
+# 從其他筆記 App 搬過來（12/27），說明在 app/move.md。三星筆記的讀檔程式是 vendor/samsung-notes 的原檔，這裡只拿掉 import／export 接成一段
+def sdocx():
+    s = '\n'.join(re.sub(r'^export (?=class|function|const|let)', '', re.sub(r'^import .*\n', '', R('vendor/samsung-notes/%s.js' % f), flags=re.M), flags=re.M) for f in ('reader', 'parse', 'scene'))
+    s = rep(s, 'export function parseSdocx(zipBytes) {\n    let files;\n    try {\n        files = unzipSync(zipBytes);\n    }\n    catch {\n        throw new FormatError("This file is not a Samsung Notes .sdocx (it is not a ZIP archive).");\n    }'.replace('export ', ''), 'function parseSdocx(files) {', '三星筆記 解壓縮')
+    if re.search(r'^(import|export)\b', s, re.M) or 'unzipSync' in s:
+        sys.exit('app/build.py: vendor/samsung-notes 還有沒接好的 import／export')
+    return '/*! samsung-notes 0.2.0\n%s*/\n(() => {\n%s\nwindow.__ntSdocx = { parseSdocx, buildScenes, placePdf, fontCss };\n})();' % (R('vendor/samsung-notes/LICENSE'), s)
+# 12/27 Richard 擔心被告：讀三星的原始檔要靠反向工程來的格式，三星條款不准，所以正式版、上架版都不放，只收匯出的 PDF。
+# 只有測試版打開（MOVE_RAW=1 python3 app/build.py，或測試分支把這裡改成 True）；不可以合併進 main。理由見 app/move.md
+RAW = os.environ.get('MOVE_RAW') == '1'
+MOVE = ('<script id="ntSdocx">\n%s\n</script>' % sdocx() if RAW else '') + '<script id="ntMove">\n%s\n</script>' % R('app/move.js')
+if MOVE.count('</script') != 1 + RAW:
+    sys.exit('app/build.py: move.js 不可含 </script')
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
@@ -247,7 +260,7 @@ n = rep(n, "var toast = function (t) { var e = $('nfToast');", "var toast = func
 k = n.rfind('</body>')
 if k < 0:
     sys.exit('app/build.py: 筆記頁找不到 </body>')
-n = n[:k] + GOLD('notes') + NOTESUI + NMATH + n[k:]
+n = n[:k] + GOLD('notes') + NOTESUI + MOVE + NMATH + n[k:]
 # 筆記頁：下筆、放開、開始捲動、停止捲動，每次都整頁重算樣式（12/22 量：<html> 換一個 class 就重算 642 個元素，不降速也要 8～17 ms）。
 # 根因：樣式裡有很多 [class*="_bar_"] 這種「class 裡含有某段字」的寫法，瀏覽器沒辦法事先知道誰會中，任何地方的 class 一變就要全部重比一次。
 # 這些字其實都對到打包時固定的類別名稱（_bar_f8zd9_1…），直接換成那幾個名稱：選到的東西、優先權都一樣，瀏覽器就只比有關的
