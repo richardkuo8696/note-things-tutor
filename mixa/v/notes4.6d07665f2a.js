@@ -271,7 +271,7 @@
     const T = (bar.__T && bar.__W === innerWidth + 'x' + innerHeight) ? bar.__T : (bar.__W = innerWidth + 'x' + innerHeight, bar.__T = bar.clientHeight), th = Math.max(44, Math.min(T, T * g.H / (g.content + g.H * 0.6))); const f = clamp((g.yMax - ed.cam.y) / g.span, 0, 1);
     thumb.style.height = th + "px"; thumb.style.transform = `translateY(${(f * (T - th)).toFixed(1)}px)`; { const tt = `${ed.pageIndex + 1} / ${ed.r.slots.length}`; if (tip.textContent !== tt) tip.textContent = tt; } };
   /* 相機用彈簧滑過去（不是線性），停下時沒有頓點 */
-  let camAnim = 0;
+  let camAnim = 0, camGo = null; window.__nqCamStop = () => { cancelAnimationFrame(camAnim); const t = camGo; camGo = null; return t; };
   const animCam = (from, to) => { cancelAnimationFrame(camAnim); if (RM || !ed) return;
     /* 跳很遠（例如第 1 頁到第 46 頁）：中間幾十頁一閃而過也看不清楚，卻每一頁都要讀圖、重畫。改從目的地前 1.5 個畫面滑進去 */
     { const far = ed.r.size.h * 1.5, d = to.y - from.y; if (Math.abs(d) > far * 2) from = { x: to.x, scale: to.scale, y: to.y - Math.sign(d) * far }; }
@@ -281,10 +281,10 @@
       while (left > 0) { const dt = Math.min(1 / 60, left); left -= dt;
         C.vx += (190 * (to.x - C.x) - 27 * C.vx) * dt; C.vy += (190 * (to.y - C.y) - 27 * C.vy) * dt; C.vs += (190 * (to.scale - C.s) - 27 * C.vs) * dt; C.x += C.vx * dt; C.y += C.vy * dt; C.s += C.vs * dt; }
       const done = Math.abs(to.x - C.x) < 0.3 && Math.abs(to.y - C.y) < 0.3 && Math.abs(to.scale - C.s) < 0.0005 && Math.abs(C.vy) < 3;
-      ed.cam = done ? { ...to } : { scale: C.s, x: C.x, y: C.y }; ed.cameraChanged(); if (!done) camAnim = requestAnimationFrame(step); };
-    ed.cam = { ...from }; ed.cameraChanged(); camAnim = requestAnimationFrame(step); };
+      ed.cam = done ? { ...to } : { scale: C.s, x: C.x, y: C.y }; ed.cameraChanged(); if (done) camGo = null; else camAnim = requestAnimationFrame(step); };
+    camGo = { ...to }; ed.cam = { ...from }; ed.cameraChanged(); camAnim = requestAnimationFrame(step); };
   window.__nqCamTo = (to) => { if (!ed) return; if (RM) { ed.cam = { ...to }; ed.cameraChanged(); } else animCam({ ...ed.cam }, to); };
-  addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#nqBar")) cancelAnimationFrame(camAnim); }, true);
+  addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#nqBar")) { cancelAnimationFrame(camAnim); camGo = null; } }, true);
   const camTo = (f, smooth) => { const g = range(); if (!g) return; const from = { ...ed.cam }; const y = g.yMax - clamp(f, 0, 1) * g.span; ed.panBy(0, y - ed.cam.y); if (smooth) animCam(from, { ...ed.cam }); };
   const wrapEd = (e) => { if (!e || e.__nqWrapped) return; e.__nqWrapped = true;
     for (const m of ["goToPage", "fitWidth", "addPage"]) { const orig = e[m]; if (typeof orig !== "function") continue;
@@ -1343,7 +1343,7 @@ ${ans}`;
 
   /* ── 半螢幕／窄視窗：寬度改變時頁面自動對齊寬度；排版由 CSS 的窄螢幕規則接手 ── */
   let lastW = innerWidth, fitT = 0;
-  addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) < 60) return; lastW = innerWidth; clearTimeout(fitT); fitT = setTimeout(() => { try { if (ed?.fitWidth && !root.classList.contains("nq-typing")) { const c0 = ed.cam, wy = -c0.y / c0.scale; Object.getPrototypeOf(ed).fitWidth.call(ed); ed.cam = { ...ed.cam, y: -wy * ed.cam.scale }; ed.cameraChanged(); } } catch (e) {} root.classList.toggle("nq-narrow", innerWidth < 640); }, 280); });
+  addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) < 60) return; lastW = innerWidth; clearTimeout(fitT); fitT = setTimeout(() => { root.classList.toggle("nq-narrow", innerWidth < 640); }, 280); });
   root.classList.toggle("nq-narrow", innerWidth < 640);
 
   /* ── Google 雲端硬碟自動備份：每天第一次打開時，把全部筆記備份成一個檔，放在「手寫筆記備份」資料夾，保留最近 10 份 ── */
