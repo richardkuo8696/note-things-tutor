@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "Word／PPT 轉成頁面用的套件，版本鎖死；office.js 已經打包好放在 repo，平常不用安裝",
+  "dependencies": { "@aiden0z/pptx-renderer": "1.4.0", "docx-preview": "0.4.1", "jszip": "3.10.2", "wmf-emf-renderer": "0.2.1" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
