@@ -10,7 +10,7 @@ const CASES = [
 ];
 async function one(c) {
   const a = await open({ quiet: 1, w: 1280, h: 800, ls: { mic_sv: '0' } }), us = [];
-  a.st.claude = async (b, k) => { if (k === 'h-topic') return JSON.stringify({ subject: '複變函數', title: '基礎', fixed: '' }); if (k !== 'sbdraw') return null; us.push(b.messages.map(m => typeof m.content === 'string' ? m.content : m.content.map(x => x.text || '').join('\n')).join('\n')); return JSON.stringify(us.length === 2 && c.anew ? Object.assign({ plans: [{ name: '從零開始', secs: ['實數是什麼', '不夠用的地方', '虛數 i'] }], pick: 1 }, LES) : LES); };
+  a.st.claude = async (b, k) => { if (k === 'h-topic') return JSON.stringify({ subject: '複變函數', title: '基礎', fixed: '' }); if (k !== 'sbdraw' || /只輸出一個 JSON 物件：\{"list"/.test(JSON.stringify(b.messages).replace(/\\"/g, '"'))) return null;   /* 背後排階梯的那次不算上課 */ us.push(b.messages.map(m => typeof m.content === 'string' ? m.content : m.content.map(x => x.text || '').join('\n')).join('\n')); return JSON.stringify(us.length === 2 && c.anew ? Object.assign({ plans: [{ name: '從零開始', secs: ['實數是什麼', '不夠用的地方', '虛數 i'] }], pick: 1 }, LES) : LES); };
   const L = a.L(), btn = () => L.evaluate(() => document.querySelector('#vbtn').click()); await btn(); await sleep(2500); a.say('教我複變函數，直接教'); await sleep(12000);
   if (c.stop) { await btn(); await sleep(3000); await btn(); await sleep(3000); }
   const m = us.length; a.say(c.say); await sleep(9000); const u = us[us.length - 1] || '', o = await L.evaluate(() => { const o = window.__mixOutline(); return o.secs; });
