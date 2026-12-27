@@ -195,7 +195,7 @@
   html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_seg_"] button:not([aria-pressed=true]):not([aria-checked=true]):not([aria-selected=true]),html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_key_"]:not([class*="_op_"]):not([class*="_eq_"]):not([class*="_fn_"]){color:color-mix(in srgb,var(--ink) 82%,transparent)!important}
   html.lnN.lnDk:not(.gd) aside [class*="_seg_"]>[class*="_thumb_"]{background:color-mix(in srgb,var(--ink) 20%,var(--lnSq))!important}html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_eq_"]{color:#1d1810!important}html.lnN aside[class*="_sheet_"] [class*="_key_"][class*="_fn_"]{color:color-mix(in srgb,#ff3b30 55%,var(--ink))!important}
   /* 設定的搜尋框捲動時停在上面：底下墊不透明的底，字才不會從框裡透出來 */
-  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfbf7}html.lnN.gd.gdK{--lnSq:#29251f}
+  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfcfb}html.lnN.gd.gdK{--lnSq:#1c1c1d}
   html.lnN aside #nqSetQ{border-radius:20px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.lnN aside #nqSetQ::before{content:"";position:absolute;z-index:-2;inset:-14px -20px -6px;background:linear-gradient(var(--lnSq) 82%,transparent)}html.lnN aside #nqSetQ::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:20px;background:var(--gdF,rgba(127,127,127,.12))}
   html.lnN aside[aria-label="橡皮擦"] [class*="_row_"]>label:only-of-type{flex:1!important;max-width:none!important;width:100%!important}
