@@ -43,7 +43,9 @@
   ${A} #nfDlg.lnAt .nfRow{display:none}${A} #nfDlg.lnAt .nfOpts{margin-top:0}${A} #nfDlg.lnAt h2{margin:6px 14px 8px;font-size:15px}${A} #nfDlg.lnAt.lnAt0 h2{display:none}
   ${A} #nfDlg .nfOpts.lnO{gap:2px}${A} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:15px}${A} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${A} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${A} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
   /* 一鍵講義：黏在底部的那塊改用漸層接上去，沒有接縫 */
-  ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#fcfbf8 40%)!important}html.gd.gdK #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#171718 40%)!important}
+  ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,var(--gdPanF) 26px)!important}
+  /* 頁尾那行小字的底往上長，把「生成」整顆墊住：不然內容捲過去時會從按鍵和小字中間的縫露出來 */
+  ${A} #ntHo .hoMini .hoTiny{margin-top:-86px!important;padding-top:88px!important;pointer-events:none}${A} #ntHo .hoMini .hoGoB{z-index:3!important}
   html.nt-files.nt-files-now:not(.nt-files-out) #ntFiles#ntFiles{animation:none!important}
   /* 完成訊息跟筆記的短訊息同一種 */
   ${F} #nfToast#nfToast{top:22px;bottom:auto;padding:12px 20px;border-radius:22px;background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;translate:0 -14px;transition:opacity .2s ease,translate .5s cubic-bezier(.2,.9,.2,1);transform:translateX(-50%)}${F} #nfToast.on{translate:none}
@@ -109,12 +111,13 @@
     /* 同一套：左邊主體（圓角 8、同高），右邊一個金色動作；線都是 2 */
     imp: '<rect class="a1" x="2" y="8" width="42" height="56" rx="8"/><path class="a1" d="M13 24h20M13 36h20M13 48h11"/><path class="a3" d="M86 36H58M67 27l-9 9 9 9"/>',
     ho: '<rect class="a1" x="2" y="8" width="42" height="56" rx="8"/><path class="a1" d="M13 24h11M13 36h20M13 48h20"/><path class="a3" d="M72 22c1.300 9 5 12.700 14 14-9 1.300-12.700 5-14 14-1.300-9-5-12.700-14-14 9-1.300 12.700-5 14-14z"/>',
+    move: '<rect class="a1" x="2" y="16" width="30" height="40" rx="7"/><rect class="a1" x="64" y="8" width="30" height="56" rx="7"/><path class="a3" d="M38 36h19M50 28l8 8-8 8"/>',
     sync: '<path class="a1" d="M2 20a8 8 0 0 1 8-8h9l7 8h18a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z"/><path class="a3" d="M74 50V22M65 31l9-9 9 9"/>' };
   let kept = null;   /* 清單只是重畫（例如「剛剛」變「2 分鐘前」）：同樣的卡片原樣放回去，不要整排再淡入一次 */
   const start = () => { const l = D.getElementById('nfList'), on = D.querySelector('#nfFolders button.on'), old = l && l.querySelector(':scope > .lnStart'); if (!l || !on) return;
     const e = l.querySelector(':scope > .nfEmpty'), n = l.querySelectorAll('.nfItem').length, want = /^\s*(全部|筆記)/.test(on.textContent) && (e || (n && n < 3)); if (!want) { if (old) old.remove(); kept = null; return; } if (old) return;
     const dev = window.__ntMerge && !window.__ntMerge.linked(), w = D.createElement('div'); w.className = 'lnStart';
-    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['sync', '自動備份', '資料夾、雲端硬碟']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE');
+    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], window.__ntMove && ['move', '從其他 App 搬過來', 'Goodnotes、三星筆記'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['sync', '自動備份', '資料夾、雲端硬碟']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE');
     const same = kept === w.innerHTML && !l.classList.contains('sw'); kept = w.innerHTML; if (same) { w.style.animation = 'none'; [...w.children].forEach(b => { b.style.animation = 'none'; }); } l.append(w); };
   const bare = () => { const e = D.querySelector('#nfList>.nfEmpty:not(.lnE):not(.lnEm)'), p = e && e.querySelector(':scope>p'); if (!p || !e.querySelector(':scope>.hoBar')) return; e.classList.add('lnEm'); p.textContent = p.textContent.replace(/。$/, '');
     p.insertAdjacentHTML('beforebegin', '<svg aria-hidden="true" viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M16 24a8 8 0 0 1 8-8h14l7 8h27a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8z"/><path class="a3" d="M48 36v16M40 44h16"/></svg>'); };

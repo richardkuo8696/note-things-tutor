@@ -500,6 +500,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Edge(), "NativeEdge");
         web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");
         web.addJavascriptInterface(new NTFolder(this, web), "NTFolder");
+        web.addJavascriptInterface(new NTMove(this, web), "NTMove");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -569,6 +570,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         if (NTAuth.handle(req, res, data)) return;
         if (NTFolder.handle(req, res, data)) return;
+        if (NTMove.handle(req, res, data)) return;
         if (req != PICK || pending == null) { super.onActivityResult(req, res, data); return; }
         Uri[] out = null;
         if (res == RESULT_OK && data != null) {

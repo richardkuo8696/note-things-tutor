@@ -26,6 +26,10 @@
   html.lnN.gd,html.lnN.gd.ntSm{--gl:var(--gdG)}html.lnN.gd{--lnI:var(--gdInk);--glE:var(--gdE);--glS:var(--gdGs);--gp:var(--gdPanO);--gb:var(--gdF);--gc:var(--gdF)}
   /* 桌面不是一片平的灰：上緣有光、右下沉一點，和學習頁的底色接得起來 */
   #lnBk{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+  /* 紙面上下兩端慢慢融進狀態列、導覽列的底色（App 外殼用的是同一個 --v5bg），不要一刀切。只是兩條不動的漸層，不用即時模糊，寫字不會變慢 */
+  #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
+  #lnEd::before,#lnEd::after{content:"";position:absolute;left:0;right:0;top:0;height:44px;--e:var(--v5bg,#d5d4d0);background:linear-gradient(var(--e),color-mix(in srgb,var(--e) 88%,transparent) 12%,color-mix(in srgb,var(--e) 66%,transparent) 26%,color-mix(in srgb,var(--e) 40%,transparent) 42%,color-mix(in srgb,var(--e) 19%,transparent) 58%,color-mix(in srgb,var(--e) 7%,transparent) 74%,color-mix(in srgb,var(--e) 2%,transparent) 88%,transparent)}
+  #lnEd::after{top:auto;bottom:0;rotate:180deg}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
   html.lnN.gd.gdK :is(${PB},${TB}){background:#1c1c1d!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
   /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
@@ -191,7 +195,7 @@
   html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_seg_"] button:not([aria-pressed=true]):not([aria-checked=true]):not([aria-selected=true]),html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_key_"]:not([class*="_op_"]):not([class*="_eq_"]):not([class*="_fn_"]){color:color-mix(in srgb,var(--ink) 82%,transparent)!important}
   html.lnN.lnDk:not(.gd) aside [class*="_seg_"]>[class*="_thumb_"]{background:color-mix(in srgb,var(--ink) 20%,var(--lnSq))!important}html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_eq_"]{color:#1d1810!important}html.lnN aside[class*="_sheet_"] [class*="_key_"][class*="_fn_"]{color:color-mix(in srgb,#ff3b30 55%,var(--ink))!important}
   /* 設定的搜尋框捲動時停在上面：底下墊不透明的底，字才不會從框裡透出來 */
-  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfbf7}html.lnN.gd.gdK{--lnSq:#29251f}
+  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfcfb}html.lnN.gd.gdK{--lnSq:#1c1c1d}
   html.lnN aside #nqSetQ{border-radius:20px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.lnN aside #nqSetQ::before{content:"";position:absolute;z-index:-2;inset:-14px -20px -6px;background:linear-gradient(var(--lnSq) 82%,transparent)}html.lnN aside #nqSetQ::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:20px;background:var(--gdF,rgba(127,127,127,.12))}
   html.lnN aside[aria-label="橡皮擦"] [class*="_row_"]>label:only-of-type{flex:1!important;max-width:none!important;width:100%!important}
@@ -221,6 +225,7 @@
   D.head.appendChild(css); window.__ntGold && window.__ntGold.add(D, '');
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
+  const edg = el('div', 'lnEd'); edg.setAttribute('aria-hidden', 'true');
   const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
   const ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
@@ -316,7 +321,7 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
+  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
     let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
 
   /* ---------- 寫字時退開 ---------- */

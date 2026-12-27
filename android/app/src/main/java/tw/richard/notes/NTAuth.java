@@ -58,27 +58,35 @@ public class NTAuth {
     static final int DRIVE_REQ = 7301;
     static NTAuth pending;
 
-    private void driveReply(boolean ok, String s) {
-        final String js = "window.__ntDriveResult&&window.__ntDriveResult(" + ok + "," + JSONObject.quote(s == null ? "" : s) + ")";
+    /* 從其他 App 搬過來（12/27，app/move.js）：另外要一把唯讀的權杖，才看得到 Goodnotes、Notability 自動備份的資料夾。
+       只有使用者按「連雲端硬碟」才要；回呼 window.__ntDriveReadResult，和上面那把分開。 */
+    private boolean asking;   // 正在開著的授權畫面是要唯讀那把嗎
+
+    private void driveReply(boolean read, boolean ok, String s) {
+        final String f = read ? "window.__ntDriveReadResult" : "window.__ntDriveResult";
+        final String js = f + "&&" + f + "(" + ok + "," + JSONObject.quote(s == null ? "" : s) + ")";
         act.runOnUiThread(() -> web.evaluateJavascript(js, null));
     }
 
     @JavascriptInterface
-    public void drive(boolean interactive) { act.runOnUiThread(() -> startDrive(interactive)); }
+    public void drive(boolean interactive) { act.runOnUiThread(() -> startDrive(interactive, false)); }
 
-    private void startDrive(boolean interactive) {
+    @JavascriptInterface
+    public void driveRead(boolean interactive) { act.runOnUiThread(() -> startDrive(interactive, true)); }
+
+    private void startDrive(boolean interactive, boolean read) {
         AuthorizationRequest req = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(new Scope("https://www.googleapis.com/auth/drive.file"))).build();
+                .setRequestedScopes(Collections.singletonList(new Scope("https://www.googleapis.com/auth/" + (read ? "drive.readonly" : "drive.file")))).build();
         Identity.getAuthorizationClient(act).authorize(req)
                 .addOnSuccessListener(r -> {
                     if (r.hasResolution()) {
-                        if (!interactive || r.getPendingIntent() == null) { driveReply(false, "需要先授權雲端硬碟"); return; }
-                        pending = this;
+                        if (!interactive || r.getPendingIntent() == null) { driveReply(read, false, "需要先授權雲端硬碟"); return; }
+                        pending = this; asking = read;
                         try { act.startIntentSenderForResult(r.getPendingIntent().getIntentSender(), DRIVE_REQ, null, 0, 0, 0); }
-                        catch (Exception e) { driveReply(false, "無法開啟授權畫面"); }
-                    } else driveReply(true, r.getAccessToken());
+                        catch (Exception e) { driveReply(read, false, "無法開啟授權畫面"); }
+                    } else driveReply(read, true, r.getAccessToken());
                 })
-                .addOnFailureListener(e -> driveReply(false, "雲端硬碟授權失敗（" + e.getClass().getSimpleName() + "）"));
+                .addOnFailureListener(e -> driveReply(read, false, "雲端硬碟授權失敗（" + e.getClass().getSimpleName() + "）"));
     }
 
     /** MainActivity.onActivityResult 先交給這裡；是雲端硬碟授權的結果就處理並回 true */
@@ -87,8 +95,8 @@ public class NTAuth {
         NTAuth a = pending; pending = null;
         try {
             AuthorizationResult r = Identity.getAuthorizationClient(a.act).getAuthorizationResultFromIntent(data);
-            if (r.getAccessToken() != null) a.driveReply(true, r.getAccessToken()); else a.driveReply(false, "沒有拿到授權");
-        } catch (Exception e) { a.driveReply(false, res == Activity.RESULT_CANCELED ? "沒有授權雲端硬碟" : "雲端硬碟授權失敗"); }
+            if (r.getAccessToken() != null) a.driveReply(a.asking, true, r.getAccessToken()); else a.driveReply(a.asking, false, "沒有拿到授權");
+        } catch (Exception e) { a.driveReply(a.asking, false, res == Activity.RESULT_CANCELED ? "沒有授權雲端硬碟" : "雲端硬碟授權失敗"); }
         return true;
     }
 

@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..', '..') + '/'; global.window = { __vlab: true };
 const B = fs.readFileSync(R + 'beta/bridge.js', 'utf8').split('\n'), get = n => { const i = B.findIndex(l => l.startsWith('const ' + n + ' = ')); let j = i, s = B[i]; for (;;) { try { new Function(s); return s; } catch (e) { if (++j > i + 60) throw Error('找不到 ' + n); s += '\n' + B[j]; } } };
 const C = fs.readFileSync(R + 'cine/cine-speak.js', 'utf8').replace(/^export /mg, '');
-const f = (0, eval)(`(()=>{const LS={get:(k,d)=>d},VAR=()=>false,ALIAS=()=>[],T2S=new Map();${C};${['LTX', 'STAGE_RE', 'META_RE', 'WAIT_RE', 'TOOL_RE', 'texSay', 'speakable'].map(get).join('\n')};return speakable})()`);
+const f = (0, eval)(`(()=>{const LS={get:(k,d)=>d},VAR=()=>false,ALIAS=()=>[],T2S=new Map();${C};${['LTX', 'STAGE_RE', 'META_RE', 'WAIT_RE', 'TOOL_RE', 'texSay', 'BIT_SJ', 'BIT_W', 'BIT_NO', 'bitSay', 'speakable'].map(get).join('\n')};return speakable})()`);
 if (process.argv[2]) { console.log(f(process.argv[2])); process.exit(); }
 /* [原文, 念法]（比對時不管空白） */
 const Q = [
@@ -19,5 +19,7 @@ const Q = [
   /* 平常的話不可以被動到 */
   ['你看，這顆球越掉越快。', '你看，這顆球越掉越快。'], ['TCP/IP 和 I/O', 'TCPIP和IO'], ['他/她', '他/她'], ['A-B-O 血型', 'A-B-O血型'], ['Hello! How are you?', 'Hello! How are you?'], ['x-y 平面', 'x-y平面'], ['第 3-5 頁', '第三到五頁'], ['（上面這條）很重要', '（上面這條）很重要'], ['每分鐘 60 下', '每分鐘六十下'], ['It’s a well-known fact.', 'It’s a well-known fact.']
 ];
+/* 位元串逐字念（12/27：1010 念成一千零一十）；一般數字不受影響 */
+Q.push(['暫存器從 1010 變成 0101', '暫存器從一零一零變成零一零一'], ['每個位元移一格，1101 到 1110', '每個位元移一格，一一零一到一一一零'], ['Q 從 01 變成 10，再來一次時脈變 11。', 'Q從零一變成一零，再來一次時脈變一一。'], ['時脈來了 10 次', '時脈來了十次'], ['二進位的 1010 就是十進位的 10', '二進位的一零一零就是十進位的十'], ['一共 100 個位元', '一共一百個位元'], ['模 10 計數器有 10 個狀態，用 4 個位元', '模十計數器有十個狀態，用四個位元'], ['電阻是 1000 歐姆', '電阻是一千歐姆'], ['答案是 1010 公尺', '答案是一千零一十公尺'], ['他有 110 塊', '他有一百一十塊'], ['溫度到 100', '溫度到一百']);
 let bad = 0; const z = s => s.replace(/\s/g, ''); for (const [a, b] of Q) { const r = f(a); if (z(r) !== z(b)) { bad++; console.log('不對', a, '\n   念成', r, '\n   應該', b); } }
 console.log(`say：${Q.length - bad}/${Q.length} 通過`); process.exit(bad ? 1 : 0);

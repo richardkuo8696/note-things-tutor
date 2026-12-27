@@ -33,6 +33,16 @@
   /* 板擦擦過的痕跡 */
   const smear = () => svg(900, 640, "<filter id='b' x='-20%' y='-40%' width='140%' height='180%'><feGaussianBlur stdDeviation='16'/></filter><g fill='none' stroke='#f2f7ef' stroke-linecap='round' filter='url(#b)'><path d='M60 150C220 60 420 210 620 110' stroke-width='58' stroke-opacity='.055'/><path d='M260 330C460 250 640 400 860 300' stroke-width='74' stroke-opacity='.045'/><path d='M30 520C200 440 380 580 560 500' stroke-width='50' stroke-opacity='.05'/></g>");
 
+  /* 紋路先算成一般圖片再用。根因（12/26 Richard：紙本、深夜藍、黑板的動畫微微卡）：這些紋路是 SVG 濾鏡，只要那一塊要重畫，瀏覽器就把整片噪點重算一次；
+     開檔案頁、換分頁、面板動的時候都會重畫。算好的圖片只要貼上去。還沒算好之前先沒有紋路，底色一樣 */
+  const TEX = { tooth: [tooth, 240, 240, 2], age: [() => grain(.36, .24, .08, .16, .012, .012, 2, 520), 520, 520, .5], dust: [() => grain(1, 1, 1, .62, .62, .62, 2, 220), 220, 220, 2], smear: [smear, 900, 640, .25] }, USE = { paper: ['tooth', 'age'], chalk: ['smear', 'dust'] };
+  const tex = n => `var(--lkT-${n},linear-gradient(transparent,transparent)) 0 0/`, made = {};
+  function bake(k) {
+    for (const n of USE[k] || []) { if (made[n]) continue; made[n] = 1; const [f, w, h, q] = TEX[n], u = f(), m = Math.max(.25, q * (q > 1 ? Math.min(2, Math.max(1, devicePixelRatio || 1)) / 2 : 1)), i = new Image();
+      const put = v => { const s = D.createElement('style'); s.textContent = `html{--lkT-${n}:${v}}`; (D.head || H).append(s); };
+      i.onload = () => { try { const c = D.createElement('canvas'); c.width = w * m; c.height = h * m; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => put(b ? `url("${URL.createObjectURL(b)}")` : u)); } catch (e) { put(u); } }; i.onerror = () => put(u); i.src = u.slice(5, -2); }
+  }
+
   const LK = {
     midnight: {
       dark: 1, bc: '#070c1a', ink: '#e8f2ff', mut: '#b0c2e3', pane: '#111a34', on: '#04142a', ln: '#62cfff', pic: '#1f7fe0', ring: '98,207,255',
@@ -47,7 +57,7 @@
     },
     chalk: {
       dark: 1, bc: '#1b2a22', ink: '#f1f5ec', mut: '#b2c4b4', pane: '#26392f', on: '#3b1814', ln: '#f6b1a6', pic: '#d9705f', ring: '246,177,166',
-      bi: () => `${smear()} 0 0/1200px 853px,${grain(1, 1, 1, .62, .62, .62, 2, 220)},radial-gradient(70% 60% at 50% 30%,#2b4236 0%,rgba(43,66,54,0) 72%),linear-gradient(180deg,#22342a,#182720)`,
+      bi: () => `${tex('smear')}1200px 853px,${tex('dust')}220px 220px,radial-gradient(70% 60% at 50% 30%,#2b4236 0%,rgba(43,66,54,0) 72%),linear-gradient(180deg,#22342a,#182720)`,
       M: '#f4b3a8', Ms: 'none',
       P: '#2a4034', Ps: 'inset 0 0 0 1.25px rgba(241,245,236,.30)',
       G: 'rgba(36,55,45,.97)', Gs: 'inset 0 0 0 1px rgba(241,245,236,.20),0 16px 32px -20px rgba(0,0,0,.7)', E: 'transparent',
@@ -58,7 +68,7 @@
     },
     paper: {
       dark: 0, bc: '#e3d5b8', ink: '#2a2520', mut: '#6b5c45', pane: '#faf3e2', on: '#fdf7e8', ln: '#2b5490', ring: '43,84,144',
-      bi: () => `${tooth()} 0 0/240px 240px,${grain(.36, .24, .08, .16, .012, .012, 2, 520)},radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
+      bi: () => `${tex('tooth')}240px 240px,${tex('age')}520px 520px,radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
       M: '#2b5490', Ms: 'none',
       P: '#fbf5e5', Ps: '0 0 0 1px rgba(112,82,38,.24)',
       G: 'rgba(250,244,228,.98)', Gs: '0 0 0 1px rgba(112,82,38,.2),0 14px 30px -20px rgba(84,58,20,.5)', E: 'transparent',
@@ -73,6 +83,7 @@
   .lkFlow,.lkFlow canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lkFlow{overflow:hidden}`;
   for (const [k, t] of Object.entries(LK)) css += `
   ${S(k)}{--gdBc:${t.bc};--gdBi:none;--gdM:${t.M};--gdMs:${t.Ms};--gdOn:${t.on};--gdP:${t.P};--gdPs:${t.Ps};--gdE:${t.E};--gdG:${t.G};--gdGs:${t.Gs};--gdInk:${t.ink};--gdLn:${t.ln};--gdF:${t.F};--gdFl:${t.Fl};--gdPanF:${t.Pan};--gdPanO:${t.Pan};--gdPan:${t.Pan}${t.dark ? 'b8' : 'd0'};--gdPanB:blur(26px) saturate(1.5)${t.dark ? ' brightness(.3)' : ''};--gdPanS:${t.PanS};--gdVeil:${t.Veil};--gdSw:${t.Sw};--gdA:${t.P};--gdAs:inset 0 0 0 1.5px ${t.ln};--gdMic:${t.core} padding-box,conic-gradient(from 215deg,${t.ringc}) border-box;--gdMicS:0 10px 24px -14px rgba(0,0,0,.6);--gdMicOn:${k === 'paper' ? '#fdf7e8' : t.ln}}
+  ${S(k)}.ntNoGl.ntNoGl{--gdPan:${t.Pan};--gdPanB:none}   /* 觸控平板、手機不用即時模糊：上面那條的優先權比 gold.js 高，會把它蓋掉，這三種外觀在平板上一直偷偷開著模糊，是微卡的主因 */
   ${S(k)} body.ui2[data-theme]{--ink:${t.ink}!important;--pane:${t.pane}!important;--line:${t.line}!important;--accent:${t.ln};--on-accent:${t.on};--mut:${t.mut}!important}
   ${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(${t.ring},.45)!important}${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:${t.ln}!important}
   ${S(k)} body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus,${S(k)} #ntGate#ntGate input:focus,${S(k)} #ntt#ntt input:focus{box-shadow:0 0 0 3px rgba(${t.ring},.22)!important}
@@ -81,9 +92,10 @@
   ${S(k)} #ntFiles#ntFiles,${S(k)} #nqOnb{--mut:${t.mut};--accent:${t.ln};--sheet:${t.pane};--gdF1:${t.dark ? 'rgba(255,255,255,.035)' : 'rgba(255,251,240,.5)'};--tint:rgba(${t.ring},.15)}
   ${S(k)} #ntFiles#ntFiles{background:${t.bi()}!important;background-color:${t.bc}!important}
   ${S(k)} #lnSky{background:none!important;z-index:0}
-  ${S(k)} :is(#ntt#ntt,#mxRec#mxRec,#ntGate#ntGate,#lnView){background:${t.bi()}!important;background-color:${t.bc}!important;background-attachment:fixed!important}
-  ${S(k)}.ln body.ui2.ui2 #settings#settings.lnSec>.row:has(#sclose){background:linear-gradient(180deg,transparent,${t.pb} 34%)!important}
-  ${S(k)}.lnN{--lnSq:${t.pane}}${S(k)} #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,${t.pb} 40%)!important}${S(k)} #lnMenu .sw7 u{box-shadow:0 0 0 2px ${t.pane}}
+  ${S(k)} :is(#ntt#ntt,#mxRec#mxRec,#ntGate#ntGate){background:${t.bi()}!important;background-color:${t.bc}!important;background-attachment:fixed!important}
+  ${S(k)}.ln body.ui2.ui2 #settings#settings.lnSec>.row:has(#sclose){background:linear-gradient(180deg,transparent,${t.Pan} 34%)!important}
+  ${S(k)}.lnN{--lnSq:${t.Pan}}${S(k)} #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,${t.Pan} 26px)!important}${S(k)} #lnMenu .sw7 u{box-shadow:0 0 0 2px ${t.pane}}
+  ${S(k)} #lnView#lnView{background:none!important}${S(k)}.lnVw #sbOv{opacity:0!important}   /* 回看舊圖：直接透出同一張底，不另外鋪一塊（邊緣會看到接縫）；現在的圖先藏起來 */
   ${S(k)} #sbOv{background:transparent!important${t.dark ? ';mix-blend-mode:lighten' : ''}}
   ${S(k)} #lnFst path:last-child{stroke:${t.dark ? t.pic : t.ln}}`;
   /* 按鍵自己的樣子 */
@@ -100,6 +112,8 @@
   const W = 80, HH = 50, calm = matchMedia('(prefers-reduced-motion:reduce)');
   function blob([c, a]) { const v = D.createElement('canvas'); v.width = v.height = 64; const x = v.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [.25, .82], [.5, .44], [.75, .13], [1, 0]].forEach(([p, k]) => g.addColorStop(p, `rgba(${c},${a * k})`)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return v; }
   const away = () => { try { const e = window.frameElement; if (!e) return false; const s = parent.getComputedStyle(e); return s.visibility === 'hidden' || +s.opacity < .05; } catch (e) { return false; } };
+  /* 按了任何東西的一秒內、面板在動的時候流光先停：它是滿版的，每畫一次整個畫面就要重疊一次，會跟動畫搶。慢到一圈 21 秒，停一下看不出來 */
+  let tap = -1e9; const hit = () => { tap = performance.now(); }; { const W0 = [window]; try { for (let w = window; w !== w.parent; w = w.parent) { w.parent.document; W0.push(w.parent); } } catch (e) {} W0.forEach(w => { try { w.addEventListener('pointerdown', hit, { capture: true, passive: true }); } catch (e) {} }); }
   const busy = () => H.classList.contains('ntSkinStill') || D.body.classList.contains('live') || D.body.classList.contains('ai');
   function flow(k) {
     const f = D.createElement('div'); f.className = 'lkFlow'; f.setAttribute('aria-hidden', 'true'); f.still = () => {};
@@ -111,15 +125,212 @@
     draw();
     const id = setInterval(() => {
       if (f.isConnected) was = true; else { if (was) clearInterval(id); return; }
-      if (hold || D.hidden || calm.matches || busy()) return;
+      if (hold || D.hidden || calm.matches || busy() || performance.now() - tap < 1100 || (window.__ntFluid && window.__ntFluid.moving())) return;
       if (n++ % 10 === 0) off = away(); if (off) return;
       t += .08; draw();
     }, 80);
     f.still = b => { hold = b; };
     return f;
   }
-  const back = k => `${LK[k].bi()}`;
-  window.__ntLooks = { LK, css, flow, back, has: k => !!LK[k], mark: P => { const k = P && LK[P.id] ? P.id : ''; if (k) { if (H.dataset.lk !== k) H.dataset.lk = k; } else if (H.dataset.lk) delete H.dataset.lk; return !!k; } };
+  const back = k => { bake(k); return LK[k].bi(); };
+  window.__ntLooks = { LK, css, flow, back, has: k => !!LK[k], mark: P => { const k = P && LK[P.id] ? P.id : ''; if (k) { if (H.dataset.lk !== k) H.dataset.lk = k; bake(k); } else if (H.dataset.lk) delete H.dataset.lk; return !!k; } };
+})();
+
+/* 每種外觀自己的元件樣子（12/26 Richard：每個元件在不同的背景風格與主題，都要有自己的特色）。
+   白金＝珠寶盒：珍珠面，外細線加內圈一道金色細線。
+   黑金＝腕錶面盤：上緣一道香檳金光，面板頂端有錶圈的短刻度。
+   深夜藍＝全息儀表：切角，另外兩角有青色角框；選到是左邊亮條加往右淡掉的光。
+   黑板＝粉筆：邊線是粉筆畫的（兩筆、有斷點），主要按鍵是斜斜塗滿的粉筆，選到是底下畫一道。
+   紙本＝文具：卡片右上摺角，選到是螢光筆畫過，分隔是打孔線，主要按鍵是雙線標籤。
+   教學元件的那一份在 mixa/look.js，方向相同。
+   規則：
+   1. 全部是靜態的：背景圖層、內陰影、圓角。不用動畫、即時模糊、SVG filter，也不加新的 DOM（這三種外觀最怕每一格重算）。
+   2. 顏色取自 gold.js 的 --gd* 和 looks.js 的 LK，這裡不另外定主色。
+   3. 只改樣子，不改大小和位置，不然各頁排版要重測。
+   4. 切角、摺角用 corner-shape；不支援的瀏覽器（iPad）會退回圓角，仍然好看。
+   nt_kit=0 關掉。 */
+(() => {
+  'use strict';
+  try { if (localStorage.getItem('nt_kit') === '0') return; } catch (e) {}
+  const url = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+  /* 一組選擇器攤開成一條一條，優先權加在 html 上（:not(#_…)）。不要寫成 :is(整組)：瀏覽器沒辦法先用 id／class 篩，每個元件都要比對一百多條，切頁多約 80 ms（慢 4 倍時） */
+  const cut1 = l => { const o = []; let d = 0, b = ''; for (const c of l) { if (c === '(') d++; else if (c === ')') d--; if (c === ',' && !d) { o.push(b); b = ''; } else b += c; } return o.concat(b); };
+  /* 每一頁只放自己有的元件：[class*=…]、:has() 寫在學習頁，會讓那頁每次換 class 都多檢查一輪 */
+  const PAGE = window.LINE_PAGE, NOTE = /_sheet_|aside|^main|#ntFiles|#nf|#nq|#ntHo|#v5|lnStart|mgCup|aria-label|lnPgM|_(preset|brushBtn|swatch|slider|primary)_/, SHELL = /^#(nav|seg|setp|set\b(?!tings)|dnT)/;
+  const here = q => (SHELL.test(q.trim()) ? 'shell' : NOTE.test(q) ? 'notes' : 'learn') === (PAGE === 'phone' ? 'learn' : PAGE);
+  const up = (P, l, x = '') => cut1(l).filter(here).map(q => `${P}:not(#_#_#_#_#_) ${q}${x}`).join();
+  const NAV = 'main > nav[aria-label="工具列"]', PG = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
+  const G = {
+    panel: '#settings,#clov,#cvPanel,#catDel,#ntAgentPanel,.ntq-card,#lnMenu,#agMenu,#v5Pop,#ntHo .hoSheet,#nfDlg .nfSheet,section[aria-label="AI 整理"],aside[class*="_sheet_"],#nqPg .sh,#nqPg .menu,#nqMoreM,#nqImgMenu,#nttEnd,.mxCard,#ntGate .bx,#setp',
+    bar: `#nav,${NAV},${PG},#nqImgBar,#nqSnap .bar`,
+    card: '.lnStart button,.mgCup,#mxRec .it,#lnMenu .tl button',
+    pane: '#nfFolders,#ntFiles main',
+    key: '#ntFiles .nfBtn,#ntFiles .nfMini:not(.ico),#v5Add,#v5Gear,#settings button:not(#lnSetNav button,.x),#ntAgentPanel button,.ntq-btns button,#ntt button:not(.t,.x),#ntGate form button,.mxBtn,.lnPill,#nttBtn,#lnEnd,#nttEnd button,#catDel button,section[aria-label="AI 整理"] [class*="_primary_"]',
+    dot: '#mxKb,#mxMicP,#lnMo,#lnRc,#inkBar button[data-t=add]',
+    main: '#ntFiles .nfBtn.pri,#hoGo,#hoSave,#v5Add,#settings button:is(.pri,.go,#ssave),#ntAgentPanel button:is(.pri,.go),.ntq-btns button.pri,#ntt button:is(.p,.sel):not(.t,.x),#ntGate form button,.mxBtn.pri,.lnPill:not(.w),#nttBtn.on,#nttEnd button.p,section[aria-label="AI 整理"] [class*="_primary_"]',
+    row: '#nfFolders button.on,#lnSetNav button.on,#ntFiles #nfList .nfItem.cur,#segi',
+    opt: 'aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"])[aria-pressed=true],#lnMenu .tl .on,#ntHo .hoChips button.on,#ntHo .hoCont.on,#nfDlg .nfOpts button.on',
+    chip: 'aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_preview_"])',
+    sw: 'aside[class*="_sheet_"] [class*="_swatch_"]',
+    /* 輸入框、小方塊：只跟著換圓角 */
+    fld: '#settings :is(select,textarea,input[type=text],input[type=url],input[type=password]),#ntAgentPanel textarea,#ntHo input[type=text],#ntHo textarea,#nfDlg input,#ntt input,.ntq-two>*,#ntHo .hoChips button,#ntHo .hoCont,#nqPg .sq,#nqPg .sq .ix,#nqPg .seg,#nqPg .seg button,#lnMenu .sg,#lnMenu .sg button',
+    hr: '#lnMenu hr,#nfDlg hr,#nqMoreM hr,#nqPg .menu hr,.lnPgM hr,#lnPgM hr',
+    book: '#ntFiles #nfList .nfItem>i',
+    chk: '#settings input[type=checkbox],#dnT i'
+  };
+  const LINE = '#ntFiles #nfList .nfItem:not(:last-child)::after', THUMB = 'aside[class*="_sheet_"] [class*="_slider_"] input::-webkit-slider-thumb', TRACK = 'aside[class*="_sheet_"] [class*="_slider_"] input::-webkit-slider-runnable-track';
+  const css = [];
+  /* o：{組名: 樣式}；on＝開關打開時；knob、knobOn＝開關的圓鈕 */
+  const look = (P, o) => { for (const k in o) {
+    if (k === 'vars') css.push(`${P}{${o[k]}}`);
+    else if (/^(line|thumb|track)$/.test(k) && PAGE !== 'notes') continue;
+    else if (k === 'line') css.push(`${P} ${LINE}{${o[k]}}`);
+    else if (k === 'thumb') css.push(`${P} ${THUMB}{${o[k]}}`);
+    else if (k === 'track') css.push(`${P} ${TRACK}{${o[k]}}`);
+    else if (k === 'on') css.push(`${up(P, '#settings input[type=checkbox]:checked,#set.dn #dnT i')}{${o[k]}}`);
+    else if (k === 'knob') css.push(`${[up(P, '#settings input[type=checkbox]', '::before'), up(P, '#dnT i', '::after')].filter(Boolean).join()}{${o[k]}}`);
+    else if (k === 'knobOn') css.push(`${[up(P, '#settings input[type=checkbox]:checked', '::before'), up(P, '#set.dn #dnT i', '::after')].filter(Boolean).join()}{${o[k]}}`);
+    else if (k === 'segi') css.push(`${up(P, '#segi')}{${o[k]}}`);
+    else css.push(`${up(P, G[k])}{${o[k]}}`);
+  } };
+  const L = k => `html.gd[data-lk=${k}][data-lk][data-lk][data-lk]`, I = ';', imp = s => s.replace(/;/g, '!important;') + '!important';
+  const lg = (d, ...s) => `linear-gradient(${d},${s.join()})`;
+
+  /* ---------- 白金：珠寶盒 ---------- */
+  { const P = 'html.gd:not(.gdK):not([data-lk])', ring = (d, c, a) => `inset 0 0 0 ${d}px ${c},inset 0 0 0 ${d + 1}px rgba(176,138,66,${a})`;
+    look(P, {
+      vars: `--gdPs:0 0 0 1px rgba(32,26,14,.105),${ring(2.5, '#fdfcfa', .3)};--gdMs:0 0 0 1px #1a1815,${ring(2.5, '#211e19', .75)}`,
+      panel: imp(`box-shadow:${ring(5, '#fdfcfa', .34)},var(--gdPanS)`),
+      card: imp(`box-shadow:0 0 0 1px rgba(32,26,14,.105),${ring(5, '#fdfcfa', .32)}`),
+      opt: imp(`box-shadow:inset 0 0 0 1.5px #b08a42,${ring(4, '#fffdf8', .5)}`),
+      row: imp(`background:var(--gdA);box-shadow:inset 0 0 0 1px rgba(176,138,66,.5)`),
+      segi: imp(`background:var(--gdA);box-shadow:inset 0 0 0 1px rgba(176,138,66,.55)`),
+      hr: imp(`opacity:1;background:${lg('90deg', 'transparent', 'rgba(176,138,66,.55) 50%', 'transparent')}`),
+      line: imp(`background:${lg('90deg', 'rgba(176,138,66,.34)', 'rgba(176,138,66,.06)')}`),
+      thumb: imp(`background:radial-gradient(circle,#b08a42 0 2.5px,#fffdf8 3px);box-shadow:inset 0 0 0 1.5px #b08a42,0 1px 4px rgba(60,42,10,.24)`),
+      knob: imp(`background:#fffdf8;box-shadow:inset 0 0 0 1px rgba(176,138,66,.6),0 1px 2px rgba(20,16,8,.2)`),
+      knobOn: imp(`background:radial-gradient(circle,#b08a42 0 2.5px,#fffdf8 3px);box-shadow:inset 0 0 0 1.5px #c9a55c`)
+    }); }
+
+  /* ---------- 黑金：腕錶面盤 ---------- */
+  { const P = 'html.gd.gdK:not([data-lk])', tick = (h, a, s) => `repeating-linear-gradient(90deg,rgba(236,214,166,${a}) 0 1px,transparent 1px ${s}px) 50% 0/${h[0]} ${h[1]}px no-repeat`;
+    const bezel = w => `${tick([w, 6], .62, 40)},${tick([w, 3], .34, 8)}`, glint = (w, a) => `radial-gradient(50% 100% at 50% 0,rgba(240,218,168,${a}),transparent) 50% 0/${w} 1.5px no-repeat`;
+    look(P, {
+      vars: `--gdPs:0 0 0 1px rgba(255,248,232,.115),inset 0 1px 0 rgba(240,218,168,.22);--gdA:${lg('180deg', 'rgba(224,194,130,.26)', 'rgba(224,194,130,.05) 62%')},#1f1e1b;--gdAs:inset 0 1.5px 0 #ecd6a6,0 0 0 1px rgba(224,194,130,.34)`,
+      panel: imp(`background:${bezel('min(241px,62%)')},var(--gdPan)`),
+      card: imp(`background:${bezel('81px')},var(--gdP);box-shadow:var(--gdPs)`),
+      opt: imp(`background:var(--gdA);box-shadow:var(--gdAs)`),
+      bar: imp(`box-shadow:inset 0 1px 0 rgba(240,218,168,.24),var(--gdGs)`),
+      main: imp(`background:repeating-linear-gradient(90deg,rgba(255,250,235,.16) 0 1px,transparent 1px 3px),${lg('180deg', '#f1ddb0', '#d9bd82')};box-shadow:inset 0 0 0 1px rgba(255,244,214,.5)`),
+      row: imp(`background:${glint('86%', .95)},${lg('180deg', 'rgba(224,194,130,.1)', 'rgba(224,194,130,.03)')}`),
+      hr: imp(`opacity:1;background:${lg('90deg', 'transparent', 'rgba(236,214,166,.4) 50%', 'transparent')}`),
+      line: imp(`background:${lg('90deg', 'rgba(236,214,166,.26)', 'rgba(236,214,166,.04)')}`),
+      track: imp(`height:12px;border-radius:2px;background:repeating-linear-gradient(90deg,rgba(236,214,166,.42) 0 1px,transparent 1px 5%) 0 100%/100% 5px no-repeat,${lg('90deg', '#dcc08a 0 var(--pct)', 'rgba(255,248,232,.16) var(--pct) 100%')} 0 0/100% 3px no-repeat`),
+      thumb: imp(`width:10px;height:26px;margin-top:-10px;border-radius:5px;background:${lg('90deg', '#c9a865', '#f6e6c0 45%', '#b9944e')};box-shadow:0 2px 6px rgba(0,0,0,.6)`),
+      knob: imp(`background:radial-gradient(circle,#8d816a 0 2px,#2b2a27 2.5px);box-shadow:inset 0 0 0 1.5px #8d816a`),
+      knobOn: imp(`background:radial-gradient(circle,#ecd6a6 0 2px,#1b1a18 2.5px);box-shadow:inset 0 0 0 1.5px #1b1a18`)
+    }); }
+
+  /* ---------- 深夜藍：全息儀表 ---------- */
+  { const C = '#62cfff', c = a => `rgba(120,205,255,${a})`, P = L('midnight'), b = (x, y, w, h) => `${lg('0deg', C, C)} ${x} ${y}/${w}px ${h}px no-repeat`;
+    /* 右上、左下各一個角框；左上、右下是切角 */
+    const frame = (i, n) => { const r = `calc(100% - ${i}px)`; return [b(r, i + 'px', n, 1.5), b(r, i + 'px', 1.5, n), b(i + 'px', r, n, 1.5), b(i + 'px', r, 1.5, n)].join(); };
+    const cut = (r, s) => `border-radius:${r}px;border-top-left-radius:${s}px;border-bottom-right-radius:${s}px;corner-top-left-shape:bevel;corner-bottom-right-shape:bevel`;
+    const beam = `${lg('0deg', C, C)} 0 50%/2.5px 56% no-repeat,${lg('90deg', c(.26), c(.03))}`;
+    look(P, {
+      vars: `--gdAs:inset 0 0 0 1px ${c(.55)},inset 0 -2px 0 ${C};--gdA:${lg('0deg', c(.24), c(.05))},#121c39`,
+      panel: imp(`${cut(10, 22)};background:${frame(6, 14)},var(--gdPan)`),
+      bar: imp(cut(10, 16)),
+      card: imp(`${cut(8, 18)};background:${frame(6, 10)},var(--gdP)`),
+      pane: imp(cut(10, 22)),
+      key: imp(cut(8, 12)),
+      dot: imp(cut(10, 13)),
+      main: imp(`background:${lg('180deg', 'rgba(255,255,255,.34) 0 1.5px', 'transparent 1.5px')},linear-gradient(135deg,#7fd8ff,#57a8ff)`),
+      row: imp(`border-radius:6px;background:${beam};box-shadow:none`),
+      chip: imp('border-radius:6px'),
+      fld: imp('border-radius:7px'),
+      opt: imp(`${cut(6, 12)};background:var(--gdA);box-shadow:var(--gdAs)`),
+      sw: imp('border-radius:7px'),
+      hr: imp(`opacity:1;background:${lg('90deg', `${C} 0 14px`, c(.2) + ' 14px calc(100% - 14px)', `${C} calc(100% - 14px)`)}`),
+      line: imp(`background:${lg('90deg', C + ' 0 10px', c(.14) + ' 10px')}`),
+      book: imp(`border-radius:4px;border-top-right-radius:12px;corner-top-right-shape:bevel`),
+      /* 分段格：一格一格亮起來 */
+      track: imp(`height:8px;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#0f1833 calc(5% - 2px) 5%),${lg('90deg', `${C} 0 var(--pct)`, c(.2) + ' var(--pct) 100%')}`),
+      thumb: imp(`width:12px;height:26px;margin-top:-9px;border-radius:3px;background:#e3f8ff;box-shadow:0 0 0 1px ${C},0 0 10px rgba(74,176,255,.8)`),
+      chk: imp('border-radius:7px'),
+      on: imp(`background:${c(.26)};box-shadow:inset 0 0 0 1.5px ${C}`),
+      knob: imp(`border-radius:4px;background:#7e94bd;box-shadow:none`),
+      knobOn: imp(`background:${C};box-shadow:0 0 10px rgba(74,176,255,.7)`)
+    }); }
+
+  /* ---------- 黑板：粉筆 ---------- */
+  { const P = L('chalk'), W = '#f1f5ec', K = '#f6b1a6';
+    /* 粉筆框：兩筆，第二筆淡一點、位置差一點，線上有斷點 */
+    const box = (rx, o, c = W) => { const r = (d, x, a, da) => `<rect x='${d}' y='${d}' rx='${x}' style='width:calc(100% - ${2 * d}px);height:calc(100% - ${2 * d}px)' stroke-opacity='${a}' stroke-dasharray='${da}'/>`;
+      return url(`<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%' fill='none' stroke='${c}' stroke-linecap='round'><g stroke-width='1.6'>${r(1.6, rx, o, '61 1.6 23 1.1 94 2 37 1.3')}</g><g stroke-width='1'>${r(2.6, Math.max(2, rx - 3), o * .55, '34 3 71 5 18 2.500 52 7')}</g></svg>`); };
+    const flat = 'box-shadow:none', drop = 'box-shadow:0 40px 72px -30px rgba(0,0,0,.8)';
+    const scr = (c, w) => url(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none' fill='none' stroke='${c}' stroke-linecap='round'><path d='M2 4.500C22 2.200 46 5.800 66 3.600S92 3 98 4.200' stroke-width='${w}' vector-effect='non-scaling-stroke'/><path d='M9 6.400C34 4.800 58 7 86 5.600' stroke-width='${w * .6}' stroke-opacity='.6' vector-effect='non-scaling-stroke'/></svg>`);
+    const hatch = url("<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46' stroke='#fff' stroke-linecap='round'><path d='M-4 14L14-4M-4 27L27-4M-4 38L38-4M-2 50L50-2M10 50L50 10M22 50L50 22M35 50L50 35' stroke-width='2.200' stroke-opacity='.2'/><path d='M-4 20L20-4M4 50L50 4M28 50L50 28' stroke='#8d3d30' stroke-width='1.200' stroke-opacity='.18'/></svg>");
+    look(P, {
+      vars: `--gdPs:none;--gdP:${box(21, .62)},#2a4034;--gdA:${box(15, .95, K)},#31493c;--gdAs:none`,
+      panel: imp(`background:${box(25, .6)},var(--gdPan);${drop}`),
+      bar: imp(`background:${box(23, .5)},var(--gdG);box-shadow:0 16px 32px -20px rgba(0,0,0,.7)`),
+      card: imp(`background:${box(20, .6)},#2a4034;${flat}`),
+      pane: imp(`background:${box(24, .42)},var(--gdF1);${flat}`),
+      main: imp(`background:${hatch},#f4b3a8;${flat}`),
+      row: imp(`background:${scr(K, 2)} 50% 100%/calc(100% - 28px) 9px no-repeat;${flat}`),
+      segi: imp(`background:${scr(K, 2)} 50% calc(100% - 1px)/calc(100% - 22px) 8px no-repeat;${flat}`),
+      opt: imp(`background:var(--gdA);${flat}`),
+      sw: imp('border-radius:46% 54% 52% 48%/54% 47% 53% 46%'),
+      hr: imp(`opacity:1;height:3px;background:${scr(W, 1.2)} 0 0/100% 3px no-repeat`),
+      line: imp(`height:2px;background:repeating-linear-gradient(90deg,rgba(241,245,236,.3) 0 9px,transparent 9px 15px)`),
+      book: imp(`background:${box(7, .55)},#2a4034;box-shadow:inset 4px 0 0 var(--c0,var(--gdLn))`),
+      track: imp(`height:8px;border-radius:4px;background:repeating-linear-gradient(115deg,rgba(27,42,34,.34) 0 1px,transparent 1px 5px),${lg('90deg', `${K} 0 var(--pct)`, 'rgba(241,245,236,.22) var(--pct) 100%')}`),
+      thumb: imp(`width:14px;height:28px;margin-top:-10px;border-radius:4px 5px 4px 6px;rotate:9deg;background:${lg('180deg', '#fff6f3 0 5px', '#f0a99d 5px')};box-shadow:0 2px 5px rgba(0,0,0,.4)`),
+      chk: imp(`background:${box(12, .7)};${flat}`),
+      on: imp(`background:${box(12, .95, K)},rgba(246,177,166,.22);${flat}`),
+      knob: imp(`background:none;box-shadow:inset 0 0 0 1.75px rgba(241,245,236,.8);scale:.82;border-radius:47% 53% 51% 49%/53% 48% 52% 47%`),
+      knobOn: imp(`background:${hatch},${K};box-shadow:none`)
+    }); }
+
+  /* ---------- 紙本：文具 ---------- */
+  { const P = L('paper'), BR = a => `rgba(112,82,38,${a})`;
+    const fold = n => `${lg('225deg', 'transparent 50%', '#e2cfa2 50%', '#f3e7c8 78%', BR(.16))} 100% 0/${n}px ${n}px no-repeat`, ear = (r, n) => `border-radius:${r}px;border-top-right-radius:${n}px;corner-top-right-shape:bevel`;
+    /* 螢光筆畫過：兩端不齊 */
+    const mark = url("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'><path d='M3 8C40 4 120 7 197 3L199 33C140 37 60 34 2 38Z' fill='#f7d34f' fill-opacity='.5'/><path d='M1 14L6 9V34L0 30Z' fill='#e9bb2c' fill-opacity='.28'/></svg>");
+    const holes = `radial-gradient(circle,${BR(.5)} 1.1px,transparent 1.5px) 0 50%/7px 3px repeat-x`;
+    look(P, {
+      vars: `--gdPs:0 0 0 1px ${BR(.26)},0 1.5px 0 1px ${BR(.13)};--gdMs:inset 0 0 0 2.5px #2b5490,inset 0 0 0 3.5px rgba(253,247,232,.6)`,
+      panel: imp(`${ear(8, 24)};background:${fold(24)},var(--gdPan)`),
+      bar: imp('border-radius:12px'),
+      card: imp(`${ear(5, 20)};background:${fold(20)},var(--gdP)`),
+      pane: imp('border-radius:6px'),
+      key: imp('border-radius:9px'),
+      dot: imp('border-radius:13px'),
+      main: imp('border-radius:9px;box-shadow:var(--gdMs)'),
+      row: imp(`border-radius:4px;background:${mark} 50% 50%/calc(100% - 8px) 78% no-repeat;box-shadow:none`),
+      chip: imp('border-radius:6px'),
+      fld: imp('border-radius:5px'),
+      opt: imp(`border-radius:5px;background:${mark} 50% 50%/100% 100% no-repeat,#fbf5e5;box-shadow:inset 0 0 0 1.5px #2b5490`),
+      hr: imp(`opacity:1;height:3px;background:${holes}`),
+      line: imp(`height:3px;background:${holes}`),
+      book: imp(`${ear(3, 13)};background:${fold(13)},var(--gdP)`),
+      /* 尺 */
+      track: imp(`height:12px;border-radius:2px;background:repeating-linear-gradient(90deg,${BR(.55)} 0 1px,transparent 1px 10%) 0 100%/100% 7px no-repeat,repeating-linear-gradient(90deg,${BR(.38)} 0 1px,transparent 1px 2%) 0 100%/100% 4px no-repeat,${lg('90deg', '#2b5490 0 var(--pct)', BR(.24) + ' var(--pct) 100%')} 0 0/100% 3px no-repeat`),
+      thumb: imp(`width:16px;height:26px;margin-top:-13px;border-radius:3px 3px 8px 8px;background:${lg('180deg', '#fdf7e8 0 5px', '#2b5490 5px')};box-shadow:0 0 0 1px #1f4176,0 3px 6px -2px rgba(84,58,20,.5)`),
+      chk: imp('border-radius:6px'),
+      on: imp(`background:#2b5490;box-shadow:inset 0 0 0 2px #2b5490,inset 0 0 0 3px rgba(253,247,232,.5)`),
+      knob: imp(`border-radius:4px;background:#fdf7e8;box-shadow:0 0 0 1px ${BR(.4)}`),
+      knobOn: imp('box-shadow:none')
+    }); }
+
+  /* 選到的那一列自己有樣子，底下不要再墊一塊灰、也不要再畫分隔線 */
+  css.push(`${up('html.gd', '#ntFiles #nfSel')}{background:none!important}\n${up('html.gd', '#ntFiles #nfList .nfItem.cur', '::after')}{display:none!important}`);
+  css.push(`${up('html.gd', '#ntAgentPanel .row button.x')}{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}\n${up('html.gd[data-lk]', '#nqPg')}{--nqA:var(--gdLn)}${up('html.gd[data-lk]', '#nqPg .sq .ix')}{background:var(--gdF)!important;color:var(--gdLn)!important}\n${up('html.gd[data-lk]', '#nqPg .tc.cur .im')}{box-shadow:0 0 0 2.5px var(--gdLn)!important}`);
+  /* 設定底部那排鍵是黏住的，底色往內縮，才不會蓋掉面板的邊線 */
+  css.push(`${up('html.gd', '#settings.lnSec>.row:has(#sclose),#ntHo .hoMini .hoTiny')}{background-size:calc(100% - 18px) calc(100% - 9px)!important;background-position:50% 0!important;background-repeat:no-repeat!important}`);
+
+  window.__ntKit = { css: css.join('\n').split('\n').filter(l => !/^\s*\{/.test(l)).join('\n') };
 })();
 
 /* 面板、選單、視窗的進出。整個 App 只有這一種。
@@ -128,8 +339,8 @@
    1. 用彈簧，不用固定曲線：只有兩個數字，反應時間（SPR 的第一個，秒）和阻尼（第二個，1＝完全不回彈）。
    2. 面板以按下的那顆鍵為中心等比例長出來，收起沿同一條路回到那顆鍵；不拉長、不擠扁。
    3. 隨時可以打斷：算出當下的位置和速度，新的一段從那裡接下去，不停頓、不重來。
-   4. 分兩層：面板的底很快變實（約 0.1 秒），邊緣外面 20 px 左右是柔的；內容慢半拍從裡面變清楚。
-      柔邊只能是面板自己的邊、和面板同色，停下來之前收乾淨；不要變成一團會動的煙，也不要蓋住來源的那顆鍵。
+   4. 分兩層，移動最快的那段看到的是柔的：先是一塊和面板同色、邊緣約 30 px 都化開的底長出來，面板本身（清楚的字和硬邊）等走到三成才開始浮現、八成才全清楚，柔底同時退掉。
+      12/26 Richard 在平板上說「模糊過渡還是非常生硬」：以前面板走到三成就全清楚，一整塊帶著字的硬框在縮放，只有最外圈約 10 px 是柔的。不要再把面板改早出現。
    所有東西（位置、大小、透明度、柔邊）都是同一個進度 p（0＝在鍵上，1＝打開）的函式，所以展開和收起一定一致。
    為什麼不卡：柔邊是事先畫好的一小張圖（192×192，閒著的時候畫），整段彈簧先算好交給瀏覽器的合成層跑，每一格都不用程式。不要改成 filter:blur 或每一格重算模糊。
    用法：window.__ntFluid.open(面板, {src: 按的鍵})、.close(面板, {src: 鍵})，回傳 {finished, effect}；面板要是 position 固定或絕對、已經顯示。src 可以不給，會自己找剛剛按的那顆鍵。
@@ -180,8 +391,6 @@
     const key = col + sig + '/' + R; if (c.__k === key) return; c.__k = key; const g = c.getContext('2d'), p = (M - BOX) / 2; g.clearRect(0, 0, M, M);
     g.shadowColor = col; g.shadowBlur = sig * 2; g.shadowOffsetX = M * 2; g.fillStyle = '#000'; g.beginPath(); const x = p - M * 2, e = x + BOX, f = p + BOX;   /* 形狀畫在畫布外面，只留它的柔邊影子：Safari 不認得 ctx.filter */
     g.moveTo(x + R, p); g.arcTo(e, p, e, f, R); g.arcTo(e, f, x, f, R); g.arcTo(x, f, x, p, R); g.arcTo(x, p, e, p, R); g.closePath(); g.fill();
-    /* 中間挖淡一半：整片實色的話，內容會先露出來、變一片白、再出現，像閃一下。挖到一半剛好讓內容從頭到尾只會越來越清楚 */
-    const d = Math.min(sig * 1.6 + 4, BOX * .3); g.save(); g.globalCompositeOperation = 'destination-out'; g.shadowColor = 'rgba(0,0,0,.5)'; g.beginPath(); g.rect(x + d, p + d, BOX - d * 2, BOX - d * 2); g.fill(); g.restore();
   }
   /* WebKit（iPad）把面板縮小時，裡面 position:sticky 的東西會照縮小後的高度算，「生成」鍵會壓到上面幾列。動的時候先換成一樣位置的 relative，停下來還原 */
   const WK = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent);
@@ -202,10 +411,10 @@
   let turn = 0;
   /* at(p)＝面板在進度 p 的框（中心、寬、高）。run(彈簧) 可以一直換：打斷時從新的彈簧接著走 */
   function soft(at, col) {
-    warm(); const c = pool[turn++ % 2], e = at(1), z = Math.sqrt(e.w * e.h) / BOX, G = 8; c.__a && c.__a.cancel(); const me = c.__m = {}; c.style.display = 'block'; paint(c, col, +clamp(11 / z, 1.5, 12).toFixed(1), +clamp(28 / z, 4, 50).toFixed(1));
+    warm(); const c = pool[turn++ % 2], e = at(1), z = Math.sqrt(e.w * e.h) / BOX, G = 8; c.__a && c.__a.cancel(); const me = c.__m = {}; c.style.display = 'block'; paint(c, col, +clamp(30 / z, 4, 14).toFixed(1), +clamp(28 / z, 4, 50).toFixed(1));
     const box = p => { const q = at(p), X = (q.w + G * 2) / BOX, Y = (q.h + G * 2) / BOX; return `translate(${(q.x - M / 2 * X).toFixed(1)}px,${(q.y - M / 2 * Y).toFixed(1)}px) scale(${X.toFixed(4)},${Y.toFixed(4)})`; };
     let a = null;
-    return { run(S) { a && a.cancel(); const n = Math.ceil(S.T / 32), K = []; for (let j = 0; j <= n; j++) { const p = S.at(S.T / 1000 * j / n); K.push({ transform: box(p), opacity: sm(.02, .3, p) * (1 - sm(.42, .9, p)) }); } a = c.__a = play(c, K, { duration: S.T, fill: 'both' }); }, end() { a && a.cancel(); if (c.__m === me) c.style.display = 'none'; } };
+    return { run(S) { a && a.cancel(); const n = Math.ceil(S.T / 32), K = []; for (let j = 0; j <= n; j++) { const p = S.at(S.T / 1000 * j / n); K.push({ transform: box(p), opacity: sm(.02, .3, p) * .93 * (1 - sm(.5, .98, p)) }); } a = c.__a = play(c, K, { duration: S.T, fill: 'both' }); }, end() { a && a.cancel(); if (c.__m === me) c.style.display = 'none'; } };
   }
   function start(el, out, o) {
     if (RM.matches || !el || !el.isConnected || el.dataset.nqGhost || /toast|_tip_/i.test(el.id + ' ' + el.className)) return null;
@@ -219,7 +428,7 @@
     const s0 = o.stay ? .7 : clamp(1 - 290 / Math.max(r.width, r.height), .34, .66), cx = r.left + r.width / 2, cy = r.top + r.height / 2, kx = sr ? sr.left + sr.width / 2 : cx, ky = sr ? sr.top + sr.height / 2 : cy + 24, ax = clamp(kx, r.left, r.right), ay = sr ? clamp(ky, r.top, r.bottom) : cy, dx = clamp((kx - ax) * .15, -10, 10), dy = clamp((ky - ay) * .15, -10, 10);   /* a＝面板上離鍵最近的那一點，整段都釘在那裡 */
     const [ox, oy] = c.transformOrigin.split(' ').map(parseFloat), tm = /^matrix/.test(P[2]) ? new DOMMatrix(P[2]) : { e: 0, f: 0 }, x = (ax - r.left + tm.e - ox) * (1 - s0) + dx, y = (ay - r.top + tm.f - oy) * (1 - s0) + dy;   /* 每個面板自己的縮放圓心不一樣，換算成要補多少位移（scale 會連 transform 裡的位移一起縮，所以要扣掉） */
     const [tx, ty = '0px'] = P[1] === 'none' ? ['0px'] : P[1].split(' '), sc = P[0] === 'none' ? '1' : P[0];   /* 加在面板自己的位置上，置中的視窗不會跑掉 */
-    const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.02, .34, p);
+    const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.3, .8, p);
     /* 用寫在元素上的 transition，不用動畫：樣式表裡標 !important 的位置、透明度會壓過動畫，壓不過 transition */
     const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
     J.run = () => {
@@ -317,7 +526,7 @@
   .ntGlass{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB);backdrop-filter:var(--gdPanB);box-shadow:var(--gdPanS);border:0;border-radius:28px}
   html.gd body.nt-split{--gdPan:var(--gdPanO);--gdPanB:none}   /* 並排時兩頁一起合成，省效能的規則會關掉模糊 → 退回實色 */
   html.gd.ntNoGl.ntNoGl.ntNoGl{--gdPan:var(--gdPanO);--gdPanB:none}@media(prefers-reduced-transparency:reduce){html.gd.gd.gd.gd{--gdPan:var(--gdPanO);--gdPanB:none}}`;
-  const add = (d, css) => { const s = d.createElement('style'); s.id = 'ntGoldCss'; s.textContent = glass + css + (LKS ? LKS.css : ''); d.head.appendChild(s); };
+  const add = (d, css) => { const s = d.createElement('style'); s.id = 'ntGoldCss'; s.textContent = glass + css + (LKS ? LKS.css : '') + (window.__ntKit ? window.__ntKit.css : ''); d.head.appendChild(s); };
   const mark = P => { const c = document.documentElement.classList; const k = !!LKS && LKS.mark(P); c.toggle('gd', k || !!P && !!BG[P.id]); c.toggle('gdK', k ? !!P.dark : !!P && P.id === 'goldnight'); };
   /* 外框：預設風格換成白金／黑金 */
   const pal = P => { const q = ['system', 'light', 'dark'].includes(P.id) ? Object.assign({}, P.dark ? K : L) : P; mark(q); return q; };
@@ -1107,8 +1316,9 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   const look = (s, d) => new Promise(ok => { s.kind = 'look'; const t = setTimeout(() => s.go(), d); s.go = () => { clearTimeout(t); ok(); }; });
 
   /* ---------- 老師的畫面：上課那個引擎，內容是寫好的 ---------- */
-  const ASK = { say: '導數是什麼？', frames: [{ say: '每一點有多陡，就是那一點的導數。', show: { a: { kind: 'tangent', f: 'x^2' } } }] };
-  const SHOT = { frames: [{ say: '重力有一份順著斜面，拉著它往下滑。', show: { a: { kind: 'incline', angle: 30, mu: 0, m: 2 } } }] };
+  /* 例子是寫死的，人人都看得懂、不偏哪一科；不拿使用者的上課紀錄或檔案 */
+  const ASK = { say: '為什麼會下雨？', frames: [{ say: '水被曬成水氣，升上去變成雲，太重就掉下來。', show: { a: { kind: 'water_cycle' } } }] };
+  const SHOT = { frames: [{ say: '數字越小越酸，三個裡面檸檬最酸。', show: { a: { kind: 'ph', pH: 2 } } }] };
   const area = () => { const w = innerWidth, h = innerHeight, n = Math.min(w, h) < 600; return { l: n ? 8 : 40, t: n ? 96 : 104, w: w - (n ? 16 : 80), h: h - (n ? 210 : 200) }; };
   function engine(s) {   /* 一開始就在底下先載好，按下去才不用等 */
     let bg = '', q = ''; try { const d = W('T').document, o = d.getElementById('sbOv'), f = o && o.querySelector('iframe'); q = f ? new URL(f.src).search : ''; bg = o && o.style.background || ''; } catch (e) {}
@@ -1123,24 +1333,25 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   }
   async function teach(s, P) { for (let i = 0; i < 160 && !s.ready && alive(s); i++) await nap(50); if (!alive(s) || !s.ready) return; dress(s); s.play = P; const end = new Promise(ok => s.endp = ok); s.fr.contentWindow.postMessage({ cmd: 'play', id: 'w', spec: { title: '', frames: P.frames } }, '*'); s.fr.classList.add('on'); let skip; s.kind = 'look'; const cut = new Promise(ok => { s.go = ok; });
     await Promise.race([cut, Promise.race([end, nap(9000)]).then(() => nap(1500))]); s.play = null; }
-  const stage = (s, k) => { s.stage.className = 's' + (k ? ' on ' + k : ''); s.box.classList.toggle('lt', k === 'note'); if (!k) { s.q.className = 'q'; s.cap.className = 'c'; s.fr && s.fr.classList.remove('on'); s.photo.className = 'p'; } };
+  const stage = (s, k) => { const was = s.sk || ''; s.sk = k; clearTimeout(s.off); s.stage.className = 's' + (k ? ' on ' + k : was ? ' ' + was : ''); s.box.classList.toggle('lt', k === 'note'); if (!k) s.off = setTimeout(() => { s.stage.className = 's'; }, 450);   /* 收的時候內容跟著一起淡掉，不可以先抽走（深色外觀會從白紙硬切成黑） */ if (!k) { s.q.className = 'q'; s.cap.className = 'c'; s.fr && s.fr.classList.remove('on'); s.photo.className = 'p'; } };
 
   /* 一、說一句 */
   async function speak(s) {
     if (!await tap(s, mic, '說說看')) return; letters(s.q, ASK.say); dress(s); stage(s, 'eng'); s.q.className = 'q on'; await open(s); await nap(240); if (!alive(s)) return; s.q.classList.add('up'); await teach(s, ASK);
   }
   /* 二、拍題目 */
-  const PIC = '<svg viewBox="0 0 360 250"><rect width="360" height="250" rx="10" fill="#fffdf8"/><g fill="none" stroke="#26221b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M60 205H300L300 92Z"/><path d="M182 104l36-17 17 36-36 17z" fill="#e9dcc0"/><path d="M104 205a44 44 0 0 0-5-19"/></g><g fill="#26221b" font-family="Noto Sans TC,PingFang TC,sans-serif"><text x="114" y="199" font-size="17">30°</text><text x="28" y="44" font-size="19">光滑斜面上的木塊，</text><text x="28" y="70" font-size="19">加速度是多少？</text></g></svg><b></b>';
+  const PIC = '<svg viewBox="0 0 360 250"><rect width="360" height="250" rx="10" fill="#fffdf8"/><g stroke="#26221b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M36 142c4-34 28-46 44-44 18 2 32 18 36 34 8 4 10 12 4 16-8 30-28 40-46 38-18-1-32-14-36-30-9-3-9-11-2-14z" fill="#f6d64a"/><path d="M78 97c2-14 12-21 25-20-1 13-11 20-25 20z" fill="#7fb069"/><path d="M150 98h60l-7 88h-46z" fill="#fff"/><path d="M153 122c18-7 36 7 54 0l-5 62h-44z" fill="#e8f0f6" stroke="none"/><rect x="244" y="128" width="84" height="56" rx="16" fill="#a9d8cf"/><path d="M264 156h44" fill="none"/></g><g fill="#fff" stroke="#26221b" stroke-width="2.500"><circle cx="318" cy="112" r="10"/><circle cx="296" cy="102" r="7"/></g><g fill="#26221b" font-family="Noto Sans TC,PingFang TC,sans-serif"><text x="28" y="50" font-size="22">哪一個最酸？</text><g font-size="18" text-anchor="middle"><text x="77" y="222">檸檬</text><text x="180" y="222">牛奶</text><text x="286" y="222">肥皂水</text></g></g></svg><b></b>';
   async function shoot(s) {
     if (!await tap(s, plus, '拍一題')) return; dress(s); stage(s, 'cam'); s.photo.innerHTML = PIC; s.photo.className = 'p on'; await nap(60);
     if (!await tap(s, () => seen(s.shut), '', t => { const r = s.photo.getBoundingClientRect(), a = r.top, b = t.y + t.R; return { x: t.x, y: (a + b) / 2, rx: r.width / 2 + 20, ry: (b - a) / 2 + 10 }; })) return; s.photo.classList.add('snap'); stageEng(s); await open(s); s.photo.classList.add('up'); await nap(260); if (alive(s)) await teach(s, SHOT);
   }
-  const stageEng = s => { s.stage.className = 's on eng'; };
+  const stageEng = s => { s.sk = 'eng'; s.stage.className = 's on eng'; };
 
   /* ---------- 紙：引導自己鋪的一張，不是他的筆記本 ---------- */
-  const G = { 2: [[[.12, .45], [.2, .22], [.45, .14], [.68, .28], [.66, .55], [.4, .9], [.12, 1.25], [.8, 1.22]]], x: [[[.15, .6], [.45, .92], [.75, 1.25]], [[.75, .6], [.45, .92], [.14, 1.25]]], '+': [[[.1, .88], [.8, .86]], [[.45, .52], [.46, 1.22]]], 6: [[[.66, .16], [.36, .42], [.16, .82], [.22, 1.18], [.48, 1.27], [.72, 1.08], [.66, .8], [.42, .72], [.18, .92]]], '=': [[[.1, .75], [.8, .73]], [[.1, 1.04], [.8, 1.02]]], 1: [[[.28, .38], [.5, .16], [.5, .7], [.5, 1.26]]], 0: [[[.45, .16], [.2, .32], [.13, .72], [.24, 1.14], [.46, 1.27], [.7, 1.12], [.8, .7], [.68, .3], [.43, .16]]] };
+  const G = { H: [[[.12, .16], [.13, .7], [.12, 1.26]], [[.74, .16], [.73, .7], [.75, 1.26]], [[.13, .72], [.74, .7]]], 2: [[[.12, .45], [.2, .22], [.45, .14], [.68, .28], [.66, .55], [.4, .9], [.12, 1.25], [.8, 1.22]]], O: [[[.5, .15], [.2, .3], [.08, .72], [.2, 1.14], [.5, 1.27], [.82, 1.12], [.94, .7], [.8, .3], [.47, .16]]], 水: [[[.5, .1], [.5, .6], [.51, 1.24], [.37, 1.12]], [[.1, .5], [.42, .46], [.32, .78], [.06, 1.06]], [[.86, .32], [.72, .46], [.56, .56]], [[.56, .56], [.74, .86], [.98, 1.08]]] };
   const word = (t, x, y, k) => [...t].flatMap((c, i) => (G[c] || []).map(q => q.map(([a, b]) => [x + (i * .92 + a) * k, y + b * k])));
-  function sheet(s) { const c = s.ink, k = Math.min(devicePixelRatio || 1, 2), r = s.paper.getBoundingClientRect(); c.width = r.width * k; c.height = r.height * k; const g = s.g = c.getContext('2d', { desynchronized: true }); g.setTransform(k, 0, 0, k, -r.left * k, -r.top * k); g.lineCap = g.lineJoin = 'round'; }
+  /* 不可以開 desynchronized（低延遲）：Chrome 規定透明的低延遲畫布上面不能有別的元件，這張紙上面有光暈、字和模糊，瀏覽器一把它交給螢幕直接疊，整塊就變黑（12/27 Richard 截到的） */
+  function sheet(s) { const c = s.ink, k = Math.min(devicePixelRatio || 1, 2), r = s.paper.getBoundingClientRect(); c.width = r.width * k; c.height = r.height * k; const g = s.g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -r.left * k, -r.top * k); g.lineCap = g.lineJoin = 'round'; }
   /* 一筆：點和點的中間用曲線接，粗細跟著壓力（沒有壓力就跟著快慢） */
   const seg2 = (g, a, b, c, w) => { g.lineWidth = w; g.beginPath(); g.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.quadraticCurveTo(b[0], b[1], (b[0] + c[0]) / 2, (b[1] + c[1]) / 2); g.stroke(); };
   const curve = P => { const O = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; for (let t = 0; t < 1; t += .125) { const f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); O.push([f(0), f(1)]); } } O.push(P[P.length - 1]); return O; };
@@ -1166,12 +1377,16 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   }
   /* 四、圈起來 */
   async function circle(s) {
-    if (!await tap(s, () => q('N', 'button[aria-label="AI 筆"]') || q('N', '#nqAI'), 'AI 筆')) return; const w = innerWidth, h = innerHeight, k = Math.min(64, w / 11), W2 = 7 * .92 * k / 2, x = w / 2, y = h * .4;
-    s.ink.animate([{ opacity: 1 }, { opacity: 0 }], 220); await nap(200); s.g.save(); s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(0, 0, s.ink.width, s.ink.height); s.g.restore(); const c = { x, y: y + .7 * k, rx: W2 + 70, ry: k + 50, up: false }; dream(s, c); await hand(s, word('2x+6=10', x - W2, y, k), '#22201b', k * .058, 5); if (!alive(s)) return;
+    if (!await tap(s, () => q('N', 'button[aria-label="AI 筆"]') || q('N', '#nqAI'), 'AI 筆')) return; const w = innerWidth, h = innerHeight, k = Math.min(84, w / 9), W2 = 1.25 * k, x = w / 2, y = h * .4;
+    s.ink.animate([{ opacity: 1 }, { opacity: 0 }], 220); await nap(200); s.g.save(); s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(0, 0, s.ink.width, s.ink.height); s.g.restore(); const c = { x, y: y + .7 * k, rx: W2 + 70, ry: k + 50, up: false }; dream(s, c); await hand(s, [...word('H', x - W2, y, k), ...word('2', x - .3 * k, y + .78 * k, k * .55), ...word('O', x + .28 * k, y, k)], '#22201b', k * .05, 3); if (!alive(s)) return;
     const ac = 'rgb(' + s.c.B.map(v => Math.round(v * 255)) + ')', ring = Array.from({ length: 25 }, (_, i) => { const t = -1.9 + i / 24 * 6.5; return [c.x + Math.cos(t) * (W2 + 26), c.y + Math.sin(t) * (k * .92) + i * .3]; });
     const hits = L => { const P = L.flat(), xs = P.map(p => p[0]), ys = P.map(p => p[1]); return L.some(q => size2(q) > W2) && Math.min(...xs) < c.x && Math.max(...xs) > c.x && Math.min(...ys) < c.y + k && Math.max(...ys) > c.y - k; };
     const L = await ink(s, c, '圈起來', ring, ac, 4, hits); if (!L) return; s.box.classList.add('think'); await open(s); await nap(420); s.box.classList.remove('think'); if (!alive(s)) return;
-    s.glow.style.cssText = `left:${x}px;top:${y + k * 2.9}px;width:${k * 5.4}px;height:${k * 3}px`; s.glow.classList.add('on'); await hand(s, word('x=2', x - 1.4 * k * 1.25, y + k * 2.05, k * 1.25), ac, k * .085, 3); await look(s, 1900); s.glow.classList.remove('on');
+    s.glow.style.cssText = `left:${x}px;top:${y + k * 2.9}px;width:${k * 5.4}px;height:${k * 3}px`; s.glow.classList.add('on'); await hand(s, word('水', x - .7 * k, y + k * 2.05, k * 1.35), ac, k * .075, 3); await look(s, 1900); s.glow.classList.remove('on');
+  }
+  /* 五、原本的筆記搬過來（12/27）：按檔案夾，停在「從其他 App 搬過來」那一頁。沒有要搬的按跳過，或直接去別的地方 */
+  async function bring(s) {
+    const g = () => seen($('bFolder')); if (!g() || !await tap(s, g, '舊筆記搬過來')) return; press($('bFolder')); for (let i = 0; i < 60 && alive(s); i++) { const w = W('N'); if (w && w.__ntFiles && w.__ntFiles.shown() && w.__ntMove && w.__ntFilesApi) { w.__ntFilesApi.go('move'); break; } await nap(50); } s.stay = 1; await nap(300);
   }
 
   /* ---------- 路線 ---------- */
@@ -1219,8 +1434,8 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
       s.rs = () => { size(); clearTimeout(s.fix); s.fix = setTimeout(() => refit(s), 60); setTimeout(() => refit(s), 500); if (s.fr) { const A = area(), k = Math.min(A.w / s.W, A.h / s.H); s.fr.style.left = A.l + (A.w - s.W * k) / 2 + 'px'; s.fr.style.top = A.t + 'px'; s.fr.style.transform = `scale(${k})`; } }; addEventListener('resize', s.rs);
       setup(); D.body.append(box); mist(s, 0); hush(true);
       (async () => { if (SHELL && !D.body.classList.contains('L')) { press(seg('L')); await nap(500); } engine(s);
-        for (const f of SHELL ? [speak, shoot, write, circle] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write) await home(s); if (!alive(s)) return; }
-        await open(s); const m = mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
+        for (const f of SHELL ? [speak, shoot, write, circle, bring] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write && !s.stay) await home(s); if (!alive(s)) return; }
+        await open(s); const m = !s.stay && mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
     });
   }
   window.__ntWater = { run, stop, on: () => !!S, at: () => S && S.t && S.box.classList.contains('idle') ? { x: S.t.x, y: S.t.y, rx: S.t.rx, ry: S.t.ry, text: S.text, kind: S.kind } : null };
