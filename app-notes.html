@@ -22,7 +22,7 @@ new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,a
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>/* 筆面板的七張筆跡預覽：排隊畫，每一格最多用 5 毫秒；畫過的留一份（__nqPvC），下次直接貼。以前全部擠在面板打開的那一格 */
 window.__nqPv=(()=>{let q=[],r=0;const go=()=>{const s=performance.now();do{try{q.shift()()}catch(e){}}while(q.length&&performance.now()-s<5);r=q.length?requestAnimationFrame(go):0};return f=>{q.includes(f)||q.push(f);if(!r)r=requestAnimationFrame(go)}})();</script>
-<script charset="utf-8" src="mixa/v/notes2.0647c8151f.js"></script>
+<script charset="utf-8" src="mixa/v/notes2.40f90fea0e.js"></script>
 <script>
 /* 12/11：所有動畫調慢 1.6 倍、更連貫 */
 (function () {
@@ -2271,7 +2271,7 @@ html.nq-smooth ._card_1m6kt_129.nqLate{content-visibility:hidden;contain-intrins
   function fill() {
     $("nqpKey").value = C.key(); $("nqpModel").value = C.model(); $("nqpQuick").checked = C.quickModel() !== "same";
     var au = C.model() === "auto"; $("nqpQuickL").style.display = au ? "none" : ""; $("nqpAutoTip").style.display = au ? "" : "none";
-    $("nqpRs").value = C.relayS(); $("nqpLow").checked = C.lowLat(); $("nqpSpH").value = LS.get("nqp:spenHold") || "eraser"; $("nqpSpC").value = LS.get("nqp:spenClick") || "eraser"; var st = window.__nqSpenState && window.__nqSpenState(); $("nqpSpT").textContent = st && st.natSeen ? "已偵測到側鍵。" : (window.NativeDL ? "按一下側鍵試試看，這裡會顯示偵測到。" : "Chrome 版只能用「按住側鍵寫字」；懸空按一下要用 APK 版。");
+    $("nqpRs").value = C.relayS(); $("nqpLow").checked = C.lowLat(); if (!/Android/.test(navigator.userAgent)) { var lwL = $("nqpLow").parentNode; lwL.style.display = "none"; lwL.previousElementSibling.style.display = "none"; } $("nqpSpH").value = LS.get("nqp:spenHold") || "eraser"; $("nqpSpC").value = LS.get("nqp:spenClick") || "eraser"; var st = window.__nqSpenState && window.__nqSpenState(); $("nqpSpT").textContent = st && st.natSeen ? "已偵測到側鍵。" : (window.NativeDL ? "按一下側鍵試試看，這裡會顯示偵測到。" : "Chrome 版只能用「按住側鍵寫字」；懸空按一下要用 APK 版。");
     $("nqpKs").textContent = C.key() ? "已設定金鑰（" + C.key().slice(0, 10) + "…）" : "還沒設定金鑰：AI 功能暫時不能用。";
     $("nqpRst").textContent = C.relayS() ? "已設定中轉密碼。" : "還沒設定中轉密碼：家教出題和雲端硬碟備份暫時不能用。";
     paintInstall();
