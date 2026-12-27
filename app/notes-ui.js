@@ -3,7 +3,7 @@
    2. 選到的工具上有一顆「玻璃珠」，換工具時滑過去；珠子底部是一小筆，用你手上那支筆的顏色和粗細。
    3. 左下只留本子名稱、頁碼、加頁；符合寬度、刪頁、匯出收進「更多」；點頁碼就是頁面總覽。
    4. 右邊捲動條是一條線，每一頁一個節點。
-   5. 筆在寫的時候，紙上的按鈕全部退開，停筆就回來。
+   5. 筆在寫的時候，周圍的按鈕縮放模糊退開，手拿開就回來（app/focus.js）。
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
   'use strict';
@@ -134,7 +134,6 @@
   #lnPg{position:absolute;inset:0;pointer-events:none}#lnPg::before{content:"";position:absolute;right:9.25px;top:0;bottom:0;width:1.5px;background:var(--lnP,#1b1b1b);opacity:.22}
   #lnPg i{position:absolute;right:5.5px;width:9px;height:9px;margin-top:-4.5px;box-sizing:border-box;border-radius:50%;background:var(--lnF,#fcfaf5);border:2px solid color-mix(in srgb,var(--lnP,#1b1b1b) 55%,var(--lnF,#fcfaf5));transition:scale .25s cubic-bezier(.34,1.4,.64,1),background .2s,border-color .2s}
   #lnPg i.on{background:var(--lnA);border-color:var(--lnA);scale:1.35;z-index:1}
-  html.lnW ${PB},html.lnW #nqAI,html.lnW #nqBar{opacity:0!important;pointer-events:none!important}
   /* 面板、選單、對話框 */
   html.lnN,html.lnN body{--acc:var(--lnA)!important}
   html.lnN aside[class*="_sheet_"],html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome),html.lnN main form.glass.solid{${GL};background:var(--gp)!important}
@@ -323,11 +322,6 @@
   let dk = '', dkE = null;
   function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
     let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
-
-  /* ---------- 寫字時退開 ---------- */
-  let wr = 0, wT = 0; const ink = () => { try { return /pen|highlighter|eraser/.test(window.__hnqUI.get().tool); } catch (e) { return false; } };
-  addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button || !(e.target.tagName === 'CANVAS') || !ink()) return; clearTimeout(wT); wr = setTimeout(() => H.classList.add('lnW'), 220); }, true);
-  const up = () => { clearTimeout(wr); clearTimeout(wT); wT = setTimeout(() => H.classList.remove('lnW'), 700); }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
   const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
