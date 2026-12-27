@@ -1,5 +1,5 @@
 /* 省錢測試版：簡短回答真的少想、還沒講完不先送（假 AI）。node lean.js [on|off] */
-const {open,sleep}=require('../../app/test/h'),on=process.argv[2]!=='off';(async()=>{const a=await open({quiet:1,ls:{mic_sv:'0',...(on?{mixa_save:'1'}:{})}});let bad=0;const ok=(n,v,x)=>{if(!v)bad++;console.log(v?'過':'錯',n,v?'':x??'');},R=[];
+const {open,sleep}=require('../../app/test/h'),on=process.argv[2]!=='off';(async()=>{const a=await open({quiet:1,ls:{mic_sv:'0',mixa_save:on?'1':'0'}});let bad=0;const ok=(n,v,x)=>{if(!v)bad++;console.log(v?'過':'錯',n,v?'':x??'');},R=[];
 a.st.claude=async(b,k)=>{if(k!=='sbdraw')return null;const m=b.messages,e=m[m.length-1];R.push({u:JSON.stringify(m),e:e.role==='system'?String(e.content):''});return JSON.stringify({title:'正反器',frames:[{say:'好。',show:{a:{kind:'card',term:'正反器',def:'記一個位元'}}}],ask:'Q 會怎樣？'});};
 await a.L().evaluate(()=>document.querySelector('#vbtn').click());await sleep(2000);
 const wait=async(f,ms)=>{const t=Date.now();while(Date.now()-t<ms){const v=await f();if(v)return v;await sleep(80);}return null;},idle=()=>wait(()=>a.L().evaluate(()=>{const c=window.__triLive.cont;return document.body.dataset.ux==='listen'&&!!(c&&c.asked);}),9000);

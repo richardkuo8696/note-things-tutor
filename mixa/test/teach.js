@@ -1,5 +1,5 @@
 /* 四點教法（省錢測試版）：假老師故意亂教——跳著講、一直問數值、太早說教完——看程式擋不擋得住。node teach.js [off] */
-const {open,sleep}=require('../../app/test/h');const on=process.argv[2]!=='off';(async()=>{const a=await open({quiet:1,ls:{mic_sv:'0',...(on?{mixa_save:'1'}:{})}});let bad=0;const R=[];const ok=(n,v,x)=>{if(!v)bad++;console.log(v?'過':'錯',n,v?'':x??'');};
+const {open,sleep}=require('../../app/test/h');const on=process.argv[2]!=='off';(async()=>{const a=await open({quiet:1,ls:{mic_sv:'0',mixa_save:on?'1':'0'}});let bad=0;const R=[];const ok=(n,v,x)=>{if(!v)bad++;console.log(v?'過':'錯',n,v?'':x??'');};
 const SEC=['SR 鎖存器','D 正反器','移位暫存器'],seg=(say,show,x)=>JSON.stringify(Object.assign({title:'正反器',frames:[{say,show}]},x)),tb={t:{kind:'table',cols:['D','Q'],rows:[['0','0'],['1','1']]}},sr={g:{kind:'sr_latch',S:0,R:0,Q:1}};
 const STEPS={list:[{fig:'sr_latch 兩個 NOR 互相接',why:'為什麼 S、R 都放開，Q 還記得住？',k:[{t:'兩個閘互相接回去',new:['回授'],from:'NOR 閘',gap:'一般的閘記不住'},{t:'S 放開後還記得',new:['保持'],from:'回授',gap:'要一直按著 S'}]},{fig:'flipflop D',why:'為什麼要用時脈？',k:[{t:'時脈一到才看 D',new:['時脈邊緣'],from:'鎖存器',gap:'隨時會變'}]},{fig:'shift_register',why:'為什麼每顆拿到的是舊值？',k:[{t:'前一顆接後一顆',new:['移位'],from:'D 正反器',gap:'一顆只能記一位'}]}],got:[]};
 const Q=[seg('先選一條路線。',{t:{kind:'card',title:'路線'}},{ask:'你想走哪一條？',plans:[{name:'從零開始',secs:SEC},{name:'重點總覽',secs:SEC.slice(0,2)}]}),
