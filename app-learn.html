@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1546）
+/* Note Things Beta：三段式語音轉接層（build 1227.1841）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1076,7 +1076,7 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
   N.cur = N.imm ? 0 : -1; (T.narList = T.narList || []).push(N);
   if (N.imm) setTimeout(() => { if (!N.imm) return; N.z = 1; try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
-  return { id: N.id, ctx: planTranscript(), alive: () => !T.cut && self.turn === T, say: (k, d) => self.narSay(T, N, k, d), ack: (d, done, show) => {
+  return { id: N.id, ctx: planTranscript(), alive: () => !T.cut && self.turn === T, heard: () => !!T.firstAudio || (T.over && !T.cut), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done, show) => {
       /* show＝「好，我們來看導數」這種跟圖沒有對應的應聲：圖一畫好就先放上去，第一格的話等應聲念完再接。其他（例如「答對了」）念完才換圖 */
       if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
@@ -1202,7 +1202,9 @@ class TriLive extends EventTarget {
      你停下來（本機聽不到聲音 0.25 秒、聽寫的字 0.3 秒沒變）就先用目前聽到的字開始想、開始合成，但聲音先收著；
      聽寫確認整句（committed）跟剛才一樣才放出來，省掉「確認講完」的 0.5 秒＋大腦第一字的時間；不一樣就作廢重來。vlab_spec=0 關。 */
   specOn() { return !!window.__vlab && LS.get('vlab_spec', '1') !== '0'; }
-  specArm(t) { this.specT = t; clearTimeout(this.specTm); this.specTm = setTimeout(() => this.specGo(), +LS.get('vlab_spec_ms', '300') || 300); }
+  specArm(t) { this.specT = t; clearTimeout(this.specTm); this.specTm = setTimeout(() => this.specGo(), +LS.get('vlab_spec_ms', this.fastPre() ? '250' : '300') || 300); }
+  /* 混合上課：提早想的是便宜的那個，字一停就送、有新字就重來（一句最多重來 3 次，再多就照舊等他真的停） */
+  fastPre() { try { return !!(window.__mixPre && window.__mixPre.fast && window.__mixPre.fast()) && (this.preN || 0) < 4; } catch (e) { return false; } }
   specGo() { const t = this.specT; if (!t || this.vc || this.playing()) return;
     if (this.V && now() - this.V.loud < 250) { this.specTm = setTimeout(() => this.specGo(), 120); return; }
     const n = norm(t); if ((n.length < 3 && !/^(繼續|跳過|不懂|懂了|會了|知道)$/.test(n)) || isFiller(t) || PAUSE_RE.test(n) || REP_RE.test(n) || (AGAIN_RE.test(n) && this.lastQ && this.cont && this.cont.asked) || this.solveKey(t) || appKey(t) || setKey(t) || waitKey(t) || (this.awayQ && (BACK_RE.test(n) || (this.awayQ.k === 'ask' && NVM_RE.test(n))))) return;
@@ -1218,11 +1220,12 @@ class TriLive extends EventTarget {
   talking() { return SV.on() && now() - SV.lastMine() < 1200; }
   /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
   preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
-    const t0 = now(), go = () => { if (this.turn !== T || !T.spec || T.cut) return;
-      const w = window.__mixPre.wait ? window.__mixPre.wait(T.spec.text, SV.on() ? now() - SV.lastMine() : 1e9, now() - t0) : 0; if (w) { setTimeout(go, w); return; }   /* 他還沒講完就先不送（只有省錢測試版會等） */
+    const t0 = now(), fast = this.fastPre(), go = () => { if (this.turn !== T || !T.spec || T.cut) return;
+      if (fast) this.preN = (this.preN || 0) + 1; const w = !fast && window.__mixPre.wait ? window.__mixPre.wait(T.spec.text, SV.on() ? now() - SV.lastMine() : 1e9, now() - t0) : 0; if (w) { setTimeout(go, w); return; }   /* 他還沒講完就先不送（只有省錢測試版會等） */
       T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} };
-    setTimeout(go, +LS.get('mixa_pre_ms', '250') || 250); }
-  specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} if (/沒確認/.test(why)) { T.unconf = true; T.unN = S.n; T.utt = S.text; T.h0 = S.h0; T.img = S.img; } Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
+    const more = !fast && window.__mixPre.fast && window.__mixPre.fast();   /* 混合上課重來三次以後：字要停滿 1 秒才再送 */
+    if (fast) setTimeout(go, 0); else setTimeout(go, more ? 700 : +LS.get('mixa_pre_ms', '250') || 250); }
+  specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; this.preN = 0; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} if (/沒確認/.test(why)) { T.unconf = true; T.unN = S.n; T.utt = S.text; T.h0 = S.h0; T.img = S.img; } Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
     (S.held || []).forEach(o => this.emit(o));
     S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }
   /* 12/25 根因：聽寫 2.5 秒沒確認就先開口，之後確認的句子就算一字不差（只多一個句號），也會被當成新的一句 → 老師的話切掉、整段重想重畫、錢付兩次。
@@ -1358,7 +1361,7 @@ class TriLive extends EventTarget {
       /* 12/22 夜：插話那一句也要能提早想。以前打斷後要等下一次字有變才開始，短問句（字一次到齊）就只能等聽寫確認 */
       if (this.specOn() && !this.vc && !this.playing()) this.specArm(t); }
     else if (!this.heardNow() && this.turn && !this.turn.over) window.__triHint && window.__triHint('聽到了，等你講完', 1800); }
-  onCommit(t) { const okA = this.ansOK; this.ansOK = false; clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
+  onCommit(t) { const okA = this.ansOK; this.ansOK = false; this.preN = 0; clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
     if (MICPAUSE()) { this.lat = {}; return; }
     /* 人聲偵測：這句話的這段時間裡，要真的有你的人聲（夠大聲、夠久）才算你說的；不然是背景的人聲或雜音被轉成字 */
     const svT0 = (this.lat.p0 || now()) - 2500;
@@ -3979,7 +3982,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn6.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn7.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn8.0c2f079896.js"></script>
+<script charset="utf-8" src="mixa/v/learn8.722c85aab6.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
