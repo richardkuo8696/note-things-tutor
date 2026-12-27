@@ -60,7 +60,10 @@ const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|�
 const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫寫看|來寫|我寫|我練習|我做)|(出|送|傳).{0,8}(練習|題目?).{0,4}(到|在|去).{0,3}(平板|筆記)/, '好，我出題給你。'], [/(看|讀|找|打開|查|列).{0,10}(雲端|硬碟)|(雲端|硬碟).{0,8}(看|讀|找|打開|查|有什麼|有哪些)/, '好，我看一下你的雲端。'], [/(記住|記下|記得).{0,12}(教法|方式|我喜歡|習慣)|以後(都|就|請|也|要).{0,14}(教|講|方式)|做成skill/i, '好，我記下來。'], [/考試範圍|考哪(裡|些|幾章)|(我|之前|上次)(有)?(放|上傳|存|傳)(過|上去)?的.{0,6}(資料|檔案|講義|筆記|投影片|簡報|pdf|考卷|考古題)|(資料夾|檔案)(裡|裏)/i, '好，我看一下你放的資料。', 1]];
 /* 「出一題考我」分鏡老師已經出題問了，大腦不用再出一題（以前會連問兩題）；「給老師看」也是分鏡老師就看完了 */
 const sideOwn = t => { try { return !!(window.__mixSide && window.__mixSide.own(t)); } catch (e) { return false; } };   /* 並排：看筆記頁、把題目寫上去由分鏡老師做完 */
-const needTool = t => { t = String(t || ''); if (sideOwn(t)) return false; if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
+/* 混合上課（mix.html）開著：大腦每叫一次就是一次 Sonnet，用不到的省下來 */
+const M2ON = () => { try { return !!(window.__mixPre && window.__mixPre.fast && window.__mixPre.fast()); } catch (e) { return false; } };
+const needTool = t => { t = String(t || ''); if (sideOwn(t)) return false;
+  if (M2ON()) t = t.replace(/深度|更?深一點|更深|簡單一點|教法/g, '');   /* 「問有深度的題目」不用工具，那一段已經照做了 */ if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
 const toolLead = t => { const n = norm(t); if (sideOwn(t)) return ''; if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
 /* 單獨一句就是插話的短詞：老師的稿子裡常常也有同樣的字，不可以當成回音丟掉。真的回音會連前後的字一起收進來 */
 const INTJ_RE = /^(老師|欸|誒|那|可是|啊|等等)*(為什麼(會這樣|這樣|呢)?|為何|不對|不是|不懂|我?(聽|看)不懂|什麼意思|什麼|等一下|等等|再(說|講)一(次|遍)|慢一點|太快了?|怎麼(會|來的)|蛤)(呢|啊|呀|吧|耶|欸|啦|了|老師)*$/, YN_RE = /^(老師)?(不對|不是)(啊|吧|喔|老師)*$/;
@@ -849,10 +852,12 @@ class TriLive extends EventTarget {
   specOn() { return !!window.__vlab && LS.get('vlab_spec', '1') !== '0'; }
   specArm(t) { this.specT = t; clearTimeout(this.specTm); this.specTm = setTimeout(() => this.specGo(), +LS.get('vlab_spec_ms', this.fastPre() ? '250' : '300') || 300); }
   /* 混合上課：提早想的是便宜的那個，字一停就送、有新字就重來（一句最多重來 3 次，再多就照舊等他真的停） */
-  fastPre() { try { return !!(window.__mixPre && window.__mixPre.fast && window.__mixPre.fast()) && (this.preN || 0) < 4; } catch (e) { return false; } }
+  fastPre() { try { return M2ON() && (this.preN || 0) < 4; } catch (e) { return false; } }
   specGo() { const t = this.specT; if (!t || this.vc || this.playing()) return;
     if (this.V && now() - this.V.loud < 250) { this.specTm = setTimeout(() => this.specGo(), 120); return; }
     const n = norm(t); if ((n.length < 3 && !/^(繼續|跳過|不懂|懂了|會了|知道)$/.test(n)) || isFiller(t) || PAUSE_RE.test(n) || REP_RE.test(n) || (AGAIN_RE.test(n) && this.lastQ && this.cont && this.cont.asked) || this.solveKey(t) || appKey(t) || setKey(t) || waitKey(t) || (this.awayQ && (BACK_RE.test(n) || (this.awayQ.k === 'ask' && NVM_RE.test(n))))) return;
+    /* 「沒有沒有」這種不畫圖的短句會直接交給大腦：多半是一句話的開頭，混合上課時等他講完再說 */
+    if (M2ON() && !CONT_RE.test(t) && !OKRE.test(n) && !DO_RE.test(n) && /^(嗨|哈囉|hi|hello|你好|謝謝|好|對|嗯|ok|不用|沒有|可以|繼續|是|不是|懂了|知道了|了解)+$/i.test(n)) return;
     /* 上一句還沒開口就又在講：不搶先，等聽寫確認後跟上一句合成同一句（onCommit） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt) return; }
     const h0 = histAt(), img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
@@ -868,7 +873,7 @@ class TriLive extends EventTarget {
     const t0 = now(), fast = this.fastPre(), go = () => { if (this.turn !== T || !T.spec || T.cut) return;
       if (fast) this.preN = (this.preN || 0) + 1; const w = !fast && window.__mixPre.wait ? window.__mixPre.wait(T.spec.text, SV.on() ? now() - SV.lastMine() : 1e9, now() - t0) : 0; if (w) { setTimeout(go, w); return; }   /* 他還沒講完就先不送（只有省錢測試版會等） */
       T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} };
-    const more = !fast && window.__mixPre.fast && window.__mixPre.fast();   /* 混合上課重來三次以後：字要停滿 1 秒才再送 */
+    const more = !fast && M2ON();   /* 混合上課重來三次以後：字要停滿 1 秒才再送 */
     if (fast) setTimeout(go, 0); else setTimeout(go, more ? 700 : +LS.get('mixa_pre_ms', '250') || 250); }
   specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; this.preN = 0; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} if (/沒確認/.test(why)) { T.unconf = true; T.unN = S.n; T.utt = S.text; T.h0 = S.h0; T.img = S.img; } Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
     (S.held || []).forEach(o => this.emit(o));
@@ -1436,7 +1441,9 @@ class TriLive extends EventTarget {
         if (qq.length >= 4 && window.__mixQ) { const show = () => { if (this.turn !== T || (this.vc && !this.held)) return; const left = this.playEnd - now() - lead; if (left > 50) { setTimeout(show, Math.min(left + 150, 1000)); return; } window.__mixQ(qq); }; show(); } } catch (e) {} }
     if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || (this.vc && !this.held) || this.readyState !== 1) return; if (window.__mixVid || this.netDown || this.held) { this.contTm = setTimeout(chk, 1000); return; } const quiet = now() - Math.max(this.playEnd, this.loudAt(), this.lat.pLast || 0);
         if (now() - t0 > 600000) return; if (quiet < 35000) { this.contTm = setTimeout(chk, 1000); return; }
-        if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1; this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };
+        if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1;
+        if (M2ON()) { const q = this.lastQ; this.startTurn({ opener: true, lat: { t0: now() }, why: '提醒', fixed: '慢慢想，不急。想不到的話，跟我說給你提示就好。' }); if (this.turn) { this.turn.askTxt = this.lastQ = q; this.turn.narAsk = true; } return; }
+        this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };
       this.contTm = setTimeout(chk, 1000); return; }
     /* 程式請老師接著教，他卻沒有畫新的一段（只回一句短話）：這不算「沒人回應」，也不能馬上再叫 → 等目前聲音播完，安靜 5 秒再問一次，連續 2 次就停下等你 */
     const taught = MSYNC() ? !!T.taught : T.shows > 0, idle = prog && !taught && !T.failed; if (idle) { this.cont.n = Math.max(0, this.cont.n - 1); this.cont.idle = (this.cont.idle || 0) + 1; if (this.cont.idle >= 2) { Log.add('接著教', '老師連續 2 次沒有新的一段，先停下等你'); return; } } else this.cont.idle = 0;
