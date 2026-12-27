@@ -15,6 +15,9 @@ const { open, sleep } = require('../../app/test/h'), { tab } = require('../../ap
     r = await ask('你看我右邊畫得好不好看'); ck('空白頁：照實說空白', r.sb.length && !imgs(r.sb[0]).length && /空白/.test(txt(r.sb[0])));
     await draw(280); r = await ask('我畫好了，你看我右邊畫得好不好看'); const i1 = imgs(r.sb[0])[0]; ck('開口問就附圖，不用按鍵', !!i1 && /挑一兩個最值得改/.test(txt(r.sb[0]))); ck('不再叫大腦接手', !r.brain, r.brain);
     r = await ask('那陰影是什麼'); ck('沒變也沒提到：不重送圖', r.sb.length && !imgs(r.sb[0]).length);
+    /* 頁面有舊筆跡、沒寫新的：口頭回答或講老師的圖，不附圖、不說「我看一下」（12/27 核心討論串抓到的） */
+    for (const t of ['我算出來是六', '我算是負二', '我們再算一次', '我想改成學電路學', '電流往右邊流嗎', '右邊那條線是什麼']) { const k = a.tts.length; r = await ask(t, 4500); const said = a.tts.slice(k).join(''); ck('不當成看筆記：' + t, r.sb.every(c => !imgs(c).length && !/他提到那一頁/.test(txt(c))) && !/我看一下/.test(said), r.sb.length); }
+    const own = await L.evaluate(L => L.map(t => window.__mixSide.own(t)), ['我算出來是六', '右邊那條線是什麼', '給我換個主題，不要練習了', '我現在想練習電路學', '這個問題給我講清楚', '出三題給我練習', '再來一題', '幫我看寫得對不對', '我想練習']); ck('哪些話由這裡做完', own.join() === [0, 0, 0, 0, 0, 1, 1, 1, 1].map(Boolean).join(), own.join());
     await draw(340); r = await ask('你再看一次'); const i2 = imgs(r.sb[0])[0]; ck('改完再問：是新的圖', !!i2 && i2 !== i1); ck('知道第幾頁、寫在哪', /第 1 頁，共 1 頁；剛寫的在/.test(txt(r.sb[0])), (txt(r.sb[0]).match(/剛寫的在[^）]*/) || [])[0]); if (i2 && process.env.SHOT) fs.writeFileSync(process.env.SHOT + 'side-img.jpg', Buffer.from(i2.slice(8, -1), 'base64'));
     await draw(390); r = await ask('應該是左上角'); ck('剛寫了新的：自己附圖', imgs(r.sb[0]).length === 1 && /他剛在上面寫了新東西/.test(txt(r.sb[0])));
     const s0 = await st(); page = [{ q: '畫一個球，光從左上方來，標出最亮和最暗的地方。', a: '左上最亮' }, { q: '求 $\\frac{d}{dx}x^2$ 在 $x=3$ 的值。', a: '$6$' }, { q: '畫一個圓柱，加上明暗交界線。', a: '中間偏右' }];

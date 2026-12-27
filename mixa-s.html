@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1445）
+/* Note Things Beta：三段式語音轉接層（build 1227.1453）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -17031,7 +17031,9 @@ const SBV=(()=>{
   /* 並排上課（12/27 Richard：左邊開著老師、右邊自己寫或畫）。app/side.js 在筆記頁停筆後就先拍好最新一張，這裡直接拿、不用等。
      只在他提到旁邊那一頁、或他剛在上面寫了新東西時才附圖（附圖的那段不能提早想，會慢一點，所以沒變就不附）。沒並排或 mixa_side=0：送出去的一字不差 */
   const SDON=()=>{try{const S=window.__ntSide;return LSG('mixa_side')!=='0'&&S&&S.on()?S:null;}catch(e){return null;}};
-  const SDASK=/筆記|這一?頁|這張紙|紙上|講義|右邊|右側|旁邊|手寫|好不好看|(畫|寫|算)(得|的)(好|對|怎|如何|可以|像|正確)|(我|我們)(剛|已經|都|有|現在|又|再|也|想|在)*(寫|畫|算|改)|(寫|畫|算|改)(好|完)(了|囉|啦)|幫我(看|改|檢查|批)|批改|再看(一次|一下|看)|你看(一下|看)?(我|這)|(看|讀)得到/,SDQUIZ=/(出|給|派|送|寫|放|來).{0,10}(題|練習|作業)|(題目?|練習).{0,8}(出|寫|放|送|傳)(到|在|去|給)|考我|考考|測驗|小考|練習/;
+  /* SDASK 只收「明確要老師看那一頁」的話。「我算出來是六」「右邊那條線」是在回答或講老師的圖，不算；剛寫了新東西本來就會附圖（g.ink） */
+  const SDASK=/筆記|這一?頁|這張紙|紙上|講義|手寫|好不好看|我(的)?(右邊|右側|旁邊)|看(一下|看)?(右邊|右側|旁邊)|(右邊|右側|旁邊)(我|的紙|那張紙|這張紙)|(畫|寫|算)(得|的)(好|對|怎|如何|可以|像|正確)|(寫|畫|算|改)(好|完)(了|囉|啦)|幫我(看|改|檢查|批)|批改|再看(一次|一下|看)|你看(一下|看)?(我|這)|(看|讀)得到/;
+  const SDQ1=/(出|給|派|送|寫|放|再來|^來)((.{0,9}[^問主話標這那])?題|.{0,10}(練習|作業))|(題目|練習).{0,8}(出|寫|放|送|傳)(到|在|去|給)|考我|考考|測驗|小考|練習(一下|看看)?(吧|嗎|嘛)?[。！？!?]*$/,SDQ0=/(不要|不用|不想|別)(再|先)?(出|給我?|做|寫)?(題|練習|作業|考|測驗|小考)|想(要)?練習[^一看吧嗎嘛。！？!?]/,SDQUIZ={test:t=>SDQ1.test(t)&&!SDQ0.test(t)};
   let SDI=null,SDQ=null;
   window.__mixSide={did:(items,ids)=>{SDQ={t:Date.now(),items:(items||[]).slice(0,6),ids:ids||[]};},
     /* 看旁邊那頁、把題目寫上去，分鏡老師這一段就做完了：不用再叫大腦接手（不然會回答兩次） */
