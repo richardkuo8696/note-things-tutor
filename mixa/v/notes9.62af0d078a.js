@@ -1095,7 +1095,9 @@
     const cut = (o, f) => { const y = o.x, W1 = o.c.width, H1 = o.c.height, u = H1 / h; y.save(); y.beginPath(); y.rect(0, 0, W1, Math.ceil(a * u)); y.rect(0, Math.floor(z * u), W1, H1); y.clip(); f(y, W1, H1); y.restore(); };
     const put = src => (y, p, q) => { y.clearRect(0, 0, p, q); y.drawImage(src.c, 0, 0, p, q); }, mask = (src, m) => (y, p, q) => { put(src)(y, p, q); y.globalCompositeOperation = 'destination-in'; y.drawImage(m.c, 0, 0); };
     cut(B, put(A)); cut(C, put(B)); cut(A, () => soft(A, 1)); cut(C, () => soft(C, 1)); cut(B, () => soft(B, 3));
-    cut(L.h, mask(B, M.h)); cut(L.b, mask(A, M.s)); for (const [q, m] of [[C, M.m], [B, M.d]]) { cut(Z, mask(q, m)); cut(L.b, (y, p, v) => y.drawImage(Z.c, 0, 0, p, v)); }
+    /* 只在紙面上化開：紙的亮度漏到旁邊的深色桌面，會變成一團白光（12/27 他說過深色時不要亮成白色） */
+    const sl = e.r.slots.map(q => [e.cam.x + q.x * e.cam.scale, e.cam.y + q.y * e.cam.scale, q.w * e.cam.scale, q.h * e.cam.scale]).filter(q => q[1] < V && q[1] + q[3] > 0), page = (o, f) => cut(o, (y, p, q) => { y.clearRect(0, 0, p, q); y.beginPath(); for (const [l, t, w1, h1] of sl) y.rect(l * p / W + .5, t * q / V + .5, w1 * p / W - 1, h1 * q / V - 1); y.clip(); f(y, p, q); });
+    cut(T, mask(A, M.s)); cut(Z, mask(C, M.m)); cut(C, mask(B, M.d)); page(L.b, (y, p, q) => { for (const o of [T, Z, C]) y.drawImage(o.c, 0, 0, p, q); }); cut(Z, mask(B, M.h)); page(L.h, (y, p, q) => y.drawImage(Z.c, 0, 0));
   }
 
   /* 按鍵收合、展開、換位置：那一圈慢慢變成新的形狀，不要跳 */
