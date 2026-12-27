@@ -2,9 +2,10 @@
 // 缺口用外殼同一個入口 __ntSafe(上,右,下,左) 模擬；尺寸包含三星 Ultra（上方中間有缺口）、一般 16:10、iPad 4:3、直拿。
 const { open } = require('./h'); const dir = process.argv[2];
 const SZ = [['ultra', 1480, 924, 36], ['ultra-p', 924, 1480, 0, 36], ['tab', 1280, 800, 0], ['tab-p', 800, 1280, 0], ['ipad', 1180, 820, 0]];
+const only = process.argv[3];
 (async () => {
   let bad = 0;
-  for (const [n, w, h, top, right = 0] of SZ) {
+  for (const [n, w, h, top, right = 0] of SZ) { if (only && n !== only) continue;
     const a = await open({ w, h, quiet: 1 });
     if (top || right) await a.pg.evaluate(v => __ntSafe(...v), [top, right, 0, 0]);
     for (const m of ['L', 'N', 'F', 'S', 'live']) {
