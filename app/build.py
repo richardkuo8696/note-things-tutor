@@ -36,7 +36,9 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
-LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js') + '\n' + R('app/gest.js'))
+# 塗一塗擦掉（app/scratch.js），有專利疑慮，要能整個拿掉：這裡改成 SCRATCH = ''，或在做好的頁面刪掉 /*NT_RUB*/ 到 /*NT_RUB_END*/ 之間，功能和設定的開關就都沒有了
+SCRATCH = '/*NT_RUB*/\n' + R('app/scratch.js') + '\n/*NT_RUB_END*/\n'
+LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js') + '\n' + SCRATCH + R('app/gest.js'))
 WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
 MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
 # 從其他筆記 App 搬過來（12/27），說明在 app/move.md。三星筆記的讀檔程式是 vendor/samsung-notes 的原檔，這裡只拿掉 import／export 接成一段
@@ -81,7 +83,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + R('app/gest.js') + '\n' + R('app/focus.js'))   # stick.js：膠帶、便利貼、放大書寫； focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + SCRATCH + R('app/gest.js') + '\n' + R('app/focus.js'))   # stick.js：膠帶、便利貼、放大書寫； focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'

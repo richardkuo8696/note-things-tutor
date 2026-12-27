@@ -1,7 +1,7 @@
 /* 熟悉的手勢（12/27 Richard：第一次打開先問原本用哪個筆記 App，手勢照舊；之後在設定改）。說明與來源在 app/gest.md
    nt_gest = own｜goodnotes｜samsung｜notability｜apple｜onenote（沒有＝own，和以前完全一樣）
    筆記頁：聽手指、套用；學習頁：設定裡的「筆記操作」。開場畫面放一個空的 <div data-nt-gest>，這裡看 nt_from（選到的 App）自己填。
-   不做「塗掉就擦除」「畫圈就選取」：這兩個手勢有專利訴訟（gest.md），沒問過律師前不要加。 */
+   「塗一塗擦掉」獨立在 app/scratch.js，可以整個拿掉；「畫圈就選取」不做：這兩個手勢有專利訴訟（gest.md）。 */
 (() => {
   if (window.__ntGest) return;
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
@@ -42,7 +42,7 @@
     if (p.two) L.push(['兩指' + t(p.two), '復原']); if (p.three) L.push(['三指' + t(p.three), '重做']); if (k === 'own') L.push(['三指點一下', '重做']);
     if (p.swipe) L.push(['三指往左、往右滑', '復原、重做']); if (p.four) L.push(['四指點一下', '收起工具列']);
     if (AND) L.push(['按住筆側鍵', '橡皮擦']); if (k === 'own') L.push(['筆尖按住不動', '橡皮擦']);
-    if (p.back) L.push(['擦完', '自動換回筆']); L.push(['畫完停住', '變成標準形狀']); L.push(['兩指', '縮放、移動']); if (p.tb) L.unshift(['工具列多了', p.tb.map(k => TL[k][0]).join('、')]); return L; };
+    if (p.back) L.push(['擦完', '自動換回筆']); const R = window.__ntRub; if (R && R.on(k)) L.push(R.row(k)); L.push(['畫完停住', '變成標準形狀']); L.push(['兩指', '縮放、移動']); if (p.tb) L.unshift(['工具列多了', p.tb.map(k => TL[k][0]).join('、')]); return L; };
 
   /* ---------- 套用到筆記引擎 ---------- */
   function apply() {
@@ -139,10 +139,11 @@
   /* from：開場用，只給「原本的」和「Note Things」兩個選；不給就列出全部（設定） */
   function mount(el, from) {
     if (!el) return; el.classList.add('ntGe'); const keys = from && P[from] && from !== 'own' ? [from, 'own'] : Object.keys(P); if (from && P[from] && get('nt_gest_from') !== from) { put('nt_gest_from', from); set(from); }   /* 重畫時不要蓋掉他剛改選的 */
-    el.innerHTML = '<div class="ntGeC" role="radiogroup" aria-label="筆記操作"></div><dl></dl><p class="ntGeT">各名稱為其所有者的商標，Note Things 與他們沒有合作關係。</p>'; const c = el.firstChild, dl = el.children[1]; let pb = null;
-    if (!from) { pb = document.createElement('div'); pb.className = 'ntGeP'; pb.innerHTML = '<b>上方工具列</b><div class="ntGeC" role="group" aria-label="上方工具列"></div>'; const g = pb.lastChild; for (const x of [...SK, ...Object.keys(TL)]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.x = x; b.textContent = STD[x] || TL[x][0]; b.onclick = e => { e.stopPropagation(); pin(x); }; g.append(b); } const r = document.createElement('button'); r.type = 'button'; r.className = 'ntGeR'; r.textContent = '恢復預設'; r.onclick = e => { e.stopPropagation(); pin(null); }; pb.append(r); dl.before(pb); }
+    el.innerHTML = '<div class="ntGeC" role="radiogroup" aria-label="筆記操作"></div><dl></dl><p class="ntGeT">各名稱為其所有者的商標，Note Things 與他們沒有合作關係。</p>'; const c = el.firstChild, dl = el.children[1]; let pb = null, rb = null;
+    if (!from) { pb = document.createElement('div'); pb.className = 'ntGeP'; pb.innerHTML = '<b>上方工具列</b><div class="ntGeC" role="group" aria-label="上方工具列"></div>'; const g = pb.lastChild; for (const x of [...SK, ...Object.keys(TL)]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.x = x; b.textContent = STD[x] || TL[x][0]; b.onclick = e => { e.stopPropagation(); pin(x); }; g.append(b); } const r = document.createElement('button'); r.type = 'button'; r.className = 'ntGeR'; r.textContent = '恢復預設'; r.onclick = e => { e.stopPropagation(); pin(null); }; pb.append(r); dl.before(pb);
+      if (window.__ntRub) { rb = document.createElement('div'); rb.className = 'ntGeP'; rb.innerHTML = '<b>筆的手勢</b><div class="ntGeC"><button type="button" data-rub></button></div>'; const b = rb.querySelector('button'); b.textContent = window.__ntRub.name; b.onclick = e => { e.stopPropagation(); window.__ntRub.toggle(cur()); redraw(); }; dl.before(rb); } }
     keys.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'radio'); b.textContent = P[k].n; b.onclick = e => { e.stopPropagation(); set(k); }; c.append(b); });
-    el.__draw = () => { const k = cur(); [...c.children].forEach(b => b.setAttribute('aria-checked', b.dataset.k === k)); if (pb) { const a = pinned(k); pb.querySelectorAll('[data-x]').forEach(b => b.setAttribute('aria-pressed', a.includes(b.dataset.x))); pb.lastChild.hidden = !mine(k); } dl.replaceChildren(...rows(k).filter(x => !pb || x[0] !== '工具列多了').flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); };
+    el.__draw = () => { const k = cur(); [...c.children].forEach(b => b.setAttribute('aria-checked', b.dataset.k === k)); if (pb) { const a = pinned(k); pb.querySelectorAll('[data-x]').forEach(b => b.setAttribute('aria-pressed', a.includes(b.dataset.x))); pb.lastChild.hidden = !mine(k); } if (rb) rb.querySelector('button').setAttribute('aria-pressed', window.__ntRub.on(k)); dl.replaceChildren(...rows(k).filter(x => !pb || x[0] !== '工具列多了').flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); };
     el.__draw();
   }
   /* 開場、「從其他 App 搬過來」（app/move.js）留的空位：一出現就填。用動畫事件偵測，不必一直盯著整頁 */
