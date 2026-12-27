@@ -11,7 +11,7 @@ walk(JSON.parse(fs.readFileSync(__dirname + '/given.json')).map ? JSON.parse(fs.
 if (process.env.EX) walk(JSON.parse(fs.readFileSync(process.env.EX)));
 const O = process.env.ONLY && process.env.ONLY.split(','), seen = {}, L = S.filter(x => { if (O && !O.includes(x.kind)) return 0; const k = x.kind; seen[k] = (seen[k] || 0) + 1; return seen[k] <= (+process.env.PER || 2) && JSON.stringify(x).length < 5000; });
 /* 本來就該疊在一起的：字格、量角器的刻度和指針、球上的元素符號、軌跡穿過帶電粒子、節拍指針、正穿過線圈的磁鐵、星圖的淡格線 */
-const FINE = /^(stroke_order|radical|protractor|molecule|lewis|chem|lorentz|rhythm|faraday|hr|starlife|solar\w*|bjtbias|subject_verb_agreement|sv_agreement|agreement|recursion|factorial|dna|basketball_court|karst)$/;
+const FINE = /^(stroke_order|radical|protractor|molecule|lewis|chem|lorentz|rhythm|faraday|hr|starlife|solar\w*|bjtbias|taylor|subject_verb_agreement|sv_agreement|agreement|recursion|factorial|dna|basketball_court|karst)$/;
 const measure = async s => {
   await SB.load({ title: '題', frames: [{ say: '看。', show: { a: s } }] }); SB.cueOn = false; SB.frames[0]._end = SB.total = 1e4; for (let i = 0; i < 40; i++) SB.advance(.15);
   document.querySelectorAll('svg').forEach(v => { try { v.pauseAnimations(); v.setCurrentTime(9); } catch (e) { } });
