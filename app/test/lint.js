@@ -25,7 +25,8 @@ module.exports = function lint(o) {
     const w = Math.min(a.r[0] + a.r[2], b.r[0] + b.r[2]) - Math.max(a.r[0], b.r[0]), h = Math.min(a.r[1] + a.r[3], b.r[1] + b.r[3]) - Math.max(a.r[1], b.r[1]); if (w > 4 && h > 4) bad.push(['重疊', a.s, a.n + ' × ' + b.n + ' (' + b.s + ') ' + w + 'x' + h]); }
   // 文字：被切、對比
   const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
-  const rgb = s => { const m = (s || '').match(/[\d.]+/g); if (!m || !/^rgb/.test(s)) return null; return [+m[0], +m[1], +m[2], m[3] == null ? 1 : +m[3]]; };
+  const rgb = s => { const m = (s || '').match(/[\d.]+/g); if (!m) return null; if (/^color\(srgb /.test(s)) return [m[0] * 255, m[1] * 255, m[2] * 255, m[3] == null ? 1 : +m[3]];   /* color-mix 算出來的顏色是這種寫法；以前當作沒有底色，會拿後面那層去比 */
+    if (!/^rgb/.test(s)) return null; return [+m[0], +m[1], +m[2], m[3] == null ? 1 : +m[3]]; };
   const bgOf = e => { const st = []; for (let n = e; n; n = n.parentElement) { const c = getComputedStyle(n); if (/gradient|url/.test(c.backgroundImage)) return null; const b = rgb(c.backgroundColor); if (b && b[3] > 0) { st.push(b); if (b[3] >= .99) break; } } if (!st.length) return null; let c = st.pop(); if (c[3] < .99) return null; while (st.length) { const t = st.pop(); c = [0, 1, 2].map(i => t[i] * t[3] + c[i] * (1 - t[3])); } return c; };
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const seen = new Set();
   while ((n = tw.nextNode())) { const t = n.data.trim(); if (!t) continue; const e = n.parentElement; if (!e || seen.has(e) || /^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(e.tagName) || !vis(e)) continue; seen.add(e); const a = op(e); if (a < .15) continue;
