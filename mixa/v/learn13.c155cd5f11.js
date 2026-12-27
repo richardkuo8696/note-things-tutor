@@ -1177,6 +1177,8 @@
 (() => {
   const LN = window.__ntLine; if (!LN) return; const H = document.documentElement, B = document.body, $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
   const live = () => { try { return !!(window.__qlive() || {}).want; } catch (e) { return B.classList.contains('live'); } }, quiet = () => B.classList.contains('quiet') || B.classList.contains('agnv');
+  /* 網路是不是真的不通，一律問 mixa/server.js 的 __ntNet（真的連一次伺服器），不看 navigator.onLine 也不看錯誤訊息的字 */
+  const NET = window.__ntNet || { down: () => navigator.onLine === false, check: async () => navigator.onLine === false }, down = NET.down;
   const app = !!window.NativePocket || /; wv\)/.test(navigator.userAgent);
   const css = document.createElement('style'); css.id = 'lnTellCss'; css.textContent = `
   html.ln #btToast#btToast{display:none!important}
@@ -1215,7 +1217,7 @@
     busy: () => show('busy', 'mic', '麥克風正在被別的程式用', '關掉正在錄音或通話的程式，再按一次。', S(typeB(), ['再試一次', again, 1])),
     none: () => show('none', 'mic', '找不到麥克風', '這台裝置沒有可以用的麥克風，用打字也能上課。', S(['再試一次', again], typeB(1))),
     net: () => show('net', 'net', '現在沒有網路', B.classList.contains('v15m') && parent === window ? '老師要連上網路才能回答。' : '老師要連上網路才能回答。筆記還是可以照常寫。', [['知道了'], ['再試一次', again, 1]]),
-    off: () => show('off', 'net', '連不上老師', '檢查一下網路，再按一次。', [['知道了'], ['再試一次', again, 1]]),
+    off: d => show('off', d ? 'net' : 'bad', '連不上老師', d ? '檢查一下網路，再按一次。' : '等幾秒，再按一次。', [['知道了'], ['再試一次', again, 1]]),
     drop: () => show('drop', 'net', '網路斷了', '連上之後老師會接著講。', [], 0),
     slow: () => show('slow', 'net', '連線不太穩', '正在重新連線，等一下就好。', [], 4500),
     cap: () => show('cap', 'time', '今天的語音時間用完了', '還是可以打字問老師，明天就能再用說的。', S(['知道了'], typeB(1))),
@@ -1223,17 +1225,23 @@
     again: t => { const q = ask; if (!q) return t ? T.net() : T.full(); show('again', t ? 'net' : 'bad', t || '老師剛才沒接上', '你問的是「' + (q.length > 40 ? q.slice(0, 39) + '…' : q) + '」', [typeB(), ['再送一次', () => { try { window.__qsend(q); } catch (e) {} }, 1]]); },
     login: () => show('login', 'bad', '登入過期了', '重新登入後就能接著上課，學過的內容都還在。', [['知道了'], ['重新登入', () => { try { top.location.reload(); } catch (e) { location.reload(); } }, 1]]),
     full: () => show('full', 'time', '老師現在有點忙', '等幾秒，再說一次剛才那句。', [], 7000),
+    voice: () => show('voice', 'bad', '老師的聲音沒有出來', '再說一次剛才那句。', S(typeB()), 7000),
     err: () => show('err', 'bad', '剛才那一步沒有成功', '再說一次，或換個方式問問看。', [], 5000)
   };
+  let vN = 0, vT = 0;
   function read(s) {
     s = String(s || ''); if (!s) return;
-    if (/這句沒有送出去/.test(s) && live()) return T.again('網路斷了'); if (kind === 'again' && /重新連線/.test(s)) return;   /* 重試到底了：給「再送一次」，別再寫等一下就好 */
-    if (/連不上老師/.test(s) && navigator.onLine !== false) return T.off(); if (kind === 'off' && /重新連線|已結束/.test(s)) return;   /* 一開始就連不上：課已經停了，不會自己接回來 */
+    if (/這句沒有送出去/.test(s) && live()) return T.again(/網路斷了/.test(s) ? '網路斷了' : ''); if (kind === 'again' && /重新連線/.test(s)) return;   /* 重試到底了：給「再送一次」，別再寫等一下就好 */
+    if (/連不上老師/.test(s) && !down()) { T.off(); NET.check().then(d => { if (d && kind === 'off') T.off(1); }); return; } if (kind === 'off' && /重新連線|已結束/.test(s)) return;   /* 一開始就連不上：課已經停了，不會自己接回來 */
     if (/點數(已)?用完|花費已到上限/.test(s)) return T.pts(s);
     if (/麥克風被拒|NotAllowed|Permission/.test(s)) return T.mic(); if (/別的程式占用|NotReadable/.test(s)) return T.busy(); if (/麥克風打不開/.test(s)) return /NotFound/.test(s) ? T.none() : T.busy();
     if (/每日語音上限|額度|用完/.test(s)) return T.cap(); if (/登入|401|金鑰|通行密碼/.test(s)) return T.login();
     if (/429|529|overload|錯誤 ?5\d\d/i.test(s)) return T.full();
-    if (navigator.onLine === false) return live() ? T.drop() : T.net(); if (/重新連線|連不上|關閉|逾時|網路|timeout|fetch|Network|聽寫|念稿|50\d|529|overload/i.test(s)) return T.slow();
+    if (down()) return live() ? T.drop() : /重新連線/.test(s) ? T.slow() : T.net();
+    /* 聽寫、念稿的服務退回一句（網路是好的）：會自己接回來，偶爾一次不用說；一分鐘內第二次才講 */
+    if (/聽寫|念稿/.test(s)) { const n = Date.now(); vN = n - vT < 60000 ? vN + 1 : 1; vT = n; if (vN > 1 && /念稿/.test(s)) T.voice(); return; }
+    if (/重新連線/.test(s)) return;
+    if (/連不上|連不到|關閉|逾時|網路|timeout|fetch|Network/i.test(s)) { NET.check().then(d => d ? (live() ? T.drop() : T.net()) : T.err()); return; }
     T.err();
   }
   window.__lnTell = read; /* mixa/server.js 斷線重送時用 */
@@ -1244,11 +1252,18 @@
   /* 額度用完：用量圓圈那支會跳一張只寫「已用完」的小窗，課卻還開著、老師一直請你再說一次。改成這張（什麼時候恢復、現在能做什麼），並停下這堂課 */
   new MutationObserver(() => { const q = $('ntqScrim'), f = q && q.querySelector('.ntq-full'); if (!f) return; const m = (f.querySelector('.ntq-note') || f).textContent; q.remove(); T.pts(m); if (live()) again(); }).observe(B, { childList: true });
 
-  /* 沒網路：按下去之前就講，不要讓他等；「再試一次」一定放行（有些裝置會誤報沒網路） */
-  const stop = e => { if (navigator.onLine !== false || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
+  /* 沒網路：按下去之前就講，不要讓他等；「再試一次」一定放行（剛接回來、還沒確認到的那一下） */
+  const stop = e => { if (!down() || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
     if (e.type === 'keydown' ? e.key === 'Enter' && !e.isComposing && t.closest('#qIn,#v15kb input,#v15kb textarea') : t.closest('#vbtn,.lnG,#qSend,#qOpts button,.mxVoice')) { e.preventDefault(); e.stopImmediatePropagation(); T.net(); } };
   window.addEventListener('click', stop, true); window.addEventListener('keydown', stop, true);
-  addEventListener('offline', () => { if (live()) T.drop(); }); addEventListener('online', () => { if (kind === 'net' || kind === 'off' || kind === 'drop' || kind === 'slow') hide(); });
+  const ok = () => { if (kind === 'net' || kind === 'drop' || kind === 'slow') hide(); };
+  addEventListener('nt-net', e => { if (e.detail) { if (live()) T.drop(); } else { ok(); if (kind === 'off') hide(); } });
+  /* 語音鍵上方的小字：聽寫那條連線斷了，bridge 一律寫「網路斷了，正在接回來」。伺服器自己關掉的，一秒多就接回來、你說的話也先存著，不用說；
+     確認真的沒網路才照寫，三秒還沒接回來就只說正在接麥克風 */
+  const hintW = f => { let dn = 0, shown = 0; return (t, ms) => { t = String(t || '');
+    if (/^網路斷了/.test(t)) { const my = dn = Date.now(); shown = 0; NET.check().then(d => { if (dn === my && d) { shown = 1; f(t, ms); } }); setTimeout(() => { if (dn === my && !shown) { shown = 1; f('正在接回麥克風', ms); } }, 3000); return; }
+    const skip = !shown && /^接回來了，請說/.test(t); dn = 0; shown = 0;   /* 沒說過斷，就不用說接回來 */ if (!skip) f(t, ms); }; };
+  (function w(n) { const f = window.__triHint; if (f) window.__triHint = hintW(f); else if (n < 40) setTimeout(w, 500, n + 1); })(0);
   document.addEventListener('pointerdown', e => { if (kind && !box.contains(e.target) && kind !== 'drop') hide(); }, true);
 
   /* 第一次使用：麥克風上面一句話，開始過一次就不再出現 */
@@ -1259,7 +1274,7 @@
       tip.style.setProperty('--tpX', r.left + r.width / 2 + 'px'); tip.style.setProperty('--tpY', r.top - 16 + 'px'); } } tip.classList.toggle('on', !!on); };
   const done = () => { if (told) return; told = 1; try { localStorage.setItem('nt_told', '1'); } catch (e) {} place(); };
   if (!told) { setTimeout(place, 1900); new MutationObserver(() => { if (live()) done(); else place(); }).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(H, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(box, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', place); }
-  window.__ntTell = { place: () => told || place(), read, show: k => T[k] && T[k](), hide };
+  window.__ntTell = { place: () => told || place(), read, show: k => T[k] && T[k](), hide, ok };
 })();
 
 /* 熟悉的手勢（12/27 Richard：第一次打開先問原本用哪個筆記 App，手勢照舊；之後在設定改）。說明與來源在 app/gest.md
@@ -1336,10 +1351,10 @@
     const nav = navEl(); if (!nav) return; const all = pinned(cur()), off = SK.filter(x => !all.includes(x)), n = room(off.length, all.filter(x => TL[x]).length), x0 = n ? all.filter(x => TL[x] && (x !== 'shape')) : [], shp = all.includes('shape') && (x0.length ? n > 1 : n > 0), w = x0, k = shp ? ['shape', ...x0] : x0, mo = nav.querySelector('#nqMore'); let s = document.getElementById('ntPin'); H.classList.toggle('ntShp', shp); H.dataset.ntTb = k.join(' '); H.dataset.ntOff = off.join(' '); H.classList.toggle('ntOwn', cur() === 'own');
     /* 拿下來的收進「更多」，排最前面 */
     const mx = window.__nqMoreExtra; if (mx) { const key = off.join(); if (mx.k !== key) { mx.k = key; for (let i = mx.length; i--;) if (mx[i][0].startsWith('__s_')) mx.splice(i, 1); mx.unshift(...off.map(x => { const b = nav.querySelector('button[aria-label="' + STD[x] + '"]'); return ['__s_' + x, STD[x], b ? b.innerHTML : '', () => press(STD[x])]; })); } }
-    if (!w.length) { if (s) s.remove(); return; } if (!mo) return; const fit = Math.max(1, n - (shp ? 1 : 0));
+    if (!w.length) { if (s) s.remove(); return; } const fit = Math.max(1, n - (shp ? 1 : 0));
     if (!s) { s = document.createElement('span'); s.id = 'ntPin'; }
     if (s.dataset.k !== w.join()) { s.dataset.k = w.join(); w.forEach(x => { if (VIA[x]) { const b = nav.querySelector('button[aria-label="' + VIA[x] + '"]'); if (b) TL[x][1] = b.innerHTML; } }); s.replaceChildren(...w.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.dataset.p = x; b.setAttribute('aria-label', TL[x][0] + (VIA[x] ? '（上方）' : '')); b.innerHTML = TL[x][1]; b.onclick = e => { e.stopPropagation(); if (x !== 'laser') window.__nqLaserSet && H.classList.contains('nq-laser') && window.__nqLaserSet(false); TL[x][2](); lit(); setTimeout(lit, 400); }; return b; })); }
-    s.style.setProperty('--n', Math.min(fit, w.length)); s.classList.toggle('more', w.length > fit); if (s.parentElement !== nav) nav.insertBefore(s, mo); lit();   /* 釘得比放得下的多：這一段可以左右滑 */
+    s.style.setProperty('--n', Math.min(fit, w.length)); s.classList.toggle('more', w.length > fit); if (s.parentElement !== nav) nav.insertBefore(s, mo); /* 「更多」還沒長出來也先放，順序看 order，不用等下一輪 */ lit();   /* 釘得比放得下的多：這一段可以左右滑 */
   }
   const lit = () => { const s = document.getElementById('ntPin'); if (!s) return; const R = document.getElementById('nqRuler'), on = { ruler: !!(R && R.classList.contains('on')), laser: H.classList.contains('nq-laser'), tape: !!(window.__nqStick && window.__nqStick.armed), zoom: !!(window.__nqStick && window.__nqStick.zoomed) }; for (const b of s.children) if (b.dataset.p in on) { b.classList.toggle('on', on[b.dataset.p]); b.setAttribute('aria-pressed', on[b.dataset.p]); } };
 

@@ -365,7 +365,7 @@
   /* 筆記 AI 出錯時給學生看的話；第二個值＝能不能重送 */
   window.__nqErr = (code, msg, old) => /點數|花費已到上限/.test(msg) ? [/這個月/.test(msg) ? '這個月的額度用完了，下個月會自動補滿。筆記照常能寫。' : '今天的額度用完了，明天會自動補滿。筆記照常能寫。', 0]
     : code === 'rate_limited' ? ['老師現在有點忙，等幾秒再送。', 1] : /還沒登入|登入|not_granted|session_expired/.test(code + msg) ? ['登入過期了，到「學習」重新登入就能接著問。', 0]
-    : navigator.onLine === false || /網路|fetch|連不到|Network|Load failed/i.test(msg) ? ['網路斷了，這句還沒送出去。', 1] : old ? [old.replace(/這個檢視/g, '現在').replace(/ ?Claude ?/g, '老師'), 0] : ['老師剛才沒接上。', 1];
+    : /沒接上/.test(msg) ? ['老師剛才沒接上。', 1] : (window.__ntNet && __ntNet.down()) || /網路|fetch|連不到|Network|Load failed/i.test(msg) ? ['網路斷了，這句還沒送出去。', 1] : old ? [old.replace(/這個檢視/g, '現在').replace(/ ?Claude ?/g, '老師'), 0] : ['老師剛才沒接上。', 1];
 
   /* 編輯紙上的數學文字：框裡不露出原始碼。show 給學生改，back 把沒動到的式子換回原本的寫法；動過的那一段照他打的存 */
   window.__lnTx = src => { const M = window.__nqMx; if (!M) return null; let full; try { full = M.fix(src).replace(/\u200b/g, ''); } catch (e) { return null; } const seg = [], SU = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ', SD = '₀₁₂₃₄₅₆₇₈₉₊₋ₙ', un = (A, x) => [...x].map(c => '0123456789+-n'[A.indexOf(c)]).join('');
@@ -746,10 +746,10 @@
     const nav = navEl(); if (!nav) return; const all = pinned(cur()), off = SK.filter(x => !all.includes(x)), n = room(off.length, all.filter(x => TL[x]).length), x0 = n ? all.filter(x => TL[x] && (x !== 'shape')) : [], shp = all.includes('shape') && (x0.length ? n > 1 : n > 0), w = x0, k = shp ? ['shape', ...x0] : x0, mo = nav.querySelector('#nqMore'); let s = document.getElementById('ntPin'); H.classList.toggle('ntShp', shp); H.dataset.ntTb = k.join(' '); H.dataset.ntOff = off.join(' '); H.classList.toggle('ntOwn', cur() === 'own');
     /* 拿下來的收進「更多」，排最前面 */
     const mx = window.__nqMoreExtra; if (mx) { const key = off.join(); if (mx.k !== key) { mx.k = key; for (let i = mx.length; i--;) if (mx[i][0].startsWith('__s_')) mx.splice(i, 1); mx.unshift(...off.map(x => { const b = nav.querySelector('button[aria-label="' + STD[x] + '"]'); return ['__s_' + x, STD[x], b ? b.innerHTML : '', () => press(STD[x])]; })); } }
-    if (!w.length) { if (s) s.remove(); return; } if (!mo) return; const fit = Math.max(1, n - (shp ? 1 : 0));
+    if (!w.length) { if (s) s.remove(); return; } const fit = Math.max(1, n - (shp ? 1 : 0));
     if (!s) { s = document.createElement('span'); s.id = 'ntPin'; }
     if (s.dataset.k !== w.join()) { s.dataset.k = w.join(); w.forEach(x => { if (VIA[x]) { const b = nav.querySelector('button[aria-label="' + VIA[x] + '"]'); if (b) TL[x][1] = b.innerHTML; } }); s.replaceChildren(...w.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.dataset.p = x; b.setAttribute('aria-label', TL[x][0] + (VIA[x] ? '（上方）' : '')); b.innerHTML = TL[x][1]; b.onclick = e => { e.stopPropagation(); if (x !== 'laser') window.__nqLaserSet && H.classList.contains('nq-laser') && window.__nqLaserSet(false); TL[x][2](); lit(); setTimeout(lit, 400); }; return b; })); }
-    s.style.setProperty('--n', Math.min(fit, w.length)); s.classList.toggle('more', w.length > fit); if (s.parentElement !== nav) nav.insertBefore(s, mo); lit();   /* 釘得比放得下的多：這一段可以左右滑 */
+    s.style.setProperty('--n', Math.min(fit, w.length)); s.classList.toggle('more', w.length > fit); if (s.parentElement !== nav) nav.insertBefore(s, mo); /* 「更多」還沒長出來也先放，順序看 order，不用等下一輪 */ lit();   /* 釘得比放得下的多：這一段可以左右滑 */
   }
   const lit = () => { const s = document.getElementById('ntPin'); if (!s) return; const R = document.getElementById('nqRuler'), on = { ruler: !!(R && R.classList.contains('on')), laser: H.classList.contains('nq-laser'), tape: !!(window.__nqStick && window.__nqStick.armed), zoom: !!(window.__nqStick && window.__nqStick.zoomed) }; for (const b of s.children) if (b.dataset.p in on) { b.classList.toggle('on', on[b.dataset.p]); b.setAttribute('aria-pressed', on[b.dataset.p]); } };
 
