@@ -3371,11 +3371,11 @@ ${ans}`;
   document.addEventListener("pointerdown", (e) => { const el = bbEl(); if (el && (el.dataset.nqc === "0" || el.dataset.nqc === "3") && !el.contains(e.target)) bbSet(false); }, true);
 
   /* ── 問 Claude 對話框：上方小把手或對話標題列可拖到任何位置，彈簧跟手、放開帶慣性；雙擊把手回到原位 ── */
-  let dockEl = null; const dockOff = (() => { try { return JSON.parse(store.get("nq:dock") || "null") || [0, 0]; } catch (e) { return [0, 0]; } })();
+  let dockEl = null; const dockOff = (() => { try { return JSON.parse(store.get("nq:dock2") || "null") || [0, 0]; } catch (e) { return [0, 0]; } })();
   const dockBase = () => { const r = dockEl.getBoundingClientRect(); return { l: r.left - DM.x, t: r.top - DM.y, r: r.right - DM.x, b: r.bottom - DM.y }; };
   const dockBounds = () => { if (!dockEl) return { x0: 0, x1: 0, y0: 0, y1: 0 }; const b = dockBase(), W = innerWidth, Hh = innerHeight; return { x0: 8 - b.l, x1: Math.max(8 - b.l, W - 8 - b.r), y0: 8 - b.t, y1: Math.max(8 - b.t, Hh - 8 - b.b) }; };
   let DM = { x: 0, y: 0 };
-  const dockMover = (el) => mover(el, { bounds: dockBounds, lift: 1.015, start: () => root.classList.add("nq-dockdrag"), end: () => { root.classList.remove("nq-dockdrag"); store.set("nq:dock", JSON.stringify([Math.round(DM.tx), Math.round(DM.ty)])); }, settle: () => setTimeout(layout, 30) });
+  const dockMover = (el) => mover(el, { bounds: dockBounds, lift: 1.015, start: () => root.classList.add("nq-dockdrag"), end: () => { root.classList.remove("nq-dockdrag"); if (Math.abs(DM.tx) < 60 && Math.abs(DM.ty) < 40) DM.to(0, 0); store.set("nq:dock2", JSON.stringify([Math.round(DM.tx), Math.round(DM.ty)])); }, settle: () => setTimeout(layout, 30) });
   const ensureDock = () => { const dk = q('[class^="_dock_"]'); if (!dk) return; if (dk !== dockEl) { dockEl = dk; DM = dockMover(dk); DM.set(dockOff[0] || 0, dockOff[1] || 0); }
     if (!dk.querySelector(":scope > #nqDockGrip")) { const g = document.createElement("div"); g.id = "nqDockGrip"; g.title = "拖曳移動；點兩下回到原位"; g.innerHTML = "<i></i>"; dk.prepend(g); } };
   setInterval(ensureDock, 700); setTimeout(ensureDock, 300);
@@ -3383,7 +3383,7 @@ ${ans}`;
     if (!h || !dockEl.contains(t)) return; e.stopPropagation(); DM.down(e, t.closest("#nqDockGrip") || t.closest('[class^="_threadHead_"]')); }, true);
   document.addEventListener("pointermove", (e) => { if (DM.g && DM.move(e)) e.stopPropagation(); }, true);
   document.addEventListener("pointerup", (e) => { if (DM.g) DM.up(e); }, true); document.addEventListener("pointercancel", (e) => { if (DM.g) DM.up(e); }, true);
-  document.addEventListener("dblclick", (e) => { if (e.target.closest?.("#nqDockGrip") && DM.to) { DM.to(0, 0); store.set("nq:dock", "[0,0]"); } }, true);
+  document.addEventListener("dblclick", (e) => { if (e.target.closest?.("#nqDockGrip") && DM.to) { DM.to(0, 0); store.set("nq:dock2", "[0,0]"); } }, true);
 
   /* 避免物件重疊：the card, AI button, scrollbar, toast and the app's own floating parts keep out of each other's way */
   const OURS = "#nqCard,#nqGlow,#nqBar,#nqAI,#nqToast,#nqLesson,#nqLBtn,#nqDockGrip,#nqWelcome,#nqEdge";
@@ -3417,7 +3417,8 @@ ${ans}`;
     if (dockEl && DM.to && !DM.g && root.classList.contains("nq-ai")) { const b = dockBounds(); const nx = clamp(DM.tx, b.x0, b.x1), ny = clamp(DM.ty, b.y0, b.y1); if (Math.abs(nx - DM.tx) > 1 || Math.abs(ny - DM.ty) > 1) DM.to(nx, ny); }
     // …and slides out from under the animation panel when there is room beside it
     const btns = { l: W - 86, r: W - 40, t: lbtn ? lbtn.t : ai.t, b: ai.b }; btnZone = { l: W - 92, r: W, t: Hh - 130, b: Hh };
-    const dockBlock = [lesson, bottomBar, btns].find((o) => o && dock && hit(dock, o, 4));
+    // 筆記頁的輸入列已經排在頁碼列和圓鍵中間（notes-ui.js row()），沒被拖走時不用再躲它們，不然會歪十幾 px
+    const dockBlock = [lesson, ...(root.classList.contains("lnN") && !DM?.tx && !DM?.ty ? [] : [bottomBar, btns])].find((o) => o && dock && hit(dock, o, 4));
     if (dockEl && DM.to && !DM.g && dockBlock && !(dockBlock === bottomBar && !root.classList.contains("nq-bbc"))) {  const lesson = dockBlock; const b = dockBounds(); const cand = [[DM.tx - (dock.r - (lesson.l - 12)), DM.ty], [DM.tx + (lesson.r + 12 - dock.l), DM.ty], [DM.tx, DM.ty + (lesson.b + 12 - dock.t)], [DM.tx, DM.ty - (dock.b - (lesson.t - 12))]];
       const opts = cand.filter(([x, y]) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1).sort((u, v) => Math.hypot(u[0] - DM.tx, u[1] - DM.ty) - Math.hypot(v[0] - DM.tx, v[1] - DM.ty)); if (opts.length) DM.to(opts[0][0], opts[0][1]); }
     // scrollbar: between the toolbar (if it reaches the right edge) and the AI button
