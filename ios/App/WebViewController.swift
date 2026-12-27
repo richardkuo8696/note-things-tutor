@@ -14,6 +14,27 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private var saving: URL?
     private var edge = UIColor.systemBackground
 
+    /// 滿版：網頁鋪到螢幕四邊，狀態列藏起來、底下那條橫線沒在碰時自己消失。
+    /// 只有整個螢幕都給這個 App 時才這樣；分割畫面或縮成視窗時，上方有系統的視窗按鍵，照安全範圍讓開
+    private var full = false
+    private var fullEdges: [NSLayoutConstraint] = []
+    private var safeEdges: [NSLayoutConstraint] = []
+    override var prefersStatusBarHidden: Bool { full }
+    override var prefersHomeIndicatorAutoHidden: Bool { full }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let w = view.window else { return }
+        let s = w.screen.bounds.size, on = abs(w.bounds.width - s.width) < 1 && abs(w.bounds.height - s.height) < 1
+        guard on != full else { return }
+        full = on
+        NSLayoutConstraint.deactivate(on ? safeEdges : fullEdges)
+        NSLayoutConstraint.activate(on ? fullEdges : safeEdges)
+        view.keyboardLayoutGuide.usesBottomSafeArea = !on
+        setNeedsStatusBarAppearanceUpdate()
+        setNeedsUpdateOfHomeIndicatorAutoHidden()
+    }
+
     override var preferredStatusBarStyle: UIStatusBarStyle { edge.isLight(in: traitCollection) ? .darkContent : .lightContent }
 
     override func viewDidLoad() {
@@ -50,12 +71,18 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         setScribble(false)
         view.addSubview(web)
         let safe = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
+        safeEdges = [
             web.topAnchor.constraint(equalTo: safe.topAnchor),
             web.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
-            web.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
-            web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)   // 鍵盤出來時整頁讓開；沒鍵盤＝安全範圍底部
-        ])
+            web.trailingAnchor.constraint(equalTo: safe.trailingAnchor)
+        ]
+        fullEdges = [
+            web.topAnchor.constraint(equalTo: view.topAnchor),
+            web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ]
+        // 底部：鍵盤出來時整頁讓開；沒鍵盤＝螢幕底（滿版）或安全範圍底部（視窗）
+        NSLayoutConstraint.activate(safeEdges + [web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)])
         let pencil = UIPencilInteraction()
         pencil.delegate = self
         view.addInteraction(pencil)

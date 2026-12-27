@@ -132,7 +132,7 @@
     };
     var open = async function (f) {
       var c = C(); if (!c) return;
-      var name = f.path.split('/').pop(), canNote = /\.(pdf|png|jpe?g|webp)$/i.test(name);
+      var name = f.path.split('/').pop(), canNote = (window.__ntOffice ? /\.(pdf|png|jpe?g|webp|docx|pptx)$/i : /\.(pdf|png|jpe?g|webp)$/i).test(name);
       var a = FA(); var act = await a.dialog({ title: name, text: f.path.split('/')[1] + '・' + fmtSize(f.size) + '・' + day(f.t),
         options: [canNote ? { label: '加入筆記（可以直接在上面寫）', value: 'note' } : null, { label: '用它一鍵生成學習講義', value: 'ho' }].filter(Boolean) });
       if (act === 'note') {
@@ -1123,7 +1123,7 @@
     var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') FA().soft(function () { draw(host.head, host.list); }); };
     var choose = async function () { try { var n = await pick(); files = null; toast('已選資料夾「' + n + '」'); if (FA() && FA().go) FA().go('dev'); refresh(); } catch (e) { if (e && e.name !== 'AbortError') toast(e.message || String(e)); } };
     var open = async function (f) {
-      var a = FA(), canNote = /\.(pdf|png|jpe?g|webp)$/i.test(f.name), m = synced();
+      var a = FA(), canNote = (window.__ntOffice ? /\.(pdf|png|jpe?g|webp|docx|pptx)$/i : /\.(pdf|png|jpe?g|webp)$/i).test(f.name), m = synced();
       var act = await a.dialog({ title: f.name, text: (f.path.indexOf('/') > 0 ? f.path.replace(/\/[^/]*$/, '') + '・' : '') + fmtSize(f.size) + '・' + day(f.t) + (m[f.path] === sig(f) ? '・已同步到雲端' : ''),
         options: [canNote ? { label: '加入筆記（可以直接在上面寫）', value: 'note' } : null, { label: '用它一鍵生成學習講義', value: 'ho' }, driveOn() ? { label: '上傳到雲端硬碟', value: 'up' } : null].filter(Boolean) });
       if (act === 'note') { try { toast('加入中…'); await a.importToNotes([await read(f)], f.path.indexOf('/') > 0 ? f.path.split('/')[0] : ''); } catch (e) { toast('加入失敗：' + (e.message || e)); } }
@@ -1173,7 +1173,7 @@
   };
   var Tour = (function () {
     var STEPS = [
-      { art: 'imp', h: '匯入檔案', p: 'PDF、照片放進來就變成筆記本，每一頁都可以直接寫。', where: '右上「新增」' },
+      { art: 'imp', h: '匯入檔案', p: 'PDF、Word、PPT、照片放進來就變成筆記本，每一頁都可以直接寫。', where: '右上「新增」' },
       window.__ntMerge ? { art: 'folder', h: '備份一次就好', p: '選一個平板資料夾或連雲端硬碟，之後會自動備份。', where: '左邊「備份與同步」' } :
       { art: 'folder', h: '選一個資料夾', p: '講義和上課紀錄放這裡，老師隨時拿來用。資料都留在你的平板上。', where: '左邊「裝置資料夾」' },
       { art: 'ho', h: '一鍵生成講義', p: '選你的程度，AI 從簡單寫到難，有題目、有詳解。', where: '右上「一鍵生成講義」' }

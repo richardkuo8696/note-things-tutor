@@ -52,6 +52,18 @@ RAW = os.environ.get('MOVE_RAW') == '1'
 MOVE = ('<script id="ntSdocx">\n%s\n</script>' % sdocx() if RAW else '') + '<script id="ntMove">\n%s\n</script>' % R('app/move.js')
 if MOVE.count('</script') != 1 + RAW:
     sys.exit('app/build.py: move.js 不可含 </script')
+# 讀 Word／PPT 的程式 1.7 MB，用到才載；檔名帶內容雜湊，跟其他程式一起進 mixa/v/（APK、iPad、離線快取都會帶上）
+def office():
+    import hashlib, pathlib
+    b = R('vendor/office/office.js').encode('utf-8'); f = 'office.%s.js' % hashlib.sha1(b).hexdigest()[:10]; v = pathlib.Path(ROOT) / 'mixa' / 'v'
+    for old in v.glob('office.*.js'):
+        if old.name != f:
+            old.unlink()
+    (v / f).write_bytes(b)
+    return '<script id="ntOffice">\n%s\n</script>' % rep(R('app/office.js'), '@@OFFICE@@', 'mixa/v/' + f, 'app office 檔名')
+OFFICE = office()
+if OFFICE.count('</script') != 1 or '</head>' in OFFICE or '</body>' in OFFICE:
+    sys.exit('app/build.py: office.js 不可含 </script、</head>、</body>（下面會用它們找插入點）')
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
@@ -69,7 +81,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/gest.js') + '\n' + R('app/focus.js'))   # focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + R('app/gest.js') + '\n' + R('app/focus.js'))   # stick.js：膠帶、便利貼、放大書寫； focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
@@ -119,6 +131,17 @@ def add_tutor(h, page):
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
     return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' + WATER if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
+
+
+# 滿版（12/27 Richard：畫面要鋪到螢幕四邊，不可有邊界）。App 外殼把網頁鋪滿整塊螢幕；有鏡頭缺口的平板，外殼用 __ntSafe(上,右,下,左) 告訴網頁缺口多大。
+# 瀏覽器只把 env(safe-area-inset-*) 給最外層頁面，學習、筆記在內頁裡永遠是 0，所以三頁都改讀 --nts*，外殼沒給就照舊用 env。
+SAFE = ('<script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;'
+        'window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>v[i]>0?E.style.setProperty("--nts"+k,v[i]+"px"):E.style.removeProperty("--nts"+k));'
+        'for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};'
+        'try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script>')
+def safe(h):
+    h = re.sub(r'env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,\s*0(?:px)?\s*)?\)', lambda m: 'var(--nts%s,env(safe-area-inset-%s,0px))' % (m.group(1)[0], m.group(1)), h)
+    return h.replace('<head>', '<head>' + SAFE, 1)
 
 
 # 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。
@@ -174,7 +197,7 @@ t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15
 t = rep(t, "try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}", "const tr=()=>{try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}};if(!fq)tr();", 'app 版面先換 4')
 t = rep(t, "B.classList.toggle('v15land',m&&land);", "B.classList.toggle('v15land',m&&land);if(fq)tr();", 'app 版面先換 5')
 t = rep(t, "if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}", "if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}", 'app 版面先換 2')
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(one_spring(add_tutor(t, 'learn')), root_vars.LEARN))))), 'learn'))
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(safe(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(one_spring(add_tutor(t, 'learn')), root_vars.LEARN)))))), 'learn'))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -202,7 +225,12 @@ n = rep(n, 'function Mo(e){return bo.get()', 'window.__ntFormulas=()=>Mo();funct
 n = rep(n, '(0,A.useState)(e?`mistakes`:`tools`)', '(0,A.useState)(`mistakes`)', 'app 複習分頁')
 n = rep(n, '(0,R.jsx)(G0,{}),(0,R.jsx)(fd,{label:`分頁`,value:t,onChange:n,options:[{value:`tools`,label:`複習工具`},', '(0,R.jsx)(G0,{}),(0,R.jsx)(`button`,{type:`button`,className:`nqBtn mgGen`,onClick:()=>{Fe.set(e=>({...e,panel:null}));window.__ntMerge.gen()},children:`生成講義、考題、小抄`}),(0,R.jsx)(fd,{label:`分頁`,value:t,onChange:n,options:[', 'app 複習生成入口')
 n = rep(n, 't===`tools`&&(0,R.jsx)(W0,{}),', '', 'app 複習工具拿掉')
-n = n.replace('<head>', '<head>' + MERGE, 1)
+n = n.replace('<head>', '<head>' + OFFICE + MERGE, 1)
+# 12/27 匯入 Word、PPT：先在裝置上排成 PDF，後面跟 PDF 走同一條路，所以檔案頁、搬過來、學習頁加的檔案都一起支援。說明在 app/office.md
+n = rep(n, 'if(L1({file:n.name}),K1(n)&&n.size<=20971520)', 'if(L1({file:n.name}),window.__ntOffice&&__ntOffice.is(n)){let e=I1.get(),t;try{t=await __ntOffice.toPdf(n,(t,n)=>L1({done:e.done+t,total:e.total+n}),()=>z1)}catch(e){throw new jd(e.message)}if(L1({done:e.done,total:e.total}),!t)break;n=t}if(K1(n)&&n.size<=20971520)', 'app 匯入 Word PPT')
+n = rep(n, 'else throw new jd(`「${n.name}」不是 PDF 或圖片`)', 'else throw new jd(`「${n.name}」不是 PDF、Word、PPT 或圖片`)', 'app 匯入 不認得')
+n = rep(n, 'let i=await Pd()?``:`（講義圖片只存在這台裝置）`;', 'let i=(await Pd()?``:`（講義圖片只存在這台裝置）`)+(window.__ntOffice?__ntOffice.note():``);', 'app 匯入 沒畫出來的')
+n = rep(n, 'R1=`application/pdf,.pdf,image/*`', 'R1=window.__ntOffice?__ntOffice.accept():`application/pdf,.pdf,image/*`', 'app 匯入 選檔')
 n = n.replace(vg['BRIDGE'], vg['BRIDGE'] + '<script>window.__ntSrvLazy=1;</script>' + srv + NMODEL, 1)
 # AI 球只剩點一下：長按不再展開選單（搜尋、框選截圖、題目卡入口拿掉），開場教學也拿掉那一步
 n = rep(n, 'aiBtn.addEventListener("pointerdown", (e) => { if (open) return; startP =', 'aiBtn.addEventListener("pointerdown", (e) => { if (open || 1) return; startP =', 'app 筆記 AI 球不長按')
@@ -288,6 +316,7 @@ n = rep(n, '!== "筆") continue; const bd = sh.querySelector(', '!== "筆" && sh
 n = rep(n, '''<path class="a2" d="M70 44h22M84 36l8 8-8 8"/><rect class="a3" x="96" y="20" width="0" height="0"/><path class="a3" d="M98 18h14v52H98z"/><path class="a3" d="M101 58c3-4 5-4 8 0"/>''', '''<path class="a2" d="M56 45h14M65 39l6 6-6 6"/><rect class="a3" x="78" y="16" width="36" height="58" rx="6"/><path class="a3" d="M86 16v58"/><path class="a3" d="M93 50c3-9 5-9 6-2s3 5 7-3"/>''', 'app 說明圖 匯入')
 n = rep(n, '''<rect class="a1" x="18" y="14" width="44" height="58" rx="6"/><path class="a1" d="M28 30h24M28 40h24M28 50h14"/><path class="a2" d="M56''', '''<rect class="a1" x="6" y="16" width="42" height="58" rx="6"/><path class="a1" d="M15 32h24M15 42h24M15 52h14"/><path class="a2" d="M56''', 'app 說明圖 匯入左')
 n = rep(n, '''<path class="a3" d="M94 40v-12M88 34l6-6 6 6"/><path class="a3" d="M100 58a10 10 0 10-12 6"/>''', '''<path class="a3" d="M114 49H92M100 41l-8 8 8 8"/>''', 'app 說明圖 資料夾')
+n = rep(n, 'PDF、照片放進來就變成筆記本', 'PDF、Word、PPT、照片放進來就變成筆記本', 'app 說明 匯入種類')
 n = rep(n, '右上「更多」→「匯入講義」', '右上「新增」', 'app 說明 匯入位置')
 n = rep(n, '平板上的資料夾裡放講義、上課紀錄，App 隨時拿來用；講義和筆記備份也存回去。資料都在你自己的裝置上。', '講義和上課紀錄放這裡，老師隨時拿來用。資料都留在你的平板上。', 'app 說明 資料夾')
 n = rep(n, '挑你的程度和資料，AI 寫一份從你的程度一階一階往上的講義，有題目、有詳解。', '選你的程度，AI 從簡單寫到難，有題目、有詳解。', 'app 說明 講義')
@@ -350,7 +379,7 @@ n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2,
         if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }''', 'app 圖片找空位')
 # 選了別的 App 的手勢（gest.js）時，橡皮擦設定不要被拉回「按住筆尖」，不然一打開就失效
 n = rep(n, 'if (s.eraserSwitch !== "hold" || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: "hold",', 'let own = true; try { own = (localStorage.getItem("nt_gest") || "own") === "own"; } catch (e) {} if ((own && s.eraserSwitch !== "hold") || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: own ? "hold" : x.eraserSwitch,', '手勢 橡皮擦')
-open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(one_spring(n)))), 'notes'))
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(safe(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(one_spring(n))))), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))
@@ -359,6 +388,8 @@ open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_var
 
 # 外框
 sh = lookpal(vg['icons'](R('v5/shell.html')))
+sh = rep(sh, '--top:clamp(6px,1.2vmin,12px);', '--top:calc(clamp(6px,1.2vmin,12px) + env(safe-area-inset-top,0px));', 'app 滿版 頂列讓開缺口')
+sh = rep(sh, '--side:clamp(10px,1.8vmin,24px)', '--side:calc(clamp(10px,1.8vmin,24px) + max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))', 'app 滿版 兩側讓開缺口')
 sh = rep(sh, '<title>Note Things（新版介面測試）</title>', '<title>Note Things</title>', 'app 標題')
 sh = rep(sh, "F.T.src='v5-learn.html';", "F.T.src='app-learn.html';", 'app 學習頁')
 sh = rep(sh, "F.N.src='v5-notes.html';", "F.N.src='app-notes.html';", 'app 筆記頁')
@@ -573,5 +604,5 @@ $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V
 addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documentElement)return;for(const b of document.querySelectorAll('#seg button,#bSplit,#bFolder')){const r=b.getBoundingClientRect();if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){b.click();return;}}},true);""", 'app 先亮再換')
 k = sh.rfind('</body>')
 sh = sh[:k] + WATER + sh[k:]
-open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(one_spring(sh))
+open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(safe(one_spring(sh)))
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))
