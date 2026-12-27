@@ -69,7 +69,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/gest.js') + '\n' + R('app/focus.js'))   # focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + R('app/gest.js') + '\n' + R('app/focus.js'))   # stick.js：膠帶、便利貼、放大書寫； focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
