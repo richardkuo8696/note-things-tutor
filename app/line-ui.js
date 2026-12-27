@@ -565,8 +565,8 @@
   /* ---------- 點圖放大 ---------- */
   const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button><button type="button" class="lnPill w">課堂重點</button><button type="button" class="lnPill">換題目</button><button type="button" class="lnPill go">繼續</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
   const gb = el('button', 'lnGoB', '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.6v10.8c0 .8.9 1.300 1.600.8l7.800-5.400a1 1 0 0 0 0-1.600L5.600 1.800C4.900 1.300 4 1.800 4 2.600z"/></svg><span>繼續</span>'); gb.type = 'button'; gb.className = 'lnPill'; B.append(gb);
-  let hdOff = 0, hdW = null; const held = () => { const T = window.__triLive; try { const u = window.__ntHold && window.__ntHold(); if (u) return u; return live() && T && T.awayQ && !T.playing() && T.awayQ !== hdW && Date.now() > hdOff ? T.awayQ : null; } catch (e) { return null; } };
-  const goOn = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (window.__ntResume && window.__ntResume()) { H.classList.remove('lnHd'); return; } const h = held(); if (!h) return; hdOff = Date.now() + 1500; hdW = h; H.classList.remove('lnHd'); say(h.k === 'think' ? '我想好了' : '好了，繼續'); };
+  /* 停住沒有只由 voice-ui.js 決定（它同時管麥克風），這裡不另外判斷 */
+  const held = () => { try { return window.__ntHold ? window.__ntHold() : null; } catch (e) { return null; } }, goOn = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (window.__ntResume) window.__ntResume(); };
   gb.onclick = sy.children[4].onclick = goOn;
   sy.children[0].onclick = () => say('我看不懂這裡，換更簡單的方式再講一次。'); sy.children[1].onclick = () => say('請講慢一點。');
   /* 下課後：以前畫面停在最後一張圖，找不到回首頁的路 → 同一個位置換成「課堂重點」「換題目」 */
@@ -634,7 +634,7 @@
     const L = lesson(), s = [B.dataset.ux, L, B.dataset.theme, H.dataset.u2look, H.dataset.lk, H.style.getPropertyValue('--u2bg'), H.style.getPropertyValue('--u2acc'), ho].join(); if (s !== sk) { sk = s; colors(); kick(); }
     try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); dedupe(); knots();
     const sv = !!($('solveBar') && $('solveBar').classList.contains('on')); H.classList.toggle('lnSv', sv);
-    { const h = held(), o = !!h; if (o !== H.classList.contains('lnHd')) { H.classList.toggle('lnHd', o); if (o) { const t = h.k === 'think' ? '想好了' : '繼續'; gb.querySelector('span').textContent = t; sy.children[4].textContent = t; } } if (o) { const y = Math.round(LY) + 'px'; if (gb.style.getPropertyValue('--lnGy') !== y) gb.style.setProperty('--lnGy', y); } }
+    { const h = held(), o = !!h; if (o !== H.classList.contains('lnHd')) { H.classList.toggle('lnHd', o); } if (o) { const y = Math.round(LY) + 'px'; if (gb.style.getPropertyValue('--lnGy') !== y) gb.style.setProperty('--lnGy', y); } }
     { const q = B.classList.contains('quiet'), e = $('qEnd'), done = !!L && !live() && (!q || !!e && getComputedStyle(e).display === 'none') && !['conn', 'think'].includes(B.dataset.ux); sy.classList.toggle('done', done); }
     sy.classList.toggle('on', !!L && sel < 0 && !B.classList.contains('agmenu') && !sv && !($('upPill') && $('upPill').classList.contains('show')));
     { const h = home.querySelector('h1'), t = headline(); if (h.textContent !== t && !h.classList.contains('sw')) { h.classList.add('sw'); setTimeout(() => { const n = headline(); h.textContent = n; h.classList.toggle('long', n.length > 12); h.classList.remove('sw'); }, 200); } }
