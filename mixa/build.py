@@ -395,7 +395,7 @@ def usage_fix(s):
 
 
 def haiku_think(s):
-    return sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&!window.__hkThink&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')&&!(window.__mxOn&&/【直接講】/.test(JSON.stringify(messages[messages.length-1]||'')))))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
+    return sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&!window.__hkThink&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
 
 
 def page():
@@ -537,6 +537,8 @@ def page():
     import json as _jk
     _kt = _jk.dumps((D / 'kinds.txt').read_text(encoding='utf8'), ensure_ascii=False).encode('utf8')
     js = sub1(js, '@@HAIKU@@', versioned(D / 'haiku.js', 'haiku', lambda b: b.replace(b'__KINDS__', _kt, 1)), 'Haiku 手冊')
+    # 混合上課（mix.html 才載入）
+    js = sub1(js, '@@MIXER@@', versioned(D / 'mixer.js', 'mixer'), '混合層')
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
     js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
