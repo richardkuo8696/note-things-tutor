@@ -11,6 +11,12 @@ Richard：一個連接鈕，找到其他筆記 App 的資料夾，整個搬進�
 ## 入口
 檔案頁「新增」→ 從其他 App 搬過來、「備份與同步」最下面、空白檔案頁的卡片、開場引導最後一步（water.js 的 bring）。頁面是檔案頁的 `sel = 'move'`。
 
+## 畫面（12/27 21:07 Richard：太複雜、按鈕太多，只要一個鍵）
+- 第一頁只有一顆大鍵「選資料夾」（外殼不能選資料夾就是「選檔案」），按了就整批搬。底下一行小字「還沒匯出？看怎麼做」才會看到五個 App 和步驟；每個 App 那頁也只有一顆主鍵。不要再加鍵。
+- 搬來的全部放進筆記裡的一個資料夾：「三星的檔案」「Goodnotes 的檔案」…；不知道是哪個 App 就是「之前的檔案」。知道的依據：nt_from、資料夾名稱有三星、裡面有 .sdocx。認編號（nt_move 的 box），他改名也找得到。
+- 原本的子資料夾記在筆記本的 folder，檔案頁在那個資料夾裡分組顯示（files.js 的 grp）。
+- 裡面沒有 PDF：說「這裡沒有 PDF」，一顆「看怎麼匯出」直接到那個 App 的步驟。
+
 ## 來源
 | 種類 | 怎麼拿 | 之後自己同步 |
 |---|---|---|
@@ -31,7 +37,7 @@ Richard：一個連接鈕，找到其他筆記 App 的資料夾，整個搬進�
 
 ## 給別的程式
 - 選了哪個 App 寫在 localStorage `nt_from`（goodnotes｜notability｜samsung｜onenote｜apple），同時發 `nt-from` 事件。手勢層（app/gest.js）用。
-- 選完的那頁、搬好的那頁各留一個空的 `<div data-nt-gest></div>`。
+- 某個 App 的步驟那頁留一個空的 `<div data-nt-gest></div>`（搬好的那頁拿掉了，要簡單）。
 
 ## 檢查
 `node app/test/move.js`（zip、drive、native；MOVE_PDFS=資料夾 可以拿真的 PDF 來搬）；`view` 拍畫面；`raw` 要先用 MOVE_RAW=1 建。
