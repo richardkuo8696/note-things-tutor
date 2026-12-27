@@ -849,7 +849,10 @@ class TriLive extends EventTarget {
   talking() { return SV.on() && now() - SV.lastMine() < 1200; }
   /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
   preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
-    setTimeout(() => { if (this.turn === T && T.spec && !T.cut) { T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} } }, +LS.get('mixa_pre_ms', '250') || 250); }
+    const t0 = now(), go = () => { if (this.turn !== T || !T.spec || T.cut) return;
+      const w = window.__mixPre.wait ? window.__mixPre.wait(T.spec.text, SV.on() ? now() - SV.lastMine() : 1e9, now() - t0) : 0; if (w) { setTimeout(go, w); return; }   /* 他還沒講完就先不送（只有省錢測試版會等） */
+      T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} };
+    setTimeout(go, +LS.get('mixa_pre_ms', '250') || 250); }
   specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} if (/沒確認/.test(why)) { T.unconf = true; T.unN = S.n; T.utt = S.text; T.h0 = S.h0; T.img = S.img; } Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
     (S.held || []).forEach(o => this.emit(o));
     S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }

@@ -340,6 +340,10 @@ const SBV=(()=>{
   const OK_RE=/^(好|對|嗯|是|可以|沒有|有|不是|不對|懂|會|喔|哦|OK|ok|Okay|okay|謝謝|了|啊|的|呀|吧|就|這樣|老師|[，。！？!?、\s])+$/;
   const isCmd=u=>{u=String(u||'').trim();return !!u&&u.length<=30&&!/\d/.test(u)&&!CALC_RE.test(u)&&(OK_RE.test(u)||CMD_RE.test(u));};
   const stuOf=q=>{const m=String(q||'').match(/^學生剛說：「([\s\S]*?)」(?=（|。)/);return m?m[1]:'';};
+  /* 簡短回答（12/27 Richard 按卡，只在省錢測試版）。根因：「記住原本的」「變成 1」這種回答全被當成計算題，要老師先把每個數字算過，每段多想約 570 個 token。
+     只放寬沒有數字、或只有 0 和 1 的短回答；要算數字的科目照舊先算。mixa_sq=0 關 */
+  const NUMSJ_RE=/微積分|代數|數學|複變|統計|機率|電路|電磁|電子|物理|力學|化學|化工|會計|經濟|訊號|控制/;
+  const shortA=(u,sj)=>{u=String(u||'').trim();return !!u&&LSG('mixa_sq')!=='0'&&u.length<=30&&!NUMSJ_RE.test(sj)&&!CALC_RE.test(u)&&!/[2-9]|[二三四五六七八九十百千]|[?？]|多少|幾|怎麼|算/.test(u)&&!/[01]{9}/.test(u);};
   function quick(job,img){if(LSG('mixa_quick')==='0'||job.fine||img||!SYNC())return '';if(STEP_RE.test(job.req)&&svTxt(job))return '解題步驟，數字已經驗算過';const stu=stuOf(job.req),q=stu||String(job.req||'').slice(0,200),sj=String(V15.subj||'');
     if(ORIG_RE.test(stu))return '問原題';
     if(HUM_RE.test(sj)&&!HCALC_RE.test(q))return '語文類科目';
@@ -348,6 +352,7 @@ const SBV=(()=>{
     if(stu&&!CALC_RE.test(stu)&&!/\d/.test(stu)&&CONC_RE.test(stu))return '觀念題';
     /* 12/22 計算題也少想（Richard 按卡「測過再改」）：真模型 19 次（分離變數、一階線性、降溫、二階線性、戴維寧、回答老師、換方法）答案全對，第一格平均 3.7 秒。
        提示裡保留「多步驟的計算還是要先算過」。沒測過的照舊先想：推導、證明，和很長的題目。 */
+    if(SAVE()&&shortA(stu,sj))return '簡短回答';
     if(stu&&!Q55()&&stu.length<=150&&!/推導|證明/.test(stu))return '計算題';
     return '';}
   const Q55=()=>LSG('mixa_quick')==='55';let warmM=S56;
@@ -1138,12 +1143,15 @@ const SBV=(()=>{
   let PF=null;const PFON=()=>SYNC()&&!VAR()&&LSG('mixa_pre')!=='0';
   const pfDrop=why=>{const p=PF;PF=null;if(!p)return;p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}if(why)tlog('提早想',why);};
   const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),varyOf(a.kids,a.q),matSys(P0.stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:imgNote(P0.img)+P0.user}]:P0.user,a,A)}],qMsg(q1,m1)),m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
+  /* 少做白工（12/27，只在省錢測試版）：字停住但聲音還在、或句子停在「然後」「因為」這種地方，多半還沒講完，先送出去的都要丟掉重付。等他真的停下來再送，最多等 1.5 秒。mixa_prew=0 關 */
+  const HALF_RE=/(然後|因為|所以|就是|如果|但是|可是|而且|還有|或者|或是|那個|這個|的話|以及|跟|和|把|被|在|從|對於|關於|一個|呃|嗯|，|、)$/;
+  const preWait=(t,quiet,used)=>!SAVE()||LSG('mixa_prew')==='0'||used>1500?0:quiet<450?120:HALF_RE.test(String(t||'').trim())?200:0;
   window.__mixPre={start(req,hctx){if(!PFON()||!stuOf(req))return;pfDrop();const job={req:String(req)};let P0,a;
       const sv=Object.assign({},MAT),sv2=Object.assign({},OL),un=window.__mixResume&&window.__mixResume.peek?window.__mixResume.peek(stuOf(req)):null,ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
       try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;Object.assign(MAT,sv);Object.assign(OL,sv2);if(un)un();if(window.__hoDone)window.__hoDone.told=ho;void L;}
       if(!P0||P0.img)return;const qk=quick(job,null),m1=qk&&Q55()?S55:S56,p=PF={key:job.req,sj:subjNow(),prev:A,t:T(),user:P0.user,text:'',cb:null,meta:{},dead:false,bad:false};
       p.p=Claude.call(Object.assign(reqOf(job,a,P0,m1,qk),{meta:p.meta,onText:(d,t)=>{if(p.dead)return;p.text=String(t||'');p.cb&&p.cb(d,p.text);}}));p.p.catch(()=>{p.bad=true;});tlog('提早想','字停住了，先請分鏡老師開始想');},
-    drop:()=>pfDrop('你還在講，取消')};
+    wait:preWait,drop:()=>pfDrop('你還在講，取消')};
   /* 對得上就接手提早送的那份；內容有變（換科目、換題、剛好被打斷）就取消、照常重送 */
   function pfTake(job,prevA,user){const p=PF;PF=null;if(!p||p.dead)return null;const ok=!p.bad&&p.key===String(job.req||'')&&p.prev===prevA&&p.sj===subjNow()&&T()-p.t<10000&&p.user===user;
     if(!ok){try{if(p.user!==user&&window.__pfDiff){let i=0;while(p.user[i]===user[i])i++;window.__pfDiff.push([p.user.slice(i-60,i+80),user.slice(i-60,i+80)]);}}catch(e){}p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}tlog('提早想','內容變了，重新送');return null;}tlog('提早想','接上，省 '+((T()-p.t)/1000).toFixed(1)+' 秒');return p;}
