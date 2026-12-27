@@ -23,6 +23,7 @@
   const stState = (i, cur, p) => i < cur ? (p && p.done === false ? 'todo' : 'done') : i === cur ? 'now' : 'todo';
   const pickSteps = (p, L) => {
     const s = STY(p); if (/chev|arrow|箭/.test(s)) return 'chevron'; if (/card|tile|grid|卡/.test(s)) return 'cards'; if (/stair|level|階/.test(s)) return 'stair'; if (/cycle|loop|ring|循環/.test(s)) return 'cycle'; if (/time|年/.test(s)) return 'timeline'; if (/snake|zig|蛇|跑道/.test(s)) return 'snake'; if (/row|line/.test(s)) return 'line'; if (/col/.test(s) || String(p.dir || '') === 'col') return 'col';
+    if (String(p.dir || '') === 'row' && auto()) { const nt = L.some(it => it.note), w = Math.max(...L.map(it => W(it.label, 24))); return L.length * Math.max(170, Math.min(250, w + 34)) <= AW() + 10 && L.length <= 5 ? null : L.length > 3 && nt ? 'cards' : L.length > 3 && w <= 420 ? 'snake' : null; }   /* 寫了橫排但一排放不下：排成兩排，以前默默變成直的一長串 */
     if (!auto() || String(p.dir || '') === 'row') return null;
     const n = L.length, labs = L.map(it => String(it.label || '')), all = labs.join(' ') + ' ' + (p.title || '') + ' ' + L.map(it => it.note || '').join(' ');
     if (n >= 3 && n <= 8 && (p.cycle || p.loop || (/循環|週期|周期|cycle|回到(第一|起點|開頭|步驟 ?1)|重複/.test(all) || /回到|再回|又變回|重新開始/.test(labs[n - 1])))) return 'cycle';
@@ -157,8 +158,8 @@
   /* 蛇形：步驟多（6～12 步）時一排放不下、直的又太長 → 兩三排來回走，排尾用 U 形箭頭轉到下一排（像跑道），一眼看出先後 */
   const stepsSnake = (p, L, cur) => {
     const n = L.length; if (n < 3 || n > 12) return null;
-    const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(130, Math.min(230, (AW() * .8 - gap * (cols - 1)) / cols, Math.max(...L.map(it => W(it.label, 23))) + 84));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
-    const ls = L.map(it => wrap(it.label, 23, cw - 66).slice(0, 2)), bh = Math.max(...ls.map(l => l.length)) > 1 ? 88 : 68, rg = 42;
+    const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(130, Math.min(260, (AW() * .85 - gap * (cols - 1)) / cols, Math.max(...L.map(it => W(it.label, 23))) + 96));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
+    const ls = L.map(it => wrap(it.label, 23, cw - 80).slice(0, 2)), bh = Math.max(...ls.map(l => l.length)) > 1 ? 88 : 68, rg = 42;
     const sv = el('svg', {}), pos = L.map((_, i) => { const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k; return [c * (cw + gap), r * (bh + rg), r]; });
     const arrow = i => { const [x0, y0, r0] = pos[i], [x1, y1, r1] = pos[i + 1], st = stState(i + 1, cur, p), c = st === 'todo' ? LINE : ACC; let d;
       if (r0 === r1) { const rt = x1 > x0; d = rt ? `M${x0 + cw + 6},${y0 + bh / 2} H${x1 - 8}` : `M${x0 - 6},${y0 + bh / 2} H${x1 + cw + 8}`; }
@@ -344,7 +345,7 @@
     for (let k = 0; k < (half < L.length ? 2 : 1); k++) el('line', { x1: lw + k * cwd, y1: -22, x2: lw + k * cwd, y2: ((k ? L.length - half : half) - 1) * gy + 22, stroke: '#c9c9d0', 'stroke-width': 2 }, sv);
     G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -44);
     return sv; };
-  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; if (p.diff || p.ratio || p.mode || arr(p.items).some(it => it && it.unit)) return f0(p);   /* 標差額、逐項加減：走基本款 */
+  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; if (p.diff || p.ratio || p.mode || (p.ref ?? p.baseline ?? p.target ?? p.goal) != null || arr(p.items).some(it => it && it.unit)) return f0(p);   /* 標差額、逐項加減：走基本款 */
       /* 只指定其中一兩根的顏色＝那幾根是重點：其他的一律灰，不要再配別的顏色搶（12/27） */ { const I = items(p.items), n = I.filter(it => it.color != null).length; if (n && n < I.length) p = { ...p, items: I.map(it => it.color != null ? it : { ...it, color: '#aeb4c2' }) }; }
       /* 同一種量的長條用同一個顏色：每根各一色像積木，而且顏色沒有意思；老師自己指定顏色、或只有兩根要對照時照舊 */
       { const I = items(p.items); if (auto() && I.length > 2 && I.every(it => it.color == null)) p = { ...p, items: I.map(it => ({ ...it, color: '藍' })) }; } const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
