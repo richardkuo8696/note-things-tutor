@@ -160,7 +160,7 @@
   #lnRt button.did i{background:currentColor}#lnRt button.now i{width:9px;height:9px;border-color:var(--ln);background:var(--ln)}
   #lnRt button s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
   #lnRt u{pointer-events:none;flex:1 1 12px;min-width:8px;height:1px;background:currentColor;opacity:.2}#lnRt u.did{opacity:.7}
-  body.v15m #lnRt button:not(.now) s{display:none}#lnRt.few button:not(.now) s{display:none}#lnRt.few button:not(.now){flex:none;padding:0 6px;margin-inline:-6px}
+  #lnRt.same button.now s{display:none}#lnRt.same button.now{padding:0 6px;margin-inline:-6px}body.v15m #lnRt button:not(.now) s{display:none}#lnRt.few button:not(.now) s{display:none}#lnRt.few button:not(.now){flex:none;padding:0 6px;margin-inline:-6px}
   body.v15m #lnRt button:not(.now),#lnRt.few button:not(.now){position:relative}body.v15m #lnRt button:not(.now)::after,#lnRt.few button:not(.now)::after{content:"";position:absolute;inset:0 -18px}   /* 只剩圓點時，手指按得到的範圍左右各多 18，寬 45 */
     /* 每站只剩一兩個字時不如不寫：只留點，寫出現在這一站 */
   #lnRt button:focus-visible{outline:none}#lnRt button:focus-visible i{outline:2px solid var(--ln);outline-offset:3px}   /* 只剩圓點時按鍵又窄又高，外框要圈在圓點上 */
@@ -465,6 +465,17 @@
 
   /* ---------- 路線（讀 #sbOutline 的內容，外觀換成一條線上的站） ---------- */
   const rt = el('div', 'lnRt'); B.append(rt); let rtK = '', rtNm = '', rtN = 0, rtW = 0;
+  /* 路線上「現在這一節」和圖卡標題常常是同一句（「SR禁止狀態再確認」下面又一行「SR禁止狀態」），擠成兩行小字。
+     意思一樣就只留一個：只剩圓點的窄版留標題，寬版留路線（12/27） */
+  let dupK = '';
+  function dedupe() { try {
+    const w = eng().contentWindow, h = w.document.documentElement, t = w.document.getElementById('title'), b = rt.querySelector('button.now'), on = rt.classList.contains('on');
+    const k = [on, b && b.title, t && t.textContent, h.classList.contains('lnDup'), rt.className, B.classList.contains('v15m')].join('|'); if (k === dupK) return;
+    const same = !!(on && b && t && w.SB && w.SB.sameT && w.SB.sameT(b.title, t.textContent)), dots = B.classList.contains('v15m') || rt.classList.contains('few');
+    if (!w.document.getElementById('lnDupC')) { const c = w.document.createElement('style'); c.id = 'lnDupC'; c.textContent = 'html.lnDup #title#title{opacity:0!important}'; w.document.head.append(c); }
+    rt.classList.toggle('same', same && dots); h.classList.toggle('lnDup', same && !dots);
+    dupK = [on, b && b.title, t && t.textContent, h.classList.contains('lnDup'), rt.className, B.classList.contains('v15m')].join('|');
+  } catch (e) {} }
   function route() {
     const o = $('sbOutline'), ov = $('sbOv'); const dots = o ? [...o.querySelectorAll('span[title]')] : []; const on = lesson() && dots.length > 0;
     H.classList.toggle('lnRaw', !!o && !dots.length); rt.classList.toggle('on', on); if (!on) return;
@@ -554,8 +565,8 @@
   /* ---------- 點圖放大 ---------- */
   const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button><button type="button" class="lnPill w">課堂重點</button><button type="button" class="lnPill">換題目</button><button type="button" class="lnPill go">繼續</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
   const gb = el('button', 'lnGoB', '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.6v10.8c0 .8.9 1.300 1.600.8l7.800-5.400a1 1 0 0 0 0-1.600L5.600 1.800C4.900 1.300 4 1.800 4 2.600z"/></svg><span>繼續</span>'); gb.type = 'button'; gb.className = 'lnPill'; B.append(gb);
-  let hdOff = 0, hdW = null; const held = () => { const T = window.__triLive; try { const u = window.__ntHold && window.__ntHold(); if (u) return u; return live() && T && T.awayQ && !T.playing() && T.awayQ !== hdW && Date.now() > hdOff ? T.awayQ : null; } catch (e) { return null; } };
-  const goOn = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (window.__ntResume && window.__ntResume()) { H.classList.remove('lnHd'); return; } const h = held(); if (!h) return; hdOff = Date.now() + 1500; hdW = h; H.classList.remove('lnHd'); say(h.k === 'think' ? '我想好了' : '好了，繼續'); };
+  /* 停住沒有只由 voice-ui.js 決定（它同時管麥克風），這裡不另外判斷 */
+  const held = () => { try { return window.__ntHold ? window.__ntHold() : null; } catch (e) { return null; } }, goOn = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (window.__ntResume) window.__ntResume(); };
   gb.onclick = sy.children[4].onclick = goOn;
   sy.children[0].onclick = () => say('我看不懂這裡，換更簡單的方式再講一次。'); sy.children[1].onclick = () => say('請講慢一點。');
   /* 下課後：以前畫面停在最後一張圖，找不到回首頁的路 → 同一個位置換成「課堂重點」「換題目」 */
@@ -621,9 +632,9 @@
     if (performance.now() > beadT && beadRead()) beadGo(600);
     if (!P) layout();
     const L = lesson(), s = [B.dataset.ux, L, B.dataset.theme, H.dataset.u2look, H.dataset.lk, H.style.getPropertyValue('--u2bg'), H.style.getPropertyValue('--u2acc'), ho].join(); if (s !== sk) { sk = s; colors(); kick(); }
-    try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); knots();
+    try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); dedupe(); knots();
     const sv = !!($('solveBar') && $('solveBar').classList.contains('on')); H.classList.toggle('lnSv', sv);
-    { const h = held(), o = !!h; if (o !== H.classList.contains('lnHd')) { H.classList.toggle('lnHd', o); if (o) { const t = h.k === 'think' ? '想好了' : '繼續'; gb.querySelector('span').textContent = t; sy.children[4].textContent = t; } } if (o) { const y = Math.round(LY) + 'px'; if (gb.style.getPropertyValue('--lnGy') !== y) gb.style.setProperty('--lnGy', y); } }
+    { const h = held(), o = !!h; if (o !== H.classList.contains('lnHd')) { H.classList.toggle('lnHd', o); } if (o) { const y = Math.round(LY) + 'px'; if (gb.style.getPropertyValue('--lnGy') !== y) gb.style.setProperty('--lnGy', y); } }
     { const q = B.classList.contains('quiet'), e = $('qEnd'), done = !!L && !live() && (!q || !!e && getComputedStyle(e).display === 'none') && !['conn', 'think'].includes(B.dataset.ux); sy.classList.toggle('done', done); }
     sy.classList.toggle('on', !!L && sel < 0 && !B.classList.contains('agmenu') && !sv && !($('upPill') && $('upPill').classList.contains('show')));
     { const h = home.querySelector('h1'), t = headline(); if (h.textContent !== t && !h.classList.contains('sw')) { h.classList.add('sw'); setTimeout(() => { const n = headline(); h.textContent = n; h.classList.toggle('long', n.length > 12); h.classList.remove('sw'); }, 200); } }

@@ -1,4 +1,4 @@
-// 語音線的誤觸：手掌、筆劃過、連點、快速停點、滑一半放棄、換格那一刻、斷網、停住後按住問。每個最後都要回得到「正在講」或「停住」，不可以卡在中間。
+// 語音線的誤觸：手掌、筆劃過、連點、快速停點、滑一半放棄、換格那一刻、斷網、停住後打開麥克風問。每個最後都要回得到「正在講」或「停住」，不可以卡在中間。
 // node app/test/voice-mis.js [情境…]（palm palmPen pen dbl fast cancel frame net ask；全部約 1.5 分鐘，PAR=同時幾個）
 const { open, sleep } = require('./h');
 const LES = { title: '自由落體', plans: [{ name: '一條路', secs: ['觀察', '公式', '算一題'] }], pick: 1, frames: [
@@ -6,8 +6,8 @@ const LES = { title: '自由落體', plans: [{ name: '一條路', secs: ['觀察
   { say: '為什麼會越來越快呢？因為重力一直在拉它，速度每秒都增加，所以長條一根比一根高。', show: { b: { kind: 'bars', items: [{ label: '1 秒', v: 9.8 }, { label: '2 秒', v: 19.6 }] } } },
   { say: '所以掉落的距離跟時間的平方成正比，時間變兩倍，距離就變四倍，這是最重要的一句。', show: { c: { kind: 'formula', tex: 'h=\\frac12 gt^2' } } }], ask: '時間變三倍，距離變幾倍？' };
 const S = {
-  async palm(x) { await x.T('touchStart', 120, 0, 60); await sleep(900); let g = await x.G(); x.ok(!g.held, '手掌靠在線上不可以停'); await x.T('touchEnd'); await sleep(300); await x.fine('手掌離開後'); },
-  async palmPen(x) { await x.T('touchStart', 120); await sleep(700); x.ok((await x.G()).held, '（準備）按住會停'); await x.pen(600, 300, 700, 340); await sleep(300); await x.T('touchEnd'); await sleep(400); x.ok(!(await x.G()).held, '筆一落下，剛才手掌的按住要取消、接著講'); await x.fine('寫完後', 1800); },
+  async palm(x) { await x.T('touchStart', 120, 0, 60); await sleep(900); let g = await x.G(); x.ok(!g.held, '手掌靠在線上不可以停'); await x.T('touchEnd'); await x.T('touchStart', 120); await sleep(1500); await x.T('touchEnd'); await sleep(200); x.ok(!(await x.G()).held, '靠很久才離開也不算'); await sleep(300); await x.fine('手掌離開後'); },
+  async palmPen(x) { await x.T('touchStart', 120); await sleep(700); await x.pen(600, 300, 700, 340); await sleep(300); await x.T('touchEnd'); await sleep(400); x.ok(!(await x.G()).held, '筆一落下，剛才靠著的手掌不算，要接著講'); await x.fine('寫完後', 1800); },
   async pen(x) { const n = x.ai(); await x.pen(700, 400, 760, x.LY + 30); await x.pen(500, x.LY - 5, 700, x.LY + 5); await x.pen(520, x.LY, 521, x.LY); let g = await x.G(); x.ok(!g.held && x.ai() === n, '寫字劃過線不可以停、不可以送出'); await x.T('touchStart', 120); await sleep(500); g = await x.G(); await x.T('touchEnd'); x.ok(!g.held, '剛寫完時靠上來的手不算'); await x.fine('寫完後', 1900); },
   async dbl(x) { await x.tap(120); await sleep(90); await x.tap(120); await sleep(500); x.ok(!(await x.G()).held, '連點兩下＝停了又繼續'); await x.fine('連點後'); },
   async fast(x) { const n = x.ai(); for (let i = 0; i < 20; i++) { await x.tap(120, 25); await sleep(60); } await sleep(600); const g = await x.G(); x.ok(!g.held && g.ux === 'speak', '停和繼續十次後要接著講：' + g.ux); x.ok(x.ai() === n && new Set(x.a.tts).size === x.a.tts.length, '不可以叫 AI 或重念'); await x.fine('十次後'); },
@@ -15,8 +15,8 @@ const S = {
     await go(-90, 'back'); let g = await x.G(); x.ok(!/再說一次/.test(g.said), '滑回來要算放棄'); x.ok(!g.cue, '放棄後手勢名字要收起來'); await go(90, 'cancel'); g = await x.G(); x.ok(!/跳過/.test(g.said) && !g.cue && x.ai() === n, '系統收走手指也要算放棄'); if (g.held) await x.tap(120); await sleep(400); await x.fine('放棄後'); },
   async frame(x) { for (let k = 1; k < 3; k++) { for (let i = 0; i < 400 && (await x.G()).cur < k; i++) await sleep(25); await x.tap(120, 20); await sleep(500); let g = await x.G(); x.ok(g.held, '換到第 ' + (k + 1) + ' 格那一刻點，要停'); const c = g.cur, h = g.stage; await sleep(1500); g = await x.G(); x.ok(g.cur === c && Math.abs(g.stage - h) < 3, '停住時畫面不可以自己往下換'); await x.tap(120); await sleep(400); g = await x.G(); x.ok(!g.held && g.ux === 'speak', '再點要接著講'); } },
   async net(x) { await x.a.online(false); await sleep(400); await x.tap(120); await sleep(600); let g = await x.G(); x.ok(g.held, '斷網時也要停得下來'); await sleep(1500); await x.a.online(true); await sleep(2500); if ((await x.G()).held) { await x.tap(120); await sleep(600); } g = await x.G(); x.ok(!g.held && g.live, '接回來後要能繼續：' + [g.held, g.live, g.ux]); await x.fine('接回來後'); },
-  /* 停住後不必先按繼續，按住線就能問：這句要交給老師，還要說清楚學生只聽到哪裡，畫面留在原處，答完能接回去 */
-  async ask(x) { await sleep(1500); await x.tap(120); await sleep(1500); const g0 = await x.G(); x.ok(g0.held, '（準備）停住'); const n = x.a.calls.length, m = x.a.tts.length; await x.T('touchStart', 120); await sleep(600); await x.a.say('那空氣阻力呢', false); await sleep(200); await x.T('touchEnd'); await x.a.say('那空氣阻力呢'); await sleep(400); let g = await x.G(); x.ok(!g.held && !g.go, '一開口就不該還顯示「繼續」'); for (let i = 0; i < 60 && x.a.tts.length === m; i++) await sleep(200);
+  /* 停住後打開麥克風就能問：這句要交給老師，還要說清楚學生只聽到哪裡，畫面留在原處，答完能接回去 */
+  async ask(x) { await sleep(1500); await x.tap(120); await sleep(1500); const g0 = await x.G(); x.ok(g0.held, '（準備）停住'); const n = x.a.calls.length, m = x.a.tts.length; await x.L.evaluate(() => document.querySelector('#mxMicP').click()); await sleep(900); await x.a.say('那空氣阻力呢', false); await sleep(200); await x.a.say('那空氣阻力呢'); await sleep(400); let g = await x.G(); x.ok(!g.held && !g.go, '一開口就不該還顯示「繼續」'); for (let i = 0; i < 60 && x.a.tts.length === m; i++) await sleep(200);
     const c = x.a.calls.slice(n).filter(c => /brain|sbdraw/.test(c.k)), t = JSON.stringify(c.map(c => c.bd.messages.slice(-4))); x.ok(c.length && /空氣阻力/.test(t), '問題要交給老師：' + x.a.calls.slice(n).map(c => c.k)); x.ok(/聽到/.test(JSON.stringify(c.map(c => c.bd.messages))), '要告訴老師學生聽到哪裡'); x.ok(x.a.tts.length > m, '老師要回答');
     if (process.env.SHOW) console.log(t.slice(-1800), '\n念：', x.a.tts.slice(m).join('｜')); }
 };

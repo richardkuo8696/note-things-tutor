@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1147）
+/* Note Things Beta：三段式語音轉接層（build 1227.1242）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -975,7 +975,8 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
     const ship = () => { if (!pend) return; const t = pend; pend = ''; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
-      end() { if (dead || ended) return; ship(); ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
+      /* 12/27 根因：自動接著教時一開頭就換格，第一段還沒有字就收尾 → 千問回「input text is valid」、畫面跳出錯誤。沒有字的段不送，直接算念完 */
+      end() { if (dead || ended) return; ship(); ended = true; if (!sent.trim()) { setTimeout(fin, 0); return; } put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
       cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
   return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
 /* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
@@ -987,11 +988,12 @@ const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u
   function begin(onAudio, onFinal) { const segs = []; let i = 0, ended = false, dead = false, finSent = false;
     const adv = () => { if (dead) return; while (segs[i] && segs[i].fin) { const nx = segs[i + 1]; if (!nx) break; i++; if (nx.pre) onAudio(zeros(nx.pre), { brk: nx.pre }); nx.buf.forEach(a => onAudio(a, null)); nx.buf = []; }
       if (ended && !finSent && segs[i] && segs[i].fin && i === segs.length - 1) { finSent = true; onFinal(); } };
-    const mk = pre => { const sg = { buf: [], fin: false, pre: pre || 0 }; segs.push(sg); const me = segs.length - 1;
-      sg.h = QTTS.begin(a => { if (dead) return; if (me === i) onAudio(a, null); else sg.buf.push(a); }, () => { sg.fin = true; adv(); }); return sg; };
+    const mk = pre => { const sg = { buf: [], fin: false, pre: pre || 0, lead: 0, used: false }, lead = () => { if (sg.lead) { const m = sg.lead; sg.lead = 0; onAudio(zeros(m), { brk: m }); } }; segs.push(sg); const me = segs.length - 1;
+      sg.h = QTTS.begin(a => { if (dead) return; if (me === i) { lead(); onAudio(a, null); } else sg.buf.push(a); }, () => { if (!dead && me === i) lead(); sg.fin = true; adv(); }); return sg; };
     let cur = mk(0);
-    return { text(t, flush) { if (!dead) cur.h.text(t, flush); },
-      brk(ms) { if (dead || ended) return false; cur.h.end(); cur = mk(Math.max(MARK, ms || 0)); return true; },
+    return { text(t, flush) { if (dead) return; if (t && t.trim()) cur.used = true; cur.h.text(t, flush); },
+      /* 這一段還沒有字就換格：不另開一段，停頓放在它前面 */
+      brk(ms) { if (dead || ended) return false; const m = Math.max(MARK, ms || 0); if (!cur.used && !cur.lead && cur === segs[i]) { cur.lead = m; return true; } cur.h.end(); cur = mk(m); return true; },
       end() { if (dead || ended) return; ended = true; cur.h.end(); adv(); },
       cancel() { if (dead) return; dead = true; segs.forEach(sg => { try { sg.h.cancel(); } catch (e) {} }); } }; }
   return { begin }; })();
@@ -1346,7 +1348,7 @@ class TriLive extends EventTarget {
         const r = await claude({ model: HAIKU, max_tokens: 220, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。學生的話是語音辨識的文字，篇名、人名、術語常被聽成同音或近音字（例如「竹子舞退寢師」其實是〈燭之武退秦師〉、「拉不拉斯」是拉普拉斯）：先推回最可能的真實名稱再分類，title 寫正確名稱。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、國文、英文、繪畫","title":"這次在教的章節或主題，2～12 字","fixed":"學生最新一句只把同音錯字改對後的句子（沒有錯字就照抄；不要補上前面對話的內容、不要改寫或換成別的問題）"}。如果還只是寒暄、看不出在學什麼，或句子不通、推不出合理的真實名稱，輸出 {"subject":""}；不要因為聽不懂的詞就歸成遊戲或別的科。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? (window.__mixJ || JSON.parse)(m[0]) : {};
         const fx = String(o.fixed || '').trim().slice(0, 200);
-        if (fx && lastU && norm(fx) !== norm(lastU.b.text) && !/（聽寫原文：/.test(lastU.b.text) && fixOK(lastU.b.text, fx)) { const orig = lastU.b.text; lastU.b.text = fx + '（聽寫原文：' + orig.slice(0, 120) + '）'; Log.add('聽寫', '推回原意：' + orig.slice(0, 40) + ' → ' + fx.slice(0, 40)); }
+        if (fx && lastU && norm(fx) !== norm(lastU.b.text) && !/（聽寫原文：/.test(lastU.b.text) && fixOK(lastU.b.text, fx)) { const orig = lastU.b.text; lastU.b.text = fx + '（聽寫原文：' + orig.slice(0, 120) + '）'; (window.__mixFix = window.__mixFix || []).push([lastU.b.text, orig]); Log.add('聽寫', '推回原意：' + orig.slice(0, 40) + ' → ' + fx.slice(0, 40)); }
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
         /* 12/20 晚：以前拿 title 跟 V.tpName（「科目：標題」）比，永遠不一樣 → 同一科每句話都重送一次 topic。同一科就不送（章節由老師自己決定） */
         if (sj === cur) { if (T) T.topicAuto = true; return; }
@@ -2189,8 +2191,8 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     '#mxMicP{display:none}body:not(.v15m):not(.quiet) #mxMicP{all:unset;box-sizing:border-box;position:fixed;z-index:20;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;'+
       'background:var(--pane);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;transition:opacity .2s,scale .25s cubic-bezier(.2,.9,.3,1.3),background-color .2s,color .2s}'+
     'body:not(.v15m):not(.quiet) #mxMicP:active{scale:.9}body.mxMicPaused:not(.v15m):not(.quiet) #mxMicP{background:var(--ink);color:var(--pane);border-color:var(--ink)}';
-  /* 自己畫的圖示（不用表情符號）：麥克風＋暫停兩槓／麥克風＋斜線 */
-  const ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="7" height="11" rx="3.5"/><path d="M3.5 11a6 6 0 0 0 12 0M9.5 17v3"/><path d="M18 5v6M21 5v6"/></svg>';
+  /* 自己畫的圖示（不用表情符號）：開著＝麥克風／關著＝麥克風＋斜線（不要再畫暫停兩槓，會跟語音鍵的暫停搞混） */
+  const ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3"/></svg>';
   const ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 3l16 18"/></svg>';
   const setPause=v=>{LSs('mic_pause',v?'1':'0');sync();};
   const sync=()=>{const p=window.__micPaused();if(!B)return;B.classList.toggle('mxMicPaused',p);const b=$('mxMicP');
@@ -16221,7 +16223,8 @@ const SBV=(()=>{
     '- 一段只教一個新東西，照這個順序說出口：手上有什麼 → 哪裡不夠用 → 所以需要它 → 它是什麼、在圖上哪裡 → 一個最小的例子。還沒教過的名詞不要拿來解釋別的東西。\n'+
     '- 教元件、裝置、構造、實物時，先畫它本身：裡面怎麼接、訊號（電流、力、水、資料…）從哪裡進、經過哪裡、從哪裡出來，一格走一步；他看過怎麼動了，才用表格或文字卡整理。表格、文字卡不可以是一個新東西的第一張圖。\n'+
     '- 給路線的那張圖，每條只寫名稱和一句話，不用把每一節都列出來。\n'+
-    '- ask 要問到這段的要害：不懂道理就答不出來的那個點。每次寫 ask 時，前面先寫 "qt"："why"（為什麼會這樣、為什麼需要它）、"spot"（給一個錯的說法或接法，請他找哪裡不對）、"if"（拿掉或改掉一個東西，會發生什麼、為什麼）、"val"（算出或讀出一個值）、"do"（讓他自己排、自己接、自己說一遍）。同一種不可以連續用；同一節 val 最多一次；換個數字再問一次算同一題。\n'+
+    '- ask 要問到這段的要害：不懂道理就答不出來的那個點。每次寫 ask 時，前面先寫 "qt"："why"（為什麼會這樣、為什麼需要它）、"spot"（給一個錯的說法或接法，請他找哪裡不對；四題裡最多一題，不要每次都是某個人說了一句話）、"if"（拿掉或改掉一個東西，會發生什麼、為什麼）、"val"（算出或讀出一個值）、"do"（讓他自己排、自己接、自己說一遍）。同一種不可以連續用；同一節 val 最多一次；換個數字再問一次算同一題。\n'+
+    '- 同一個例子、同一張表最多連用兩段，之後換一個。已經說過的結論不要再講一遍，直接用它往上走。\n'+
     '- 學生剛才的回答是對的、而且說得出道理，就在 JSON 最外層加 "right":true。這段沒有往上教（在補他不會的、或在回答別的問題）就加 "stay":true。';
   const svt=()=>(SAVE()?SVTXT+(TCH()?TCTXT:''):'')+(HKL?HKL.guide:'');
   if(SAVE())GX.logic.push('• 畫真的電路（講鎖存器、正反器、暫存器時先用這些，表格放後面）：SR 鎖存器兩個互相接回去的閘 {"kind":"sr_latch","S":1,"R":0}；放開後記得住就再 show {"S":0,"R":0,"Q":1}（Q 寫原本記住的值），真值表才寫 {"kind":"sr_latch","view":"table"}。D 鎖存器整個電路 {"kind":"d_latch","D":1,"E":1,"Q":0}。自己接有回授的閘也可以：{"kind":"logic","gates":[{"id":"Q","type":"NOR","in":["R","Qn"]},{"id":"Qn","type":"NOR","in":["S","Q"]}],"out":{"Q":"Q","Q\'":"Qn"},"values":{"S":0,"R":0,"Q":1}}。D 正反器排成一排的移位暫存器 {"kind":"shift_register","state":"0100"}（現在每顆記住什麼）；時脈來一次、從左邊送 1 進去就再 show {"state":"0100","in":1}，每個位元會沿著線走到下一顆；下一次把 state 寫成新的 "1010"。一起存進去的暫存器 {"kind":"ff_register","load":"1011"}。\n');
@@ -16240,6 +16243,10 @@ const SBV=(()=>{
      只放寬沒有數字、或只有 0 和 1 的短回答；要算數字的科目照舊先算。mixa_sq=0 關 */
   const NUMSJ_RE=/微積分|代數|數學|複變|統計|機率|電路|電磁|電子|物理|力學|化學|化工|會計|經濟|訊號|控制/;
   const shortA=(u,sj)=>{u=String(u||'').trim();return !!u&&LSG('mixa_sq')!=='0'&&u.length<=30&&!NUMSJ_RE.test(sj)&&!CALC_RE.test(u)&&!/[2-9]|[二三四五六七八九十百千]|[?？]|多少|幾|怎麼|算/.test(u)&&!/[01]{9}/.test(u);};
+  /* 不分科目（12/27 晚 Richard 按卡「全部照建議修」）。根因：看科目決定要不要先算，會計、經濟整堂都先算，可是題目多半在問道理。
+     現在看上一題問什麼：問道理的、他的回答裡沒有要算的數字 → 少想；QUICK 裡仍保留「多步驟的計算要先算」 */
+  const noNum=u=>!CALC_RE.test(u)&&!/[2-9]|[二三四五六七八九十百千萬]|[?？]|多少|幾|怎麼|算/.test(u)&&!/[01]{9}/.test(u);
+  const deepA=u=>{u=String(u||'').trim();const l=TC.q[TC.q.length-1];return !!u&&LSG('mixa_sq')!=='0'&&TCH()&&!!l&&!!OL.secs&&l.of===OL.secs&&qDeep(l.qt)&&u.length<=150&&noNum(u);};
   function quick(job,img){if(LSG('mixa_quick')==='0'||job.fine||img||!SYNC())return '';if(STEP_RE.test(job.req)&&svTxt(job))return '解題步驟，數字已經驗算過';const stu=stuOf(job.req),q=stu||String(job.req||'').slice(0,200),sj=String(V15.subj||'');
     if(ORIG_RE.test(stu))return '問原題';
     if(HUM_RE.test(sj)&&!HCALC_RE.test(q))return '語文類科目';
@@ -16249,6 +16256,7 @@ const SBV=(()=>{
     /* 12/22 計算題也少想（Richard 按卡「測過再改」）：真模型 19 次（分離變數、一階線性、降溫、二階線性、戴維寧、回答老師、換方法）答案全對，第一格平均 3.7 秒。
        提示裡保留「多步驟的計算還是要先算過」。沒測過的照舊先想：推導、證明，和很長的題目。 */
     if(SAVE()&&shortA(stu,sj))return '簡短回答';
+    if(SAVE()&&deepA(stu))return '回答道理';
     if(stu&&!Q55()&&stu.length<=150&&!/推導|證明/.test(stu))return '計算題';
     return '';}
   const Q55=()=>LSG('mixa_quick')==='55';let warmM=S56;
@@ -16737,7 +16745,7 @@ const SBV=(()=>{
      之後每段由程式告訴老師：這段教哪一階、哪些詞還沒教、上一題是什麼類型。換節由程式核對：每一階教過、而且答對過一題問道理的。
      TC.of 對著這條路線（OL.secs），換路線就作廢重排 ── */
   const TC={of:null,pts:null,list:null,busy:0,bad:0,q:[],why:{},hold:0,early:[]};
-  const TC_ASK='這次不用上課、不要寫 frames，只輸出一個 JSON 物件：{"list":[{"fig":"這一節第一張圖畫什麼：用哪一種 kind、畫出它的哪個樣子","why":"這一節最要害的一題，問為什麼，30 字內","k":[{"t":"這一階教什麼，4～18 字","new":["第一次出現的名詞或符號"],"from":"從哪裡接過來","gap":"手上的東西哪裡不夠用"}]}],"got":[老師已經講過的階]}\n規則：\n- list 一節一個，順序和數量跟大綱一樣。每節 2～5 階，前一階會了才上得去下一階；一階只有一個新東西，要兩個沒教過的才講得懂就拆開。\n- fig 要是真的東西本身（電路接線、裝置、力作用在物體上、實物…），不可以是表格或文字卡；沒有現成的 kind 就寫用 scene 或 geo 畫什麼。語文、觀念類沒有實物的，寫最貼切的情境圖。\n- why 要不懂道理就答不出來，而且只用這一節和前面教過的東西就答得出來；不要問數值。\n- gap 寫為什麼非有它不可，不能只寫「接著學」。每個欄位都簡短。\n- got：老師已經講過的階的編號（所有節的 k 連著從 1 編號）。';
+  const TC_ASK='這次不用上課、不要寫 frames，只輸出一個 JSON 物件：{"list":[{"fig":"這一節第一張圖畫什麼：用哪一種 kind、畫出它的哪個樣子","why":"這一節最要害的一題，問為什麼，30 字內","k":[{"t":"這一階教什麼，4～18 字","new":["第一次出現的名詞或符號"],"from":"從哪裡接過來","gap":"手上的東西哪裡不夠用"}]}],"got":[老師已經講過的階]}\n規則：\n- list 一節一個，順序和數量跟大綱一樣。每節 1～3 階，前一階會了才上得去下一階；一階只有一個新東西。同一個道理換個例子、換個說法不算新的一階。\n- fig 要是真的東西本身（電路接線、裝置、力作用在物體上、實物…），不可以是表格或文字卡；沒有現成的 kind 就寫用 scene 或 geo 畫什麼。語文、觀念類沒有實物的，寫最貼切的情境圖。\n- why 要不懂道理就答不出來，而且只用這一節和前面教過的東西就答得出來；不要問數值。\n- gap 寫為什麼非有它不可，不能只寫「接著學」。每個欄位都簡短。\n- got：老師已經講過的階的編號（所有節的 k 連著從 1 編號）。';
   const tcOn=()=>TCH()&&!!OL.secs&&TC.of===OL.secs&&!!TC.pts&&!MAT.on;
   function tcRun(a){if(!TCH()||!OLON()||!OL.secs||MAT.on||TC.busy||TC.of===OL.secs||(TC.badOf===OL.secs&&TC.bad>1)||OL.cur>=OL.secs.length)return;TC.busy=1;const s0=OL.secs,sj=subjNow(),t0=T();
     Claude.call({system:sbSys(sbFixed(),'',matSys('')),messages:[{role:'user',content:'這堂課的大綱（路線「'+OL.name+'」）：\n'+s0.map((x,i)=>(i+1)+'. '+x).join('\n')+(OL.cur?'\n現在在第 '+(OL.cur+1)+' 節。':'')+'\n\n老師已經講了：\n'+((covTxt()||a.said.join('\n')).slice(-1500)||'（還沒講）')+'\n\n'+TC_ASK}],m:S56,effort:HK()?'medium':'low',max_tokens:HK()?10000:6000,timeout:60000,task:'figlist'})
@@ -16755,26 +16763,31 @@ const SBV=(()=>{
   const hasPic=a=>(a.frames||[]).some(x=>Object.values((x.final||x.raw||{}).show||{}).some(p=>p&&p.kind&&(p.view||!FLATK.test(p.kind))&&p.view!=='table'));
   const tcW=(t,w)=>/^[\x20-\x7e]+$/.test(w)?new RegExp('(?<![A-Za-z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])').test(t):String(t).replace(/\s+/g,'').includes(w.replace(/\s+/g,''));
   const tcBan=k=>{const now=tcNow(k),ok=[OL.name,OL.secs[k]].concat(...TC.pts.filter(p=>p.st>0||now.includes(p)).map(p=>[p.t].concat(p.nw))).join(' ; ');return [...new Set([].concat(...TC.pts.filter(p=>p.st===0&&!now.includes(p)&&p.sec<=k+1).map(p=>p.nw)))].filter(w=>w.length>1&&!tcW(ok,w)).slice(0,14);};
-  function tcTxt(k){const Q=TC.q.slice(-6),l=Q[Q.length-1],qs=(l?'\n上一題是「'+QN[l.qt]+'」，這次的 ask 換一種。'+(Q.length>1&&Q.slice(-3).filter(x=>x.qt==='val').length>1?'最近一直在問數值，這次不可以再問數值。':''):'')+(Q.length?'\n問過的題目，不要再問一樣的（只換數字也算一樣）：'+Q.map(x=>'「'+x.q.slice(0,40)+'」').join(''):'');
-    if(!tcOn())return qs+olLong(k);const now=tcNow(k),L=tcOf(k),x=TC.list[k]||{},wy=!!TC.why[k],ban=tcBan(k),ey=TC.early.filter(w=>L.some(p=>p.st===0&&p.nw.includes(w))||ban.includes(w));
-    return '\n【這一段】（只給你看，不要念出來）'+(now.length?'只教'+(now.length>1?'這兩步（他要快）':'這一步')+'：'+now.map(p=>'「'+p.t+'」'+(p.nw.length?'，新東西是'+p.nw.join('、'):'')+(p.from?'；從這裡接過來：'+p.from:'')+(p.gap?'；為什麼需要它：'+p.gap:'')).join('。')+'。'+(ban.length?'\n後面才教，這段的話、圖、題目先不要用到：'+ban.join('、')+'。':'')+(ey.length?'\n之前太早說出「'+ey.join('」「')+'」，他還沒學過，不要當成他已經懂。':'')+(l&&!l.ok?'\n他如果答錯、說不懂或答非所問：這段留在原地把缺的補起來，不要往上，加 "stay":true。':''):
+  function tcTxt(k){const Q=TC.q.slice(-6),l=Q[Q.length-1],qs=(l?'\n上一題是「'+QN[l.qt]+'」，這次的 ask 從這幾種挑：'+Object.keys(QN).filter(t=>t!==l.qt&&!(t==='spot'&&Q.slice(-3).some(x=>x.qt==='spot'))&&!(t==='val'&&Q.slice(-3).filter(x=>x.qt==='val').length>1)).map(t=>'「'+QN[t]+'」').join('')+'。'+(Q.length>1&&Q.slice(-3).filter(x=>x.qt==='val').length>1?'最近一直在問數值，這次不可以再問數值。':''):'')+(Q.length?'\n問過的題目，不要再問一樣的（只換數字也算一樣）：'+Q.map(x=>'「'+x.q.slice(0,40)+'」').join(''):'');
+    if(!tcOn())return qs+olLong(k);const now=tcNow(k),L=tcOf(k),x=TC.list[k]||{},wy=!!TC.why[k],nn=OL.nk===k&&OL.nl===OL.secs?OL.nn:0,sk=TC.pts.filter(p=>p.st===-1).slice(-4),ban=tcBan(k),ey=TC.early.filter(w=>L.some(p=>p.st===0&&p.nw.includes(w))||ban.includes(w));
+    return '\n【這一段】（只給你看，不要念出來）'+(now.length&&(wy||nn>=4)?(wy?'他已經答對過這一節問道理的題目':'這一節已經教了 '+nn+' 段')+'，不要再繞同一個道理。還沒教的：'+L.filter(p=>p.st===0).map(p=>'「'+p.t+'」').join('')+'。後面真的用得到的，這段用一句話帶過就好；然後收尾、加 "sec_done":true。':now.length?'只教'+(now.length>1?'這兩步（他要快）':'這一步')+'：'+now.map(p=>'「'+p.t+'」'+(p.nw.length?'，新東西是'+p.nw.join('、'):'')+(p.from?'；從這裡接過來：'+p.from:'')+(p.gap?'；為什麼需要它：'+p.gap:'')).join('。')+'。'+(ban.length?'\n後面才教，這段的話、圖、題目先不要用到：'+ban.join('、')+'。':'')+(ey.length?'\n之前太早說出「'+ey.join('」「')+'」，他還沒學過，不要當成他已經懂。':'')+(l&&!l.ok?'\n他如果答錯、說不懂或答非所問：這段留在原地把缺的補起來，不要往上，加 "stay":true。':''):
         '這一節要教的都教過了，不要再加新東西。'+(wy?'他也答對過問道理的題目：一句話收尾，加 "sec_done":true。':'還差他自己說出道理：他剛才如果答對了問道理的題目，就收尾加 "right":true 和 "sec_done":true；還沒有，就用很短的一段幫他抓住關鍵，ask 問：「'+(x.why||'為什麼會這樣')+'」（可以改成貼著剛才例子的說法，但要問道理）。'))+
       (!(TC.pic||{})[k]&&x.fig?'\n這一節還沒畫過它本身：第 0 格就畫 '+x.fig+'，讓他看到它怎麼動；表格留到後面整理。':'')+qs+
-      (now.length||!wy?'\n這一節還有沒教的、或他還沒答對過問道理的題目時，不要加 sec_done（程式不會換節）；學生自己說跳過、往下教，就照他的。':'');}
+      (sk.length?'\n前面略過沒細講的：'+sk.map(p=>p.t).join('、')+'。用到時先用一句話說明它是什麼。':'')+(!wy&&nn<4?'\n他還沒答對過這一節問道理的題目時，不要加 sec_done（程式不會換節）；學生自己說跳過、往下教，就照他的。':'');}
   /* 這一節都教過了、還沒答對過問道理的，老師卻又問數值：換成事先準備好的那一題 */
   function tcAsk(a,q,qt){a.qT=qType(q,qt);if(!tcOn()||OL.cur>=OL.secs.length)return q;const k=OL.cur,y=(TC.list[k]||{}).why;if(!y||a.qT!=='val'||tcNow(k).length||TC.why[k]||TC.q.some(x=>askSame(x.q,y)))return q;tlog('題目','又是問數值，換成問道理的那一題');a.qCh=1;a.qT='why';return y;}
+  /* 換節前的預告（「下一節我們來看…」）不算提早教 */
+  const PREV_RE=/接下來|下一(節|段|步|個)|等一下|等等|待會|之後|後面|再來/;
   function tcTake(sp,a){if(!TCH()||!a||a.jump!=null&&!OL.secs)return;const stu=stuOf(a.q),l=TC.q[TC.q.length-1],on=tcOn()&&OL.cur<OL.secs.length,k=a.tcK=OL.cur;
     if(l&&!l.ok&&stu&&(sp.right===true||(a.rx&&a.rx.k==='ok'))){l.ok=1;if(l.of===OL.secs&&qDeep(l.qt))TC.why[l.k]=1;}
     if(a.qCh)['ans','ok','hint'].forEach(x=>delete sp[x]);
-    if(on){const now=sp.stay===true?[]:tcNow(k),pic=TC.pic,all=a.said.join(' '),ban=tcBan(k).filter(w=>tcW(all,w));if(ban.length){TC.early=TC.early.concat(ban).slice(-8);tlog('階梯','還沒教就先說到：'+ban.join('、'));}
+    if(on){const now=sp.stay===true?[]:tcNow(k),pic=TC.pic,all=a.said.join('').split(/(?<=[。！？!?])/).filter(t=>!PREV_RE.test(t)).join(' '),ban=a.jump!=null?[]:tcBan(k).filter(w=>tcW(all,w));if(ban.length){TC.early=TC.early.concat(ban).slice(-8);tlog('階梯','還沒教就先說到：'+ban.join('、'));}
       now.forEach(p=>{p.st=1;});if(hasPic(a))TC.pic=Object.assign({},pic,{[k]:1});const full=!tcNow(k).length,skip=/跳過|下一|往下|不用|略過/.test(stu);
-      if(sp.sec_done&&!skip&&!(full&&TC.why[k])&&TC.hold<3){TC.hold++;sp.sec_done=false;tlog('階梯',full?'還沒答對過問道理的題目，先不換節':'這一節還有沒教的，先不換節');}
+      if(sp.sec_done&&!skip&&!TC.why[k]&&TC.hold<2&&!(OL.nk===k&&OL.nl===OL.secs&&OL.nn>=4)){TC.hold++;sp.sec_done=false;tlog('階梯',full?'還沒答對過問道理的題目，先不換節':'這一節還有沒教的，先不換節');}
       else if(sp.sec_done){TC.hold=0;tcOf(k).forEach(p=>{if(p.st===0)p.st=-1;});}
       a.tcBk=()=>{now.forEach(p=>{p.st=0;});TC.pic=pic;};}}
   function tcQ(sp,a){const k=a.tcK==null?OL.cur:a.tcK,q=String(a.askSaid||sp.ask||'').trim();if(!q||!OL.secs||OL.plans)return;const it={q,qt:a.qT||qType(q,sp.qt),k,of:OL.secs,ok:0};TC.q.push(it);while(TC.q.length>12)TC.q.shift();const b=a.tcBk;a.tcBk=()=>{b&&b();TC.q=TC.q.filter(x=>x!==it);};}
   function svTake(sp,a){try{const S=window.__solve,n=parseInt(sp&&sp.step,10);if(!S||!S.on||!S.plan||LSG('mixa_solve')==='0'||!sp)return;S.aside=sp.aside===true;if(sp.solve_end===true){tlog('解題','他改學別的，結束這題');svStop();return;}if(!(n>0))return;const c0=S.cur,c=Math.min(n,S.plan.steps.length);if(c>c0){S.cur=c;S.bar();tlog('解題','老師講到第 '+c+' 步');}}catch(e){}}
+  const rePlan=(u,a)=>!!(a&&(a.fr||a.jump!=null))||!!u&&(newTp(u)||/換|跳|順序|調整|路線|大綱|從頭|重新|地基|改(教|學|成|上)|不(想|要|用)(再)?(學|教|上|聽|講)|(我|可以|能不能|想|要|先|直接|來).{0,6}(教|學|看|講|上|複習|練)/.test(u));
   function olTake(sp,a){svTake(sp,a);if(!OLON()||!sp||sjOf(a)!==subjNow())return;olSync();let ch='';if(TCH()&&OL.secs)try{tcTake(sp,a);}catch(e){log('MIX A','階梯：'+(e.message||e));}
     try{const okP=p=>p&&Array.isArray(p.secs)&&p.secs.filter(Boolean).length>=2;
+      /* 12/27 會計課：老師自己又寫一次路線，程式照收 → 進度歸零、教過的重教。正在照大綱教時，學生這次有說要換、要學別的才收 */
+      if(TCH()&&OL.secs&&OL.cur<OL.secs.length&&(Array.isArray(sp.plans)||sp.no_plan)&&!rePlan(stuOf(a&&a.q),a)){delete sp.plans;delete sp.pick;delete sp.no_plan;tlog('大綱','學生沒說要換，老師自己重排的不收');}
       if(Array.isArray(sp.plans)){const ps=sp.plans.filter(okP).slice(0,4).map(p=>({name:olT(p.name)||'路線',secs:p.secs.filter(Boolean).slice(0,TCH()?12:8).map(olT)}));if(ps.length){OL.plT=Date.now();OL.plans=ps;OL.secs=null;OL.cur=0;ch='給了 '+ps.length+' 條路線';}}
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
@@ -17040,8 +17053,9 @@ const SBV=(()=>{
   const pfDrop=why=>{const p=PF;PF=null;if(!p)return;p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}if(why)tlog('提早想',why);};
   const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),varyOf(a.kids,a.q),matSys(P0.stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:imgNote(P0.img)+P0.user}]:P0.user,a,A)}],qMsg(q1,m1)),m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
   /* 少做白工（12/27，只在省錢測試版）：字停住但聲音還在、或句子停在「然後」「因為」這種地方，多半還沒講完，先送出去的都要丟掉重付。等他真的停下來再送，最多等 1.5 秒。mixa_prew=0 關 */
+  /* 12/27 晚：聽寫的字比聲音晚 0.3～1 秒，聲音一停就送還是太早。最後的字是在聲音停了之後才到的（字追上了）→ 照舊送；還沒追上 → 等聲音停滿 1 秒 */
   const HALF_RE=/(然後|因為|所以|就是|如果|但是|可是|而且|還有|或者|或是|那個|這個|的話|以及|跟|和|把|被|在|從|對於|關於|一個|呃|嗯|，|、)$/;
-  const preWait=(t,quiet,used)=>!SAVE()||LSG('mixa_prew')==='0'||used>1500?0:quiet<450?120:HALF_RE.test(String(t||'').trim())?200:0;
+  const preWait=(t,quiet,used)=>!SAVE()||LSG('mixa_prew')==='0'||used>1500?0:quiet<450||(quiet<1000&&quiet<used+250)?120:HALF_RE.test(String(t||'').trim())?200:0;
   window.__mixPre={start(req,hctx){if(!PFON()||!stuOf(req))return;pfDrop();const job={req:String(req)};let P0,a;
       const sv=Object.assign({},MAT),sv2=Object.assign({},OL),un=window.__mixResume&&window.__mixResume.peek?window.__mixResume.peek(stuOf(req)):null,ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
       try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;Object.assign(MAT,sv);Object.assign(OL,sv2);if(un)un();if(window.__hoDone)window.__hoDone.told=ho;void L;}
@@ -17049,7 +17063,9 @@ const SBV=(()=>{
       p.p=Claude.call(Object.assign(reqOf(job,a,P0,m1,qk),{meta:p.meta,onText:(d,t)=>{if(p.dead)return;p.text=String(t||'');p.cb&&p.cb(d,p.text);}}));p.p.catch(()=>{p.bad=true;});tlog('提早想','字停住了，先請分鏡老師開始想');},
     wait:preWait,drop:()=>pfDrop('你還在講，取消')};
   /* 對得上就接手提早送的那份；內容有變（換科目、換題、剛好被打斷）就取消、照常重送 */
-  function pfTake(job,prevA,user){const p=PF;PF=null;if(!p||p.dead)return null;const ok=!p.bad&&p.key===String(job.req||'')&&p.prev===prevA&&p.sj===subjNow()&&T()-p.t<10000&&p.user===user;
+  /* 提早想之後，背景才把前面聽錯的字改回來（bridge 推回原意）：意思一樣，不用整份重想 */
+  const unfix=u=>{(window.__mixFix||[]).slice(-6).reverse().forEach(x=>{u=u.split(x[0]).join(x[1]);});return u;};
+  function pfTake(job,prevA,user){const p=PF;PF=null;if(!p||p.dead)return null;const ok=!p.bad&&p.key===String(job.req||'')&&p.prev===prevA&&p.sj===subjNow()&&T()-p.t<10000&&(p.user===user||SAVE()&&p.user===unfix(user));
     if(!ok){try{if(p.user!==user&&window.__pfDiff){let i=0;while(p.user[i]===user[i])i++;window.__pfDiff.push([p.user.slice(i-60,i+80),user.slice(i-60,i+80)]);}}catch(e){}p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}tlog('提早想','內容變了，重新送');return null;}tlog('提早想','接上，省 '+((T()-p.t)/1000).toFixed(1)+' 秒');return p;}
   /* 太久沒動靜就另外再送一份（12/22 夜）。根因：請求送出去後如果卡在路上或伺服器忙，要等 60 秒逾時才重來，那段時間老師完全沒聲音。
      現在：4.5 秒伺服器還沒開始回，或 14 秒還沒寫出第一個字（想太久），就再送一份「少想一點」的，誰先寫就用誰，另一份取消。mixa_hedge=0 關。 */
