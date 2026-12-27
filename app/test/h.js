@@ -43,6 +43,7 @@ async function open(o = {}) {
     if (!/\/claude\//.test(u)) { if (st.srv) { const x = await st.srv(u, r.request()); if (x) return r.fulfill({ status: x.status || 200, contentType: 'application/json', body: JSON.stringify(x.body || x) }); } return r.fulfill({ status: 200, contentType: 'application/json', body: /\/usage/.test(u) ? '{"ok":true,"rate":33,"today":{"pts":12.4,"items":[]},"thisMonth":{"pts":188,"items":[]},"month":{"pts":188,"items":[]},"cap":{}}' : /\/me/.test(u) ? '{"ok":true,"email":"student@example.com"}' : '{"ok":true}' }); }
     let bd = {}; try { bd = JSON.parse(r.request().postData() || '{}'); } catch (e) {}
     const k = kind(bd); calls.push({ t: (Date.now() - T0) / 1000, k, model: bd.model, bd });
+    if (st.cut) { st.cut--; return r.abort('connectionreset'); }   /* 這個請求的連線被重設，網路其實是好的 */
     if (st.fail) return r.fulfill({ status: st.fail, contentType: 'application/json', body: '{"type":"error","error":{"type":"overloaded_error","message":"測試：伺服器忙"}}' });
     let text = st.claude ? await st.claude(bd, k) : null;
     if (text == null) text = k === 'h-topic' ? '{"subject":"微積分","title":"導數的意義","fixed":""}' : k === 'h-kt' ? '["導數","切線"]' : k === 'h-other' ? '{}' : k === 'sbdraw' ? JSON.stringify(++sbN === 1 ? SB1 : SB2) : k === 'ack' ? '好，稍等一下。' : k === 'warm' ? '' : '好。導數就是瞬間的變化率，例如 $x^2$ 的導數是 $2x$。';
@@ -50,11 +51,12 @@ async function open(o = {}) {
     if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: text.show ? sseShow(text.show) : sse(text) }).catch(() => {});
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: bd.model, content: text ? [{ type: 'text', text }] : [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 } }) }).catch(() => {});
   });
-  await ctx.routeWebSocket(/qwen-relay/, ws => { if (st.offline) return ws.close(); const me = {}; wss.push(ws); ws.onMessage(m => { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
+  await ctx.routeWebSocket(/qwen-relay/, async ws => { if (st.offline) return ws.close(); const me = {}; if (st.slowWs) { const q = []; ws.onMessage(m => q.push(m)); await sleep(st.slowWs); setTimeout(() => q.forEach(m => on(m)), 0); } wss.push(ws); ws.onMessage(m => on(m)); function on(m) { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
     if (h.action === 'run-task') { me.task = j.payload.task; if (me.task === 'asr') asr = { ws, id: h.task_id }; ws.send(JSON.stringify({ header: { event: 'task-started', task_id: h.task_id }, payload: {} })); }
+    else if (h.action === 'continue-task' && me.task === 'tts' && st.ttsFail) { st.ttsFail--; try { ws.send(JSON.stringify({ header: { event: 'task-failed', task_id: h.task_id, error_code: 'InvalidParameter', error_message: 'Please ensure input text is valid.' }, payload: {} })); } catch (e) {} }
     else if (h.action === 'continue-task' && me.task === 'tts') { const txt = String(((j.payload || {}).input || {}).text || ''); if (txt.trim()) me.said = 1; if (txt) tts.push(txt); const n = Math.max(1, Math.round(txt.length * 0.22 * 24000 * 2 / 4800)); (async () => { for (let i = 0; i < n; i++) { const a = Buffer.alloc(4800); for (let k = 0; k < 2400; k++) a.writeInt16LE(Math.round(Math.sin(k / 3.5) * 800), k * 2); try { ws.send(a); } catch (e) { return; } await sleep(15); } })(); }
     else if (h.action === 'finish-task' && me.task === 'tts' && !me.said) { st.emptyTts = (st.emptyTts || 0) + 1; try { ws.send(JSON.stringify({ header: { event: 'task-failed', task_id: h.task_id, error_code: 'InvalidParameter', error_message: 'Please ensure input text is valid.' }, payload: {} })); } catch (e) {} }   /* 真的千問收到沒有字的念稿就是這樣回 */
-    else if (h.action === 'finish-task') setTimeout(() => { try { ws.send(JSON.stringify({ header: { event: 'task-finished', task_id: h.task_id }, payload: {} })); } catch (e) {} }, me.task === 'tts' ? 400 : 50); }); });
+    else if (h.action === 'finish-task') setTimeout(() => { try { ws.send(JSON.stringify({ header: { event: 'task-finished', task_id: h.task_id }, payload: {} })); } catch (e) {} }, me.task === 'tts' ? 400 : 50); } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push((e.stack || e.message || String(e)).split('\n').slice(0, 3).join(' | ').slice(0, 400)));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::|404/.test(m.text())) cons.push(m.text().slice(0, 240)); });
@@ -65,6 +67,8 @@ async function open(o = {}) {
     L: () => fr(/app-learn|app-phone|mixa\.html/) || pg.mainFrame(), N: () => fr(/app-notes/), sh: (f, q) => pg.screenshot({ path: f, ...(q || {}) }),
     say: (t, fin = true) => { if (asr) asr.ws.send(JSON.stringify({ header: { event: 'result-generated', task_id: asr.id }, payload: { output: { sentence: { text: t, sentence_end: !!fin, end_time: fin ? 1 : null } } } })); return !!asr; },
     /* 斷網：切斷所有連線，之後的請求都失敗；online(true) 恢復 */
+    /* 只有聽寫那條連線被伺服器關掉，網路是好的 */
+    dropAsr: async code => { const w = asr && asr.ws; asr = null; if (w) await w.close({ code: code || 1011, reason: 'x' }).catch(() => {}); },
     online: async on => { st.offline = !on; await ctx.setOffline(!on).catch(() => {}); if (!on) for (const w of wss.splice(0)) try { await w.close(); } catch (e) {} },
     /* 切到背景／回來 */
     hide: async h => { for (const f of pg.frames()) await f.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, h).catch(() => {}); },

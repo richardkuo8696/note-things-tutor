@@ -29,7 +29,7 @@ final class SmokeTests: XCTestCase {
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
         let app = XCUIApplication()
-        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
+        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1", "NT_MOVE_DIR": move]
         app.launch()
         let end = Date().addingTimeInterval(wait)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
@@ -39,6 +39,36 @@ final class SmokeTests: XCTestCase {
         let s = try String(contentsOfFile: file, encoding: .utf8)
         print("PROBE \(name): \(s)")
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any], s)
+    }
+
+    /// 從其他 App 搬過來：假裝已經選好的資料夾（系統的選資料夾畫面測不到）
+    var move: String { out + "/move" }
+
+    /// 清單、讀檔、整批匯入，再同步一次不可以多出來
+    func test10Move() throws {
+        let fm = FileManager.default
+        try? fm.removeItem(atPath: move)
+        try fm.createDirectory(atPath: move + "/物理/力學", withIntermediateDirectories: true)
+        for (name, pages) in [("微積分 筆記.pdf", 2), ("物理/力學/牛頓定律.pdf", 3)] {
+            try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { c in
+                for i in 1...pages { c.beginPage(); ("第 \(i) 頁" as NSString).draw(at: CGPoint(x: 60, y: 60), withAttributes: [.font: UIFont.systemFont(ofSize: 40)]) }
+            }.write(to: URL(fileURLWithPath: move + "/" + name))
+        }
+        try Data("x".utf8).write(to: URL(fileURLWithPath: move + "/不要.txt"))
+        let r = try run("move", .landscapeLeft, js: """
+        const b = window.__v5Bridge(window); b.go('notes'); await new Promise(r => setTimeout(r, 12000));
+        const N = document.getElementById('fN').contentWindow, o = {};
+        o.list = JSON.parse(await N.NTMove.list()).map(f => f.path).sort();
+        o.outside = await N.fetch('/__move/file?id=' + encodeURIComponent('../move.json')).then(r => r.status);
+        const s = { k: 'native', app: 'gn', name: 'move' }, n = r => r && [r.neu, r.upd, r.same, r.bad.length];
+        o.first = n(await N.__ntMove._sync(s, true)); o.second = n(await N.__ntMove._sync(s, true));
+        o.books = N.__hnqLib().get().index.notebooks.map(x => x.title);
+        return JSON.stringify(o);
+        """)
+        XCTAssertEqual((r["list"] as? [String])?.count, 2, "清單不對")
+        XCTAssertEqual(r["outside"] as? Int, 404, "讀得到資料夾外面的檔案")
+        XCTAssertEqual(r["first"] as? [Int], [2, 0, 0, 0], "沒有全部搬進來")
+        XCTAssertEqual(r["second"] as? [Int], [0, 0, 2, 0], "同步第二次不該有變動")
     }
 
     func test1Learn() throws {

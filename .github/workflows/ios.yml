@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { device: "iPad Pro 11", only: "test1Learn test2Notes test3Portrait test4Pencil test5Split test6NotesPortrait test7Update test8Touch" }   # 全部測；其他只測 Pencil 與版面
+          - { device: "iPad Pro 11", only: "test1Learn test2Notes test3Portrait test4Pencil test5Split test6NotesPortrait test7Update test8Touch test10Move" }   # 全部測；其他只測 Pencil 與版面
           - { device: "iPad Pro 11", only: "test3Portrait test9Voice" }   # 語音手勢要有聲音裝置，自己一台
           - { device: "iPad mini", only: "test4Pencil test5Split test6NotesPortrait" }
           - { device: "iPad (A", only: "test4Pencil test5Split test6NotesPortrait test8Touch" }   # 一般款；iPad Air 11 吋的畫面大小和它相同
