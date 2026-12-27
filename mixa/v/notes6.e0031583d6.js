@@ -1056,7 +1056,8 @@
     var pick = function () {
       var n = NF();
       if (n) return new Promise(function (res, rej) {
-        var cb = function (ok, v) { if (ok) res(v); else rej(new Error(v || '沒有選資料夾')); };
+        var t0 = Date.now(), cb = function (ok, v) { if (ok) res(v); else if (Date.now() - t0 < 900) rej(new Error('選資料夾的畫面打不開'));   /* 不到一秒就回「沒選」＝畫面根本沒出現，不是人按的取消 */
+          else rej(new Error(v || '沒有選資料夾')); };
         try { window.__ntFolderResult = cb; if (top !== window) top.__ntFolderResult = cb; } catch (e) {}
         try { n.pick(); } catch (e) { rej(new Error('不能選資料夾')); } });
       if (window.showDirectoryPicker) return window.showDirectoryPicker({ id: 'notethings', mode: 'readwrite' }).then(async function (h) { dirH = h; dirName = h.name; try { await idb('readwrite', function (s) { return s.put(h, 'dir'); }); } catch (e) {} return h.name; });
