@@ -528,7 +528,7 @@ window.LINE_PAGE="learn";
   html body #settings#settings>.row button{font-size:15px;font-weight:500}html #ntFiles#ntFiles>header .nfBtn{font-size:15px}html aside .nqPenAdv.nqPenAdv{font-size:13px!important}
   html body :is(#clov #clovX,#qHead .mxVoice){position:relative}html body :is(#clov #clovX,#qHead .mxVoice)::after{content:"";position:absolute;inset:-5px}html body #settings .mxMicBlk button{min-height:44px}   /* 看起來一樣，按得到的範圍 46 */
   /* 手機：視窗靠下，拇指按得到；上緣留給標題 */
-  @media(max-width:600px) and (orientation:portrait){html body.v15m .ntq-scrim.ntq-scrim{align-items:flex-end;place-items:end center;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
+  @media(max-width:600px) and (orientation:portrait){html body.v15m .ntq-scrim.ntq-scrim{align-items:flex-end;place-items:end center;padding-bottom:calc(150px + var(--ntsb,env(safe-area-inset-bottom,0px)))}}
   /* 還沒有重點：一張圖、一句話 */
   html body.ui2.ui2 #clovB>.empty:only-child::before{content:"";display:block;width:112px;height:84px;margin:0 auto 12px;background:currentColor;-webkit-mask:var(--ntNo) center/contain no-repeat;mask:var(--ntNo) center/contain no-repeat;--ntNo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='20' y='8' width='42' height='56' rx='8'/%3E%3Cpath d='M31 24h20M31 36h20M31 48h11M70 34l5 5 9-11'/%3E%3C/svg%3E")}
   html body #settings .mxDrv .mxDrvF{color:inherit!important;opacity:.76!important;font-size:13px}
