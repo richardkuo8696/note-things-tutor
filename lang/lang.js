@@ -7,7 +7,7 @@
    - title、aria-label 是程式和樣式找按鈕用的名字，留原文；滑鼠停著時才暫時換成翻譯。 */
 (() => {
   const LX = window.__LX; if (!LX || window.__lx) return;
-  const CJ = /[\u3400-\u9fff]/, ENG = /engine\.html/.test(location.pathname);
+  const CJ = /[\u3400-\u9fff]/, ENG = /engine(\.html)?$/.test(location.pathname)   /* 網站上會把 .html 拿掉 */;
   /* 圖裡字典沒有的字，請便宜的模型翻過一次就記在這台裝置（nt_lx_語言） */
   const AK = 'nt_lx_' + LX.code; let ADD = {}; try { ADD = JSON.parse(localStorage.getItem(AK) || '{}'); } catch (e) {} for (const k in ADD) if (LX.ui[k] === undefined) LX.ui[k] = ADD[k];
   const D = new Map(Object.entries(LX.ui)), PUN = LX.punct || {}, memo = new Map();
