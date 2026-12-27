@@ -296,8 +296,12 @@ const SBV=(()=>{
   /* Haiku 上課測試版（12/27 Richard：「把測試版的模型改成 Haiku，給它的教法和每種圖的用法都更完整」）。haiku.html 只在那個分頁打開；教法、說明書、備課、防呆都在 mixa/haiku.js，這時才載入。
      照片抄寫、拍照解題的驗算仍用 Sonnet。HKL 還沒載入好時照省錢版的做法上課 */
   const HK=(()=>{let v=false;try{v=sessionStorage.getItem('mixa_haiku')==='1';}catch(e){}if(v)window.__hkOn=1;return ()=>v;})();let HKL=null;
+  /* 混合測試版（mix.html，12/27 Richard：「Haiku 跟 Sonnet 混在一起，大幅度降低成本」）：
+     Sonnet 只在背後排每節的步驟、備課（算好數字、出好題目、試畫圖），不逐句講課；Haiku 拿備課筆記即時講，講課時不先想。
+     Sonnet 用自己的短說明，不帶 6 萬 token 的整本手冊（那樣光存一次就要約 NT$4.6） */
+  const MX=(()=>{let v=false;try{v=HK()&&sessionStorage.getItem('mixa_hmix')==='1';}catch(e){}if(v)window.__mxOn=1;return ()=>v;})();
   const S56=HK()?'claude-haiku-5-5':'claude-sonnet-5-6',S55='claude-sonnet-5-5';
-  if(HK())setTimeout(()=>{const e=document.createElement('script');e.src='mixa/@@HAIKU@@';e.onload=()=>{try{HKL=window.__mixHKlib({win:()=>fr&&fr.contentWindow,OL:()=>OL,on:()=>OLON()&&!MAT.on,subj:()=>String(subjNow()||''),cov:()=>String(covTxt()||''),sys:()=>sbSys(sbFixed(),'',matSys('')),call:o=>Claude.call(Object.assign({m:S56},o)),parse:parseAll,log:tlog,
+  if(HK())setTimeout(()=>{const e=document.createElement('script');e.src='mixa/@@HAIKU@@';e.onload=()=>{try{HKL=window.__mixHKlib({mix:MX(),near:(a,b)=>sjNear(a,b),nn:()=>OL.nk===OL.cur&&OL.nl===OL.secs?OL.nn:0,win:()=>fr&&fr.contentWindow,OL:()=>OL,on:()=>OLON()&&!MAT.on,subj:()=>String(subjNow()||''),cov:()=>String(covTxt()||''),sys:()=>sbSys(sbFixed(),'',matSys('')),call:o=>Claude.call(Object.assign({m:S56},o)),parse:parseAll,log:tlog,
     steps:k=>TC.pts&&TC.of===OL.secs?tcOf(k).map(p=>p.t):[]});window.__mixHK=HKL;warmT=-1e9;}catch(x){log('MIX A','Haiku 手冊載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','Haiku 手冊載入失敗');document.head.appendChild(e);},0);
   /* 接話用自己的短提示（12/20 22:00 Richard 體感不到接話）：以前沿用 2.4 萬字的分鏡規則、最後才說「只說一句」，Sonnet 常照樣寫分鏡 JSON → 被丟掉。 */
   const ACK_SYS='你是正在跟學生語音上課的老師。學生剛說完話，白板的畫面和正式講解要再幾秒才準備好。現在你先用一句很短、自然的口語（6 到 22 個字）回應他，讓他馬上知道你聽到了：例如照他的要求說你會怎麼帶他看、請他稍等你畫給他看、或說他也可以先問別的。每次依對話判斷怎麼說，不要每次都同一句。只輸出這句話本身：純文字，不要 JSON、引號、括號或表情符號；不要講內容本身、結論、數字或公式，不要判斷他答對或答錯，不要問學科問題。只有在學生只是說「好」「嗯」「繼續」這種簡短附和時，才只輸出一個字：略';
@@ -314,11 +318,14 @@ const SBV=(()=>{
   const SAVE=(()=>{let v=false;try{v=sessionStorage.getItem('mixa_save')==='1';}catch(e){}return ()=>v||LSG('mixa_save')==='1';})();
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
-  const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
+  const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?MX()&&/直接講/.test(q1)?MXQ:SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
   /* 要算東西的不能憑直覺：只把數字算對，其他不想 */
   const QCALC=QUICK.trim().replace('Go on instinct and reply immediately. Even one line of thinking is a noticeable delay. The one exception is arithmetic that takes several steps: always work that out in your thinking, using only numbers.','Before replying, work out every number, sign and coordinate you will state or draw in your thinking, using only numbers, nothing else.');
   /* Haiku 想得快又便宜，觀念題也讓它先把條件和圖想清楚，不像 Sonnet 只憑直覺 */
   const HKQ=QUICK.trim().replace(/Use absolutely minimal thinking[\s\S]*$/,'Before replying, think briefly, no more than about eight short lines: what the student just meant, the one idea of this segment, every condition it needs, which picture shows it, and any number you will state. Then write the reply. It must be complete.');
+  /* 混合版：這一則帶著【直接講】時，build.py 的 haiku_think 會真的關掉思考（光靠提示詞壓不住：連短句也想 3.7～6 秒） */
+  const MXQ='【直接講】這次不能先想，直接寫 JSON。數字、例子、圖和題目優先從【這一節的備課筆記】挑，照抄它算好的值，不要自己重算或換一組數字。筆記裡沒有、又要算好幾步的數字，不要用猜的報出來：這段先講清楚道理和要用的式子，數字正在背後算，下一段會給你。學生問的是一個具體問題時，先完整答完再反問。';
+  const mxCalc=u=>CALC_RE.test(u)||/(怎麼|為什麼|為何).{0,8}(\d|多少)|(\d|多少).{0,8}(怎麼來|哪裡來|對嗎)|是多少|等於多少|幫我算|再算/.test(u);
   const SVTXT='\n\n【圖要省著寫】程式會記住每塊面板，沒變的部分不要重抄：\n'+
     '- 同一段裡前面的格已經 show 過、還沒 hide、種類也不變的面板，再 show 同一個 id 時不寫 "kind"，只寫有變的欄位；沒寫的欄位（包括 cap）全部照舊。\n'+
     '- "points"、"labels" 這種 {名稱:值} 只寫新增或改掉的那幾個，要拿掉的寫 null。\n'+
@@ -360,6 +367,7 @@ const SBV=(()=>{
   function quick(job,img){if(LSG('mixa_quick')==='0'||job.fine||img||!SYNC())return '';if(STEP_RE.test(job.req)&&svTxt(job))return '解題步驟，數字已經驗算過';const stu=stuOf(job.req),q=stu||String(job.req||'').slice(0,200),sj=String(V15.subj||'');
     if(ORIG_RE.test(stu))return '問原題';
     if(HUM_RE.test(sj)&&!HCALC_RE.test(q))return '語文類科目';
+    if(MX())return '直接講';
     if(isCmd(stu))return '短句';
     if(stu&&/教我|想學|要學|介紹/.test(stu)&&!OL.secs&&(!covTxt()||newTp(stu))&&MAT.pin<0)return '開課給路線';
     if(stu&&!CALC_RE.test(stu)&&!/\d/.test(stu)&&CONC_RE.test(stu))return '觀念題';
@@ -858,7 +866,7 @@ const SBV=(()=>{
   const TC_ASK='這次不用上課、不要寫 frames，只輸出一個 JSON 物件：{"list":[{"fig":"這一節第一張圖畫什麼：用哪一種 kind、畫出它的哪個樣子","why":"這一節最要害的一題，問為什麼，30 字內","k":[{"t":"這一階教什麼，4～18 字","new":["第一次出現的名詞或符號"],"from":"從哪裡接過來","gap":"手上的東西哪裡不夠用"}]}],"got":[老師已經講過的階]}\n規則：\n- list 一節一個，順序和數量跟大綱一樣。每節 1～3 階，前一階會了才上得去下一階；一階只有一個新東西。同一個道理換個例子、換個說法不算新的一階。\n- fig 要是真的東西本身（電路接線、裝置、力作用在物體上、實物…），不可以是表格或文字卡；沒有現成的 kind 就寫用 scene 或 geo 畫什麼。語文、觀念類沒有實物的，寫最貼切的情境圖。\n- why 要不懂道理就答不出來，而且只用這一節和前面教過的東西就答得出來；不要問數值。\n- gap 寫為什麼非有它不可，不能只寫「接著學」。每個欄位都簡短。\n- got：老師已經講過的階的編號（所有節的 k 連著從 1 編號）。';
   const tcOn=()=>TCH()&&!!OL.secs&&TC.of===OL.secs&&!!TC.pts&&!MAT.on;
   function tcRun(a){if(!TCH()||!OLON()||!OL.secs||MAT.on||TC.busy||TC.of===OL.secs||(TC.badOf===OL.secs&&TC.bad>1)||OL.cur>=OL.secs.length)return;TC.busy=1;const s0=OL.secs,sj=subjNow(),t0=T();
-    Claude.call({system:sbSys(sbFixed(),'',matSys('')),messages:[{role:'user',content:'這堂課的大綱（路線「'+OL.name+'」）：\n'+s0.map((x,i)=>(i+1)+'. '+x).join('\n')+(OL.cur?'\n現在在第 '+(OL.cur+1)+' 節。':'')+'\n\n老師已經講了：\n'+((covTxt()||a.said.join('\n')).slice(-1500)||'（還沒講）')+'\n\n'+TC_ASK}],m:S56,effort:HK()?'medium':'low',max_tokens:HK()?10000:6000,timeout:60000,task:'figlist'})
+    Claude.call({system:MX()&&HKL?HKL.psys(OL.name+' '+s0.join(' ')+' '+sj,8):sbSys(sbFixed(),'',matSys('')),messages:[{role:'user',content:'這堂課的大綱（路線「'+OL.name+'」）：\n'+s0.map((x,i)=>(i+1)+'. '+x).join('\n')+(OL.cur?'\n現在在第 '+(OL.cur+1)+' 節。':'')+'\n\n老師已經講了：\n'+((covTxt()||a.said.join('\n')).slice(-1500)||'（還沒講）')+'\n\n'+TC_ASK}],m:MX()&&HKL?HKL.big():S56,effort:HK()&&!MX()?'medium':'low',max_tokens:HK()&&!MX()?10000:6000,timeout:60000,task:'figlist'})
       .then(r=>{if(OL.secs!==s0||subjNow()!==sj)return;const o=parseAll(String(r&&r.text||'')),L=Array.isArray(o.list)?o.list:[],c=(t,n)=>String(t||'').replace(/\s+/g,' ').trim().slice(0,n);if(L.length!==s0.length)throw new Error('節數不對（'+L.length+'／'+s0.length+'）');
         const P=[];L.forEach((x,i)=>(Array.isArray(x&&x.k)?x.k:[]).slice(0,6).forEach(q=>{const t=c(q&&q.t||q,30);if(t)P.push({t,nw:[].concat(q.new||[]).map(w=>c(w,12)).filter(Boolean).slice(0,4),from:c(q.from,50),gap:c(q.gap,50),sec:i,st:i<OL.cur?1:0});}));if(!P.length)throw new Error('沒有階梯');
         [].concat(o.got||[]).map(n=>P[parseInt(n,10)-1]).filter(Boolean).forEach(p=>{p.st=1;});TC.of=s0;TC.pts=P;TC.list=L.map(x=>({fig:c(x.fig,120),why:c(x.why,60)}));TC.why={};TC.hold=0;TC.early=[];TC.pic=hasPic(a)?{[OL.cur]:1}:{};tlog('階梯','排好了：'+P.length+' 階（'+((T()-t0)/1000).toFixed(1)+' 秒）');})
@@ -904,7 +912,7 @@ const SBV=(()=>{
         try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}}
       else if(sp.sec_done&&!(a&&a.jump!=null)&&!(a&&a.cutK!=null)&&OL.secs&&OL.cur<OL.secs.length){OL.cur++;{const s0=OL.secs,c0=OL.cur;if(a){a.olBk=1;a.olNext=c0;a.back=()=>{if(OL.secs===s0&&OL.cur===c0){OL.cur=c0-1;tlog('大綱','第 '+c0+' 節還沒聽完就被打斷，留在這一節');}};}}ch=OL.cur>=OL.secs.length?'大綱全部教完':'第 '+OL.cur+' 節教完，進第 '+(OL.cur+1)+' 節';}
     olCount(a);}catch(e){}
-    if(TCH()&&a)tcQ(sp,a);if(a&&a.tcBk){const b0=a.back,b1=a.tcBk;a.back=()=>{b0&&b0();b1();};}if(TCH()&&a)tcRun(a);if(HKL)HKL.tick();
+    if(TCH()&&a)tcQ(sp,a);if(a&&a.tcBk){const b0=a.back,b1=a.tcBk;a.back=()=>{b0&&b0();b1();};}if(TCH()&&a)tcRun(a);if(HKL)HKL.tick();if(MX()&&HKL&&a){const u=stuOf(a.q);if(mxCalc(u))HKL.calc(u,(a.said||[]).join(''));}
     if(ch){log('MIX A','大綱：'+ch);olDraw();}}
   /* 照講義教（12/21 Richard 按卡「照建議做講義模式」：丟一張圖片或一份講義，叫老師照著一題一題教，不能偏移、不能漏）。
      根因：寫分鏡的老師手上根本沒有講義原文（只看得到最近 8 句、每句 300 字；大腦讀檔的內容不會傳過來；照片只帶最後一張、幾分鐘就不帶），

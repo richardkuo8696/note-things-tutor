@@ -395,7 +395,7 @@ def usage_fix(s):
 
 
 def haiku_think(s):
-    return sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&!window.__hkThink&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
+    return sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&!window.__hkThink&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')&&!(window.__mxOn&&/【直接講】/.test(JSON.stringify(messages[messages.length-1]||'')))))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
 
 
 def page():
