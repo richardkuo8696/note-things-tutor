@@ -33,7 +33,7 @@ function quietWav() { const f = require('path').join(require('os').tmpdir(), 'nt
 async function open(o = {}) {
   const port = await serve(), T0 = Date.now();
   const b = await chromium.launch({ args: (process.env.CHROME_ARGS || '').split(' ').filter(Boolean).concat(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'].concat(o.quiet ? ['--use-file-for-fake-audio-capture=' + quietWav()] : [])) });
-  const ctx = await b.newContext({ storageState: o.state || undefined, viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || +process.env.DPR || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+  const ctx = await b.newContext({ storageState: o.state || undefined, viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || +process.env.DPR || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', ...(o.ua ? { userAgent: o.ua } : {}), permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
   await ctx.addInitScript(ls => { try { localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0'); if (!sessionStorage.getItem('__t')) localStorage.setItem('nt_flow', '1'); if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch (e) {} }, Object.assign(process.env.LOOK ? { 'nq:look': JSON.stringify({ style: process.env.LOOK, auto: 'off' }) } : {}, o.ls));   // LOOK=midnight|chalk|paper：所有測試都改用那種外觀跑
   if (o.init) await ctx.addInitScript(o.init);
   const errs = [], cons = [], calls = [], net = [], tts = []; let asr = null, sbN = 0; const wss = []; const st = { offline: false, fail: 0, claude: null, delay: 1 };
@@ -58,6 +58,7 @@ async function open(o = {}) {
     else if (h.action === 'finish-task' && me.task === 'tts' && !me.said) { st.emptyTts = (st.emptyTts || 0) + 1; try { ws.send(JSON.stringify({ header: { event: 'task-failed', task_id: h.task_id, error_code: 'InvalidParameter', error_message: 'Please ensure input text is valid.' }, payload: {} })); } catch (e) {} }   /* 真的千問收到沒有字的念稿就是這樣回 */
     else if (h.action === 'finish-task') setTimeout(() => { try { ws.send(JSON.stringify({ header: { event: 'task-finished', task_id: h.task_id }, payload: {} })); } catch (e) {} }, me.task === 'tts' ? 400 : 50); } });
   const pg = await ctx.newPage();
+  if (o.inset) await (await ctx.newCDPSession(pg)).send('Emulation.setSafeAreaInsetsOverride', { insets: o.inset });   // 瀏覽器自己報的安全距離（只有最外層頁面讀得到）
   pg.on('pageerror', e => errs.push((e.stack || e.message || String(e)).split('\n').slice(0, 3).join(' | ').slice(0, 400)));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::|404/.test(m.text())) cons.push(m.text().slice(0, 240)); });
   const dialogs = []; pg.on('dialog', d => { dialogs.push(d.type() + ':' + d.message().slice(0, 100)); d.dismiss().catch(() => {}); });
