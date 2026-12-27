@@ -154,7 +154,7 @@
   #lnHome.ask{opacity:1;visibility:visible}#lnHome.ask .lnG{opacity:0!important;pointer-events:none!important}
   html.ln body.v15m #triThink{translate:0 -22px}
   html.ln body.v15m:not(.v15land) #triThink#triThink{left:50%!important}   /* 手機直拿：跟問題和圖一樣置中，不跟著偏右的麥克風 */
-  html.ln #triThink#triThink{white-space:nowrap}html.ln body.v15m.v15land #triThink#triThink{left:50%!important;right:auto;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important;translate:none}   /* 手機橫拿：放最上面正中，兩側是膠囊和按鍵，中間一直是空的，不蓋到圖卡 */
+  html.ln #triThink#triThink{white-space:nowrap}html.ln body.v15m.v15land #triThink#triThink{left:50%!important;right:auto;top:calc(var(--ntst,env(safe-area-inset-top,0px)) + 12px)!important;bottom:auto!important;translate:none}   /* 手機橫拿：放最上面正中，兩側是膠囊和按鍵，中間一直是空的，不蓋到圖卡 */
   .lnG.in{opacity:1;translate:0 0}
   .lnG b,.lnG span{flex:none}.lnG.one b{-webkit-line-clamp:1;word-break:break-all}   /* 課名太長：窄畫面一行加「…」，寬畫面最多兩行，不再被壓成半行 */
   .lnG b{font-size:17px;font-weight:500;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
@@ -183,7 +183,7 @@
   html.ln body #nttBtn#nttBtn{height:44px;border-radius:22px}html.ln body:not(.v15m):not(.u2home) #nttBtn{width:44px!important;padding:0 13px!important}
   /* 窄畫面（並排、手機）上課時，上面那排是路線：家教模式收進「更多」，不要蓋在路線上 */
   /* 並排：左上是外框的切換列、中間是標題，家教模式放左下角 */
-  html.ln.u2shell body.v15m.u2home #nttBtn#nttBtn{left:16px!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 28px)!important;translate:none}html.ln.u2shell body.v15m.u2home.agnv #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
+  html.ln.u2shell body.v15m.u2home #nttBtn#nttBtn{left:16px!important;top:auto!important;bottom:calc(var(--ntsb,env(safe-area-inset-bottom,0px)) + 28px)!important;translate:none}html.ln.u2shell body.v15m.u2home.agnv #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
   html.ln.lnNtUp body.quiet.quiet.u2home:not(.agnv) #nttBtn#nttBtn#nttBtn{left:16px!important;top:var(--lnNy)!important;bottom:auto!important;translate:none}
   html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel{opacity:1!important}   /* 老師講話時整塊變淡，看起來像不能按 */
   html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel:not(.moved){bottom:calc(var(--v15sb,0px) + 14px)!important}
@@ -239,10 +239,10 @@
   html.ln body.u2home :is(#lnHome,#lnCv){transition:opacity .28s ease}html.ln body.u2home.agmenu :is(#lnHome,#lnCv){opacity:.16}
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
-  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
+  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
   #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
-  #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .55s cubic-bezier(.28,.4,.1,1),translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s .3s}
+  #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .55s cubic-bezier(.28,.4,.1,1),translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,right .55s cubic-bezier(.28,.4,.1,1),translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s}
   html.ln body:not(.v15land) #lnSay:not(.done){display:none}   /* 上課中的話都搬到線上了（voice-ui.js）；手機橫拿的線貼著畫面底，維持在右上 */
   #lnSay:not(.done) :is(:nth-child(3),:nth-child(4)),#lnSay.done :nth-child(-n+2),#lnSay.done .go,html:not(.lnHd) #lnSay .go,html.lnHd #lnSay:not(.done) .go{display:none!important}#lnSay .go{order:-1}
@@ -256,7 +256,7 @@
   @media (max-width:900px){html.ln body:not(.v15m) #solveBar .sbStage,html.ln body.quiet:not(.v15m) #solveBar .sbDots{display:none}}@media (max-width:700px){html.ln body:not(.v15m) #solveBar .sbDots{display:none}}
   html.ln body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:14px}html.ln body.v15m.v15land #solveBar#solveBar{margin-bottom:12px}html.ln body.v15m #solveBar .sbStage{display:none}html.ln body.v15m #solveBar{justify-content:space-between}
   /* 「整理講義中」：原本蓋在路線和標題上 → 放進最上面那排的空位；解題時不用看 */
-  html.ln body #upPill#upPill#upPill{top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 17px)!important;right:70px!important;left:auto!important;max-width:min(340px,calc(100vw - 90px))}html.ln body:not(.v15m) #upPill#upPill{max-width:min(340px,calc(100vw - 380px))}
+  html.ln body #upPill#upPill#upPill{top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 17px)!important;right:70px!important;left:auto!important;max-width:min(340px,calc(100vw - 90px))}html.ln body:not(.v15m) #upPill#upPill{max-width:min(340px,calc(100vw - 380px))}
   html.ln.lnTq.lnTq body #triThink#triThink{left:var(--lnTx)!important;top:var(--lnTy)!important;bottom:auto!important;translate:none!important}html.ln.lnTq body #triThink.on#triThink{transition:opacity .3s,visibility .3s,top .55s cubic-bezier(.28,.4,.1,1),left .55s cubic-bezier(.28,.4,.1,1)}
   html.ln body[data-hs-tt]:not(#zz) #gst,html.lnGw #gst#gst{opacity:0!important}   /* 已經寫「思考中」，旁邊不用再冒一顆「畫圖中」 */
   html.ln body.v15m.v15land.agnv:not([data-hs-tx]) #qPanel#qPanel#qPanel{display:none!important}   /* 手機橫拿打字：看不見的舊輸入面板還佔著位置，圖被擠小、線穿過圖 */
@@ -279,9 +279,9 @@
   #lnGoB svg{width:16px;height:16px;flex:none}
   html.ln body.v15land #lnGoB#lnGoB{height:32px;top:min(var(--lnGy,0px) - 16px,100dvh - 37px);font-size:15px;padding:0 18px 0 14px}html.ln body.v15land #lnGoB:after{content:'';position:absolute;inset:-8px -6px}   /* 手機橫拿：線貼著畫面底，按鍵縮矮才不會被切掉；手指按的範圍不變 */
   html.lnS.lnHd:not(.lnZ) body:not(.quiet) #lnGoB{scale:1;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s .15s,scale .55s cubic-bezier(.28,.4,.1,1) .15s,visibility 0s}
-  #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s .4s}
+  #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + var(--ntsb,env(safe-area-inset-bottom,0px)));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s .4s}
   html.lnS:not(.lnZ):not(.lnHd) body.mxMicPaused:not(.quiet) #lnMp{opacity:1;visibility:visible;pointer-events:auto;translate:-50% 0;transition:opacity .4s .3s,translate .55s cubic-bezier(.28,.4,.1,1) .3s,visibility 0s}
-  @media(max-height:500px){#lnMp{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
+  @media(max-height:500px){#lnMp{bottom:auto;top:calc(var(--ntst,env(safe-area-inset-top,0px)) + 8px)}}
   @media(prefers-reduced-motion:reduce){#lnTr,.lnTh{transition:none!important}html.lnZt #sbOv{transition:none!important}}`;
   document.head.appendChild(css); H.classList.add('ln');
 
@@ -612,7 +612,7 @@
     o.style.scale = k; o.style.translate = `${W / 2 - (z.x + n[0] * z.f + w / 2) * k - z.l}px ${top + (HH - top - bot) / 2 - (z.y + n[1] * z.f + h / 2) * k - z.t}px`; }
   function zoom(h) { const o = $('sbOv'), r = o.getBoundingClientRect(), e = eng().getBoundingClientRect(), b = h.b, pad = phone() ? 14 : 48, f = e.width / eng().offsetWidth; let c = b; try { const q = core(h.p); c = { width: q.width * f, height: q.height * f }; } catch (x) {} if (Math.min((W - pad * 2) / c.width, (HH - 136) / c.height, 6) < 1.12) return;
     zoomed = { p: h.p, f: e.width / eng().offsetWidth, x: e.left - r.left, y: e.top - r.top, l: r.left, t: r.top }; aim(); H.classList.add('lnZt', 'lnZ'); only(h.p); const z = zoomed, t0 = performance.now(), go = () => { if (zoomed !== z) return; if (performance.now() - t0 > 540) H.classList.add('lnZf'); aim(); requestAnimationFrame(go); }; requestAnimationFrame(go);   /* 放大的動畫做完後，逐格跟著圖走。上面先量位置再換 class，瀏覽器才不用在同一格重算兩次 */
-    act.style.bottom = 'calc(26px + env(safe-area-inset-bottom,0px))'; act.classList.add('on'); quietSet(true); }
+    act.style.bottom = 'calc(26px + var(--ntsb,env(safe-area-inset-bottom,0px)))'; act.classList.add('on'); quietSet(true); }
   function unzoom() { if (!zoomed) return; zoomed = null; only(null); const o = $('sbOv'); if (o) { o.style.scale = ''; o.style.translate = ''; } H.classList.remove('lnZ', 'lnZf'); act.classList.remove('on'); setTimeout(() => { if (!zoomed) H.classList.remove('lnZt'); }, 560); tUse = performance.now(); quietSet(false); }
   const V = { pl: PL, kick: () => kick(), say, lesson, live, asking, phone, held: () => held(), goOn, state, busy: () => panelOpen() || penOn() || sel >= 0 || !!zoomed, geo: () => ({ LY, cen, W, HH }), wake: () => wake(), quiet: () => H.classList.contains('lnS') };
   { const [a, b, c] = act.children; a.onclick = () => { unzoom(); say('我看不懂剛才放大的這張圖，換更簡單的方式再講一次。'); }; b.onclick = () => { unzoom(); say('剛才放大的這張圖，換一個角度重新畫給我看。'); }; c.onclick = unzoom; }
@@ -936,7 +936,7 @@
     set: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>')
   };
   const css = document.createElement('style'); css.id = 'lnMenuCss'; css.textContent = `
-  #lnMenu{position:fixed;z-index:40;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 64px);right:16px;width:332px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:10px;border-radius:28px;color:var(--gdInk,var(--ink,#111));font:15px/1.35 "Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 24px 60px -20px rgba(40,28,8,.45);opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(100% - 22px) -20px;transform:scale(.86) translateY(-10px);transition:opacity .16s ease,transform .28s cubic-bezier(.28,.4,.1,1),visibility 0s .2s}
+  #lnMenu{position:fixed;z-index:40;top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 64px);right:16px;width:332px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:10px;border-radius:28px;color:var(--gdInk,var(--ink,#111));font:15px/1.35 "Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 24px 60px -20px rgba(40,28,8,.45);opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(100% - 22px) -20px;transform:scale(.86) translateY(-10px);transition:opacity .16s ease,transform .28s cubic-bezier(.28,.4,.1,1),visibility 0s .2s}
   html.lnM #lnMenu{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .16s ease,transform .55s cubic-bezier(.28,.4,.1,1)}
   html.lnM body:not(.u2home) #inkBar#inkBar{opacity:0!important;pointer-events:none;transition:opacity .16s ease}   /* 選單會蓋到畫筆列：玻璃底下那顆黑點會透出來，選單開著就先收 */
   html.gd #lnMenu{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border-color:transparent;box-shadow:var(--gdPanS)}
@@ -1126,7 +1126,7 @@
   /* 手機橫拿很矮：字幕收成最底下一條、最多兩行，不蓋到圖和題目 */
   html.ln body.v15mute.v15m.v15land #v15mcap#v15mcap{left:calc(50% - 38px);max-width:calc(100vw - 112px);padding:3px 14px;border-radius:16px;font-size:15px;line-height:1.4;max-height:48px}html.ln body.v15mute.v15m.v15land[data-hs-mc]:not(#zz) #lnRc{opacity:0!important}
   html.ln body.v15mute.lnCapX #v15mcap#v15mcap.on{opacity:0!important}   /* 小手機開著鍵盤：位置只夠放題目，字幕先收起來，鍵盤收掉再出現 */
-  html.ln body.v15mute.v15m.v15land:not(.agnv) #v15mcap#v15mcap{bottom:max(4px,env(safe-area-inset-bottom,0px))!important}
+  html.ln body.v15mute.v15m.v15land:not(.agnv) #v15mcap#v15mcap{bottom:max(4px,var(--ntsb,env(safe-area-inset-bottom,0px)))!important}
   ${P} #qOpts{min-height:46px;gap:8px}${P}:not([data-st=live]) #qOpts{max-height:104px}${P} #qOpts button{height:44px;padding:0 18px;border-radius:22px;font-size:15px}
   ${P} #qRow{gap:8px}${P} #qRow button{min-width:44px;height:48px}${P} #qIn{height:48px;border-radius:24px;padding:0 20px;font-size:16px}${P} #qSend{height:48px;border-radius:24px;padding:0 24px}
   html.gd body.ui2.ui2.quiet #qPanel#qPanel #qOpts button{background:var(--gdP);border:0;color:var(--gdInk);box-shadow:var(--gdPs)}

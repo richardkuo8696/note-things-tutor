@@ -156,7 +156,7 @@
 
   /* ───── 介面 ───── */
   const css = `
-#ntq .ntq-n{position:absolute;inset:0;display:grid;place-items:center;font:600 10px/1 system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#ntq{position:fixed;z-index:9;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 10px);right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + 12px);width:36px;height:36px;border-radius:50%;border:1px solid var(--ntq-line);background:var(--ntq-bg);color:var(--ntq-ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);-webkit-tap-highlight-color:transparent}
+#ntq .ntq-n{position:absolute;inset:0;display:grid;place-items:center;font:600 10px/1 system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#ntq{position:fixed;z-index:9;top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 10px);right:calc(var(--v15sr,var(--ntsr,env(safe-area-inset-right,0px))) + 12px);width:36px;height:36px;border-radius:50%;border:1px solid var(--ntq-line);background:var(--ntq-bg);color:var(--ntq-ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);-webkit-tap-highlight-color:transparent}
 #ntq.red{color:var(--ntq-warn);border-color:var(--ntq-warn)}
 #ntq svg circle.on{transition:stroke-dasharray .6s cubic-bezier(.2,.7,.2,1)}
 .ntq-root{--ntq-bg:#fff;--ntq-ink:#111;--ntq-mute:#6b6b70;--ntq-line:#e6e6e9;--ntq-soft:#f4f4f5;--ntq-acc:#111;--ntq-warn:#b3261e;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -182,7 +182,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
 .ntq-btns button{flex:1;height:40px;border-radius:12px;border:1px solid var(--ntq-line);background:var(--ntq-bg);color:var(--ntq-ink);font:inherit;font-size:14px;cursor:pointer}
 .ntq-btns button.pri{background:var(--ntq-acc);color:var(--ntq-bg);border-color:var(--ntq-acc)}
 .ntq-full{text-align:center}.ntq-full .big{font-size:22px;font-weight:800;margin:8px 0 6px}
-.ntq-toast{position:fixed;z-index:2147483002;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);max-width:min(92vw,420px);background:#111;color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.ntq-toast{position:fixed;z-index:2147483002;left:50%;bottom:calc(var(--ntsb,env(safe-area-inset-bottom,0px)) + 96px);transform:translateX(-50%);max-width:min(92vw,420px);background:#111;color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .ntq-toast.err{background:#b3261e}`;
   let btn, toastT, tab = 'today';
   const fmtP = p => p >= 1000 ? (p / 1000).toFixed(p >= 10000 ? 0 : 1) + 'k' : p >= 100 ? String(Math.round(p)) : p >= 10 ? p.toFixed(0) : p.toFixed(1);
@@ -220,7 +220,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     const mob = document.body.classList.contains('v15m');
     const q = document.getElementById('qTog'), r = q && q.getBoundingClientRect();
     let css = '';
-    if (mob) css = 'right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + ' + 12 + 'px);left:auto';
+    if (mob) css = 'right:calc(var(--v15sr,var(--ntsr,env(safe-area-inset-right,0px))) + ' + 12 + 'px);left:auto';
     else if (r && r.width && r.top < 80) css = 'right:' + Math.round(innerWidth - r.left + 8) + 'px;left:auto;top:' + Math.round(r.top + r.height / 2 - 18) + 'px';
     const th = document.getElementById('themes');
     if (mob && th && +getComputedStyle(th).opacity > 0.3) css += ';visibility:hidden';
