@@ -12,19 +12,19 @@ const SBV=(()=>{
   /* 通用圖（mixa/gen.js，任何科目都能用）＋「每格都要有圖」。Richard 12/20 手機截圖：開場只放一張小文字卡（說「畫板上是三個基本閘」卻沒畫閘）。
      根因＝開場規則寫「一個 scene 或 text」，而且除了 text 沒有通用的圖可選；現在開場一定要有圖，text 只能當配角。 */
   const GEN='\n\n更多通用的圖（任何科目都能用，引擎排版、算比例、補動畫）：\n'+
-    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。\n'+
-    '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」。\n'+
-    '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。\n'+
+    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。要指出差多少加 "diff":{"from":"售價","to":"材料","label":"賺 42 元"}，差幾倍改寫 "ratio":{"from":…,"to":…,"label":"×2"}；從一個數一路加減到結果用 "mode":"waterfall"，增減寫正負數。\n'+
+    '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」；欄可加 "icon":"貓"，標題上面會有圖。\n'+
+    '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。並列的選項、不是做完一步算一步的，加 "done":false；會分岔、會合的流程改用 graph。\n'+
     '20. venn：集合、共同點與差異。{"kind":"venn","sets":[{"label":"貓","items":["會爬樹"]},{"label":"狗","items":["會看門"]}],"both":["哺乳類","寵物"]}（最多 3 個集合）\n'+
     '21. card：新名詞、定義、概念。{"kind":"card","term":"光合作用","en":"Photosynthesis","def":"植物用光把二氧化碳和水變成葡萄糖和氧氣","points":["在葉綠體進行"],"eg":"例：白天葉子冒出的氣泡是氧氣"}：比 text 大、清楚，介紹新名詞一律用 card。\n'+
     '22. pie：比例、組成（加起來是整體）。{"kind":"pie","items":[{"label":"氮","v":78},{"label":"氧","v":21},{"label":"其他","v":1}],"center":"空氣","hl":[1]}：百分比由引擎算。\n'+
-    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}\n'+
+    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}，marks 可加 "color"。\n'+
     '24. timeline：歷史事件、發展順序、里程碑（不需真實比例時用它，比 numline 好看）。{"kind":"timeline","items":[{"t":"1914","label":"一戰爆發","note":"小字"}],"hl":0}：hl＝現在講的那一個。\n'+
     '25. cycle：循環、週期、反覆的過程（水循環、細胞週期、PDCA）。{"kind":"cycle","items":["蒸發","凝結",{"label":"逕流","note":"小字"}],"center":"水循環","hl":1}\n'+
     '26. quad：2×2 分類、四象限（兩個維度高低）。{"kind":"quad","xlabel":"重要","ylabel":"緊急","names":["左下","右下","左上","右上"],"items":[{"label":"期末考","q":4}]}：q 1 左下、2 右下、3 左上、4 右上。\n'+
-    '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}\n'+
+    '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}（一點代表很多個時加 "per":1000,"unit":"人"）\n'+
     '28. gauge：數值落在哪個區段（pH、溫度、血壓、分數等級）。{"kind":"gauge","min":0,"max":14,"v":3,"label":"pH","zones":[{"to":7,"label":"酸性","color":"紅"},{"to":14,"label":"鹼性","color":"藍"}]}\n'+
-    '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX。\n'+
+    '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX；代完數字的答案加 "result":"3000"。\n'+
     '30. io：輸入→過程→輸出（化學反應、函數、機器、程式）。{"kind":"io","in":["CO₂","H₂O","光"],"box":"光合作用","note":"葉綠體","out":["葡萄糖","O₂"]}\n'+
     '31. stat：重要數字、常數、統計結果的大字卡。{"kind":"stat","items":[{"v":"9.8","unit":"m/s²","label":"重力加速度"}]}\n'+
     '32. pyramid：層級（需求層次、食物鏈、金字塔結構），由上到下。{"kind":"pyramid","items":["自我實現","尊重","愛與歸屬","安全","生理"],"hl":2}\n'+
@@ -37,7 +37,7 @@ const SBV=(()=>{
     '39. matrix：矩陣、行列式（線性代數、聯立方程的係數）。{"kind":"matrix","name":"A","rows":[[2,-1],[1,3]],"hl":{"row":0,"col":1,"cells":["1,0"]},"bracket":"[|(|\\|","after":"= ad-bc","note":"小字"}\n'+
     '40. code：程式碼（任何語言、虛擬碼），行號＋上色；hl＝現在講的行，notes 在那行旁邊寫說明，out＝執行結果；下一格多一行只會畫新的那行。{"kind":"code","lang":"python","src":"x = 3\\nprint(x * 2)","hl":[1],"notes":{"1":"印出 6"},"out":"6"}\n'+
     '41. forces：受力圖（自由體圖、向量合成）：物體在中間、箭頭長度依大小比例由引擎算。{"kind":"forces","body":"box|ball|dot","label":"m","forces":[{"dir":"down","mag":10,"label":"mg"},{"dir":"up","mag":10,"label":"F_N"},{"dir":30,"mag":5,"label":"F"}],"incline":30,"components":true,"net":"合力向右"}：dir 是 up/down/left/right 或角度（從右邊逆時針）；incline 是斜面角度（可省）；components 畫斜向力的分量；label 用 _ 寫下標。\n'+
-    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號。\n'+
+    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號；一樣長的重複很多段寫 {"v":1,"n":15}；段可以有 "color"，走掉的段寫 "gone":true；時間分段（紅綠燈、排程）加 "axis":"秒"。\n'+
     '43. logic：邏輯閘電路（數位邏輯、布林代數、加法器）：給布林式就好，引擎排成課本的閘電路；values 給輸入 0/1 會算出每條線的值（1 的線橘色），下一格只改 values 線會換色。{"kind":"logic","expr":"(A AND B) OR NOT C","values":{"A":1,"B":0,"C":0}}；也可寫 A\'B + AB\'、A·B、A⊕B；多輸出或指定閘用 {"gates":[{"id":"x1","type":"XOR","in":["A","B"]}],"out":{"S":"x1"}}。\n'+
     '44. kmap：卡諾圖（2～4 變數化簡）。{"kind":"kmap","vars":["A","B","C","D"],"ones":[0,2,8,10],"dc":[5],"groups":[{"cells":[0,2,8,10],"label":"B\'D\'"}]}：格雷碼順序、跨邊界的圈由引擎畫；先只給 ones，下一格再加 groups 就會一圈一圈出現。\n'+
     '45. phasor：相量圖（交流電路、RLC、阻抗三角形、向量相加）。{"kind":"phasor","items":[{"label":"V_R","mag":6,"ang":0},{"label":"V_L","mag":8,"ang":90,"tail":"V_R","dash":true},{"label":"V_S","mag":10,"ang":53.1}],"angles":[["V_R","V_S","φ"]],"wave":true,"note":"V_S = V_R + V_L"}：ang 是度數（逆時針）；tail＝接在哪個向量的頭上；wave 在旁邊畫對應的正弦波看相位差。\n'+
@@ -48,7 +48,7 @@ const SBV=(()=>{
     '50. wave：會動的波。{"kind":"wave","type":"travel"}（行進波，自動標 λ、A、v）｜{"kind":"wave","type":"standing","n":3}（駐波，第 n 諧音，自動標節點 N、腹點 A）｜{"kind":"wave","type":"longitudinal"}（縱波／聲波，疏密＋壓力曲線）；可加 note。\n'+
     '51. levels：能階圖／半導體能帶。{"kind":"levels","levels":[{"label":"n=1","E":-13.6},{"label":"n=2","E":-3.4},{"label":"n=3","E":-1.51}],"transitions":[["n=3","n=2","656 nm"]],"unit":"eV"}（能階照能量比例放，往下的躍遷自動畫放出的光子）｜{"kind":"levels","type":"n-type","Eg":1.12}（能帶：intrinsic／n-type／p-type，自動畫 Ec、Ev、EF、電子電洞、施體受體能階）。\n'+
     '52. profile：反應能量圖（活化能、放熱吸熱、催化劑、多步反應）。{"kind":"profile","reactants":{"label":"A + B","E":50},"products":{"label":"C","E":10},"Ea":60,"catalyst":true}：只給能量數字，曲線、Ea 與 ΔH 箭頭程式畫；多步反應用 "peaks":[60,75],"intermediates":[40]。\n'+
-    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
+    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條；學生沒學過 μ、σ 時加 symbols:false）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
     '54. ptree：機率樹（條件機率、抽球、篩檢），葉子路徑機率由引擎乘。{"kind":"ptree","branches":[{"label":"紅","p":"3/5","branches":[{"label":"白","p":"2/4"},…]},…],"hl":["紅","白"]}；每層一樣用 levels:[[{label,p},…],…]；root 起點名。\n'+
     '55. unitcircle：單位圓三角函數（sin、cos、tan、特殊角、弧度、象限正負），精確值由引擎算。{"kind":"unitcircle","angle":"3π/4","show":["sin","cos","tan"],"signs":"astc"}；angle 可寫 30、"π/6"、"135°"；"special":true 標出所有特殊角弧度（"deg" 標度數）；signs:true 標各象限 (±,±)。\n'+
     '56. punnett：遺傳棋盤方格（孟德爾、單基因／雙基因雜交、X 性聯遺傳），配子、格子、基因型與表現型比例由引擎算。{"kind":"punnett","p1":"AaBb","p2":"AaBb","traits":{"A":["圓","皺"],"B":["黃","綠"]}}（traits＝[顯性名, 隱性名]）；性聯：{"p1":"XAXa","p2":"XAY","traits":{"A":["正常","色盲"]}}；hl:["aa"] 只亮某些格。\n'+
@@ -208,7 +208,7 @@ const SBV=(()=>{
       '• starlife：恆星的一生（依質量走不同分支：白矮星／中子星／黑洞；壽命由質量算）。{"kind":"starlife","mass":1}。\n'+
       '• hr：赫羅圖（主序帶、巨星、超巨星、白矮星；內建常見恆星位置：太陽、天狼星、參宿四、參宿七、心宿二、織女星、北極星、比鄰星…）。{"kind":"hr","stars":["太陽","參宿四","天狼星B"]}。\n'+
       '• earthlayers：地球內部構造（地殼、地函、外核、內核，深度真實比例）。{"kind":"earthlayers"}｜地震波與 P 波、S 波影區 {"waves":true}。\n'+
-      '• globe（見上）也可以畫晝夜：{"kind":"globe","season":"冬至"}。\n'],
+      '• globe：地球儀（晝夜、季節）。{"kind":"globe","season":"冬至"}。\n'],
     solid:[/魔術方塊|魔方|rubik|方塊|積木|立方體|正方體|長方體|三視圖|展開圖|摺成|表面積|體積|圓柱|圓錐|圓台|角錐|稜柱|球體|多面體|立體幾何|截面|cube|cylinder|cone|sphere|pyramid|prism/i,
       '• rubik：魔術方塊（n 2～5；moves 照標準記號 R U R\' U\' 2 w M E S x y z 一步步真的轉；scramble:true 固定亂序；net:true 加展開圖）。{"kind":"rubik","n":3,"moves":"R U R\' U\'","net":true}。\n'+
       '• blocks：小方塊堆疊（數方塊、體積、三視圖）。heights 每格疊幾個，第一列在最後面；views:true 畫三視圖；highlight 標座標。{"kind":"blocks","heights":[[3,2,1],[2,1,0]],"views":true}｜長方體 {"kind":"blocks","size":[4,2,3],"unit":"cm"}。\n'+
@@ -260,6 +260,8 @@ const SBV=(()=>{
       '• 機械：{"kind":"mohr_circle","sx":80,"sy":20,"txy":30}；{"kind":"four_bar","a":2,"b":5,"c":4,"d":6}；{"kind":"heat_exchanger","Th_in":100,"Th_out":60,"Tc_in":20,"Tc_out":45}；{"kind":"pipe_flow","D":0.05,"v":0.8}；{"kind":"rankine_cycle","h1":192,"h2":200,"h3":3230,"h4":2300}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
       '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
+    board:[/棋|桌遊|桌上遊戲|board ?game|卡坦|catan|大富翁|跳棋|圍棋|迷宮|maze|六角|蜂[巢窩]|hexagon|座位|棋盤|格子|方格|像素|pixel|生命遊戲|game of life|細胞自動機|掃雷|踩地雷|數獨|戰艦|拼圖|鋪磚|地圖格/i,
+      '• board：格盤（棋類、桌遊、迷宮、座位、蜂巢、像素圖都用它）。方格 {"kind":"board","map":["#####","#S..#","##.E#"],"legend":{"#":{"color":"灰","solid":true},".":{},"S":{"t":"起","color":"綠"},"E":{"t":"終","color":"紅"}},"path":[[1,1],[1,2],[2,2],[2,3]]}；六角格 {"kind":"board","shape":"hex","rows":[3,4,5,4,3],"cells":{"0,0":{"t":"木","n":11,"color":"綠"}},"pieces":[{"id":"r","at":[2,2],"t":"盜","color":"黑"},{"id":"v1","at":[0,0],"v":2,"color":"紅"}],"edges":[{"at":[0,0],"e":1,"color":"紅"}],"hl":["0,0"]}。位置一律 [列,欄]，從 0 起；v＝放在那格的第幾個角、e＝第幾條邊（從最上面的角順時針）；棋盤深淺格加 "check":true；圍棋、五子棋下在線的交叉點加 "on":"cross"，pieces 的 color 寫黑／白；不能下的位置 "no":[[3,3]]、還沒下的 "ghost":true。下一格同一個 id 換 at，棋子會走過去。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
@@ -276,7 +278,14 @@ const SBV=(()=>{
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
   const SCN='\nscene 的物件：icon 或 label 直接寫中文名字就好，約 370 種常見的東西（動物、食物、交通工具、文具、實驗器材、人物、建築…）引擎有彩色插圖，不用自己畫 svg。';
   /* 引擎的基本說明是給「一次畫完一支」用的，寫 4～6 格、每格一兩句；上課版後面又規定 2～3 格、每格 2～3 句。兩個都看得到就互相打架，只留上課版的 */
-  const AP=__SB_AP__.replace('- 4～6 格。','- 格數照後面【回答方式】的規定。').replace('這格的旁白（口語、一兩句）','這格的旁白（口語）')+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
+  const AP=__SB_AP__.replace('- 4～6 格。','- 格數照後面【回答方式】的規定。').replace('這格的旁白（口語、一兩句）','這格的旁白（口語）')
+    /* 12/27 模型回饋：考生常想要、其實元件做得到但說明沒寫的用法 */
+    .replace('"index":true}\n7.','"index":true}：字多會自動換列，也可指定 "cols":每列幾個；"start":1 讓編號從 1 起；hl 的 used＝用過、劃掉。好幾排上下對照寫 "rows":[{"label":"七天","cells":[…],"hl":[2]}]；格子寫 7♥、K♠ 就是撲克牌，? 是蓋著的牌；跳著數、繞回開頭寫 "jumps":[{"from":5,"step":3,"label":"+3"}]。\n7.')
+    .replace('（國名中英文都可；','；places 加 "note":"小字說明"；往某方向走 {"from":"臺灣","dir":"東","km":800}；只看一帶加 "view":["長安","赤壁"]（或 [西,南,東,北]）（國名中英文都可；')
+    .replace('"dash":true,"label":"軌道"}]','"dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）、"count":10,"gone":4（十個走了四個）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
+    .replace('大寫單字母的點自動標名字，','要比大小、比位置的東西放同一塊 geo，不要拆兩塊（各自縮放就比不出來）；點寫 "r"＋"color" 不寫 label 就只畫圓不寫字，segs 可加 "width":8。大寫單字母的點自動標名字，')
+    .replace('   要讓曲線移動（','   沒有式子、只有幾筆資料的曲線，f 換成 "pts":[[x,y],…]，引擎平滑連起來。把 x 軸分成幾段（階段、安全／危險）寫 "zones":[{"from":0,"to":3,"label":"安全","color":"綠"}]。\n   要讓曲線移動（')
+    .replace('自己畫 SVG 內容（不含外層 <svg>），','自己畫 SVG：{"kind":"svg","src":"<circle id=\'a\' cx=\'50\' cy=\'50\' r=\'20\' fill=\'red\'/>"}（不含外層 <svg>，屬性用單引號），').replace('要動的東西給 id，下一格改它的屬性，引擎會補動畫。','要動的東西給 id，下一格不用重寫整張，只寫 "set":{"那個id":{"fill":"red","x":40,"text":"新字"}}，引擎會補動畫（null＝拿掉）。')+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
   /* 12/20 用量（Sonnet 快取寫 63.7 萬 token，佔 Sonnet 費用一半）：分鏡的系統提示詞約 2.4 萬字，以前整段當一塊快取，
      尾巴的學科元件說明（kinSec）和各科提示（genx）每次依題目不同 → 整段 2.4 萬字每次都重寫快取（快取寫入是一般輸入的 1.25 倍），幾乎從沒讀到。
      改成兩塊：不變的規則（格式、元件、教法）一塊有快取，依題目變的放後面一塊。內容一字不差，只是前面那塊之後每次都讀快取（價格 1/25）。 */
@@ -316,6 +325,7 @@ const SBV=(()=>{
     '- 同一段裡前面的格已經 show 過、還沒 hide、種類也不變的面板，再 show 同一個 id 時不寫 "kind"，只寫有變的欄位；沒寫的欄位（包括 cap）全部照舊。\n'+
     '- "points"、"labels" 這種 {名稱:值} 只寫新增或改掉的那幾個，要拿掉的寫 null。\n'+
     '- 陣列欄位（segs、vecs、src、curves…）只是多幾項時，欄位名前面加 +，只寫多的那幾項："+segs":[…]。要改掉或拿掉舊的，才寫原本的欄位名和完整的新陣列。\n'+
+    '- items、nodes 這些清單裡有 id 的東西，要改其中一個就直接寫它的 id："g":{"ram":{"state":"hot"}}，其他的照舊。\n'+
     '- geo 要畫座標軸時寫 "axes":{"x":[-3,4],"y":[-2,3],"xl":"實軸","yl":"虛軸","ticks":true}，程式會畫好兩條軸、箭頭、原點和刻度；不要自己用點和線段拼軸。ticks 不需要就不寫。\n'+
     '例：第 0 格 "g":{"kind":"geo","axes":{"x":[-1,4],"y":[-1,3],"xl":"實軸","yl":"虛軸"},"points":{"A":[3,0]},"labels":{"A":"3"}}；下一格只寫 "g":{"points":{"P":[3,2]},"labels":{"P":"3+2i"},"+segs":[{"from":"A","to":"P","arrow":true,"color":"紅"}]}。\n'+
     '- 換成另一種圖，或這塊面板是這段第一次出現，照舊寫 kind 和完整內容。省的是重抄，不是畫面：該畫的一樣都要畫。';
@@ -586,9 +596,18 @@ const SBV=(()=>{
   /* 省著寫的面板補回完整內容（12/27）。根因：同一張圖連講三格，點、名稱、線段每格都重抄一次，上次實測「圖」佔了老師寫的字的六成。
      沒寫 kind（或有 + 開頭的欄位）＝在前一格的圖上改；補完才交給後面，引擎、上課紀錄、重疊檢查看到的都是完整的圖。 */
   const svObj=v=>v&&typeof v==='object'&&!Array.isArray(v),svCp=v=>JSON.parse(JSON.stringify(v));
-  function svMerge(b,p){const o=svCp(b||{});Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
+  const SVC=['cols','items','rows','cells','steps','src','curves','points','nodes','root','parts','frames','places','map'],SVS=/^(kind|hl|cap|state|marks|on|note)$/;   /* 只寫 hl 之類的小改：其他照舊（以前 compare 只給 hl，整張變空白） */
+  const SVL=/^(items|nodes|parts|pieces|curves|bodies)$/;
+  function svMerge(b,p){const o=svCp(b||{});
+    /* 單排改多排：給了 rows 就不要再留著舊的 cells（以前 rows 被默默忽略，整段數字都沒出現） */
+    if(b&&o.kind==='cells'&&p.rows&&!p.cells)delete o.cells;if(b&&o.kind==='cells'&&p.cells&&!p.rows)delete o.rows;Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
       if(v===null){delete o[k];return;}
       if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels')){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
+      /* 用 id 直接改清單裡的一項："g":{"ram":{"state":"hot"}}＝items（nodes、parts…）裡 id 是 ram 的那個只換 state；svg 的 set 也是一項一項累加 */
+      if(svObj(v)&&o[k]===undefined){for(const f of ['items','nodes','parts','pieces','curves','bodies']){const L=o[f],i=Array.isArray(L)?L.findIndex(y=>svObj(y)&&y.id!=null&&String(y.id)===k):-1;if(i>=0){o[f]=L.slice();o[f][i]=Object.assign({},L[i],v);return;}}}
+      /* 照上面的寫法多包一層也收："items":{"ram":{"state":"hot"}}；沒有舊清單時就當成整份清單 */
+      if(svObj(v)&&SVL.test(k)&&(Array.isArray(o[k])||o[k]===undefined)&&Object.values(v).every(x=>x===null||svObj(x))){let L=(o[k]||[]).slice();Object.entries(v).forEach(([n,x])=>{const i=L.findIndex(y=>svObj(y)&&String(y.id)===n);if(x===null){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=Object.assign({},L[i],x);else L.push(Object.assign({id:n},x));});o[k]=L;return;}
+      if(k==='set'&&svObj(v)&&svObj(o.set)){o.set=Object.assign({},o.set);Object.entries(v).forEach(([n,x])=>{o.set[n]=svObj(x)&&svObj(o.set[n])?Object.assign({},o.set[n],x):x;});return;}
       if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=x;else L.push(x);});o[k]=L;return;}
       o[k]=v;});
     /* 點拿掉了，名稱也一起拿掉 */
@@ -610,7 +629,7 @@ const SBV=(()=>{
     const o=svCp(p),s=S[0];V.filter(v=>v.b&&v.s!==s).forEach(v=>{const t=o.labels[v.k];o.labels[v.k]='';o.points[v.k+'_v']=[+(v.a*s).toFixed(4),+(v.b*s).toFixed(4)];o.labels[v.k+'_v']=t;log('MIX A','複數「'+t+'」標錯位置，程式移到正確的地方');});return o;}
   function svFull(f,a){if(!SAVE()||!f||typeof f!=='object')return f;try{const M=a.sv||(a.sv={});[].concat(f.hide||[]).forEach(id=>{delete M[String(id)];});if(!svObj(f.show))return f;const sh={};
       const rc=a.recalls&&a.recalls[parseInt(f.recall,10)]||{},kp=a.keepFrom||{};
-      Object.entries(f.show).forEach(([id,p])=>{if(!svObj(p)){sh[id]=p;return;}const b=M[id]||rc[id]||kp[id],plus=Object.keys(p).some(k=>k[0]==='+');const patch=b&&(p.kind?p.kind===b.kind&&plus:true);
+      Object.entries(f.show).forEach(([id,p])=>{if(!svObj(p)){sh[id]=p;return;}const b=M[id]||rc[id]||kp[id],plus=Object.keys(p).some(k=>k[0]==='+');const patch=b&&(p.kind?p.kind===b.kind&&(plus||SVC.some(k=>b[k]!=null)&&!Object.keys(p).some(k=>!SVS.test(k))||Object.keys(p).some(k=>SVL.test(k)&&svObj(p[k])&&Array.isArray(b[k]))):true);
         const q=svMerge(patch?b:null,p);if(!q.kind){sh[id]=p;return;}M[id]=q;sh[id]=cplxFix(svAxes(q));});
       return Object.assign({},f,{show:sh});}catch(e){log('MIX A','補回面板出錯：'+String(e&&e.message||e).slice(0,60));return f;}}
   /* 只有圖、沒有 say 的一格：以前整格不要（圖就沒了）→ 併到下一格一起出現 */
