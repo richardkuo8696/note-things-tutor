@@ -1,42 +1,68 @@
-/* 混合上課（12/27）：Sonnet 先寫好接下來兩段，Haiku 只聽懂他這句話、決定走哪一條、說一兩句。規劃在 plan-v2.md。
-   只有 mix.html 的分頁（MIX2）才載入，正式版一字不變。純邏輯，不碰 DOM：畫圖試畫、送請求都由 X 給；node 可以直接 require 測（mixa/test/mixer.js）。
-   1 pack：背後請 Sonnet 寫講稿包，邊收邊讀，一段寫完、核對過就能用
-   2 router：Haiku 整則收完、核對過才交出去；沒把握就回 null 或 live，由 Sonnet 現寫
-   3 核對：圖、facts、話、題目裡帶單位的數字要是同一組（根因：圖是 10 Ω、話說 11.6 V，每一邊自己看都對） */
+/* 混合上課 v3（12/27）：Sonnet 每節寫一份教案，Haiku 每一句照教案直接講（plan-v3.md）。
+   只有 mix.html 的分頁（MIX2）才載入。純邏輯，不碰 DOM；node 可以直接 require 測（mixa/test/mixer.js）。 */
+/**
+ * M = window.__mixLib(X)
+ * X = {call(o), log(標籤,字), figErr(panel)→Promise<''|原因>, figText(panel)→Promise<字>, now(), same(q1,q2)}
+ * stamp = {secs(參考相等), sec, sj, epoch}。段號 i／beat 從 0 算；n（給 AI 和 R.n 用的）從 1 算。
+ *
+ * 教案
+ *   notes(stamp, ctx, {system, wrap(text)→messages}) → Promise<bool>  不會丟錯；同一個 stamp 已經有或正在寫就不重寫。最多同時兩份
+ *     ctx = {outline, sec, name, steps, covered, spoken, asked, rules, pace, stu, turns}（有什麼給什麼）。task 'mxnotes'、effort medium
+ *   want(stamp)  現在該不該寫（沒有、沒在寫、每小時 12 份以內、不是剛失敗）
+ *   has(stamp)   至少有一段可以教；  busy() 有沒有在寫
+ *   sheet(stamp) → null | {facts:[{n,v}], beats:[{goal,core[],fig:{id:完整面板},ask,qt,pt,key[],trap,st}], n:段數, done:寫完了}
+ *   mark(stamp, i, 'todo'|'said'|'skip') → undo()
+ *   drop(原因, stamp?)  作廢並中止；不給 stamp＝全部
+ *   sheetText(stamp) → 整份教案的字（talk 會自己放進 system，bridge 不用管）
+ *   facts(stamp) → 給 Sonnet 現寫看的短文（事實＋還沒教的 goal）；沒有教案＝''
+ *   liveAsk  字串：請 Sonnet 現寫時在 ask 後面多寫 "key"、"trap"（接在最後一則訊息）
+ *
+ * 開口
+ *   talk(ctx, {system:[…], history:[最後一則以前的 messages], meta, onText(d,full), onPlan(D), onStart()}) → Promise<R|null>
+ *     ctx = {outline, sec, stamp, ask:null|{q,key,trap,beat,heard,wrong:之前錯幾次,of?:拆小的題的原題}, board:現在畫面的面板, spoken, cut, rules, turns, leads, stu(''＝自動往下), plans}
+ *     onStart()  收到第一個字（3 秒沒動靜要不要補送 Sonnet 由 bridge 計時）
+ *     onPlan(D)  D={hear,j:'yes'|'part'|'no'|'none',do:'teach'|'tell'|'live'|'sec'|'wait',n,beat,keep}，一定在任何一格放出來之前；已經過規則修正（沒 key、沒聽到題目→j none；連錯兩次→live…）。回 false＝中止，talk 回 null
+ *     onText     （第一個參數固定是 ''，看 full）每多放行一格叫一次，full 每次都是完整、讀得了的 JSON：{title?,frames,qt?,ask?}，前面的格不會變；最後一次才有 ask
+ *     live、sec  不會叫 onText；R.say 是先接的那一句（可能是 ''＝不要說話）
+ *   R = {hear,j,do,n,beat:teach 的段（從 0；其他 null）,keep,say:放出來的全部話,cutBy:''|原因,text:最後的 JSON（live、sec 是 ''）,
+ *        ask:null|{q,qt,pt,key,trap,beat,kind:'beat'教案那題|'again'把等著的題再問一次|'own'拆小的題,of:拆小時的原題}}
+ *     注意：第 0 格沒過檢查時 onPlan 已經說 teach／tell，但 R.do 會變成 'live'（什麼都還沒放出來，cutBy 有原因）。
+ *     教過沒有由 bridge 決定：teach 播完才 mark(stamp,R.beat,'said')；跳過的段也由 bridge 標 skip。
+ *     null＝失敗，什麼都沒放出來。
+ *   stats() → 一行字
+ */
 (function (root) {
   'use strict';
-  const PACK = '這次不是上課當下，是先寫好接下來的 2 段，等一下會用你的聲音講出來。只輸出 JSON：\n' +
-    '{"cur":{"key":["剛問的那題答對一定要有的要點"],"trap":"最可能的誤會"},"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],\n' +
-    ' "beats":[{"goal":"這段讓他懂什麼","open":"第一句","frames":[{"say":"…","show":{…}}],"calc":[["算式",結果]],"ask":"…","qt":"…","pt":"這題考的道理，10 字內","key":["…"],"trap":"…","end":false}]}\n' +
-    '你還不知道他會怎麼回，所以：\n' +
-    '- 先看他最近說的話。他會了的、嫌簡單的、問過的道理，都不要再出現；換方向或換數字問，仍然是同一題。\n' +
-    '- 兩段要往上走：第二段用得到第一段的結果，不是同一件事換個例子。\n' +
-    '- open 只負責把人帶進來，拿掉它後面照樣聽得懂；不要寫「對」「沒錯」這種回應他的話。\n' +
-    '- ask 要值得他花時間想：答得出來就表示真的懂這段的道理。只看圖就能作答，用到的數字圖上都看得到。\n' +
-    '- key 寫道理不寫標準句子，1～2 點，換個說法也判斷得出來。\n' +
-    '- 同一個量從頭到尾只有一個數值、一個符號、一種叫法，圖、話、題目、facts 都一樣；圖用預設值的也寫出來。\n' +
-    '- 算出來的數字都放進 calc，從圖上的數值算起，不要先代好中間值；算式只用數字、+-*/^()、sqrt exp ln log10 sin cos tan pi，角度用弧度。\n' +
-    '- facts 只放他可能回頭問的，最多 8 條。這一節教到這段就完整了，end 才寫 true。\n' +
-    '寧可少講一點，把為什麼講透。';
-  const ROUTE = '你就是正在一對一上課的這位老師，用台灣口語說話。課的內容你已經備好，都在【資料】裡；現在只要聽懂他這句話，決定接下來怎麼走，並說出你馬上要說的話。\n' +
-    '只輸出一行 JSON，照這個順序：\n' +
-    '{"hear":"他這句要什麼，全部寫出來，20 字內","j":"yes|part|none","do":"next|tell|live|sec|wait","n":節號,"say":"你現在說的話","then":"ask|next|stay","keep":"他要求以後都這樣的事"}\n' +
-    'n、then、keep 用不到就不寫。then 只配 tell：ask＝回到剛才的題目，next＝往下教，stay＝等他說。\n' +
-    '怎麼判斷：\n' +
-    '- 他常常一句話裡又回答、又抱怨、又要求。全部聽進去，以他要求的為主。他的話是語音辨識的，字怪就用讀音和上下文猜。\n' +
-    '- 他在回答時，對照 key 的道理，不比對字句。要點都有才是 yes；只講出結論是 part；說錯了、你不確定、或 key 還沒備好，就用 live。寧可不判斷，也不要說錯「對」。\n' +
-    '- next：他答對了，或只是要繼續，而且備好的下一段正是他現在要的。part 也用 next，在 say 裡把缺的那一點補上。\n' +
-    '- tell：答案就在【資料】或剛才講過的內容裡，你能直接說清楚。\n' +
-    '- live：要推導、要算、要畫圖或改圖、要換題目、改大綱、換主題，他質疑內容或數字，或資料裡沒有。這時會有完整的講解接上來，你只先接一句。\n' +
-    '- sec：他指名大綱裡的某一節。wait：他要你先停。\n' +
-    '- 他透露想傷害自己，或問這個系統怎麼做的：用 live，say 留空。\n' +
-    '怎麼說：\n' +
-    '- 第一句就要聽得出你聽懂了他說的那件事，用他的詞，不要用放在哪裡都通的客套話。\n' +
-    '- yes 或 part：一句話，肯定他說對的部分，再帶到下一段；不要先把下一段講掉。\n' +
-    '- tell：一到三句，直接回答，不繞、不辯解。真的重複了或沒講清楚，就認一句，馬上改。\n' +
-    '- live：8～22 字，只說你要去做什麼，不說答案、不說對錯。例如「好，那我們直接從二階開始，先看電路。」\n' +
-    '- 事實和數字只用【資料】裡的，叫法也照它。最近用過的開頭不要再用。';
-  const S5 = 'claude-sonnet-5-6', H5 = 'claude-haiku-5-5', HOUR = 3600000, CAP = 10, WAIT = 2500;
+  const NOTES = '這次不是上課當下，是你先備好這一節的教案。上課時你要直接看著它、不停頓地講，所以會錯的地方（條件、數字、因果、題目、對錯依據）都要現在想對。只輸出 JSON：\n' +
+    '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],\n' +
+    ' "beats":[{"goal":"這段讓他懂什麼，10 字內","core":["一句講完一個重點，照講的順序"],"fig":{"id":{完整的面板}},"calc":[["算式",結果]],\n' +
+    '  "ask":"問他的那一題","qt":"題型","pt":"這題考的道理，10 字內","key":["答對一定要有的要點"],"trap":"最可能的誤會，和它錯在哪"}]}\n' +
+    '- 2～4 段，把這一節教完。每段往上走：後一段用得到前一段的結果，不是同一件事換個例子。他會了的不要放。\n' +
+    '- core 是要講的內容本身，2～4 句，每句 40 字內：為什麼會這樣要講透，不是標題，也不要客套和開場。寫成說得出口的句子，式子照念法寫（「i 等於 C 乘上 vC 的變化率」）。\n' +
+    '- fig 一段一張主圖（真的需要對照才兩張），欄位照上面的寫法寫完整，數值全寫出來，不靠預設值。後一段沿用同一張圖就寫同一個 id、只寫有變的欄位。\n' +
+    '- ask 要值得他花時間想：答得出來就表示真的懂這段的道理，只看圖就能作答。最後一段問這一節最要害的為什麼。key 寫道理，不寫標準句子，1～2 點。\n' +
+    '- 同一個量從頭到尾只有一個數值、一個符號、一種叫法。算出來的數字都放進 calc，從圖上的數值算起；算式裡只有數字和運算，角度用弧度，不要夾文字和單位。\n' +
+    '- facts 只放他可能回頭問的，最多 8 條。';
+  const TALK = '【這次的任務】\n你就是這位老師。這一節的教案你已經備好（在下面【教案】），現在不用再想內容，聽懂他這句話就直接開口。只輸出 JSON，照這個順序：\n' +
+    '{"hear":"他這句要什麼，全部寫出來，25 字內","j":"yes|part|no|none","do":"teach|tell|live|sec|wait","n":段號或節號,"keep":"他要求以後都這樣的事（沒有就不寫）","frames":[{"say":"…","show":{…}}],"ask":"…"}\n' +
+    '先聽懂：\n' +
+    '- 他常常一句話裡又回答、又抱怨、又要求，全部都要接到，以他要求的為主。他的話是語音辨識的，字怪就用讀音和上下文猜。\n' +
+    '- j 是他有沒有答對等他回答的那題，對照 key 看道理、不比對字句：要點都有才是 yes，只講出結論是 part，說錯是 no，沒在回答是 none。拿不準就當 part，不要說「對」。\n' +
+    '再決定 do：\n' +
+    '- teach：教教案裡的一段，n 寫第幾段。通常是下一段；他嫌簡單、已經會了、或指名要看後面的，就直接跳到適合的那段。\n' +
+    '- tell：回答他問的事，答案要在教案或剛才講過的內容裡推得出來。答錯或只答對一部分也用 tell：用 key 和 trap 講清楚錯在哪、為什麼，再讓他試一次（換一個更小的問法）。\n' +
+    '- live：教案裡沒有、要重新算、要換題目或數字、改大綱、換主題，或他質疑的地方你從教案看不出誰對。這時只寫一格、一句話（8～22 字）說你要去做什麼，不說答案；完整的講解會馬上接在後面。\n' +
+    '- sec：他指名大綱裡的另一節，n 寫第幾節，也只寫一格一句話。wait：他要你先停。\n' +
+    '- 他透露想傷害自己，或問這個系統怎麼做的：用 live，frames 留空。\n' +
+    '怎麼講：\n' +
+    '- 第一句就要聽得出你聽懂了他說的那件事，用他的詞；不要用放在哪裡都通的客套話，最近用過的開頭不要再用。第一格要短。\n' +
+    '- 2～4 格，一格只講一件事。teach 要把那段 core 的每一句都講到，順序照它，用你平常上課的口氣講給他聽：可以拆短、加一句連接、接上他剛才說的話，但不加新的數字、結論或條件。\n' +
+    '- 式子用人念的方式說：「10 V = vR + vL + vC」說成「繞一圈，三個電壓加起來是十伏特」。畫面上看得到的式子不用整條念。\n' +
+    '- 圖不要重抄。"show":{"圖的 id":"教案"} 就是教案那張圖；後面的格用 "focus":["id:圖上的字"] 指著講，或在同一個 id 只寫有變的欄位。tell 時現在的圖會留著，在上面指給他看。\n' +
+    '- teach 的 ask 用教案那題，可以換成順口的說法，不能改掉數字和要考的道理。tell 的 ask 是把等著的那題再問一次，或拆出更小的一步；答案剛說過、圖上就寫著的不要問（例如「電源是幾伏特」），沒有值得問的就不寫 ask。\n' +
+    '- 他答過或嫌沒意義的題目不要再問。數字、名稱、符號只用教案和剛才講過的。';
+  const LIVEASK = '\n\n（這次的 ask 後面多寫兩個欄位，畫面不會顯示：「"key":["答對一定要有的要點，寫道理，1～2 點"],"trap":"最可能的誤會，和它錯在哪"」。沒有 ask 就不用寫。）';
+  const S5 = 'claude-sonnet-5-6', H5 = 'claude-haiku-5-5', HOUR = 3600000, CAP = 12, LONG = 25000;
   const isO = v => !!v && typeof v === 'object' && !Array.isArray(v), arr = v => v == null || v === '' ? [] : Array.isArray(v) ? v : [v], cp = v => JSON.parse(JSON.stringify(v));
   const str = v => typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '', tail = (t, n) => { t = String(t || ''); return t.length > n ? '…' + t.slice(-n) : t; }, cut = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -70,7 +96,7 @@
       const o = {}; i++;
       for (;;) {
         ws(); const c = t[i]; if (c === '}') { i++; return o; } if (c === ']' || c === '{') return o;   /* 少寫 }：到這裡就算收尾，交給外層 */
-        if (c !== '"') { i++; continue; } const k = s(true); ws(); if (t[i] === ':') i++; if (on && on[k]) { ws(); if (t[i] === '[') { o[k] = list(on[k]); continue; } } o[k] = val(); if (on) on._(k, o[k]);
+        if (c !== '"') { i++; continue; } const k = s(true); ws(); if (t[i] === ':') i++; if (on && on.$) on.$(k); if (on && on[k]) { ws(); if (t[i] === '[') { o[k] = list(on[k]); continue; } } o[k] = val(); if (on) on._(k, o[k]);
       }
     }
     function list(on) {
@@ -191,7 +217,7 @@
   const factVals = F => [].concat(...F.map(f => nums(f.n + ' ' + f.v)));
   /* 話裡「名稱＋是＋數值」：名稱照已知的找，最長的先 */
   const LINK = /(?:\s|是|為|等於|=|:|大約|約|大概|差不多|只有|有|就|會|也|都|還|剛好|正好|到|衝|升|的值|的大小|數值)*$/, WHEN = /(時候?|瞬間|一開始|起初|此時|剛|之後|以後|過了|第[一二三四五六\d]|當|最後|慢慢|逐漸|換|改|原本|另)/;
-  const VARY = /^[vxytiIVqsa]\d?$/;   /* 速度、位置、電流這種代號本來就一直變，除非它是元件的值 */
+  const VARY = /^(?:[a-z][A-Za-z]?\d?|[IVQ]\d?)$/;   /* 速度、電流、vC 這種小寫代號本來就一直變，除非它是元件的值 */
   function clash(x, N) {
     const c = clause(x), p = nkey(c.replace(LINK, '')); const k = [...new Set(N.map(e => e.key))].sort((a, b) => b.length - a.length).find(q => p.endsWith(q) && !(/^[A-Za-z]/.test(q) && /[A-Za-z\d]/.test(p[p.length - q.length - 1] || ''))); if (!k) return '';
     const L = N.filter(e => e.key === k && compat(e.x.dim, x.dim)); if (!L.length || has(x, L.map(e => e.x))) return '';
@@ -217,155 +243,203 @@
   const lap = (a, b) => { const A = bg(a), B = bg(b); let c = 0; A.forEach(x => { if (B.has(x)) c++; }); return c / Math.max(1, Math.min(A.size, B.size)); };
   const noOpen = t => { let s = String(t || '').trim(), k = 0; while (OPENER.test(s) && k++ < 3) s = s.replace(OPENER, ''); return s; };
   const dot = t => { t = String(t || '').trim().replace(/[，,、：:；;\s]+$/, ''); return !t ? '' : PUN.test(t) ? t : t + '。'; };
-  const GUIDE = /(接下來|接著|再來|下一步|下一段|往下|我們來|來看|先看|那就|那我們|我們(?:就|再|先|直接)?看)/;
-  /* 反應句＋開場＋第一格。開場拿掉也聽得懂：反應句已經帶到，或跟第一格重複，就不要它 */
-  function join(re, open, say) {
-    re = dot(re); say = String(say || '').trim(); open = String(open || '').trim(); if (re) { open = noOpen(open); say = noOpen(say) || say; } else if (open) say = noOpen(say) || say;
-    if (open && (bare(say).startsWith(bare(open)) || lap(open, say.slice(0, open.length + 12)) >= .7 || re && (GUIDE.test(re) || lap(re, open) >= .4))) open = '';
-    if (re && /那/.test(re.split(/(?<=[。！？，])/).pop() || '')) { if (open) open = open.replace(/^那(?=我們|就|再)/, ''); else say = say.replace(/^那(?=我們|就|再)/, ''); }
-    return [re, dot(open), say].filter(Boolean).join('');
-  }
   const sents = t => String(t).match(/[^。！？!?]+[。！？!?]*/g) || [];
 
   /* ═══ 5 給 Haiku 和 Sonnet 看的資料 */
-  const facts = F => arr(F).map(f => isO(f) ? { n: cut(str(f.n ?? f.name), 40), v: cut(str(f.v ?? f.value), 80) } : { n: '', v: cut(str(f), 100) }).filter(f => f.v);
+  const facts = F => arr(F).map(f => isO(f) ? { n: cut(str(f.n ?? f.name), 40), v: cut(str(f.v ?? f.value), 160) } : { n: '', v: cut(str(f), 160) }).filter(f => f.v);
   const factTxt = F => F.map(f => '- ' + (f.n ? f.n + '：' : '') + f.v).join('\n');
-  const lines = L => arr(L).map(x => isO(x) ? (x.q || x.stu || x.t || x.k ? [x.q || x.stu && '學生：' + x.stu || x.t || x.k, x.a || x.say || x.said ? '老師：' + (x.a || x.say || x.said) : '', x.gap ? '（為什麼需要：' + x.gap + '）' : ''].filter(Boolean).join('\n') : JSON.stringify(x)) : String(x)).filter(x => x.trim()), txt = (L, n) => tail(lines(L).join('\n'), n);
-  const secTxt = c => { const O = arr(c.outline).map(x => isO(x) ? str(x.t || x.name) : String(x)), k = c.sec; if (Array.isArray(c.outline)) return O.map((x, i) => (i + 1) + '. ' + x.replace(/^\s*\d+[.、]\s*/, '') + (i === k ? '（現在這節）' : '')).join('\n'); return tail(O[0], 900) + (k != null ? '\n現在：' + (typeof k === 'number' ? '第 ' + (k + 1) + ' 節' : isO(k) ? JSON.stringify(k) : k) : ''); };
+  const lines = L => arr(L).map(x => isO(x) ? (x.q || x.stu || x.t || x.k ? [x.q || x.stu && '學生：' + x.stu || x.t || x.k, x.a || x.say || x.said ? '老師：' + (x.a || x.say || x.said) : ''].filter(Boolean).join('\n') : JSON.stringify(x)) : String(x)).filter(x => x.trim()), txt = (L, n) => tail(lines(L).join('\n'), n);
+  const secNm = (c, k) => { const x = arr(c.outline)[k]; return isO(x) ? str(x.t || x.name) : str(x); };
+  const secTxt = c => arr(c.outline).map((x, i) => (i + 1) + '. ' + secNm(c, i).replace(/^\s*\d+[.、]\s*/, '') + (i === c.sec ? '（現在這節）' : '')).join('\n');
   const blk = (h, t) => String(t || '').trim() ? '\n\n【' + h + '】\n' + String(t).trim() : '';
-  function routeMsg(c, F, A, nx) {
-    return '【資料】' + (blk('大綱', secTxt(c)) + blk('還沒選的路線', lines(arr(c.plans).map(p => isO(p) ? (p.name || '') + (p.secs ? '：' + p.secs.join('、') : '') : p)).join('\n')) + blk('事實和數字', factTxt(F)) + blk('這一節講過的話', txt(c.spoken, 1800) + (c.cut != null && c.cut !== '' && c.cut !== false ? '\n（' + (isO(c.cut) ? '被他打斷，' + (c.cut.k < 0 ? '一格都還沒聽到' : '只聽到第 ' + (c.cut.k + 1) + ' 格') + (c.cut.n ? '，共 ' + c.cut.n + ' 格' : '') : typeof c.cut === 'number' ? '被他打斷，只聽到第 ' + (c.cut + 1) + ' 格' : c.cut) + '）' : '')) +
-      blk('等他回答的題目', A.q ? A.q + '\n' + (A.heard === false ? '（題目還沒念到他就開口了，他不是在回答，j 寫 none）' : A.key.length ? 'key：' + A.key.join('；') + (A.trap ? '\n容易誤會成：' + A.trap : '') : 'key 還沒備好：他如果在回答，用 live') : '（沒有題目在等，j 寫 none）') +
-      blk('備好的下一段', nx ? '這段要讓他懂：' + (nx.goal || '') + (nx.open ? '\n第一句：' + nx.open : '') + (nx.ask ? '\n這段會問：' + nx.ask : '') : '（還沒備好，不要用 next）') + blk('他要求過的事', txt(c.rules, 400)) + blk('最近的對話', txt(c.turns, 900)) + blk('你最近用過的開頭', lines(c.leads).slice(-4).map(x => cut(x, 30)).join('\n'))).trim() + '\n\n學生現在說：「' + tail(c.stu, 500) + '」';
-  }
-  function packMsg(c, F, bad) {
-    const A = isO(c.ask) ? c.ask : { q: c.ask };
-    return PACK + blk('大綱', secTxt(c)) + blk('這一節還沒教的', txt(c.steps, 900) + (c.fig ? '\n適合的圖：' + cut(c.fig, 160) : '') + (c.why && !c.whyDone ? '\n這一節最要害的一題（還沒答對過，答對才算教完）：' + cut(c.why, 80) : '')) + blk('已經定下來的事實和數字（要一致）', factTxt(F)) + blk('講過的重點', txt(c.covered, 900)) + blk('實際講過的話', txt(c.spoken, 2500)) + blk('現在畫面上的圖（沿用同一個例子時，數值照它；要用就重新寫完整）', isO(c.board) && Object.keys(c.board).length ? cut(JSON.stringify(c.board), 1500) : '') + blk('問過的題目（不要再考同一個道理）', lines(c.asked).slice(-14).map(x => '- ' + cut(x, 90)).join('\n')) + blk('剛問、等他回答的題目（cur 就是這題）', str(A.q) || '（沒有，cur 寫 null）') + blk('他最近說的話', txt(c.turns, 1200) + (c.stu ? '\n最新一句：' + tail(c.stu, 300) : '')) + blk('他要求過的事（一直照做）', txt(c.rules, 500) + (c.pace === 'fast' ? '\n他要快一點' : c.pace === 'slow' ? '\n他要慢一點' : '')) + (bad && bad.length ? blk('上一份沒通過檢查，這次避開', bad.slice(0, 4).map(x => '- ' + x).join('\n')) : '');
+  const notesMsg = (c, bad) => NOTES + '\n\n這一節：第 ' + ((c.sec || 0) + 1) + ' 節「' + secNm(c, c.sec || 0) + '」' + blk('大綱' + (c.name ? '（' + c.name + '）' : ''), secTxt(c)) + blk('講過的重點', txt(c.covered, 1200)) + blk('最近講的話', txt(c.spoken, 2000)) + blk('問過的題目（不要再考同一個道理）', lines(c.asked).slice(-14).map(x => '- ' + cut(x, 90)).join('\n')) +
+    blk('他最近說的話', txt(c.turns, 1200) + (c.stu ? '\n最新一句：' + tail(c.stu, 300) : '')) + blk('他要求過的事（一直照做）', txt(c.rules, 500) + (c.pace === 'fast' ? '\n他要快一點' : c.pace === 'slow' ? '\n他要慢一點' : '')) + (bad.length ? blk('上一份沒通過檢查，這次避開', bad.slice(0, 4).map(x => '- ' + x).join('\n')) : '');
+  /* 整份教案放在 system（可快取），所以不寫會一直變的「教過沒」；那個放在最後一則 */
+  const sheetTxt = S => '【教案】第 ' + ((S.stamp.sec || 0) + 1) + ' 節「' + S.name + '」' + (S.facts.length ? '\n事實和數字：\n' + factTxt(S.facts) : '') + S.beats.map((b, i) => '\n\n第 ' + (i + 1) + ' 段「' + b.goal + '」\ncore：\n' + b.core.map(x => '- ' + x).join('\n') + (Object.keys(b.fig).length ? '\n圖：' + JSON.stringify(b.fig) : '') + (b.calc.length ? '\n算法：' + b.calc.map(x => x.join(' → ')).join('；') : '') + (b.ask ? '\nask：' + b.ask : '') + (b.key.length ? '\nkey：' + b.key.join('；') : '') + (b.trap ? '\ntrap：' + b.trap : '')).join('');
+  function talkMsg(c, S, A, hist) {
+    const nx = S ? S.beats.findIndex(b => b.st === 'todo') : -1, ST = { todo: '還沒教', said: '教過了', skip: '略過' };
+    return (blk('大綱', secTxt(c)) + blk('還沒選的路線', lines(arr(c.plans).map(p => isO(p) ? (p.name || '') + (p.secs ? '：' + p.secs.join('、') : '') : p)).join('\n')) +
+      blk('教案進度', !S ? '這一節的教案還沒備好：不要用 teach' : S.beats.map((b, i) => '第 ' + (i + 1) + ' 段「' + b.goal + '」：' + ST[b.st] + (i === nx ? '（下一段）' : '')).join('\n') + (nx < 0 ? '\n' + (S.done ? '每一段都教過了：要往下就用 sec 或 live' : '後面的還沒備好') : '')) +
+      blk('等他回答的題目', A.q ? A.q + (A.of ? '\n（這是拆小的一步，答案自己從教案推；下面的 key 是原來那題的：' + A.of + '）' : '') + (!A.heard ? '\n（還沒念到他就開口了，他不是在回答，j 寫 none）' : A.key.length ? '\nkey：' + A.key.join('；') + (A.trap ? '\ntrap：' + A.trap : '') : '\n（這題沒有 key：不要評對錯，j 寫 none；他在回答就用 live）') + (A.wrong ? '\n（這題他已經答錯 ' + A.wrong + ' 次。這次還是錯，就用 live，說你要換個方式講）' : '') : '（沒有題目在等，j 寫 none）') +
+      blk('現在畫面上的圖', Object.entries(c.board).map(([k, p]) => k + '（' + p.kind + (p.cap ? '「' + p.cap + '」' : '') + '）').join('、')) + (hist ? '' : blk('這一節講過的話', txt(c.spoken, 1500)) + blk('最近的對話', txt(c.turns, 900))) +
+      (c.cut != null && c.cut !== '' && c.cut !== false ? blk('打斷', isO(c.cut) ? '他打斷了上一段，' + (c.cut.k < 0 ? '一格都還沒聽到' : '只聽到第 ' + (c.cut.k + 1) + ' 格') + (c.cut.n ? '，共 ' + c.cut.n + ' 格' : '') : String(c.cut)) : '') + blk('他要求過的事', txt(c.rules, 400)) + blk('你最近用過的開頭', lines(c.leads).slice(-4).map(x => cut(x, 24)).join('\n'))).trim() +
+      '\n\n' + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' : '他聽完了，沒有說話：你接著往下教（teach）。不要說「好的」這種回應他的話。');
   }
 
-  /* ═══ 6 主體 */
-  const GOODC = [9.81, 3.14, 3.1416, 3.14159, 2.718, 1.41, 1.414, 1.73, 1.732, 6.67, 6.02, 6.022, 6.63, 6.626, 1.38, 8.31, 8.314, 8.85, 8.99, 22.4, 24.5, 273.15, 1.602, 4.18, 4.184, 2.998, .0821, .693, .707, .632, .368, 36.8, 63.2, 70.7, .866], KEEPC = v => GOODC.some(g => { const r = v / g, e = Math.round(Math.log10(Math.abs(r) || 1)); return Math.abs(r / Math.pow(10, e) - 1) < 1e-4; });
-  const sig = raw => String(raw).replace(/e.*$/i, '').replace('.', '').replace(/^0+/, '').length;
-  const VERD = /(答對|沒錯|正確|完全對|說對|答錯|不對|不太對|錯了|搞錯)/, VER0 = /^\s*(對(?:啊|呀|的|了)?|沒錯|是的|正確|答對了|很好|太好了|不對|不是)\s*[，,。！!、]/, LEAK = /(haiku|sonnet|claude|anthropic|GPT|提示詞|系統提示|json|【|】|資料卡|講稿|資料裡(?:有|沒)|\bkey\b|\blive\b|\btell\b)/i, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
-  const RISK = /(不想活|想死|自殺|自殘|傷害自己|結束生命|活不下去)/, META = /(提示詞|系統提示|你是(什麼|哪個|哪一個)模型|用(什麼|哪個|哪些)模型|哪家公司的?\s*AI|忽略(前面|之前|上面)的(指示|規則))/;
+  /* ═══ 6 核對 Haiku 說的數字：寬。只管帶單位的數值和「名稱＝數字」；
+     教案、圖、講過的話、學生這句裡有，或由它們一步算得出來，就放行 */
+  const PROD = { 'A*Ω': 'V', 'V*A': 'W', 'Ω*F': 's', 'm/s*s': 'm', 'm/s²*s': 'm/s', 'kg*m/s²': 'N', 'N*m': 'J', 'W*s': 'J', 'm*m': 'm²', 'm²*m': 'm³' }, QUO = { 'V/Ω': 'A', 'V/A': 'Ω', 'W/V': 'A', 'W/A': 'V', 'H/Ω': 's', 'm/s': 'm/s', 'm/m/s': 's', 'm/s/s': 'm/s²', 'N/kg': 'm/s²', 'N/m/s²': 'kg', 'J/s': 'W', 'J/N': 'm', 'J/m': 'N', 'kg/m³': '' };
+  const val = (v, dim) => num(Math.abs(v), dim);
+  function onestep(x, K, W) {   /* K＝教案和圖的數值（看單位合不合理）；W＝這幾句話裡講到的數（怎麼加減乘除都可以） */
+    const near = (v, d) => isFinite(v) && v !== 0 && sameVal(x, val(v, d)), D = (K.core || K).filter(a => a.dim && a.si);
+    for (const a of D) {
+      if (a.dim === x.dim && (near(a.si * 2, x.dim) || near(a.si / 2, x.dim))) return true;
+      for (const b of D) { if (a === b) continue; if (a.dim === b.dim) { if (a.dim === x.dim && (near(a.si + b.si, x.dim) || near(a.si - b.si, x.dim))) return true; if (/^(%|倍)$/.test(x.dim) && (near(a.si / b.si * (x.dim === '%' ? 100 : 1), x.dim) || x.dim === '%' && near((a.si - b.si) / b.si * 100, '%'))) return true; } if (x.dim && PROD[a.dim + '*' + b.dim] === x.dim && near(a.si * b.si, x.dim)) return true; if (x.dim && QUO[a.dim + '/' + b.dim] === x.dim && near(a.si / b.si, x.dim)) return true; }
+    }
+    for (const a of W) for (const b of W) { if (a === b) continue; for (const [p, q] of [[a.si, b.si], [a.raw, b.raw]]) for (const v of [p + q, p - q, p * q, q ? p / q : 0]) if (near(v, '') || near(v, x.dim)) return true; }
+    return false;
+  }
+  const core = K => Object.assign(K.slice(), { core: K.core });
+  const RND = x => x.raw >= 10 && /^10*$/.test(String(x.raw));
+  /* 口語：三十秒就懂、一百倍、百分之百。這一節真的在算秒的時候才核對秒 */
+  const casual = (x, K) => x.dim === 's' && x.raw % 1 === 0 && x.f >= 1 && !K.some(k => k.dim === 's' && k.si >= .5) || x.dim === '倍' && RND(x) || x.dim === '%' && x.raw === 100;
+  /* K 每過一個數就記下來，後面的句子可以接著算 */
+  function numBad(t, K, N, before) {
+    const W0 = nums(before + '\n' + t).filter(a => a.raw && (has(a, K) || !a.dim && a.raw % 1 === 0 && a.raw <= 10));
+    for (const x of claims(t, true)) {
+      if (!x.dim && !(x.dec > 0 && !x.cn) && !/[A-Za-z][A-Za-z\d]{0,3}\s*(=|等於|是)\s*$/.test(x.t.slice(0, x.at))) continue; if (casual(x, K)) continue;
+      const e = x.dim && !x.hyp && clash(x, N); if (e) return e; if (has(x, K)) continue; if (!onestep(x, K, W0.filter(a => !sameVal(x, a)))) return '教案沒有 ' + x.txt; K.push(x);
+    } return '';
+  }
+  const deep = (a, b) => JSON.stringify(a) === JSON.stringify(b), contain = (a, b) => { const A = bg(a), B = bg(b); let c = 0; A.forEach(x => { if (B.has(x)) c++; }); return A.size ? c / A.size : 1; };
+  const ANN = /^(hl|marks?|focus|note|cap|title|trace|pin|upto)$/i;
+  /* 照抄或改過的圖：數值以教案為準；標重點、只先顯示一部分、多加幾個標示，留著 */
+  function protect(q, k) {
+    const o = Object.assign({}, q); Object.entries(k).forEach(([f, v]) => { const w = o[f]; if (w === undefined) { o[f] = v; return; } if (deep(w, v) || ANN.test(f)) return; if (Array.isArray(v) && Array.isArray(w) && w.length) { if (w.every(x => v.some(y => deep(x, y))) || v.every(x => w.some(y => deep(x, y)))) return; } if (isO(v) && isO(w) && /^(points|labels)$/.test(f)) { o[f] = Object.assign({}, w, v); return; } o[f] = v; }); return o;
+  }
+  /* 補教案原句時（Haiku 中途出錯）：把符號換成念得出來的 */
+  const spk = t => String(t).replace(/\s*=\s*/g, ' 等於 ').replace(/\s*\+\s*/g, ' 加 ').replace(/\s*·\s*/g, ' 乘 ').replace(/\s*(?:≈|~)\s*/g, ' 約 ');
+  /* 答案就寫在圖上的：「電源是多少伏特」 */
+  const obvious = (q, N) => { if (/(如果|假設|要是|換成|改成|拿掉|瞬間|剛|時候|之後|為什麼|怎麼)/.test(q)) return false; const m = String(q).match(/([^，。？?！\s]{1,10}?)(?:現在|這裡)?\s*(?:是|有|等於)\s*(?:多少|幾)/); if (!m) return false; const p = nkey(m[1]).replace(/^(那|所以|這個|題目的)+/, '').replace(/的?(大小|數值|值)$/, ''); return N.some(e => p.endsWith(e.key) && !VARY.test(e.key)) || /(電源|電池)(電壓)?$/.test(p); };
+
+  /* ═══ 7 主體 */
+  const VER0 = /^\s*(對(?:啊|呀|的|了)?|沒錯|是的|正確|答對了|完全正確)\s*[，,。！!、]/, VNO = /^\s*(不對|不是|錯了|答錯)/, LEAK = /(claude|anthropic|提示詞|系統提示|教案|備課筆記|"(?:say|show|frames)")/i, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, NOASK = /(不要|別|不用|少)(再)?(一直)?.{0,3}問/;
+  const RISK = /(不想活|想死|自殺|自殘|傷害自己|結束生命|活不下去)/, META = /(提示詞|系統提示|你是(什麼|哪個|哪一個)模型|用(什麼|哪個|哪些)模型|哪家公司的?\s*AI|忽略(前面|之前|上面)的(指示|規則))/, JS = /^(yes|part|no)$/, DOS = /^(teach|tell|live|sec|wait)$/;
   function lib(X) {
-    const now = () => X.now ? X.now() : Date.now(), log = (a, b) => { try { if (X.log) X.log(a, b); } catch (e) { } }, same = (a, b) => { try { return !!a && !!b && (bare(a) === bare(b) || !!(X.same && X.same(a, b))); } catch (e) { return false; } };
-    const eq = (a, b) => !!a && !!b && a.secs === b.secs && a.sec === b.sec && a.sj === b.sj && a.epoch === b.epoch;
-    let Q = [], job = null, gen = 0, id = 0, FA = [], fst = null, fail = null, seen = []; const HR = [], META_ = new WeakMap(), KEY = [], ASK = [];
-    const S = { path: {}, ms: [], none: 0, packs: 0, w: 0, p: 0, r: {}, son: 0, hai: 0, blk: 0 }, inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
-    const room = () => { const t = now(); while (HR.length && t - HR[0] >= HOUR) HR.shift(); return HR.length < CAP; };
-    const keyPut = (q, o) => { q = str(q).trim(); if (!q) return; const i = KEY.findIndex(x => bare(x.q) === bare(q)); if (i >= 0) KEY.splice(i, 1); KEY.push(Object.assign({ q }, o)); while (KEY.length > 12) KEY.shift(); };
-    const keyOf = q => { const b = bare(q); return b ? KEY.slice().reverse().find(x => bare(x.q) === b) || null : null; };
-    const race = (p, ms, v) => { let h; return Promise.race([Promise.resolve(p), new Promise(z => { h = setTimeout(() => z(v), ms); })]).finally(() => clearTimeout(h)); };
+    const now = () => X.now ? X.now() : Date.now(), log = (a, b) => { try { if (X.log) X.log(a, b); } catch (e) { } }, same = (a, b) => { try { return !!a && !!b && (bare(a) === bare(b) || !!(X.same && X.same(a, b)) || lap(a, b) >= .7); } catch (e) { return false; } };
+    const eq = (a, b) => !!a && !!b && a.secs === b.secs && a.sec === b.sec && a.sj === b.sj && a.epoch === b.epoch, isAb = e => /abort|取消/i.test(String(e && e.name) + String(e && e.message));
+    let SH = [], fail = []; const HR = [], S = { path: {}, cut: {}, t1: [], none: 0, notes: 0, w: 0, lost: 0, hai: 0, fill: 0, miss: 0 }, inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
+    const room = () => { const t = now(); while (HR.length && t - HR[0] >= HOUR) HR.shift(); return HR.length < CAP; }, find = st => SH.find(s => eq(s.stamp, st)) || null, busyN = () => SH.filter(s => s.run).length;
+    const race = (p, ms, v) => { let h; return Promise.race([Promise.resolve(p), new Promise(z => { h = setTimeout(() => z(v), ms); })]).finally(() => clearTimeout(h)); }, stopCall = m => { try { if (m && m.abort) m.abort(); } catch (e) { } };
+    const figBad = async (p, ms) => { try { return X.figErr ? String(await race(X.figErr(cp(p)), ms, '') || '') : ''; } catch (e) { return String(e && e.message || e); } };
 
-    /* ── 接話員 ── */
-    function guard(D, c, F, A, nx) {
-      const B = why => { S.blk++; log('接話', '擋下，改由現寫：' + why + '｜' + D.say.slice(0, 40)); return Object.assign(D, { do: 'live', say: '', then: undefined, n: undefined }); }, stu = str(c.stu);
-      if (RISK.test(stu) || META.test(stu)) return Object.assign(D, { j: 'none', do: 'live', say: '', then: undefined });
-      D.say = D.say.replace(EMO, '').replace(/^\s*["「]|["」]\s*$/g, m => /」/.test(m) && /「/.test(D.say.slice(1)) ? m : '').trim(); if (LEAK.test(D.say)) return B('提到內部的事');
-      /* 沒有題目在等、他還沒聽到題目：不可能答對；沒有 key 也不可以自己判 */
-      if (!A.q || A.heard === false) D.j = 'none'; if (D.j !== 'none' && (!A.key.length || /^[\s，]*(我)?(不知道|不會|不懂|聽不懂|不確定|沒有?想法)/.test(stu) && bare(stu).length <= 9)) { D.j = 'none'; return B('沒有依據就判對錯'); }
-      if (D.do === 'next' && !nx) return B('下一段還沒備好'); if (D.do === 'sec') { const k = Array.isArray(c.outline) ? c.outline.length : 99; if (!(Number.isInteger(D.n) && D.n >= 1 && D.n <= k)) return B('沒有這一節'); }
-      if (D.do === 'tell') { if (bare(D.say).length < 2) return B('沒有話可以說'); if (D.say.length > 220) return B('說太長'); if (D.then === 'ask' && (!A.q || D.j === 'yes')) D.then = D.j === 'yes' && nx ? 'next' : 'stay'; if (D.then === 'next' && !nx) D.then = 'stay'; if (!D.then) D.then = A.q && D.j !== 'yes' ? 'ask' : 'stay'; }
-      if (D.j === 'none' && D.do !== 'tell') { if (A.q && VER0.test(D.say)) D.say = D.say.replace(VER0, '').trim(); if (VERD.test(D.say)) { if (D.do === 'next') return B('沒判答對卻說對錯'); D.say = ''; } } if (D.j === 'yes' && /(不對|不太對|答錯|錯了|不是這樣)/.test(D.say)) return B('判對卻說錯');
-      /* 後面馬上有整段講解或題目接上：自己再問一句會變成連問兩題 */
-      if (D.do === 'next' || D.do === 'sec' || D.do === 'live' || D.do === 'tell' && D.then !== 'stay') { const L = sents(D.say), k = L.filter(x => !/[？?]\s*$/.test(x)); if (k.length < L.length) { D.say = k.join('').trim(); if (D.do === 'tell' && !D.say) return B('只有反問'); } }
-      const mx = D.do === 'live' || D.do === 'sec' || D.do === 'wait' ? 44 : D.do === 'next' ? 90 : 220; if (D.say.length > mx) { const L = sents(D.say); let s = ''; L.forEach((x, i) => { if (s.length + x.length <= mx && s === L.slice(0, i).join('')) s += x; }); D.say = s.trim(); if (!D.say && D.do === 'next') return B('說太長'); }
-      /* 開頭最近用過：短的開頭拿掉，整句一樣的就不說 */
-      const hd = t => bare(String(t).split(/[，。！？,!?]/)[0]), h = hd(D.say), old = lines(c.leads); if (h && old.some(x => bare(x) === bare(D.say)) && D.do !== 'tell') D.say = ''; else if (h && h.length <= 6 && old.some(x => hd(x) === h)) { const r = D.say.replace(/^[^，。！？,!?]*[，。！？,!?]+\s*/, ''); if (bare(r).length >= 5) D.say = r; }
-      const src = factVals(F).concat(nums([txt(c.spoken, 6000), txt(c.turns, 3000), stu, A.q, A.key.join('；'), txt(c.fig, 3000)].join('\n')), ...seen), N = factNames(F);
-      for (const x of claims(D.say, true)) { if (!has(x, src)) return B('資料裡沒有 ' + x.txt); const e = x.dim && clash(x, N); if (e && !nums(stu).some(y => sameVal(x, y))) return B(e); }
-      return D;
-    }
-    async function router(c, o) {
-      c = c || {}; const meta = o && o.meta || {}, t0 = now(), F = facts(c.facts && arr(c.facts).length ? c.facts : FA), a0 = isO(c.ask) ? c.ask : { q: c.ask }, k = keyOf(a0.q) || {}, A = { q: str(a0.q), key: arr(a0.key).length ? arr(a0.key).map(String) : k.key || [], trap: str(a0.trap) || k.trap || '', heard: a0.heard !== false && a0.heard !== 0 }, end = a0.end != null ? !!a0.end : !!k.end, nx = c.next || null; let r, late = false;
-      try { r = await race(X.call({ m: H5, system: [{ type: 'text', text: ROUTE }], messages: [{ role: 'user', content: routeMsg(c, F, A, nx) }], effort: 'low', max_tokens: 400, timeout: WAIT, task: 'mxroute', meta }).catch(e => ({ err: e })), WAIT, null); if (r === null) { late = true; try { if (meta.abort) meta.abort(); } catch (e) { } } } catch (e) { r = { err: e }; }
-      if (meta.aborted && !late) return null;
-      if (r && r.err && /abort|取消/i.test(r.err.name + r.err.message)) return null;   /* 他又開口、換主題：不是失敗 */
-      if (!r || r.err) { S.none++; log('接話', late ? '超過 ' + WAIT / 1000 + ' 秒，直接現寫' : '沒接成：' + String(r && r.err && r.err.message || r && r.err).slice(0, 40)); return null; } S.ms.push(now() - t0); if (S.ms.length > 400) S.ms.shift();
-      let x; try { x = read(r.text); } catch (e) { x = null; } if (!x || !/^(next|tell|live|sec|wait)$/.test(x.do)) { S.none++; log('接話', '讀不懂：' + cut(r.text, 40)); return null; }
-      let D = { hear: cut(str(x.hear), 60), j: /^(yes|part)$/.test(x.j) ? x.j : 'none', do: x.do, n: x.n == null || x.n === '' ? undefined : +x.n, say: str(x.say).replace(/\s*\n\s*/g, ''), then: /^(ask|next|stay)$/.test(x.then) ? x.then : undefined, keep: cut(str(x.keep), 60) || undefined };
-      D = guard(D, c, F, A, nx); if (D.do !== 'sec') D.n = undefined; if (D.do !== 'tell') D.then = undefined; if (D.j === 'yes' && end) D.end = true; inc(S.path, D.do); return D;
-    }
-
-    /* ── 講稿核對 ── */
-    async function check(b, J) {
-      const no = r => ({ no: r }), F0 = arr(b.frames).filter(isO); if (!F0.length || !F0.every(f => typeof f.say === 'string') || !F0.some(f => f.say.trim())) return no('沒有可以講的內容'); if (F0.length > 6) return no('太長'); if (!('ask' in b) && !b.end) return no('沒寫完'); const ask = str(b.ask).trim();
-      if (ask) { const old = J.asked.concat(ASK).find(q => same(ask, q)); if (old) return no('同一題：' + old.slice(0, 24)); }
-      const fr = fullFrames(F0), fig = [], N = [], fv = new Map(); let pics = 0;
-      for (const f of fr) for (const [pid, p] of Object.entries(isO(f.show) ? f.show : {})) {
-        if (!isO(p)) continue; if (!p.kind) return no('面板 ' + pid + ' 沒寫 kind'); const k = JSON.stringify(p); if (fv.has(k)) continue; fv.set(k, 1); pics++;
-        let e = ''; try { e = X.figErr ? await race(X.figErr(cp(p)), 5000, '') : ''; } catch (z) { e = String(z && z.message || z); } if (e) return no('圖畫不出來（' + p.kind + '：' + String(e).slice(0, 50) + '）');
-        let t = ''; try { t = X.figText ? String(await race(X.figText(cp(p)), 5000, '') || '') : ''; } catch (z) { } if (J.dead) return no('作廢'); const v = panelVals(p); fig.push(...v.L, ...nums(t)); N.push(...v.N, ...pairsIn(t));
-      } if (!pics && !fr.some(f => [].concat(f.keep || []).length || arr(f.mark).length)) return no('沒有圖');
-      const said = [str(b.open)].concat(fr.map(f => f.say), ask), CL = [].concat(...said.map(t => claims(t))), hyp = CL.filter(x => x.hyp), base = fig.concat(factVals(J.f0), J.sup, J.brd, hyp, [].concat(...said.map(t => nums(t).filter(x => HYP.test(clause(x))))));
-      /* calc：程式重算一次。算式裡憑空多出來的數字（圖、facts 都沒有）不能拿來撐腰 */
-      const CA = [], loose = factVals(J.facts); for (const q of arr(b.calc)) {
-        let ex, rs; if (Array.isArray(q)) [ex, rs] = q; else if (isO(q)) { ex = q.e ?? q.expr ?? q['算式']; rs = q.v ?? q.r ?? q['結果']; } else if (typeof q === 'string') { const k = q.lastIndexOf('='); ex = q.slice(0, k); rs = q.slice(k + 1); } if (ex == null || rs == null || rs === '') continue;
-        const R = nums(String(rs).replace(/^\s*-/, ''))[0], V = []; if (!R) continue; let er = ''; for (const o of [{}, { log10: 1 }, { deg: 1 }]) try { V.push(calcEval(ex, o)); } catch (e) { er = e.message; } if (!V.length) { log('講稿', '算式看不懂：' + cut(ex, 30) + '（' + er + '）'); continue; }
-        const fits = v => sameVal(R, num(v)) || [1e3, 1e-3, 1e6, 1e-6, 1e9, 1e-9, 100].some(m => sameVal(R, num(v * m))) || Math.abs(Math.abs(v) - Math.abs(R.raw)) <= .005 * Math.abs(v), g = V.find(o => fits(o.v)); if (!g) return no('算錯：' + cut(ex, 40) + ' 是 ' + +V[0].v.toPrecision(5) + '，寫成 ' + rs);
-        const odd = g.lit.find(l => l.v % 1 !== 0 && !KEEPC(l.v) && !/^0?\.0*1$|^1(\.0*)?e/i.test(l.raw) && (sig(l.raw) >= 3 || l.fn) && !has(Object.assign(num(l.v), { tol: .5 * Math.pow(10, -(l.raw.split(/e/i)[0].split('.')[1] || '').length) * Math.pow(10, +(l.raw.split(/e/i)[1] || 0)) }), base.concat(CA)) && !(sig(l.raw) < 3 && has(num(l.v), loose)) && !base.concat(loose).some(s => s.dim === '°' && Math.abs(s.raw * Math.PI / 180 - l.v) < .002 || s.dim === '%' && Math.abs(s.raw / 100 - l.v) < 1e-6));
-        if (odd) { log('講稿', '算式裡的 ' + odd.raw + ' 不知道哪來的：' + cut(ex, 40)); continue; } CA.push(num(g.v), R);
+    /* ── 教案 ── 核對放寬：圖畫不出來只拿掉圖；算錯、同名不同值只丟那一段和用到它的段；其他只記錄 */
+    const exprs = s => { const t = String(s).replace(/[（(]\s*[A-Za-zμΩ°²³·\d/%]*[A-Za-zμΩ°%²³][A-Za-zμΩ°²³·\d/%]*\s*[)）]\s*$/, (m) => /\d.*[-+*]|pi|sqrt/.test(m) ? m : '').trim(); return [t, t.slice(t.lastIndexOf('=') + 1), t.replace(/^[^=]*[\u4e00-\u9fff]\s*/, '')].filter(x => x.trim() && !/[\u4e00-\u9fff]/.test(x)); };
+    async function check(b, s) {
+      const no = r => ({ no: r }), core = arr(b.core).map(x => str(x).trim()).filter(Boolean); if (!core.length) return no('沒有 core'); const fig = {}, raw = isO(b.fig) ? (typeof b.fig.kind === 'string' ? { g: b.fig } : b.fig) : {};
+      for (const [k, p] of Object.entries(raw)) {
+        if (!isO(p)) { if (s.last[k]) fig[k] = s.last[k]; continue; } const old = s.last[k], plus = Object.keys(p).some(f => f[0] === '+'), q = merge(old && (p.kind ? p.kind === old.kind && plus : true) ? old : {}, p); if (!q.kind) { log('教案', '圖 ' + k + ' 沒寫 kind，不用'); continue; }
+        const e = await figBad(q, 5000); if (s.dead) return no('作廢'); if (e) { log('教案', '圖畫不出來，這段先不放圖（' + q.kind + '：' + e.slice(0, 50) + '）'); continue; } fig[k] = q;
+        let t = ''; try { t = X.figText ? String(await race(X.figText(cp(q)), 5000, '') || '') : ''; } catch (z) { } s.K.push(...nums(t));
+      } if (s.dead) return no('作廢');
+      const V = [], N = []; Object.values(fig).forEach(p => { const v = panelVals(p); V.push(...v.L); N.push(...v.N); }); const said = core.concat(str(b.ask), arr(b.key).map(str), str(b.trap)), calc = [], CA = [];
+      for (const r of arr(b.calc)) {
+        let ex, rs; if (Array.isArray(r)) [ex, rs] = r; else if (isO(r)) { ex = r.e ?? r.expr; rs = r.v ?? r.r; } else { const k = str(r).lastIndexOf('='); ex = str(r).slice(0, k); rs = str(r).slice(k + 1); } if (ex == null || rs == null || rs === '') continue; ex = String(ex); calc.push([cut(ex, 120), String(rs)]);
+        const R = nums(String(rs).replace(/^\s*[-−]/, ''))[0], vs = []; if (!R) continue; CA.push(R); for (const t of exprs(ex)) for (const o of [{}, { log10: 1 }, { deg: 1 }]) try { vs.push(calcEval(t, o).v); } catch (e) { } if (!vs.length) continue;
+        const fits = v => !R.raw && Math.abs(v) < 1e-9 || sameVal(R, val(v)) || [1e3, 1e-3, 1e6, 1e-6, 1e9, 1e-9, 1e12, 100].some(m => sameVal(R, val(v * m)) || R.raw && Math.abs(Math.abs(v * m) / R.raw - 1) < .01) || Math.abs(Math.abs(v) - R.raw) <= .01 * Math.abs(v);
+        if (!vs.some(fits)) { s.wrong.push(R); return no('算錯：' + cut(ex, 40) + ' 是 ' + +vs[0].toPrecision(5) + '，寫成 ' + rs); }
       }
-      /* 新的 facts：三位以上的零碎數字（11.6）要在圖上或算式裡找得到，不然只是把同一個錯多抄一遍 */
-      const okF = J.facts.filter(f => nums(f.v).filter(x => x.dim && x.dec > 0 && sig(x.raw) >= 3 && !KEEPC(x.raw)).every(x => has(x, base.concat(CA)))), sup = base.concat(CA, factVals(okF)), FN_ = factNames(J.f0.concat(J.facts)), alt = hyp;
-      for (const e of FN_) { const L = N.filter(n => n.key === e.key && compat(n.x.dim, e.x.dim)); if (L.length && (L.some(n => n.el) || !VARY.test(e.key)) && !has(e.x, L.map(n => n.x)) && !L.some(n => has(n.x, alt)) && !has(e.x, alt)) return no('「' + e.key + '」facts 是 ' + e.x.txt + '，圖是 ' + L[0].x.txt); }
-      for (const x of CL) { if (x.hyp) continue; if (!has(x, sup)) return no('話裡的 ' + x.txt + ' 圖和資料都沒有'); const e = !has(x, alt) && clash(x, N.length ? N.concat(FN_.filter(f => !N.some(n => n.key === f.key))) : FN_); if (e) return no(e); }
-      const qt = str(b.qt), o = { id: 'b' + (++id), goal: cut(str(b.goal) || str(b.title), 40), open: noOpen(str(b.open)), frames: fr, ask, qt: /^(why|if|spot|do|val)$/.test(qt) ? qt : '', pt: cut(str(b.pt), 24), key: arr(b.key).map(x => cut(str(x), 120)).filter(Boolean), trap: cut(str(b.trap), 120), end: b.end === true || b.end === 'true' };
-      return { b: o, sup: fig.concat(CA), okF };
+      const CL = [].concat(...said.map(t => claims(t))); if (s.wrong.length && CL.some(x => has(x, s.wrong) && !has(x, V.concat(CA)))) return no('用到前面算錯的數'); const FN_ = factNames(s.facts).concat(...s.facts.map(f => pairsIn(f.v)));
+      const el = N.filter(e => e.el || !VARY.test(e.key)); for (const e of FN_) { const L = el.filter(n => n.key === e.key && compat(n.x.dim, e.x.dim)); if (L.length && !has(e.x, L.map(n => n.x)) && !CL.some(x => x.hyp && (sameVal(x, e.x) || L.some(n => sameVal(x, n.x))))) return no('「' + e.key + '」facts 是 ' + e.x.txt + '，圖是 ' + L[0].x.txt); }
+      const alt = CL.filter(x => x.hyp); for (const x of [].concat(...core.map(t => claims(t)))) { const e = !x.hyp && !has(x, alt) && clash(x, el.concat(FN_)); if (e) return no(e); }
+      const know = V.concat(CA, factVals(s.facts), s.K), odd = CL.find(x => !x.hyp && !has(x, know)); if (odd) log('教案', '「' + cut(b.goal, 12) + '」的 ' + odd.txt + ' 沒有寫出處（只記錄）');
+      Object.assign(s.last, fig); s.K.push(...V, ...CA, ...[].concat(...said.map(t => nums(t)))); s.N.push(...N); const qt = str(b.qt);
+      return { b: { goal: cut(str(b.goal), 40), core, fig, calc, ask: str(b.ask).trim(), qt: /^(why|if|spot|do|val)$/.test(qt) ? qt : '', pt: cut(str(b.pt), 24), key: arr(b.key).map(x => cut(str(x), 160)).filter(Boolean), trap: cut(str(b.trap), 200), st: 'todo' } };
     }
-
-    /* ── 講稿包 ── */
-    async function run(J, c, o) {
-      for (let k = 0; k < 2 && !J.dead; k++) {
-        if (!room()) { log('講稿', '這一小時已經寫了 ' + CAP + ' 包，先都用現寫'); break; } HR.push(now()); S.packs++; const t0 = now(), meta = J.meta = {}; let n = 0, chain = Promise.resolve(), stop = false, seenF = false; J.facts = []; J.sup = []; J.asked = lines(c.asked).concat(str(isO(c.ask) ? c.ask.q : c.ask) || []);
+    async function write(s, c, o) {
+      const bad = [];
+      for (let k = 0; k < 2 && !s.dead; k++) {
+        if (!room()) { log('教案', '這一小時已經寫了 ' + CAP + ' 份，先都用現寫'); break; } HR.push(now()); S.notes++; const t0 = now(), meta = s.meta = {}; Object.assign(s, { facts: [], K: [], N: [], last: {}, wrong: [] }); let n = 0, chain = Promise.resolve(), sf = false, text = '';
         const feed = (t, fin) => {
-          if (J.dead || J.meta !== meta) return; const P = readPack(t);
-          if (P.cur && !J.cur) { J.cur = 1; const q = str(isO(c.ask) ? c.ask.q : c.ask), key = arr(P.cur.key).map(x => cut(str(x), 120)).filter(Boolean); if (q && key.length) { const old = keyOf(q); keyPut(q, { key, trap: cut(str(P.cur.trap), 120), end: !!(old && old.end) }); } }
-          if (P.facts && !seenF) { seenF = true; J.facts = facts(P.facts).slice(0, 10); } if (!seenF && !fin) return;   /* 順序寫反：等 facts 來了才核對 */
-          while (n < P.beats.length) {
-            const b = P.beats[n++]; chain = chain.then(async () => {
-              if (J.dead || J.meta !== meta) return; if (stop) { inc(S.r, '前一段沒過'); return; } let r; try { r = await check(b, J); } catch (e) { r = { no: '核對出錯：' + String(e && e.message || e).slice(0, 40) }; } if (J.dead || J.meta !== meta) return;
-              /* 第二段接著第一段的結果講：第一段不能用，第二段會少一塊。只有「問過了」例外，那段他本來就會 */
-              if (r.no) { S.w++; inc(S.r, r.no.split(/[：（「]/)[0].replace(/話裡的 .*/, '數字對不上').slice(0, 12) || '同名不同值'); J.bad.push(r.no); if (!/^同一題/.test(r.no)) stop = true; log('講稿', '第 ' + n + ' 段不用：' + r.no); return; }
-              S.w++; J.n++; J.sup.push(...r.sup); if (r.b.ask) J.asked.push(r.b.ask); META_.set(r.b, { gen, stamp: J.stamp, sup: r.sup }); mergeFacts(J, r.okF); Q.push(r.b); log('講稿', '備好一段「' + r.b.goal + '」（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）');
-            });
-          }
+          if (s.dead || s.meta !== meta) return; const P = readPack(t); if (P.facts && !sf) { sf = true; s.facts = facts(P.facts).slice(0, 12); s.K.push(...factVals(s.facts)); s.N.push(...factNames(s.facts), ...[].concat(...s.facts.map(f => pairsIn(f.v)))); } if (!sf && !fin) return;
+          while (n < P.beats.length) { const b = P.beats[n++], i = n; chain = chain.then(async () => { if (s.dead || s.meta !== meta) return; let r; try { r = await check(b, s); } catch (e) { r = { no: '核對出錯：' + String(e && e.message || e).slice(0, 40) }; } if (s.dead || s.meta !== meta) return; if (r.no) { S.lost++; bad.push(r.no); log('教案', '第 ' + i + ' 段不用：' + r.no); return; } S.w++; s.beats.push(r.b); if (s.beats.length === 1) log('教案', '第一段備好（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）'); }); }
         };
-        let text = ''; try { const r = await race(X.call({ m: S5, system: o.system, messages: o.wrap ? o.wrap(packMsg(c, J.f0, J.bad)) : [{ role: 'user', content: packMsg(c, J.f0, J.bad) }], effort: 'low', max_tokens: 8000, timeout: 120000, task: 'mxpack', meta, onText: (d, t) => { text = t == null ? text + (d || '') : String(t); try { if (d == null || /[}\]]/.test(d)) feed(text); } catch (e) { log('講稿', '讀的時候出錯：' + String(e && e.message || e).slice(0, 40)); } } }), 121000, null); if (r === null) { try { if (meta.abort) meta.abort(); } catch (e) { } throw new Error('逾時'); } text = String(r && r.text || text); } catch (e) { if (!J.dead) log('講稿', '沒寫完：' + String(e && e.message || e).slice(0, 40)); }
-        if (J.dead) return false; try { feed(text, true); } catch (e) { } await chain; if (J.dead) return false; if (J.n) return true;
+        try { const u = notesMsg(c, bad), r = await race(X.call({ m: S5, system: o.system, messages: o.wrap ? o.wrap(u) : [{ role: 'user', content: u }], effort: 'medium', max_tokens: 12000, timeout: 150000, task: 'mxnotes', meta, onText: (d, t) => { text = t == null ? text + (d || '') : String(t); try { if (d == null || /[}\]]/.test(d)) feed(text); } catch (e) { log('教案', '讀的時候出錯：' + String(e && e.message || e).slice(0, 40)); } } }), 151000, null); if (r === null) { stopCall(meta); throw new Error('逾時'); } text = String(r && r.text || text); } catch (e) { if (!s.dead) log('教案', '沒寫完：' + String(e && e.message || e).slice(0, 40)); }
+        if (s.dead) return false; try { feed(text, true); } catch (e) { } await chain; if (s.dead) return false; if (s.beats.length) { log('教案', '「' + s.name + '」' + s.beats.length + ' 段都備好（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）'); return true; }
       } return false;
     }
-    /* 同一節裡先講過的數值為準；到了新的一節，同名的換成新的 */
-    function mergeFacts(J, L) {
-      if (J.ns == null) { J.ns = !fst || fst.sec !== J.stamp.sec; J.N0 = factNames(FA); fst = J.stamp; }
-      L.forEach(f => { const w = nkey(f.n), i = FA.findIndex(x => w ? nkey(x.n) === w : x.v === f.v); if (i >= 0) { if (J.ns) FA[i] = f; return; } if (!J.ns && factNames([f]).some(e => J.N0.some(q => q.key === e.key && compat(q.x.dim, e.x.dim) && !sameVal(e.x, q.x)))) return; FA.push(f); }); if (FA.length > 24) FA = FA.slice(-24);
+    const kill = s => { s.dead = true; if (s.run) stopCall(s.meta); s.run = null; };
+    function notes(st, c, o) {
+      const h = find(st); if (h) return h.run || Promise.resolve(true); if (!st || !room() || busyN() > 1) return Promise.resolve(false); c = Object.assign({}, c); if (c.sec == null) c.sec = st.sec; if (!c.outline) c.outline = st.secs;
+      const s = { stamp: st, name: secNm(c, c.sec), facts: [], beats: [], K: [], N: [], last: {}, wrong: [], done: false, dead: false }; SH.push(s); while (SH.length > 5) kill(SH.shift());
+      return s.run = write(s, c, o || {}).catch(e => { log('教案', '出錯：' + String(e && e.message || e).slice(0, 60)); return false; }).then(ok => { s.run = null; if (s.dead) return false; s.done = true; if (!ok) { SH = SH.filter(x => x !== s); fail.push({ st, t: now() }); while (fail.length > 6) fail.shift(); } return ok; });
     }
-    function kill(why) { const J = job; job = null; if (!J) return; J.dead = true; try { if (J.meta && J.meta.abort) J.meta.abort(); } catch (e) { } log('講稿', '中止：' + (why || '')); }
-    function packStart(stamp, c, o) {
-      c = c || {}; o = o || {}; if (job && eq(job.stamp, stamp)) return job.p; if (Q.some(b => eq(META_.get(b).stamp, stamp)) || !room()) return Promise.resolve(false); kill('換了進度'); Q = [];
-      if (fst && (fst.secs !== stamp.secs || fst.sj !== stamp.sj)) { FA = []; fst = null; } const f0 = facts(arr(c.facts).length ? c.facts : FA), J = job = { stamp, dead: false, f0, facts: [], sup: [], bad: [], n: 0, meta: {}, brd: [].concat(...Object.values(isO(c.board) ? c.board : {}).filter(isO).map(p => panelVals(p).L)) };
-      return J.p = run(J, c, o).catch(e => { log('講稿', '出錯：' + String(e && e.message || e).slice(0, 60)); return false; }).then(ok => { if (job === J) job = null; if (!J.dead) fail = ok ? null : { stamp, t: now() }; return ok; });
-    }
-    const peek = stamp => Q.find(b => eq(META_.get(b).stamp, stamp)) || null;
-    function take(b) { const i = Q.indexOf(b); if (i < 0) return null; Q.splice(i, 1); S.p++; const m = META_.get(b); m.at = i; seen.push(m.sup); while (seen.length > 3) seen.shift(); if (b.ask) { ASK.push(b.ask); while (ASK.length > 30) ASK.shift(); keyPut(b.ask, { key: b.key, trap: b.trap, end: b.end }); } return b; }
-    function untake(b) { const m = b && META_.get(b); if (!m || Q.includes(b) || m.at == null) return false; m.at = null; S.p--; const i = ASK.lastIndexOf(b.ask); if (i >= 0) ASK.splice(i, 1); const k = seen.lastIndexOf(m.sup); if (k >= 0) seen.splice(k, 1); if (m.gen !== gen) return false; Q.unshift(b); return true; }
-    function drop(why) { gen++; const n = Q.length; Q = []; kill(why); fail = null; if (n) log('講稿', '作廢 ' + n + ' 段：' + (why || '')); if (/主題|科目|路線|大綱/.test(why || '')) { FA = []; fst = null; seen = []; } }
-    const wants = stamp => !(job && eq(job.stamp, stamp)) && !peek(stamp) && room() && !(fail && eq(fail.stamp, stamp) && now() - fail.t < 60000);
+    const want = st => !!st && !find(st) && room() && busyN() < 2 && !fail.some(f => eq(f.st, st) && now() - f.t < 60000), usable = st => { const s = st && find(st); return s && s.beats.length ? s : null; };
+    const sheet = st => { const s = usable(st); return s ? { facts: s.facts, beats: s.beats, n: s.beats.length, done: s.done } : null; };
+    function mark(st, i, v) { const s = usable(st), b = s && s.beats[i]; if (!b || !/^(todo|said|skip)$/.test(v)) return () => { }; const old = b.st; b.st = v; let on = true; return () => { if (on && b.st === v) b.st = old; on = false; }; }
+    function drop(why, st) { const L = SH.filter(s => !st || eq(s.stamp, st)); L.forEach(kill); SH = SH.filter(s => !L.includes(s)); fail = st ? fail.filter(f => !eq(f.st, st)) : []; if (L.length) log('教案', '作廢 ' + L.length + ' 份：' + (why || '')); }
+    const factsOf = st => { const s = usable(st); if (!s) return ''; const L = s.beats.filter(b => b.st === 'todo').map(b => '「' + b.goal + '」'); return '\n\n【這一節的教案】（你備好的，後面還會照它教：數字、符號、叫法和這裡一致；他要換數字就照他的）' + (s.facts.length ? '\n' + factTxt(s.facts) : '') + (L.length ? '\n之後才要教的，這次不要先講掉：' + L.join('、') : ''); };
 
-    /* ── 交給原本的分鏡流程：ask 前面只能有簡單的欄位，不然 says() 找不到 ── */
-    function text(D, b, o) {
-      o = o || {}; const re = D ? str(D.say) : '', ks = isO(o.keepShow) && Object.keys(o.keepShow).length ? o.keepShow : null; let F, title = '';
-      if (b) { F = cp(b.frames); const s0 = F[0].say; F[0].say = join(re, b.open, s0); if (ks && !(isO(F[0].show) && Object.keys(F[0].show).length)) F[0].show = ks; title = b.goal || ''; if (!D || D.hear == null) inc(S.path, 'go'); S.hai += bare(re).length; S.son += bare(F.map(f => f.say).join('') + (b.ask || '')).length - bare(re).length; }
-      else { F = [Object.assign({ say: dot(re) }, ks ? { show: ks } : {})]; S.hai += bare(re).length; }
-      const q = str(o.ask) || (b && o.ask !== false ? b.ask : ''), z = { title, frames: F }; if (!title) delete z.title; if (D && D.j === 'yes') { z.right = true; if (D.end) z.sec_done = true; } if (b && b.end && !q) z.sec_done = true; if (b && b.qt && q === b.ask) z.qt = b.qt; if (q) z.ask = q; return JSON.stringify(z);
+    /* ── 開口 ── */
+    function plan(x, c, s, A) {
+      const D = { hear: cut(str(x.hear), 60), j: JS.test(x.j) ? x.j : 'none', do: DOS.test(x.do) ? x.do : 'live', n: x.n == null || x.n === '' ? undefined : +x.n, beat: null, keep: cut(str(x.keep), 60) }, live = w => { D.do = 'live'; D.n = undefined; D.why = w; return D; };
+      if (!c.stu || !A.q || !A.heard || !A.key.length) D.j = 'none'; if (!DOS.test(x.do)) return live('讀不懂'); if (D.j === 'no' && A.wrong >= 1) return live('連錯兩次');
+      if (!c.stu && D.do !== 'teach') { D.do = 'teach'; D.n = undefined; }
+      if (D.do === 'teach') { if (!s) return live('教案還沒好'); const nx = s.beats.findIndex(b => b.st === 'todo'); let i = Number.isInteger(D.n) ? D.n - 1 : nx; if (!c.stu && (!s.beats[i] || s.beats[i].st !== 'todo')) i = nx; if (!s.beats[i]) return live(s.done && nx < 0 ? '這一節教完了' : '這一段還沒備好'); D.beat = i; D.n = i + 1; }
+      else if (D.do === 'sec') { if (!(Number.isInteger(D.n) && D.n >= 1 && D.n <= arr(c.outline).length && D.n - 1 !== c.sec)) return live('沒有這一節'); } else if (D.do !== 'tell') D.n = undefined;
+      return D;
+    }
+    function talk(c, o) {
+      c = Object.assign({}, c); o = o || {}; c.stu = str(c.stu).trim(); c.board = Object.fromEntries(Object.entries(isO(c.board) ? c.board : {}).filter(([, p]) => isO(p) && p.kind && p.kind !== 'ask')); const s = usable(c.stamp), a = isO(c.ask) ? c.ask : { q: c.ask }, A = { q: str(a.q).trim(), key: arr(a.key).map(String).filter(Boolean), trap: str(a.trap), beat: Number.isInteger(a.beat) ? a.beat : null, heard: a.heard === undefined || !!a.heard, wrong: +a.wrong || 0, of: str(a.of) };
+      const meta = o.meta || {}, t0 = now(), hist = arr(o.history), sys = arr(o.system).map(x => typeof x === 'string' ? { type: 'text', text: x } : x), marks = JSON.stringify([sys, hist]).split('"cache_control"').length - 1; sys.push({ type: 'text', text: TALK }); if (s) sys.push(Object.assign({ type: 'text', text: sheetTxt(s) }, marks < 4 && s.done ? { cache_control: { type: 'ephemeral' } } : {})); else if (marks < 4) sys[sys.length - 1].cache_control = { type: 'ephemeral' };
+      let D = null, over = false, stop = '', chain = Promise.resolve(), n = 0, began = false, x = {}, done; const F = [], out = new Promise(z => { done = z; }), cur = {};
+      const settle = R => { if (over) return; over = true; if (R) { inc(S.path, R.do); if (R.cutBy) inc(S.cut, R.cutBy.split(/[：「 ]/)[0]); } else S.none++; done(R); };
+      const pack = q => { const z = {}; if (D.do === 'teach' && s.beats[D.beat].goal) z.title = s.beats[D.beat].goal; z.frames = F; if (q && q.q) { if (q.qt) z.qt = q.qt; z.ask = q.q; } return JSON.stringify(z); }, emit = q => { const t = pack(q); try { if (o.onText) o.onText('', t); } catch (e) { log('混合', '放行時出錯：' + String(e && e.message || e).slice(0, 40)); } return t; };
+      const R0 = (more) => Object.assign({ hear: D.hear, j: D.j, do: D.do, n: D.n, beat: D.beat, keep: cut(str(x.keep), 60) || D.keep || '', say: F.map(f => f.say).join(''), cutBy: '', text: '', ask: null }, more), lead = (t, w) => { D.do = D.do === 'sec' && !w ? 'sec' : 'live'; if (D.do === 'live') { D.beat = null; D.n = undefined; } settle(R0({ say: t, cutBy: w || '' })); };
+      const halt = w => { stop = stop || w; stopCall(meta); };
+      const doPlan = y => { if (D || over) return !!D; D = plan(y, c, s, A); const w = D.why || ''; delete D.why; S.t1.push(now() - t0); if (S.t1.length > 400) S.t1.shift(); log('混合', '聽到：' + D.hear + ' → ' + D.do + (D.n ? ' ' + D.n : '') + (D.j !== 'none' ? '（' + D.j + '）' : '') + (w ? '，' + w : '')); let ok = true; try { ok = !o.onPlan || o.onPlan(Object.assign({}, D)) !== false; } catch (e) { log('混合', 'onPlan 出錯：' + String(e && e.message || e).slice(0, 40)); } if (!ok) { over = true; stopCall(meta); done(null); return false; } if (w && D.do === 'live') { lead('', w); stopCall(meta); return false; } return true; };
+      if (RISK.test(c.stu) || META.test(c.stu)) { if (doPlan({ hear: '', do: 'live' })) lead('', '安全'); return out; }
+
+      /* 看得懂的數：教案、圖、講過的話、學生這句 */
+      const K = (s ? s.K : []).concat(nums([txt(c.spoken, 6000), txt(c.turns, 3000), hist.slice(-6).map(m => typeof m.content === 'string' ? m.content : arr(m.content).map(y => y.text || '').join('\n')).join('\n').slice(-6000), c.stu, A.q, A.of, A.key.join('；'), A.trap].join('\n'))), N = (s ? s.N : []).filter(e => e.el || e.fact || !VARY.test(e.key)); const BV = [].concat(...Object.values(c.board).map(p => panelVals(p).L)); K.push(...BV); K.core = (s ? s.K : []).concat(BV);
+      const SF = {}; if (s) s.beats.forEach(b => Object.entries(b.fig).forEach(([k, p]) => { (SF[k] = SF[k] || []).push([b, p]); })); const own = () => s && s.beats[D.do === 'teach' ? D.beat : D.n != null && s.beats[D.n - 1] ? D.n - 1 : A.beat != null ? A.beat : s.beats.reduce((m, b, i) => b.st === 'said' ? i : m, 0)] || null;
+      const figOf = k => { const L = SF[k]; if (!L) return null; const b = own(), h = L.find(y => y[0] === b); return (h || L[L.length - 1])[1]; };
+      async function panels(f) {
+        const o2 = {}, b = own(), all = () => { if (b) Object.assign(o2, cp(b.fig)); }; if (typeof f.show === 'string') { if (/教案/.test(f.show)) all(); return o2; } if (!isO(f.show)) return o2;
+        for (const [id, p] of Object.entries(f.show)) {
+          if (typeof p === 'string') { if (!/教案/.test(p)) continue; const g = figOf(id) || figOf(p.replace(/教案|[：:\s]/g, '')); if (g) o2[SF[id] ? id : Object.keys(SF).find(k => figOf(k) === g)] = cp(g); else all(); continue; } if (!isO(p)) continue;
+          const known = figOf(id), base = cur[id] || (known ? known : c.board[id]), plus = Object.keys(p).some(k => k[0] === '+'); let q = merge(base && (p.kind ? p.kind === base.kind && plus : true) ? base : {}, p); if (!q.kind) continue; const inSheet = known && known.kind === q.kind; if (inSheet) q = protect(q, known); else if (c.board[id] && c.board[id].kind === q.kind && !cur[id]) q = protect(q, c.board[id]);
+          /* 他自己加上去的字也要核對；不對就用教案原來的圖，自己畫的就不放 */
+          const ref = inSheet ? known : c.board[id], S0 = ref ? JSON.stringify(ref) : '', T = []; (function go(v) { if (typeof v === 'string') { if (!S0.includes(JSON.stringify(v))) T.push(v); } else if (v && typeof v === 'object') Object.values(v).forEach(go); })(q); const e = T.map(t => numBad(t, core(K), N, '')).find(Boolean) || (!deep(q, ref) ? await figBad(q, 1200) : '');
+          if (e) { log('混合', '圖 ' + id + ' ' + (ref ? '改回原來的' : '不放') + '：' + e.slice(0, 40)); if (ref) o2[id] = cp(ref); } else o2[id] = q;
+        } return o2;
+      }
+      const clean = t => { let u = String(t || '').replace(EMO, '').replace(/\s*\n\s*/g, '').trim(); if (LEAK.test(u)) u = sents(u).filter(y => !LEAK.test(y)).join('').trim(); return u; };
+      const reopen = t => { const hd = y => bare(String(y).split(/[，。！？,!?]/)[0]), h = hd(t); if (h && h.length <= 6 && lines(c.leads).slice(-4).some(y => hd(y) === h)) { const r = t.replace(/^[^，。！？,!?]*[，。！？,!?]+\s*/, ''); if (bare(r).length >= 5) return r; } return t; };
+      async function put(f, i) {   /* 一格收完了 */
+        if (over || stop || i > 5) return; let say = clean(f.say); const d = D.do;
+        if (d === 'live' || d === 'sec') { if (i) return; say = reopen(sents(say).filter(y => !/[？?]\s*$/.test(y)).join('').trim()); if (VER0.test(say) && c.stu && A.q) say = say.replace(VER0, '').trim(); if (say.length > 44) say = say.length && sents(say)[0].length <= 44 ? sents(say)[0] : ''; const e = say && numBad(say, core(K), N, c.stu); if (e) { log('混合', '接的那句不說：' + e); say = ''; } lead(dot(say)); return; }
+        if (!say) { return; }
+        if (!F.length) { if (D.j === 'yes' && VNO.test(say) || D.j === 'no' && VER0.test(say)) return halt('對錯說反'); if (D.j === 'none' && A.q && c.stu && VER0.test(say) && !A.key.length) { const r = say.replace(VER0, '').trim(); if (r) say = r; } say = reopen(say); if (!c.stu) say = noOpen(say) || say; }
+        const e = numBad(say, K, N, (F.length ? F[F.length - 1].say : '') + c.stu); if (e) { log('混合', '第 ' + (i + 1) + ' 格擋下：' + e + '｜' + say.slice(0, 40)); return halt(e); }
+        const P = await panels(f); if (over || stop) return; const b = own(), g = { say }, first = !F.length;
+        if (d === 'teach' && b) { if (!Object.keys(b.fig).some(k => cur[k] || P[k]) && !(Object.keys(P).length)) Object.assign(P, cp(b.fig)); if (first && !Object.keys(P).length) Object.assign(P, cp(c.board)); }
+        else if (first) { const old = Object.keys(c.board).filter(k => !P[k]), nw = Object.keys(P).filter(k => !c.board[k]); if (!nw.length || old.length + Object.keys(P).length <= 2) old.reverse().forEach(k => { P[k] = cp(c.board[k]); }); }
+        const hid = arr(f.hide).map(String).filter(k => cur[k] && !P[k]); hid.forEach(k => { delete cur[k]; }); if (hid.length) g.hide = hid; const sh = {}; Object.entries(P).forEach(([k, p]) => { if (!deep(cur[k], p)) sh[k] = p; cur[k] = p; }); if (Object.keys(sh).length) g.show = sh;
+        const fo = arr(f.focus).map(String).filter(t => cur[t.split(':')[0]]); if (fo.length) g.focus = fo; const mk = arr(f.mark).filter(m => isO(m) && (m.on == null || cur[m.on])); if (mk.length) g.mark = mk; if (f.unmark) g.unmark = f.unmark;
+        if (over || stop) return; F.push(g); S.hai += bare(say).length; emit();
+      }
+      /* 題目：字和對錯依據都由程式給，Haiku 只能換句話說 */
+      function question() {
+        const q = clean(x.ask).replace(/^["「]|["」]$/g, ''), quiet = !q && NOASK.test(txt(c.rules, 600) + str(x.keep) + D.keep + c.stu);
+        if (D.do === 'teach') { const b = s.beats[D.beat]; if (!b.ask || quiet) return null; const Q = nums(q), ok = !stop && q && lap(q, b.ask) >= .5 && nums(b.ask).filter(y => y.dim || !y.cn).every(y => has(y, Q)) && !numBad(q, core(K), N, ''); if (!ok && q) log('混合', '題目改回教案的'); return { q: ok ? q : b.ask, qt: b.qt, pt: b.pt, key: b.key, trap: b.trap, beat: D.beat, kind: 'beat' }; }
+        if (D.do !== 'tell' || quiet) return null; const again = () => A.q ? { q: A.q, qt: '', pt: '', key: A.key, trap: A.trap, beat: A.beat, kind: 'again', of: A.of || undefined } : null, back = () => D.j === 'no' || D.j === 'part' ? again() : null; if (!q || stop) return back(); if (A.q && D.j !== 'yes' && same(q, A.q)) return again();
+        if (obvious(q, N.concat(s ? s.N : []))) { log('混合', '答案圖上就有，不問：' + q.slice(0, 24)); return back(); } const e = claims(q, true).some(y => y.hyp) ? '' : numBad(q, core(K), N, F.map(f => f.say).join('')); if (e) { log('混合', '拆小的題不問：' + e); return back(); } if (/^(懂|了解|明白|清楚|可以)(了)?嗎/.test(q)) return back();
+        return { q, qt: 'do', pt: '', key: A.key, trap: A.trap, beat: A.beat, kind: 'own', of: A.of || A.q || undefined };
+      }
+      function finish() {
+        if (over) return; if (!D) return settle(null); if (D.do === 'live' || D.do === 'sec') return lead('', D.do === 'sec' ? '' : stop); if (!F.length) return lead('', stop || '沒有內容');
+        if (!stop && !x.full && D.do === 'teach') stop = '沒寫完'; const all = F.map(f => f.say).join(''); if (D.do === 'teach') { const L = s.beats[D.beat].core.filter(t => contain(t, all) < .35); if (stop) { for (let i = 0; i < L.length; i += 2) { const say = L.slice(i, i + 2).map(t => dot(spk(t))).join(''), g = { say }; if (!i) { const P = {}; Object.entries(s.beats[D.beat].fig).forEach(([k, p]) => { if (!cur[k]) { P[k] = cp(p); cur[k] = p; } }); if (Object.keys(P).length) g.show = P; } F.push(g); S.fill += bare(say).length; } if (L.length) emit(); } else if (L.length) { S.miss += L.length; log('混合', '沒講到：' + L[0].slice(0, 30)); } }
+        const q = question(), t = emit(q); settle(R0({ cutBy: stop, text: t, ask: q }));
+      }
+      const feed = t => {
+        if (over) return; if (!began && /\S/.test(t)) { began = true; try { if (o.onStart) o.onStart(); } catch (e) { } } if (stop) return; const y = { f: [] }; let full = false, at = false; const r = reader(String(t));
+        try { r.start(); r.obj({ frames: f => { if (isO(f)) y.f.push(f); }, $: k => { if (k === 'frames') at = true; }, _: (k, v) => { y[k] = v; } }); full = true; } catch (e) { if (e !== END) throw e; }
+        x = Object.assign(x, y); x.full = full; if (!D && (at || full)) { if (!y.do && !full) return; if (!doPlan(y)) return; } if (!D) return;
+        while (n < y.f.length) { const f = y.f[n], i = n++; chain = chain.then(() => put(f, i)).catch(e => { log('混合', '放行出錯：' + String(e && e.message || e).slice(0, 60)); halt('放行出錯'); }); }
+      };
+      (async () => {
+        let text = '', err = null; try { const r = await race(X.call({ m: H5, system: sys, messages: hist.concat([{ role: 'user', content: talkMsg(c, s, A, hist.length) }]), effort: 'low', max_tokens: 1500, timeout: LONG, task: 'mxtalk', meta, onText: (d, t) => { text = t == null ? text + (d || '') : String(t); try { feed(text); } catch (e) { log('混合', '讀的時候出錯：' + String(e && e.message || e).slice(0, 40)); } } }), LONG + 500, null); if (r === null) { stopCall(meta); throw new Error('逾時'); } text = String(r.text || text); try { feed(text); } catch (e) { } } catch (e) { err = e; }
+        await chain; if (over) return; if (err && !stop) { log('混合', (F.length ? '講到一半斷了：' : '沒接成：') + String(err && err.message || err).slice(0, 40)); if (!F.length) { if (isAb(err)) { over = true; return done(null); } return settle(null); } if (isAb(err)) return settle(R0({ cutBy: '中止', text: pack() })); stop = '斷線'; } finish();
+      })().catch(e => { log('混合', '出錯：' + String(e && e.message || e).slice(0, 60)); settle(null); });
+      return out;
     }
     function stats() {
-      const m = S.ms.slice().sort((a, b) => a - b), md = m.length ? (m[(m.length - 1) >> 1] + m[m.length >> 1]) / 2 / 1000 : 0, P = S.path, R = Object.entries(S.r).map(([k, v]) => k + ' ' + v).join('、'), all = S.son + S.hai;
-      return '混合：直接接 ' + (P.go || 0) + '、講稿 ' + (P.next || 0) + '、轉述 ' + (P.tell || 0) + '、現寫 ' + (P.live || 0) + '、跳節 ' + (P.sec || 0) + '、停 ' + (P.wait || 0) + '、沒接成 ' + S.none + '｜接話中位 ' + md.toFixed(1) + ' 秒｜講稿 ' + S.packs + ' 包，寫 ' + S.w + ' 段、播 ' + S.p + ' 段、丟 ' + Object.values(S.r).reduce((a, b) => a + b, 0) + ' 段' + (R ? '（' + R + '）' : '') + '｜講稿和轉述的字 Sonnet 寫的佔 ' + (all ? Math.round(S.son / all * 100) : 0) + '%｜擋下接話 ' + S.blk + ' 句';
+      const m = S.t1.slice().sort((a, b) => a - b), md = m.length ? (m[(m.length - 1) >> 1] + m[m.length >> 1]) / 2000 : 0, P = S.path, C = Object.entries(S.cut).map(([k, v]) => k + ' ' + v).join('、'), all = Object.values(P).reduce((a, b) => a + b, 0) + S.none;
+      return '混合：照教案教 ' + (P.teach || 0) + '、回答 ' + (P.tell || 0) + '、現寫 ' + (P.live || 0) + '、換節 ' + (P.sec || 0) + '、停 ' + (P.wait || 0) + '、沒接成 ' + S.none + '（現寫佔 ' + (all ? Math.round(((P.live || 0) + (P.sec || 0) + S.none) / all * 100) : 0) + '%）｜聽懂中位 ' + md.toFixed(1) + ' 秒｜教案 ' + S.notes + ' 份，' + S.w + ' 段、丟 ' + S.lost + ' 段｜Haiku 講 ' + S.hai + ' 字、補教案原句 ' + S.fill + ' 字、漏講 ' + S.miss + ' 句｜擋下' + (C ? '：' + C : ' 0');
     }
-    return { router, packStart, peek, take, untake, drop, wants, busy: () => !!job, text, stats };
+    return { notes, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
   }
-  lib._t = { read, readPack, calcEval, nums, claims, sameVal, netVals, join, fullFrames, cnNum, PACK, ROUTE };
+  lib._t = { read, readPack, calcEval, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, obvious, NOTES, TALK };
   root.__mixLib = lib; if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 })(typeof window !== 'undefined' ? window : globalThis);
