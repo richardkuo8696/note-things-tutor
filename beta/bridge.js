@@ -521,7 +521,8 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
     const ship = () => { if (!pend) return; const t = pend; pend = ''; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
-      end() { if (dead || ended) return; ship(); ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
+      /* 12/27 根因：自動接著教時一開頭就換格，第一段還沒有字就收尾 → 千問回「input text is valid」、畫面跳出錯誤。沒有字的段不送，直接算念完 */
+      end() { if (dead || ended) return; ship(); ended = true; if (!sent.trim()) { setTimeout(fin, 0); return; } put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
       cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
   return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
 /* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
@@ -533,11 +534,12 @@ const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u
   function begin(onAudio, onFinal) { const segs = []; let i = 0, ended = false, dead = false, finSent = false;
     const adv = () => { if (dead) return; while (segs[i] && segs[i].fin) { const nx = segs[i + 1]; if (!nx) break; i++; if (nx.pre) onAudio(zeros(nx.pre), { brk: nx.pre }); nx.buf.forEach(a => onAudio(a, null)); nx.buf = []; }
       if (ended && !finSent && segs[i] && segs[i].fin && i === segs.length - 1) { finSent = true; onFinal(); } };
-    const mk = pre => { const sg = { buf: [], fin: false, pre: pre || 0 }; segs.push(sg); const me = segs.length - 1;
-      sg.h = QTTS.begin(a => { if (dead) return; if (me === i) onAudio(a, null); else sg.buf.push(a); }, () => { sg.fin = true; adv(); }); return sg; };
+    const mk = pre => { const sg = { buf: [], fin: false, pre: pre || 0, lead: 0, used: false }, lead = () => { if (sg.lead) { const m = sg.lead; sg.lead = 0; onAudio(zeros(m), { brk: m }); } }; segs.push(sg); const me = segs.length - 1;
+      sg.h = QTTS.begin(a => { if (dead) return; if (me === i) { lead(); onAudio(a, null); } else sg.buf.push(a); }, () => { if (!dead && me === i) lead(); sg.fin = true; adv(); }); return sg; };
     let cur = mk(0);
-    return { text(t, flush) { if (!dead) cur.h.text(t, flush); },
-      brk(ms) { if (dead || ended) return false; cur.h.end(); cur = mk(Math.max(MARK, ms || 0)); return true; },
+    return { text(t, flush) { if (dead) return; if (t && t.trim()) cur.used = true; cur.h.text(t, flush); },
+      /* 這一段還沒有字就換格：不另開一段，停頓放在它前面 */
+      brk(ms) { if (dead || ended) return false; const m = Math.max(MARK, ms || 0); if (!cur.used && !cur.lead && cur === segs[i]) { cur.lead = m; return true; } cur.h.end(); cur = mk(m); return true; },
       end() { if (dead || ended) return; ended = true; cur.h.end(); adv(); },
       cancel() { if (dead) return; dead = true; segs.forEach(sg => { try { sg.h.cancel(); } catch (e) {} }); } }; }
   return { begin }; })();
