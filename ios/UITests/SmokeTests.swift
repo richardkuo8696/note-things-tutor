@@ -57,14 +57,18 @@ final class SmokeTests: XCTestCase {
         try Data("x".utf8).write(to: URL(fileURLWithPath: move + "/不要.txt"))
         let r = try run("move", .landscapeLeft, js: """
         const b = window.__v5Bridge(window); b.go('notes'); await new Promise(r => setTimeout(r, 12000));
-        const N = document.getElementById('fN').contentWindow, o = {};
-        o.list = JSON.parse(await N.NTMove.list()).map(f => f.path).sort();
-        o.outside = await N.fetch('/__move/file?id=' + encodeURIComponent('../move.json')).then(r => r.status);
+        const N = document.getElementById('fN').contentWindow, o = {}, t0 = Date.now(), at = k => { o.step = k + ' ' + (Date.now() - t0) + 'ms'; };
+        const work = (async () => {
+        at('list'); o.list = JSON.parse(await N.NTMove.list()).map(f => f.path).sort();
+        at('outside'); o.outside = await N.fetch('/__move/file?id=' + encodeURIComponent('../move.json')).then(r => r.status);
         const s = { k: 'native', app: 'gn', name: 'move' }, n = r => r && [r.neu, r.upd, r.same, r.bad.length];
-        o.first = n(await N.__ntMove._sync(s, true)); o.second = n(await N.__ntMove._sync(s, true));
-        o.books = N.__hnqLib().get().index.notebooks.map(x => x.title);
+        at('first'); o.first = n(await N.__ntMove._sync(s, true)); at('second'); o.second = n(await N.__ntMove._sync(s, true));
+        o.books = N.__hnqLib().get().index.notebooks.map(x => x.title); at('done');
+        })();
+        // 雲端機器冷的時候整段要兩分多鐘；真的卡住時也回報停在哪一步
+        await Promise.race([work, new Promise(r => setTimeout(r, 240000))]);
         return JSON.stringify(o);
-        """)
+        """, wait: 420)
         XCTAssertEqual((r["list"] as? [String])?.count, 2, "清單不對")
         XCTAssertEqual(r["outside"] as? Int, 404, "讀得到資料夾外面的檔案")
         XCTAssertEqual(r["first"] as? [Int], [2, 0, 0, 0], "沒有全部搬進來")
