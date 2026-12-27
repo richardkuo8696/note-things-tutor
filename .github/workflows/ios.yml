@@ -105,7 +105,7 @@ jobs:
         run: |
           shopt -s nullglob
           mkdir /tmp/up
-          for f in /tmp/nt-shots/*/*; do cp "$f" "/tmp/up/$(basename "$(dirname "$f")")_$(basename "$f")"; done
+          for f in /tmp/nt-shots/*/*; do [ -f "$f" ] || continue; cp "$f" "/tmp/up/$(basename "$(dirname "$f")")_$(basename "$f")"; done
           F=(/tmp/up/*); [ ${#F[@]} -gt 0 ] || exit 0
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" --title "Note Things iPad 建置 ${{ github.run_number }}（未簽章）" --notes "" --prerelease || true
           gh release upload "$TAG" "${F[@]}" --clobber
