@@ -1,0 +1,12 @@
+// 正式版畫面上（文字、朗讀、提示）不可出現別家 App 或廠牌名稱：node app/test/names.js [phone]
+const {open,sleep}=require('./h');
+const W=/good ?notes|notability|samsung|三星|one ?note|備忘錄|apple|蘋果|galaxy|S ?Pen/i;let bad=0,seen=0;
+const scan=async(a,t)=>{for(const f of a.pg.frames()){const L=await f.evaluate(()=>{const o=[];const w=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentNode.nodeName)&&n.data.trim())o.push(n.data.trim());document.querySelectorAll('*').forEach(e=>['aria-label','title','placeholder','alt'].forEach(k=>{const v=e.getAttribute(k);if(v)o.push(k+'='+v)}));return o}).catch(()=>[]);seen+=L.length;const b=[...new Set(L.filter(x=>W.test(x)))];if(b.length){bad++;console.log('有',t,f.url().split('/').pop().slice(0,20),b.map(x=>x.slice(0,90)))}}console.log('掃',t,seen)};
+(async()=>{const mode=process.argv[2],o=mode==='phone'?{w:390,h:844,mob:true}:{w:1180,h:820};const a=await open({wait:6000,...o}),T=a.pg.mainFrame();await scan(a,'開啟');
+if(mode==='phone'){await a.close();return}
+await T.evaluate(()=>document.querySelector('#seg button[data-m=N]').click());await sleep(3000);const N=a.N();
+for(const k of ['goodnotes','samsung','apple','own']){await N.evaluate(k=>__ntGest.set(k),k);await sleep(500);await N.evaluate(()=>{const b=document.querySelector('#nqMore');b&&b.click&&b.click()});await sleep(400);await scan(a,'筆記 '+k)}
+await T.click('#bFolder',{timeout:5000}).catch(()=>{});await sleep(2000);await scan(a,'檔案頁');
+for(const g of ['move','back','backup','sync','cloud','trash']){await N.evaluate(g=>{try{__ntFilesApi.go(g)}catch(e){}},g);await sleep(900);await scan(a,'檔案頁 '+g);if(g==='move'){await N.evaluate(()=>{const b=document.querySelector('[data-m=how]');b&&b.click()});await sleep(500);await scan(a,'看怎麼做');for(const k of ['gn','nb','sn','on','an']){await N.evaluate(k=>{const b=document.querySelector('[data-m=app][data-a='+k+']');b&&b.click()},k);await sleep(500);await scan(a,'步驟 '+k);await N.evaluate(()=>{const b=document.querySelector('#nfHead [data-m=home]');b&&b.click()});await sleep(300);await N.evaluate(()=>{const b=document.querySelector('[data-m=how]');b&&b.click()});await sleep(300)}}}
+await T.evaluate(()=>document.querySelector('#seg button[data-m=L]').click());await sleep(2500);const L=a.pg.frames().find(f=>/app-learn/.test(f.url()));await L.evaluate(()=>document.getElementById('settings').classList.add('show'));await sleep(900);await scan(a,'設定');
+console.log('有名稱的畫面',bad);await a.close();process.exit(bad?1:0)})()
