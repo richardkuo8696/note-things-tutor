@@ -22,7 +22,8 @@
     quickModel: function () { return LS.get("nqp:quick", "same"); },
     relayUrl: function () { return LS.get("nqp:relayU", DEF_RELAY); },
     relayS: function () { return LS.get("nqp:relayS", ""); },
-    lowLat: function () { return LS.get("nqp:lowlat", "1") === "1"; },
+    /* 低延遲畫布只在 Android 開：Chrome 規定透明的低延遲畫布上面不能有別的元件，電腦上整塊會變黑（12/27） */
+    lowLat: function () { return /Android/.test(navigator.userAgent) && LS.get("nqp:lowlat", "1") === "1"; },
     LS: LS
   };
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}

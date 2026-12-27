@@ -32,7 +32,8 @@ window.__nqPv=(()=>{let q=[],r=0;const go=()=>{const s=performance.now();do{try{
     quickModel: function () { return LS.get("nqp:quick", "same"); },
     relayUrl: function () { return LS.get("nqp:relayU", DEF_RELAY); },
     relayS: function () { return LS.get("nqp:relayS", ""); },
-    lowLat: function () { return LS.get("nqp:lowlat", "1") === "1"; },
+    /* 低延遲畫布只在 Android 開：Chrome 規定透明的低延遲畫布上面不能有別的元件，電腦上整塊會變黑（12/27） */
+    lowLat: function () { return /Android/.test(navigator.userAgent) && LS.get("nqp:lowlat", "1") === "1"; },
     LS: LS
   };
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
@@ -4459,7 +4460,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
     addEventListener("pointerout", (e) => { if (e.pointerType === "pen" && hEl && !hEl.contains(e.relatedTarget)) hide(); }, true);
     addEventListener("pointerdown", hide, true);
     /* 第一次使用：三個藏起來的好用操作，可以跳過，之後不再出現 */
-    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：動畫、頁面總覽、計時考試、安靜批改、弱點地圖、搜尋"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["用筆轉圈圈塗", "擦掉底下的筆跡；停住不動半秒會變成形狀"]]; let i = 0;
+    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：動畫、頁面總覽、計時考試、安靜批改、弱點地圖、搜尋"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["畫完停住半秒", "變成標準的直線、圓、方形"]]; let i = 0;
       const ob = document.createElement("div"); ob.id = "nqOnb"; document.body.appendChild(ob);
       const draw = () => { const [t, d] = steps[i]; ob.innerHTML = `<small>${i + 1} / ${steps.length}</small><b>${t}</b><p>${d}</p><div><button type="button" data-a="skip">跳過</button><button type="button" class="pri" data-a="next">${i < steps.length - 1 ? "下一個" : "開始使用"}</button></div>`; ob.classList.remove("in"); void ob.offsetWidth; ob.classList.add("in"); };
       const done = () => { try { localStorage.setItem(OK, "1"); } catch (e) {} ob.classList.add("out"); setTimeout(() => ob.remove(), 300); };
@@ -5439,7 +5440,7 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
   function fill() {
     $("nqpKey").value = C.key(); $("nqpModel").value = C.model(); $("nqpQuick").checked = C.quickModel() !== "same";
     var au = C.model() === "auto"; $("nqpQuickL").style.display = au ? "none" : ""; $("nqpAutoTip").style.display = au ? "" : "none";
-    $("nqpRs").value = C.relayS(); $("nqpLow").checked = C.lowLat(); $("nqpSpH").value = LS.get("nqp:spenHold") || "eraser"; $("nqpSpC").value = LS.get("nqp:spenClick") || "eraser"; var st = window.__nqSpenState && window.__nqSpenState(); $("nqpSpT").textContent = st && st.natSeen ? "已偵測到側鍵。" : (window.NativeDL ? "按一下側鍵試試看，這裡會顯示偵測到。" : "Chrome 版只能用「按住側鍵寫字」；懸空按一下要用 APK 版。");
+    $("nqpRs").value = C.relayS(); $("nqpLow").checked = C.lowLat(); if (!/Android/.test(navigator.userAgent)) { var lwL = $("nqpLow").parentNode; lwL.style.display = "none"; lwL.previousElementSibling.style.display = "none"; } $("nqpSpH").value = LS.get("nqp:spenHold") || "eraser"; $("nqpSpC").value = LS.get("nqp:spenClick") || "eraser"; var st = window.__nqSpenState && window.__nqSpenState(); $("nqpSpT").textContent = st && st.natSeen ? "已偵測到側鍵。" : (window.NativeDL ? "按一下側鍵試試看，這裡會顯示偵測到。" : "Chrome 版只能用「按住側鍵寫字」；懸空按一下要用 APK 版。");
     $("nqpKs").textContent = C.key() ? "已設定金鑰（" + C.key().slice(0, 10) + "…）" : "還沒設定金鑰：AI 功能暫時不能用。";
     $("nqpRst").textContent = C.relayS() ? "已設定中轉密碼。" : "還沒設定中轉密碼：家教出題和雲端硬碟備份暫時不能用。";
     paintInstall();
