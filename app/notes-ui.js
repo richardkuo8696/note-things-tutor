@@ -252,8 +252,9 @@
      只有大小或工具有變才重量一次，平常每半秒只比對，不會一直觸發排版 */
   let fit = '', fitT = false; const PH = () => { try { return parent !== window && parent.document.documentElement; } catch (e) { return null; } };
   function oneRow(n, on) {
-    const P = PH(), sp0 = navSpan(), sig = () => [on, innerWidth, navSpan(), n.offsetWidth, H.classList.contains('lnTi')].join(); if (sig() === fit) return fitT;
+    const P = PH(), F = H.classList.contains('nt-files'), sp0 = navSpan(), sig = () => [on, F, innerWidth, navSpan(), n.offsetWidth, H.classList.contains('lnTi')].join(); if (sig() === fit) return fitT;
     const nv = v => { if (!P || P.classList.contains('nvC') === v) return; P.classList.toggle('nvC', v); try { parent.segPos(); } catch (e) {} }, ti = v => H.classList.toggle('lnTi', v);
+    if (F) { nv(false); fit = sig(); window.__ntFilesLine && window.__ntFilesLine(); return fitT; }   /* 檔案頁上面放得下，切換列的字留著 */
     const ok = () => { navR = navSpan(); return !(navR > 0) || navR + 10 + n.offsetWidth + 14 <= innerWidth; };
     ti(false); if (sp0 > 0 || !on || (P && P.ownerDocument.body.classList.contains('S'))) nv(false); fitT = false;
     if (on && !ok()) { nv(true); if (!ok()) { ti(true); H.style.setProperty('--tiW', '41px'); if (!ok()) H.style.setProperty('--tiW', '38px'); if (!ok()) { ti(false); nv(false); ok(); fitT = true; } } } else navR = navSpan();
@@ -268,7 +269,7 @@
     let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
     H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');
   }
-  new MutationObserver(() => { if (H.classList.contains('lnN')) row(); }).observe(H, { attributes: true, attributeFilter: ['class'] });
+  let nf = false; new MutationObserver(() => { const f = H.classList.contains('nt-files'); if (f !== nf) { nf = f; layout(); } else if (H.classList.contains('lnN')) row(); }).observe(H, { attributes: true, attributeFilter: ['class'] });
   function layout() {
     const n = bar(), ok = !!n; H.classList.toggle('lnN', ok); if (!ok) return;
     if (bead.parentElement !== n) { n.appendChild(bead); key = ''; }
