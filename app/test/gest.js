@@ -58,6 +58,8 @@ const { open, sleep } = require('./h'), S = process.env.SHOT;
   ok('設定裡有「筆記操作」', await T.evaluate(() => { const b = document.querySelector('#lnSetNav button[data-k=gest]'); if (!b || !b.offsetWidth) return false; b.click(); return true; })); await sleep(700);
   if (S) await a.pg.screenshot({ path: S + '-set0.png' });
   await T.evaluate(() => document.querySelector('.ntGestBlk button[data-k=notability]').click()); await sleep(500); if (S) await a.pg.screenshot({ path: S + '-set.png' });
+  r = await T.evaluate(() => { const W = /good ?notes|notability|samsung|三星|one ?note|備忘錄|apple/i, d = document.querySelector('.ntGestBlk'), c = [...d.querySelectorAll('[data-k]')]; return { bad: c.filter(b => W.test(b.textContent + b.getAttribute('aria-label'))).length + (W.test(d.innerText) ? 1 : 0), look: c.filter(b => b.querySelector('i') && b.querySelector('i').offsetHeight > 10 && b.querySelector('svg.osA').getBoundingClientRect().width > 60).length, n: c.length }; });
+  ok('畫面和朗讀文字沒有別家名稱，每種都有特徵句和小圖', !r.bad && r.look === 6 && r.n === 6, r);
   ok('設定改了筆記頁馬上套用', await N.evaluate(() => [__ntGest.cur(), __hnqSet.get().eraserSwitch].join()) === 'notability,button');
   r = await T.evaluate(() => { const s = document.getElementById('settings').getBoundingClientRect(); return [...document.querySelectorAll('.ntGestBlk button:not([hidden]),.ntGestBlk dd')].every(e => { const q = e.getBoundingClientRect(); return q.width > 10 && q.right <= s.right && q.left >= s.left; }); }); ok('設定內容沒有超出面板', r);
   console.log('錯誤', a.errs.length, a.errs.slice(0, 3)); await a.close(); console.log(bad ? bad + ' 項沒過' : '全部通過'); process.exit(bad ? 1 : 0);
