@@ -18,7 +18,7 @@
     d.querySelectorAll('input[type=radio]').forEach(r=>{r.onchange=()=>{if(!r.checked)return;try{localStorage.setItem(K,r.value);}catch(e){}sync();};});
     d.querySelector('input[type=checkbox]').onchange=e=>{try{localStorage.setItem('mixa_fast',e.target.checked?'1':'0');}catch(_){}sync();};
     return d;};
-  const fastOn=()=>{try{return localStorage.getItem('mixa_fast')==='1';}catch(e){return false;}};
+  const fastOn=()=>{try{return localStorage.getItem('mixa_fast')!=='0';}catch(e){return false;}};
   const sync=()=>document.querySelectorAll('.mxTeachBlk input').forEach(r=>{r.checked=r.type==='checkbox'?fastOn():r.value===get();});
   const inject=()=>{if(!document.body)return;if(!css.parentNode)document.head.appendChild(css);
     ['settings','shSet'].forEach(id=>{const host=document.getElementById(id);if(!host||host.querySelector('.mxTeachBlk'))return;

@@ -77,14 +77,14 @@
 
   /* ---- 主題 ---- */
   let last = '';
-  function apply() { const dk = isDk(), bg = getComputedStyle(H).getPropertyValue('--dkbg') || '', key = dk + bg; if (key === last) return; last = key;
+  function apply() { const dk = isDk(), bg = getComputedStyle(H).getPropertyValue('--dkbg') || '', key = dk + bg + (H.dataset.lk || ''); if (key === last) return; last = key;
     if (dk) { const v = parse(bg) || [28, 28, 31]; const [L, a, b] = toLab(v[0], v[1], v[2]); sfA = Math.max(-.02, Math.min(.02, a)); sfB = Math.max(-.02, Math.min(.02, b)); sfL = Math.max(.2, Math.min(.34, L + .032)); SF = toRgb(sfL, Math.hypot(sfA, sfB), Math.atan2(sfB, sfA)); CA.clear(); }
     sheets(); extAll();
     /* 上課中切深淺色：把畫面上每塊圖從原稿重新上色，不重播 */
-    if (SB.panels) for (const [, P] of SB.panels) { const src = P.node && P.node.__src; if (!src || P.node.querySelector('[data-kin]')) continue; const nn = src.cloneNode(true); nn.__src = src; if (dk) walk(nn); try { P.node.replaceWith(nn); P.node = nn; } catch (e) { } }
+    if (SB.panels) for (const [, P] of SB.panels) { const src = P.node && P.node.__src; if (!src || P.node.querySelector('[data-kin]')) continue; const nn = src.cloneNode(true); nn.__src = src; if (dk) walk(nn); if (SB.dress) SB.dress(nn);   /* 外觀的特色（look.js） */ try { P.node.replaceWith(nn); P.node = nn; } catch (e) { } }
   }
   SB.themeApply = apply;
   new MutationObserver(apply).observe(H, { attributes: true, attributeFilter: ['class', 'style'] });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { last = ''; apply(); }); apply();
-  window.__dark = { conv, old, surface: () => SF.slice() };
+  window.__dark = { parse, toLab, toRgb, conv, old, surface: () => SF.slice() };
 })();
