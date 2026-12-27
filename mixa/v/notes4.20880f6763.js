@@ -266,10 +266,10 @@
   const bar = $("nqBar"), thumb = $("nqThumb"), tip = $("nqTip");
   let ed = null, off = null, drag = null;
   const range = () => { const sl = ed.r.slots; if (!sl.length) return null; const s = ed.cam.scale, Hh = ed.r.size.h, last = sl.at(-1);
-    const yMax = Hh * 0.5, yMin = Hh * 0.4 - (last.y + last.h) * s; return { yMax, yMin, span: Math.max(1, yMax - yMin), H: Hh, content: (last.y + last.h) * s }; };
+    const yMax = Math.min(Hh * 0.3, window.__nqTopY?.() ?? 28), yMin = Math.min(yMax - 1, Hh * 0.8 - (last.y + last.h) * s); return { yMax, yMin, span: Math.max(1, yMax - yMin), H: Hh, content: (last.y + last.h) * s }; };
   const paint = () => { if (!ed) return; const g = range(); const onNow = bar.classList.contains("on"); if (!g || g.content <= g.H * (onNow ? 0.8 : 1.0)) { bar.classList.remove("on"); return; } if (!onNow) bar.classList.add("on");
     const T = (bar.__T && bar.__W === innerWidth + 'x' + innerHeight) ? bar.__T : (bar.__W = innerWidth + 'x' + innerHeight, bar.__T = bar.clientHeight), th = Math.max(44, Math.min(T, T * g.H / (g.content + g.H * 0.6))); const f = clamp((g.yMax - ed.cam.y) / g.span, 0, 1);
-    thumb.style.height = th + "px"; thumb.style.transform = `translateY(${(f * (T - th)).toFixed(1)}px)`; { const tt = `${ed.pageIndex + 1} / ${ed.r.slots.length}`; if (tip.textContent !== tt) tip.textContent = tt; } };
+    thumb.style.height = th + "px"; thumb.style.transform = `translateY(${(f * (T - th)).toFixed(1)}px)`; { const tt = `${ed.pageIndex + 1} / ${ed.r.slots.length}`; if (tip.__t !== tt) { tip.__t = tt; const i = document.createElement("i"); i.textContent = tt.slice(tt.indexOf(" ")); tip.replaceChildren(tt.split(" ")[0], i); } } }; window.__nqRange = () => ed && range();
   /* 相機用彈簧滑過去（不是線性），停下時沒有頓點 */
   let camAnim = 0, camGo = null; window.__nqCamStop = () => { cancelAnimationFrame(camAnim); const t = camGo; camGo = null; return t; };
   const animCam = (from, to) => { cancelAnimationFrame(camAnim); if (RM || !ed) return;
