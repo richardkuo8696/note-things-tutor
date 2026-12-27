@@ -28,16 +28,11 @@
   #lnBk{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
   /* 紙面上下兩端慢慢融進狀態列、導覽列的底色（App 外殼用的是同一個 --v5bg），不要一刀切。只是兩條不動的漸層，不用即時模糊，寫字不會變慢 */
   #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
-  /* 12/27 Richard：太尖銳，往內縮、範圍拉長。頭尾都慢慢起步的曲線（smootherstep），工具列下緣以下剩不到一成五，字照樣讀得到 */
-  #lnEd::before,#lnEd::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(84px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(var(--e) 5%,color-mix(in srgb,var(--e) 99.5%,transparent) 12.9%,color-mix(in srgb,var(--e) 96.5%,transparent) 20.8%,color-mix(in srgb,var(--e) 89.6%,transparent) 28.8%,color-mix(in srgb,var(--e) 79.0%,transparent) 36.7%,color-mix(in srgb,var(--e) 65.3%,transparent) 44.6%,color-mix(in srgb,var(--e) 50.0%,transparent) 52.5%,color-mix(in srgb,var(--e) 34.7%,transparent) 60.4%,color-mix(in srgb,var(--e) 21.0%,transparent) 68.3%,color-mix(in srgb,var(--e) 10.4%,transparent) 76.2%,color-mix(in srgb,var(--e) 3.5%,transparent) 84.2%,color-mix(in srgb,var(--e) 0.5%,transparent) 92.1%,transparent)}
-  #lnEd::after{top:auto;bottom:0;height:64px;rotate:180deg}
-  /* 漸層裡再疊三層模糊，越靠邊越糊，像隔著一片磨砂玻璃（12/27 Richard：「漸層也可以加模糊化 要很有質感」）。
-     即時模糊每一格都要重算，寫字、捲動、縮放時會掉格，所以只在畫面停住時才有：一動就立刻收掉（慢慢淡會讓剛下筆那幾格變慢），漸層留著，停下來再慢慢浮出來（edgeBlur） */
-  #lnEd i{position:absolute;left:0;right:0;height:calc((84px + var(--lnS,0px))*var(--k));top:0;opacity:.06;visibility:hidden;-webkit-backdrop-filter:blur(var(--b))!important;backdrop-filter:blur(var(--b))!important;-webkit-mask:linear-gradient(#000 30%,#000c 50%,#0005 76%,#0000);mask:linear-gradient(#000 30%,#000c 50%,#0005 76%,#0000)}
-  #lnEd i:nth-child(n+4){top:auto;bottom:0;height:calc(64px*var(--k));rotate:180deg}
-  #lnEd i:nth-child(3n+1){--b:1.2px;--k:1}#lnEd i:nth-child(3n+2){--b:3px;--k:.8}#lnEd i:nth-child(3n){--b:8px;--k:.58}
-  #lnEd.on i{opacity:1;visibility:visible;transition:opacity .45s ease-in-out}
-  @media(prefers-reduced-transparency:reduce){#lnEd i{display:none}}
+  /* 12/28 Richard：像 Vision Pro、不要過於凸顯。最靠邊接得上底色，往內很快變淡，尾巴拉長到看不出在哪裡結束 */
+  #lnEd::before,#lnEd::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(116px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(color-mix(in srgb,var(--e) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--e) 81.2%,transparent) 8.3%,color-mix(in srgb,var(--e) 64.6%,transparent) 16.7%,color-mix(in srgb,var(--e) 50.1%,transparent) 25.0%,color-mix(in srgb,var(--e) 37.8%,transparent) 33.3%,color-mix(in srgb,var(--e) 27.4%,transparent) 41.7%,color-mix(in srgb,var(--e) 18.9%,transparent) 50.0%,color-mix(in srgb,var(--e) 12.2%,transparent) 58.3%,color-mix(in srgb,var(--e) 7.2%,transparent) 66.7%,color-mix(in srgb,var(--e) 3.6%,transparent) 75.0%,color-mix(in srgb,var(--e) 1.4%,transparent) 83.3%,color-mix(in srgb,var(--e) 0.3%,transparent) 91.7%,transparent)}
+  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}
+  /* 內容自己化開的那三層由 app/edge-veil.js 畫；這裡只有位置。黑或白的漸層疊在上面，淡淡的 */
+  #lnEd canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
   html.lnN.gd.gdK :is(${PB},${TB}){background:#1c1c1d!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
   /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
@@ -254,16 +249,7 @@
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
   const edg = el('div', 'lnEd'); edg.setAttribute('aria-hidden', 'true');
-  /* 紙的上下緣模糊：畫面停住 0.3 秒才開（寫字是 0.9 秒，字和字中間不要一直開開關關），筆或手指碰到紙、鏡頭一動就關。nt_glass=0 不開 */
-  const edgeBlur = (() => { let off = false; try { off = localStorage.getItem('nt_glass') === '0'; } catch (e) {} if (off || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) return () => {};
-    edg.innerHTML = '<i></i>'.repeat(6); let t = 0, on = false, down = 0, e0 = null; const set = v => { if (v !== on) { on = v; edg.classList.toggle('on', v); } }, rest = (ms = 300) => { clearTimeout(t); t = setTimeout(() => { if (!down) set(true); }, ms); }, go = () => { set(false); rest(); };
-    const paper = e => e.target && (e.target.localName === 'canvas' || (e.target.closest && !e.target.closest('button,input,nav,aside,[role=menu],[role=dialog]')));
-    D.addEventListener('pointerdown', e => { if (paper(e)) { down = 1; set(false); clearTimeout(t); } }, { capture: true, passive: true });
-    for (const k of ['pointerup', 'pointercancel']) D.addEventListener(k, () => { if (down) { down = 0; rest(900); } }, { capture: true, passive: true });
-    addEventListener('resize', () => go()); rest();
-    /* 按外框的學習／筆記／檔案／並排時整頁在換，等換完再開 */
-    try { if (parent !== window) for (const k of ['pointerdown', 'click']) parent.document.addEventListener(k, () => { set(false); rest(1500); }, { capture: true, passive: true }); } catch (e) {}
-    return () => { const e = ed(); if (!e || e === e0) return; e0 = e; try { e.events.on('camera', () => go()); } catch (x) {} }; })();
+  window.__lnEdge = edg;   /* app/edge-veil.js 往裡面放模糊的畫布 */
   const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
   const ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
@@ -370,7 +356,7 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(); edgeBlur(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
+  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
     let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
