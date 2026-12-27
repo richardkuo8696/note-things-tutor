@@ -6,7 +6,7 @@
   var open = function (btn) {
     if (!pop) {
       pop = document.createElement('div'); pop.id = 'v5Pop';
-      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="move">' + IC.move + '從其他 App 搬過來</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
+      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="move">' + IC.move + '一鍵匯入專案</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
         '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="bak">' + IC.box + '匯入備份</button>';
       (document.getElementById('ntFiles') || document.body).appendChild(pop);
       pop.addEventListener('click', function (e) {

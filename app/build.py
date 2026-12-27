@@ -41,6 +41,8 @@ OPS = R('app/opstyle.js') + '\n'   # 操作風格的名稱和小動畫（畫面�
 SCRATCH = '/*NT_RUB*/\n' + R('app/scratch.js') + '\n/*NT_RUB_END*/\n'
 LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js') + '\n' + SCRATCH + OPS + R('app/gest.js'))
 WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
+# 是不是第一次用：要在別的程式寫東西進 localStorage 之前看，所以放在 <head> 最前面。說明在 app/first.js
+FIRST0 = "<script>try{const L=localStorage;if(L.getItem('nt_first')===null)L.setItem('nt_first',['nt_srv_sess','nt_flow','nt_told','nt_tutor','v5_mode'].some(k=>L.getItem(k)!==null)?'old':'new');if(L.getItem('nt_first')==='new')document.documentElement.classList.add('ntFirst','ntFirstW');}catch(e){}</script>"
 MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
 # 從其他筆記 App 搬過來（12/27），說明在 app/move.md。三星筆記的讀檔程式是 vendor/samsung-notes 的原檔，這裡只拿掉 import／export 接成一段
 def sdocx():
@@ -49,9 +51,9 @@ def sdocx():
     if re.search(r'^(import|export)\b', s, re.M) or 'unzipSync' in s:
         sys.exit('app/build.py: vendor/samsung-notes 還有沒接好的 import／export')
     return '/*! samsung-notes 0.2.0\n%s*/\n(() => {\n%s\nwindow.__ntSdocx = { parseSdocx, buildScenes, placePdf, fontCss };\n})();' % (R('vendor/samsung-notes/LICENSE'), s)
-# 12/27 Richard 擔心被告：讀三星的原始檔要靠反向工程來的格式，三星條款不准，所以正式版、上架版都不放，只收匯出的 PDF。
-# 只有測試版打開（MOVE_RAW=1 python3 app/build.py，或測試分支把這裡改成 True）；不可以合併進 main。理由見 app/move.md
-RAW = os.environ.get('MOVE_RAW') == '1'
+# 讀三星原始檔（筆跡能再改）：12/27 22:50 Richard 試過測試版後說可以上線，所以他自己用的正式版有。
+# 上架版一定要用 MOVE_RAW=0 python3 app/build.py 建：格式是反向工程來的，三星條款不准，只收匯出的 PDF。理由見 app/move.md
+RAW = os.environ.get('MOVE_RAW') != '0'
 MOVE = ('<script id="ntSdocx">\n%s\n</script>' % sdocx() if RAW else '') + '<script id="ntMove">\n%s\n</script>' % R('app/move.js')
 if MOVE.count('</script') != 1 + RAW:
     sys.exit('app/build.py: move.js 不可含 </script')
@@ -567,7 +569,7 @@ sh = rep(sh, 'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)', "'+(window.__ntG
 sh = rep(sh, "tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}",
          "const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;"
          "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 換模式只重排一次')
-sh = sh.replace('<head>', '<head>' + GOLD('shell'), 1)
+sh = sh.replace('<head>', '<head>' + FIRST0 + GOLD('shell'), 1)
 # 左上工具列的樣子一開始就寫在外框裡（放 head 最後面，金色樣式再排到它後面）；關掉「一條線介面」時拿掉，和學習頁 line-ui.js 的 LOFF 同一個條件
 if sh.count('</head>') != 1:
     sys.exit('app/build.py: 外框 </head> 不是一個')
@@ -576,7 +578,7 @@ if(off)document.getElementById('ntBar').remove();else if(window.__ntGold)__ntGol
 sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n' + R('app/back.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
 # 開啟速度（12/22 夜）：學習頁和筆記頁同一條執行緒，以前一開 App 兩頁一起載，互相搶 → 看得到的那頁慢一倍。說明見 app/lazy-frames.js
-LAZY = R('app/lazy-frames.js')
+LAZY = R('app/first.js') + '\n' + R('app/lazy-frames.js')
 if '</script' in LAZY:
     sys.exit('app/build.py: lazy-frames.js 不可含 </script')
 sh = rep(sh, "F.T.src='app-learn.html';F.N.src='app-notes.html';", LAZY, 'app 先載看得到的那頁')
