@@ -128,6 +128,14 @@ final class SmokeTests: XCTestCase {
         for (let i = 0; i < 20 && !o.palette; i++) { await new Promise(r => setTimeout(r, 300)); const q = N.document.getElementById('ntPcl'), b = q && q.getBoundingClientRect(); o.palette = !!b && b.width > 300 && b.left >= 0 && b.right <= N.innerWidth; }
         return JSON.stringify(o);
         """)
+        // 第 31 次紙的四周全黑、第 33 次整張空白，各出現一次，原因還不知道：過幾秒再拍一張，並讀畫布真正的顏色，分得出是畫布黑了還是還沒送上螢幕
+        Thread.sleep(forTimeInterval: 6)
+        shot("pencil-landscape-later")
+        let look = try more("pencil-landscape", js: """
+        const E = document.getElementById('fN').contentWindow.__hnqEditor(), R = E.r, c = R.paper, px = (x, y) => [...R.pctx.getImageData(x, y, 1, 1).data].slice(0, 3);
+        return JSON.stringify({ desk: String(E.desk), side: px(2, c.height >> 1), mid: px(c.width >> 1, c.height >> 1), canvas: c.width + 'x' + c.height, view: R.w + 'x' + R.h, fast: E.__glOn || 0, layer: E.__gl ? E.__gl.style.display : null });
+        """)
+        XCTAssertGreaterThan((look["side"] as? [Int] ?? []).reduce(0, +), 300, "紙的四周是黑的：\(look)")
         XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")
         // 沒有壓力的筆：粗細由速度算（.34～.62），頭尾漸細
         let mid = r["p"] as? Double ?? 0, ends = r["ends"] as? [Double] ?? []
