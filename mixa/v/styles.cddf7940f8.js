@@ -306,9 +306,9 @@
   /* 手機的半寬小卡（12/26）：兩三欄並排會整張縮到字只剩 8px → 改成一段一段由上往下，字級不變 */
   const compareStack = (p, C) => {
     const sv = el('svg', {}), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), w = 232; let y = 0;
-    C.forEach((c, i) => { const cc = col(c.color, i), id = c.id || c.title || i, L = arr(c.items || c.points).map((s, r) => wrap((rows[r] ? rows[r] + '：' : '') + s, 22, w - 40)), h = 46 + L.reduce((a, ls) => a + ls.length * 29 + 5, 0) + 8;
+    C.forEach((c, i) => { const cc = col(c.color, i), id = c.id || c.title || i, L = arr(c.items || c.points).map((s, r) => wrap((rows[r] ? rows[r] + '：' : '') + s, 22, w - 40)), TL9 = wrap(c.title || '', 22, w - 32), th = 46 + Math.max(0, TL9.length - 1) * 28, h = th + L.reduce((a, ls) => a + ls.length * 29 + 5, 0) + 8;
       el('rect', { x: 0, y, width: w, height: h, rx: 14, fill: soft(cc, .05), stroke: soft(cc, .45), 'stroke-width': 1.3, 'data-k': 'cmb:' + id }, sv);
-      txt(sv, c.title || '', 16, y + 32, { anchor: 'start', size: W(c.title || '', 24) > w - 32 ? 21 : 24, weight: 700, fill: cc, k: 'cmt:' + id }); let y1 = y + 46;
+      TL9.forEach((s, j) => txt(sv, s, 16, y + 32 + j * 28, { anchor: 'start', size: TL9.length > 1 || W(c.title || '', 24) > w - 32 ? 21 : 24, weight: 700, fill: cc, k: 'cmt:' + id + (j || '') })); let y1 = y + th;
       L.forEach((ls, r) => { const hot = hl.includes(i + ':' + r) || hl.includes(String(r)), g = el('g', { 'data-k': 'cmi:' + id + ':' + r }, sv); el('circle', { cx: 20, cy: y1 + 14, r: 3.6, fill: cc }, g); ls.forEach((s, j) => txt(g, s, 32, y1 + 22 + j * 29, { anchor: 'start', size: 22, weight: hot ? 800 : 500 })); y1 += ls.length * 29 + 5; });
       y += h + 12; });
     return sv; };
