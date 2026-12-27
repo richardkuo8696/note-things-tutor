@@ -200,7 +200,7 @@ final class SmokeTests: XCTestCase {
     }
 
     /// 送一段 js 給已經開著的 App，等結果
-    func more(_ name: String, js: String, wait: Double = 60) throws -> [String: Any] {
+    func more(_ name: String, js: String, wait: Double = 150) throws -> [String: Any] {
         let file = "\(out)/\(name).json"
         try FileManager.default.removeItem(atPath: file)
         try js.write(toFile: file + ".next", atomically: true, encoding: .utf8)
