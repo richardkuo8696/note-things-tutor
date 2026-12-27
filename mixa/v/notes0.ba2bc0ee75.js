@@ -78,7 +78,7 @@
   const shareIn = async () => {
     let ks; try { ks = await tx('readonly', s => s.getAllKeys()); } catch (e) { return false; } if (!ks.length) return false; busy = true;
     try { await locked(async () => { const cur = lib().currentId, key = window.__hnqLibApi.key(); for (const k of ks) { if (!canDraw()) return; const x = await tx('readonly', s => s.get(k)), n = ((x && x.n) || 0) + 1; if (!x) continue; if (n > 3) { await tx('readwrite', s => s.delete(k)); continue; } await tx('readwrite', s => s.put({ ...x, n }, k));   /* 放進去了才拿掉：做到一半被關掉，下次還在 */
-      try { await FA().importToNotes([new File([x.blob], x.name, { type: 'application/pdf' })], x.subj || '講義', true); await tx('readwrite', s => s.delete(k)); FA().toast('「' + x.name.replace(/\.pdf$/i, '') + '」也放進筆記了'); } catch (e) { console.warn('[加入筆記]', x.name, e); } }
+      try { await FA().importToNotes([new File([x.blob], x.name, { type: /\.(docx|pptx)$/i.test(x.name) ? '' : 'application/pdf' })], x.subj || '講義', true); await tx('readwrite', s => s.delete(k)); FA().toast('「' + x.name.replace(/\.(pdf|docx|pptx)$/i, '') + '」也放進筆記了'); } catch (e) { console.warn('[加入筆記]', x.name, e); } }
       if (key === 'library') await reopen(cur); }); } catch (e) { console.warn('[加入筆記]', e); }
     busy = false; return true;
   };

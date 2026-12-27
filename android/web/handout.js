@@ -115,7 +115,7 @@
     };
     var open = async function (f) {
       var c = C(); if (!c) return;
-      var name = f.path.split('/').pop(), canNote = /\.(pdf|png|jpe?g|webp)$/i.test(name);
+      var name = f.path.split('/').pop(), canNote = (window.__ntOffice ? /\.(pdf|png|jpe?g|webp|docx|pptx)$/i : /\.(pdf|png|jpe?g|webp)$/i).test(name);
       var a = FA(); var act = await a.dialog({ title: name, text: f.path.split('/')[1] + '・' + fmtSize(f.size) + '・' + day(f.t),
         options: [canNote ? { label: '加入筆記（可以直接在上面寫）', value: 'note' } : null, { label: '用它一鍵生成學習講義', value: 'ho' }].filter(Boolean) });
       if (act === 'note') {
@@ -1096,7 +1096,7 @@
     var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') FA().soft(function () { draw(host.head, host.list); }); };
     var choose = async function () { try { var n = await pick(); files = null; toast('已選資料夾「' + n + '」'); if (FA() && FA().go) FA().go('dev'); refresh(); } catch (e) { if (e && e.name !== 'AbortError') toast(e.message || String(e)); } };
     var open = async function (f) {
-      var a = FA(), canNote = /\.(pdf|png|jpe?g|webp)$/i.test(f.name), m = synced();
+      var a = FA(), canNote = (window.__ntOffice ? /\.(pdf|png|jpe?g|webp|docx|pptx)$/i : /\.(pdf|png|jpe?g|webp)$/i).test(f.name), m = synced();
       var act = await a.dialog({ title: f.name, text: (f.path.indexOf('/') > 0 ? f.path.replace(/\/[^/]*$/, '') + '・' : '') + fmtSize(f.size) + '・' + day(f.t) + (m[f.path] === sig(f) ? '・已同步到雲端' : ''),
         options: [canNote ? { label: '加入筆記（可以直接在上面寫）', value: 'note' } : null, { label: '用它一鍵生成學習講義', value: 'ho' }, driveOn() ? { label: '上傳到雲端硬碟', value: 'up' } : null].filter(Boolean) });
       if (act === 'note') { try { toast('加入中…'); await a.importToNotes([await read(f)], f.path.indexOf('/') > 0 ? f.path.split('/')[0] : ''); } catch (e) { toast('加入失敗：' + (e.message || e)); } }

@@ -224,7 +224,7 @@
       '<button type="button" id="nfMore" class="nfBtn ico" aria-label="更多">' + IC.more + '</button>' +
       '<button type="button" id="nfNew" class="nfBtn pri">' + IC.plus + '<span>新筆記本</span></button></header>' +
       '<div class="nfBody"><nav id="nfFolders" aria-label="資料夾"></nav><main><div id="nfHead"></div><div id="nfList"></div></main></div>' +
-      '<input id="nfFile" type="file" accept="application/pdf,image/*" multiple hidden><input id="nfBak" type="file" accept="application/json,.json" multiple hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
+      '<input id="nfFile" type="file" accept="' + (window.__ntOffice ? window.__ntOffice.accept() : 'application/pdf,image/*') + '" multiple hidden><input id="nfBak" type="file" accept="application/json,.json" multiple hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
     document.body.appendChild(el);
     $('nfHome').onclick = function () { NT.go('home'); };
     $('nfSplit').onclick = function () { hide(); NT.go(NT.mode() === 'split' ? 'notes' : 'split'); };
