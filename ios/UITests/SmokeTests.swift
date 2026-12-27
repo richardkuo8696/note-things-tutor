@@ -300,7 +300,7 @@ final class SmokeTests: XCTestCase {
         const t0 = performance.now(); while (!mic() && performance.now() - t0 < 200000) await new Promise(r => setTimeout(r, 500));   // 雲端機器剛開機時很慢，等語音鍵真的看得到
         if (!mic()) return JSON.stringify({ stuck: T.document.readyState + ' ' + T.document.documentElement.className + ' ' + !!T.__ntVoice });
         const ready = Math.round(performance.now() - t0); await new Promise(r => setTimeout(r, 5000));
-        T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => T.__ev.push(t + ':' + (e.target.id || e.target.tagName) + '@' + T.document.body.dataset.ux), true);
+        T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => { const L = T.__triLive; T.__ev.push(t + ':' + (e.target.id || e.target.tagName) + '@' + T.document.body.dataset.ux + (t === 'pointerup' && L ? ' 還有聲音 ' + Math.round(L.playEnd - T.performance.now()) + 'ms，這段' + (L.turn && !L.turn.over ? '還沒完' : '完了') + '，時鐘' + !!(T.__playClk && T.__playClk.ok()) : '')); }, true);   // 停不住時看得出當下有沒有聲音
         T.__said = []; let last = ''; T.setInterval(() => { const s = T.document.getElementById('cap').textContent; if (s !== last) { last = s; T.__said.push(s.slice(0, 24)); } }, 60);
         const r = T.document.getElementById('vbtn').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2, top, ready });
         """, wait: 330)
