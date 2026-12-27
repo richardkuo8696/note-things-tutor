@@ -271,7 +271,7 @@
     const T = (bar.__T && bar.__W === innerWidth + 'x' + innerHeight) ? bar.__T : (bar.__W = innerWidth + 'x' + innerHeight, bar.__T = bar.clientHeight), th = Math.max(44, Math.min(T, T * g.H / (g.content + g.H * 0.6))); const f = clamp((g.yMax - ed.cam.y) / g.span, 0, 1);
     thumb.style.height = th + "px"; thumb.style.transform = `translateY(${(f * (T - th)).toFixed(1)}px)`; { const tt = `${ed.pageIndex + 1} / ${ed.r.slots.length}`; if (tip.textContent !== tt) tip.textContent = tt; } };
   /* 相機用彈簧滑過去（不是線性），停下時沒有頓點 */
-  let camAnim = 0;
+  let camAnim = 0, camGo = null; window.__nqCamStop = () => { cancelAnimationFrame(camAnim); const t = camGo; camGo = null; return t; };
   const animCam = (from, to) => { cancelAnimationFrame(camAnim); if (RM || !ed) return;
     /* 跳很遠（例如第 1 頁到第 46 頁）：中間幾十頁一閃而過也看不清楚，卻每一頁都要讀圖、重畫。改從目的地前 1.5 個畫面滑進去 */
     { const far = ed.r.size.h * 1.5, d = to.y - from.y; if (Math.abs(d) > far * 2) from = { x: to.x, scale: to.scale, y: to.y - Math.sign(d) * far }; }
@@ -281,10 +281,10 @@
       while (left > 0) { const dt = Math.min(1 / 60, left); left -= dt;
         C.vx += (190 * (to.x - C.x) - 27 * C.vx) * dt; C.vy += (190 * (to.y - C.y) - 27 * C.vy) * dt; C.vs += (190 * (to.scale - C.s) - 27 * C.vs) * dt; C.x += C.vx * dt; C.y += C.vy * dt; C.s += C.vs * dt; }
       const done = Math.abs(to.x - C.x) < 0.3 && Math.abs(to.y - C.y) < 0.3 && Math.abs(to.scale - C.s) < 0.0005 && Math.abs(C.vy) < 3;
-      ed.cam = done ? { ...to } : { scale: C.s, x: C.x, y: C.y }; ed.cameraChanged(); if (!done) camAnim = requestAnimationFrame(step); };
-    ed.cam = { ...from }; ed.cameraChanged(); camAnim = requestAnimationFrame(step); };
+      ed.cam = done ? { ...to } : { scale: C.s, x: C.x, y: C.y }; ed.cameraChanged(); if (done) camGo = null; else camAnim = requestAnimationFrame(step); };
+    camGo = { ...to }; ed.cam = { ...from }; ed.cameraChanged(); camAnim = requestAnimationFrame(step); };
   window.__nqCamTo = (to) => { if (!ed) return; if (RM) { ed.cam = { ...to }; ed.cameraChanged(); } else animCam({ ...ed.cam }, to); };
-  addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#nqBar")) cancelAnimationFrame(camAnim); }, true);
+  addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#nqBar")) { cancelAnimationFrame(camAnim); camGo = null; } }, true);
   const camTo = (f, smooth) => { const g = range(); if (!g) return; const from = { ...ed.cam }; const y = g.yMax - clamp(f, 0, 1) * g.span; ed.panBy(0, y - ed.cam.y); if (smooth) animCam(from, { ...ed.cam }); };
   const wrapEd = (e) => { if (!e || e.__nqWrapped) return; e.__nqWrapped = true;
     for (const m of ["goToPage", "fitWidth", "addPage"]) { const orig = e[m]; if (typeof orig !== "function") continue;
@@ -1337,7 +1337,7 @@ ${ans}`;
 
   /* ── 半螢幕／窄視窗：寬度改變時頁面自動對齊寬度；排版由 CSS 的窄螢幕規則接手 ── */
   let lastW = innerWidth, fitT = 0;
-  addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) < 60) return; lastW = innerWidth; clearTimeout(fitT); fitT = setTimeout(() => { try { if (ed?.fitWidth && !root.classList.contains("nq-typing")) { const c0 = ed.cam, wy = -c0.y / c0.scale; Object.getPrototypeOf(ed).fitWidth.call(ed); ed.cam = { ...ed.cam, y: -wy * ed.cam.scale }; ed.cameraChanged(); } } catch (e) {} root.classList.toggle("nq-narrow", innerWidth < 640); }, 280); });
+  addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) < 60) return; lastW = innerWidth; clearTimeout(fitT); fitT = setTimeout(() => { root.classList.toggle("nq-narrow", innerWidth < 640); }, 280); });
   root.classList.toggle("nq-narrow", innerWidth < 640);
 
   /* ── Google 雲端硬碟自動備份：每天第一次打開時，把全部筆記備份成一個檔，放在「手寫筆記備份」資料夾，保留最近 10 份 ── */
@@ -1400,11 +1400,11 @@ ${ans}`;
   document.addEventListener("pointerdown", (e) => { const el = bbEl();  }, true);
 
   /* ── 問 Claude 對話框：上方小把手或對話標題列可拖到任何位置，彈簧跟手、放開帶慣性；雙擊把手回到原位 ── */
-  let dockEl = null; const dockOff = (() => { try { return JSON.parse(store.get("nq:dock") || "null") || [0, 0]; } catch (e) { return [0, 0]; } })();
+  let dockEl = null; const dockOff = (() => { try { return JSON.parse(store.get("nq:dock2") || "null") || [0, 0]; } catch (e) { return [0, 0]; } })();
   const dockBase = () => { const r = dockEl.getBoundingClientRect(); return { l: r.left - DM.x, t: r.top - DM.y, r: r.right - DM.x, b: r.bottom - DM.y }; };
   const dockBounds = () => { if (!dockEl) return { x0: 0, x1: 0, y0: 0, y1: 0 }; const b = dockBase(), W = innerWidth, Hh = innerHeight; return { x0: 8 - b.l, x1: Math.max(8 - b.l, W - 8 - b.r), y0: 8 - b.t, y1: Math.max(8 - b.t, Hh - 8 - b.b) }; };
   let DM = { x: 0, y: 0 };
-  const dockMover = (el) => mover(el, { bounds: dockBounds, lift: 1.015, start: () => root.classList.add("nq-dockdrag"), end: () => { root.classList.remove("nq-dockdrag"); store.set("nq:dock", JSON.stringify([Math.round(DM.tx), Math.round(DM.ty)])); }, settle: () => setTimeout(layout, 30) });
+  const dockMover = (el) => mover(el, { bounds: dockBounds, lift: 1.015, start: () => root.classList.add("nq-dockdrag"), end: () => { root.classList.remove("nq-dockdrag"); if (Math.abs(DM.tx) < 60 && Math.abs(DM.ty) < 40) DM.to(0, 0); store.set("nq:dock2", JSON.stringify([Math.round(DM.tx), Math.round(DM.ty)])); }, settle: () => setTimeout(layout, 30) });
   const ensureDock = () => { const dk = q('._dock_l4mik_1'); if (!dk) return; if (dk !== dockEl) { dockEl = dk; DM = dockMover(dk); DM.set(dockOff[0] || 0, dockOff[1] || 0); }
     if (!dk.querySelector(":scope > #nqDockGrip")) { const g = document.createElement("div"); g.id = "nqDockGrip"; g.title = "拖曳移動；點兩下回到原位"; g.innerHTML = "<i></i>"; dk.prepend(g); } };
   setInterval(ensureDock, 700); setTimeout(ensureDock, 300);
@@ -1412,7 +1412,7 @@ ${ans}`;
     if (!h || !dockEl.contains(t)) return; e.stopPropagation(); DM.down(e, t.closest("#nqDockGrip") || t.closest('._threadHead_l4mik_32')); }, true);
   document.addEventListener("pointermove", (e) => { if (DM.g && DM.move(e)) e.stopPropagation(); }, true);
   document.addEventListener("pointerup", (e) => { if (DM.g) DM.up(e); }, true); document.addEventListener("pointercancel", (e) => { if (DM.g) DM.up(e); }, true);
-  document.addEventListener("dblclick", (e) => { if (e.target.closest?.("#nqDockGrip") && DM.to) { DM.to(0, 0); store.set("nq:dock", "[0,0]"); } }, true);
+  document.addEventListener("dblclick", (e) => { if (e.target.closest?.("#nqDockGrip") && DM.to) { DM.to(0, 0); store.set("nq:dock2", "[0,0]"); } }, true);
 
   /* 避免物件重疊：the card, AI button, scrollbar, toast and the app's own floating parts keep out of each other's way */
   const OURS = "#nqCard,#nqGlow,#nqBar,#nqAI,#nqToast,#nqLesson,#nqLBtn,#nqDockGrip,#nqWelcome,#nqEdge";
@@ -1446,7 +1446,8 @@ ${ans}`;
     if (dockEl && DM.to && !DM.g && root.classList.contains("nq-ai")) { const b = dockBounds(); const nx = clamp(DM.tx, b.x0, b.x1), ny = clamp(DM.ty, b.y0, b.y1); if (Math.abs(nx - DM.tx) > 1 || Math.abs(ny - DM.ty) > 1) DM.to(nx, ny); }
     // …and slides out from under the animation panel when there is room beside it
     const btns = { l: W - 86, r: W - 40, t: lbtn ? lbtn.t : ai.t, b: ai.b }; btnZone = { l: W - 92, r: W, t: Hh - 130, b: Hh };
-    const dockBlock = [lesson, bottomBar, btns].find((o) => o && dock && hit(dock, o, 4));
+    // 筆記頁的輸入列已經排在頁碼列和圓鍵中間（notes-ui.js row()），沒被拖走時不用再躲它們，不然會歪十幾 px
+    const dockBlock = [lesson, ...(root.classList.contains("lnN") && !DM?.tx && !DM?.ty ? [] : [bottomBar, btns])].find((o) => o && dock && hit(dock, o, 4));
     if (dockEl && DM.to && !DM.g && dockBlock && !(dockBlock === bottomBar && !root.classList.contains("nq-bbc"))) {  const lesson = dockBlock; const b = dockBounds(); const cand = [[DM.tx - (dock.r - (lesson.l - 12)), DM.ty], [DM.tx + (lesson.r + 12 - dock.l), DM.ty], [DM.tx, DM.ty + (lesson.b + 12 - dock.t)], [DM.tx, DM.ty - (dock.b - (lesson.t - 12))]];
       const opts = cand.filter(([x, y]) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1).sort((u, v) => Math.hypot(u[0] - DM.tx, u[1] - DM.ty) - Math.hypot(v[0] - DM.tx, v[1] - DM.ty)); if (opts.length) DM.to(opts[0][0], opts[0][1]); }
     // scrollbar: between the toolbar (if it reaches the right edge) and the AI button
@@ -2528,7 +2529,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
     addEventListener("pointerout", (e) => { if (e.pointerType === "pen" && hEl && !hEl.contains(e.relatedTarget)) hide(); }, true);
     addEventListener("pointerdown", hide, true);
     /* 第一次使用：三個藏起來的好用操作，可以跳過，之後不再出現 */
-    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["用筆轉圈圈塗", "擦掉底下的筆跡；停住不動半秒會變成形狀"]]; let i = 0;
+    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["畫完停住半秒", "變成標準的直線、圓、方形"]]; let i = 0;
       const ob = document.createElement("div"); ob.id = "nqOnb"; document.body.appendChild(ob);
       const draw = () => { const [t, d] = steps[i]; ob.innerHTML = `<small>${i + 1} / ${steps.length}</small><b>${t}</b><p>${d}</p><div><button type="button" data-a="skip">跳過</button><button type="button" class="pri" data-a="next">${i < steps.length - 1 ? "下一個" : "開始使用"}</button></div>`; ob.classList.remove("in"); void ob.offsetWidth; ob.classList.add("in"); };
       const done = () => { try { localStorage.setItem(OK, "1"); } catch (e) {} ob.classList.add("out"); setTimeout(() => ob.remove(), 300); };
