@@ -76,8 +76,8 @@
   ${S(k)} #ntFiles#ntFiles{background:${t.bi()}!important;background-color:${t.bc}!important}
   ${S(k)} #lnSky{background:none!important;z-index:0}
   ${S(k)} :is(#ntt#ntt,#mxRec#mxRec,#ntGate#ntGate){background:${t.bi()}!important;background-color:${t.bc}!important;background-attachment:fixed!important}
-  ${S(k)}.ln body.ui2.ui2 #settings#settings.lnSec>.row:has(#sclose){background:linear-gradient(180deg,transparent,${t.pb} 34%)!important}
-  ${S(k)}.lnN{--lnSq:${t.pane}}${S(k)} #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,${t.pb} 40%)!important}${S(k)} #lnMenu .sw7 u{box-shadow:0 0 0 2px ${t.pane}}
+  ${S(k)}.ln body.ui2.ui2 #settings#settings.lnSec>.row:has(#sclose){background:linear-gradient(180deg,transparent,${t.Pan} 34%)!important}
+  ${S(k)}.lnN{--lnSq:${t.Pan}}${S(k)} #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,${t.Pan} 26px)!important}${S(k)} #lnMenu .sw7 u{box-shadow:0 0 0 2px ${t.pane}}
   ${S(k)} #lnView#lnView{background:none!important}${S(k)}.lnVw #sbOv{opacity:0!important}   /* 回看舊圖：直接透出同一張底，不另外鋪一塊（邊緣會看到接縫）；現在的圖先藏起來 */
   ${S(k)} #sbOv{background:transparent!important${t.dark ? ';mix-blend-mode:lighten' : ''}}
   ${S(k)} #lnFst path:last-child{stroke:${t.dark ? t.pic : t.ln}}`;
