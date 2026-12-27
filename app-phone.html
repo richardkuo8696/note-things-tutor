@@ -179,16 +179,27 @@ void main(){
   /* 12/22 抓 bug（B02）：上課中網路閃斷一下，學生那句話就不見了，還跳英文「Failed to fetch」。根因：連不上時沒有人重試。
      所有 AI 請求都經過這裡，所以只在這裡處理一次：連不上（fetch 直接失敗，伺服器沒收到）就等網路回來再送，最多約 12 秒；被取消（插話、結束上課）立刻放棄。
      有收到回應的（不管狀態碼）不重送，避免重複計費。 */
-  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); sg && sg.addEventListener('abort', f); });
+  /* 12/27 Richard：網路明明正常，卻一直跳「網路有問題」。根因：以前只要一個請求失敗、一條語音連線被伺服器關掉、或裝置說一聲 offline，就直接當成網路斷了，沒有人去確認。
+     現在全部問這裡：真的連一次我們的伺服器（不用登入、不花費用），隔 1.2 秒兩次都不通才算斷線。斷線後每 3 秒再試，通了就發 nt-net 讓提示自己收掉。
+     down()＝已確認不通；check()＝現在確認一次，回傳是不是不通。 */
+  const Net = window.__ntNet = (() => { let bad = false, p = null, tm = 0;
+    const hit = () => new Promise(ok => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000); F0(BASE + '/', { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ac.signal }).then(() => ok(true), () => ok(false)).then(() => clearTimeout(t)); });
+    const set = v => { clearTimeout(tm); if (v) tm = setTimeout(again, 3000); if (v === bad) return; bad = v; dispatchEvent(new CustomEvent('nt-net', { detail: v })); };
+    const again = async () => { if (document.hidden) { tm = setTimeout(again, 3000); return; } set(!(await hit())); };
+    const check = () => p || (p = (async () => { let up = await hit(); if (!up && !bad) { await new Promise(z => setTimeout(z, 1200)); up = await hit(); } p = null; set(!up); return !up; })());
+    addEventListener('offline', check); addEventListener('online', () => { if (bad) again(); }); if (navigator.onLine === false) check();
+    return { down: () => bad, check }; })();
+  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); removeEventListener('nt-net', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); addEventListener('nt-net', f); sg && sg.addEventListener('abort', f); });
   async function sure(u, o) {
-    const sg = o.signal, once = o.body && typeof o.body !== 'string';
+    const sg = o.signal, once = o.body && typeof o.body !== 'string'; let over = false; const done = () => { over = true; Tell.clear('net'); };
     for (let k = 0; ; k++) {
-      try { const r = await F(u, o); if (k) Tell.clear('net'); return r; }
-      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) throw e;
-        if (once || k >= 4) { Tell.clear('net'); throw Object.assign(new Error('網路斷了，這句沒有送出去。連上後再說一次'), { offline: true }); }
-        Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 });
-        await nap(navigator.onLine === false ? 4000 : [400, 900, 2000, 3000][k], sg);
-        if (sg && sg.aborted) throw new DOMException('Aborted', 'AbortError'); } } }
+      try { const r = await F(u, o); if (k) done(); return r; }
+      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) { over = true; throw e; }
+        if (once || k >= 4) { const off = await Net.check(); done(); throw Object.assign(new Error(off ? '網路斷了，這句沒有送出去。連上後再說一次' : '老師沒接上，這句沒有送出去。再說一次'), { offline: true }); }
+        /* 先安靜地重送；確認網路真的不通才說 */
+        if (!k) Net.check().then(off => { if (off && !over && !(sg && sg.aborted)) Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 }); });
+        await nap(k && Net.down() ? 4000 : [400, 900, 2000, 3000][k], sg);
+        if (sg && sg.aborted) { over = true; throw new DOMException('Aborted', 'AbortError'); } } } }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -215,6 +226,7 @@ void main(){
     [/麥克風打不開|NotFoundError/i, () => ({ id: 'mic', t: '找不到可以用的麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
     [/千問|語音連線|聽寫|念稿/, () => ({ id: 'voice', t: '語音暫時連不上。檢查網路後再按一次麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
     [/Failed to fetch|NetworkError|Load failed|網路斷了/i, () => ({ id: 'net', t: '網路斷了，這句沒有送出去。連上後再說一次', ms: 8000 })],
+    [/沒接上，這句沒有送出去/, () => ({ id: 'busy', t: '老師剛才沒接上，請再說一次', ms: 7000 })],
     [/429|忙線|(大腦|串流)錯誤 ?(5\d\d|.*overloaded)/i, () => ({ id: 'busy', t: 'AI 老師現在有點忙，請再說一次', ms: 7000 })],
     [/金鑰無效|大腦錯誤 401|還沒登入/, () => ({ id: 'auth', t: '登入過期了，請重新登入', ms: 7000 })],
     [/大腦(錯誤|串流錯誤)/, () => ({ id: 'busy', t: '剛剛沒有接上，請再說一次', ms: 7000 })],
@@ -239,7 +251,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
       if (o.act) { const n = document.createElement('button'); n.type = 'button'; n.textContent = o.act; d.appendChild(n); }
       /* 外框左上的膠囊、右上的「⋯」在窄畫面會擋到，往下移一排 */
       d.classList.toggle('lo', innerWidth < 1000 || document.body.classList.contains('v15m')); d.classList.add('on'); clearTimeout(this.tm); this.tm = setTimeout(() => this.clear(), o.ms || 5000); },
-    clear(id) { if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
+    clear(id) { if (id === 'net' && window.__ntTell) window.__ntTell.ok(); if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
     raw(m) { const s = String(m || '').trim(); if (!s) return false; for (const [re, f] of RULE) if (re.test(s)) { const o = f(); this.say(o.t, o); return true; } return false; },
     /* 監看舊的兩個出口：#hint 只轉出事的那幾種（平常的「連線中」「換你說」不用跳）；#btToast 全部轉 */
     watch() { const see = (el, all) => { if (!el || el.__ntW) return; el.__ntW = 1; let last = ''; const f = () => { const s = el.textContent; if (all ? el.style.display === 'none' : s === last) { last = s; return; } last = s; if (!this.raw(s) && all && s) this.say(s, { ms: 5000 }); };
@@ -251,8 +263,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
   /* 沒有網路：說清楚還能做什麼，回來了也說一聲。筆記頁和學習頁都載入這支，藏著的那頁不說 */
   const seen = () => { try { const f = window.frameElement; return !f || f.checkVisibility({ opacityProperty: true, visibilityProperty: true }); } catch (e) { return true; } };
   let wasOff = false;
-  addEventListener('offline', () => { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); });
-  addEventListener('online', () => { if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
+  addEventListener('nt-net', e => { if (e.detail) { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); return; } if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
 
   /* ---- 1：登入畫面 ---- */
   const Gate = {
@@ -394,7 +405,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1254）
+/* Note Things Beta：三段式語音轉接層（build 1227.1312）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -23224,6 +23235,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 (() => {
   const LN = window.__ntLine; if (!LN) return; const H = document.documentElement, B = document.body, $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
   const live = () => { try { return !!(window.__qlive() || {}).want; } catch (e) { return B.classList.contains('live'); } }, quiet = () => B.classList.contains('quiet') || B.classList.contains('agnv');
+  /* 網路是不是真的不通，一律問 mixa/server.js 的 __ntNet（真的連一次伺服器），不看 navigator.onLine 也不看錯誤訊息的字 */
+  const NET = window.__ntNet || { down: () => navigator.onLine === false, check: async () => navigator.onLine === false }, down = NET.down;
   const app = !!window.NativePocket || /; wv\)/.test(navigator.userAgent);
   const css = document.createElement('style'); css.id = 'lnTellCss'; css.textContent = `
   html.ln #btToast#btToast{display:none!important}
@@ -23262,7 +23275,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     busy: () => show('busy', 'mic', '麥克風正在被別的程式用', '關掉正在錄音或通話的程式，再按一次。', S(typeB(), ['再試一次', again, 1])),
     none: () => show('none', 'mic', '找不到麥克風', '這台裝置沒有可以用的麥克風，用打字也能上課。', S(['再試一次', again], typeB(1))),
     net: () => show('net', 'net', '現在沒有網路', B.classList.contains('v15m') && parent === window ? '老師要連上網路才能回答。' : '老師要連上網路才能回答。筆記還是可以照常寫。', [['知道了'], ['再試一次', again, 1]]),
-    off: () => show('off', 'net', '連不上老師', '檢查一下網路，再按一次。', [['知道了'], ['再試一次', again, 1]]),
+    off: d => show('off', d ? 'net' : 'bad', '連不上老師', d ? '檢查一下網路，再按一次。' : '等幾秒，再按一次。', [['知道了'], ['再試一次', again, 1]]),
     drop: () => show('drop', 'net', '網路斷了', '連上之後老師會接著講。', [], 0),
     slow: () => show('slow', 'net', '連線不太穩', '正在重新連線，等一下就好。', [], 4500),
     cap: () => show('cap', 'time', '今天的語音時間用完了', '還是可以打字問老師，明天就能再用說的。', S(['知道了'], typeB(1))),
@@ -23270,17 +23283,23 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     again: t => { const q = ask; if (!q) return t ? T.net() : T.full(); show('again', t ? 'net' : 'bad', t || '老師剛才沒接上', '你問的是「' + (q.length > 40 ? q.slice(0, 39) + '…' : q) + '」', [typeB(), ['再送一次', () => { try { window.__qsend(q); } catch (e) {} }, 1]]); },
     login: () => show('login', 'bad', '登入過期了', '重新登入後就能接著上課，學過的內容都還在。', [['知道了'], ['重新登入', () => { try { top.location.reload(); } catch (e) { location.reload(); } }, 1]]),
     full: () => show('full', 'time', '老師現在有點忙', '等幾秒，再說一次剛才那句。', [], 7000),
+    voice: () => show('voice', 'bad', '老師的聲音沒有出來', '再說一次剛才那句。', S(typeB()), 7000),
     err: () => show('err', 'bad', '剛才那一步沒有成功', '再說一次，或換個方式問問看。', [], 5000)
   };
+  let vN = 0, vT = 0;
   function read(s) {
     s = String(s || ''); if (!s) return;
-    if (/這句沒有送出去/.test(s) && live()) return T.again('網路斷了'); if (kind === 'again' && /重新連線/.test(s)) return;   /* 重試到底了：給「再送一次」，別再寫等一下就好 */
-    if (/連不上老師/.test(s) && navigator.onLine !== false) return T.off(); if (kind === 'off' && /重新連線|已結束/.test(s)) return;   /* 一開始就連不上：課已經停了，不會自己接回來 */
+    if (/這句沒有送出去/.test(s) && live()) return T.again(/網路斷了/.test(s) ? '網路斷了' : ''); if (kind === 'again' && /重新連線/.test(s)) return;   /* 重試到底了：給「再送一次」，別再寫等一下就好 */
+    if (/連不上老師/.test(s) && !down()) { T.off(); NET.check().then(d => { if (d && kind === 'off') T.off(1); }); return; } if (kind === 'off' && /重新連線|已結束/.test(s)) return;   /* 一開始就連不上：課已經停了，不會自己接回來 */
     if (/點數(已)?用完|花費已到上限/.test(s)) return T.pts(s);
     if (/麥克風被拒|NotAllowed|Permission/.test(s)) return T.mic(); if (/別的程式占用|NotReadable/.test(s)) return T.busy(); if (/麥克風打不開/.test(s)) return /NotFound/.test(s) ? T.none() : T.busy();
     if (/每日語音上限|額度|用完/.test(s)) return T.cap(); if (/登入|401|金鑰|通行密碼/.test(s)) return T.login();
     if (/429|529|overload|錯誤 ?5\d\d/i.test(s)) return T.full();
-    if (navigator.onLine === false) return live() ? T.drop() : T.net(); if (/重新連線|連不上|關閉|逾時|網路|timeout|fetch|Network|聽寫|念稿|50\d|529|overload/i.test(s)) return T.slow();
+    if (down()) return live() ? T.drop() : /重新連線/.test(s) ? T.slow() : T.net();
+    /* 聽寫、念稿的服務退回一句（網路是好的）：會自己接回來，偶爾一次不用說；一分鐘內第二次才講 */
+    if (/聽寫|念稿/.test(s)) { const n = Date.now(); vN = n - vT < 60000 ? vN + 1 : 1; vT = n; if (vN > 1 && /念稿/.test(s)) T.voice(); return; }
+    if (/重新連線/.test(s)) return;
+    if (/連不上|連不到|關閉|逾時|網路|timeout|fetch|Network/i.test(s)) { NET.check().then(d => d ? (live() ? T.drop() : T.net()) : T.err()); return; }
     T.err();
   }
   window.__lnTell = read; /* mixa/server.js 斷線重送時用 */
@@ -23291,11 +23310,18 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 額度用完：用量圓圈那支會跳一張只寫「已用完」的小窗，課卻還開著、老師一直請你再說一次。改成這張（什麼時候恢復、現在能做什麼），並停下這堂課 */
   new MutationObserver(() => { const q = $('ntqScrim'), f = q && q.querySelector('.ntq-full'); if (!f) return; const m = (f.querySelector('.ntq-note') || f).textContent; q.remove(); T.pts(m); if (live()) again(); }).observe(B, { childList: true });
 
-  /* 沒網路：按下去之前就講，不要讓他等；「再試一次」一定放行（有些裝置會誤報沒網路） */
-  const stop = e => { if (navigator.onLine !== false || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
+  /* 沒網路：按下去之前就講，不要讓他等；「再試一次」一定放行（剛接回來、還沒確認到的那一下） */
+  const stop = e => { if (!down() || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
     if (e.type === 'keydown' ? e.key === 'Enter' && !e.isComposing && t.closest('#qIn,#v15kb input,#v15kb textarea') : t.closest('#vbtn,.lnG,#qSend,#qOpts button,.mxVoice')) { e.preventDefault(); e.stopImmediatePropagation(); T.net(); } };
   window.addEventListener('click', stop, true); window.addEventListener('keydown', stop, true);
-  addEventListener('offline', () => { if (live()) T.drop(); }); addEventListener('online', () => { if (kind === 'net' || kind === 'off' || kind === 'drop' || kind === 'slow') hide(); });
+  const ok = () => { if (kind === 'net' || kind === 'drop' || kind === 'slow') hide(); };
+  addEventListener('nt-net', e => { if (e.detail) { if (live()) T.drop(); } else { ok(); if (kind === 'off') hide(); } });
+  /* 語音鍵上方的小字：聽寫那條連線斷了，bridge 一律寫「網路斷了，正在接回來」。伺服器自己關掉的，一秒多就接回來、你說的話也先存著，不用說；
+     確認真的沒網路才照寫，三秒還沒接回來就只說正在接麥克風 */
+  const hintW = f => { let dn = 0, shown = 0; return (t, ms) => { t = String(t || '');
+    if (/^網路斷了/.test(t)) { const my = dn = Date.now(); shown = 0; NET.check().then(d => { if (dn === my && d) { shown = 1; f(t, ms); } }); setTimeout(() => { if (dn === my && !shown) { shown = 1; f('正在接回麥克風', ms); } }, 3000); return; }
+    const skip = !shown && /^接回來了，請說/.test(t); dn = 0; shown = 0;   /* 沒說過斷，就不用說接回來 */ if (!skip) f(t, ms); }; };
+  (function w(n) { const f = window.__triHint; if (f) window.__triHint = hintW(f); else if (n < 40) setTimeout(w, 500, n + 1); })(0);
   document.addEventListener('pointerdown', e => { if (kind && !box.contains(e.target) && kind !== 'drop') hide(); }, true);
 
   /* 第一次使用：麥克風上面一句話，開始過一次就不再出現 */
@@ -23306,7 +23332,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
       tip.style.setProperty('--tpX', r.left + r.width / 2 + 'px'); tip.style.setProperty('--tpY', r.top - 16 + 'px'); } } tip.classList.toggle('on', !!on); };
   const done = () => { if (told) return; told = 1; try { localStorage.setItem('nt_told', '1'); } catch (e) {} place(); };
   if (!told) { setTimeout(place, 1900); new MutationObserver(() => { if (live()) done(); else place(); }).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(H, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(box, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', place); }
-  window.__ntTell = { place: () => told || place(), read, show: k => T[k] && T[k](), hide };
+  window.__ntTell = { place: () => told || place(), read, show: k => T[k] && T[k](), hide, ok };
 })();
 
 /* 熟悉的手勢（12/27 Richard：第一次打開先問原本用哪個筆記 App，手勢照舊；之後在設定改）。說明與來源在 app/gest.md

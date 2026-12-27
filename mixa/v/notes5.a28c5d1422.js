@@ -368,6 +368,9 @@
     var isT = sel === 'trash';
     var tms = function (r) { var u = r.n.updatedAt; return String(u && u.toISOString ? u.toISOString() : u || ''); };
     var list = (isT ? trash : live.filter(function (r) { return inF(r, sel); })).sort(function (a, b) { return tms(b).localeCompare(tms(a)); });
+    /* 科目裡有子資料夾（從其他 App 搬過來的照原本分）：同一個的排在一起，前面放名稱 */
+    var grp = sel.indexOf(':') > 0 && list.some(function (r) { return r.n.folder; });
+    if (grp) list.sort(function (a, b) { return String(a.n.folder || '').localeCompare(String(b.n.folder || ''), 'zh-TW', { numeric: true }); });
     var cur = F.find(function (f) { return f.id === sel; });
     $('nfHead').innerHTML = '<b>' + esc(cur ? cur.name : '全部') + '</b><span>' + list.length + ' 個檔案' + (isT ? '・30 天後自動清除' : '') + '</span>';
     var subX = function (r) { return subsOf(r.lib).find(function (y) { return y.id === r.n.subjectId; }); };
@@ -378,7 +381,7 @@
     var L = $('nfList');
     var html = list.length ? list.map(function (r, i) {
       var n = r.n, both = sel === 'all' || isT;
-      return '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
+      return (grp && n.folder && (!i || list[i - 1].n.folder !== n.folder) ? '<h4 class="nfGrp">' + esc(n.folder) + '</h4>' : '') + '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
         '<span>' + (both ? LN[r.lib] + '・' : '') + ((sel === 'all' || sel === 'note' || sel === 'quiz') && n.subjectId && sub(r) ? esc(sub(r)) + '・' : '') + (function (x) { var d = new Date(x); return isNaN(d) ? '' : '建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt) + '</span>' +
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
     }).join('') : (window.__ntEmpty && !isT ? window.__ntEmpty() : '<p>這裡還沒有檔案。</p>');

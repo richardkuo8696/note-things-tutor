@@ -81,7 +81,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/gest.js'))   # gest.js：熟悉的手勢（12/27），說明在 app/gest.md
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/gest.js') + '\n' + R('app/focus.js'))   # focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
@@ -251,6 +251,11 @@ n = rep(n, 'Mn=3e3,Nn=', 'Mn=9e3,Nn=', 'app 紙張文字長度')
 n = rep(n, 'pages:Kc(e,i,a)', 'pages:(await window.__nqPx?.load(),Kc(e,i,a))', 'app 分頁前先載入數學排版')
 n = rep(n, 'function En(e,t,n){let r=bn(),i=[],a=0;', 'window.__nqTxtH=(e,t,n)=>/[$^_√∫∑]|sqrt/.test(e)?Tn(e,n,t).height:0;function En(e,t,n){let q=window.__nqPx?.layout(e,t,n,{ctx:bn,font:vn,words:xn});if(q)return q;let r=bn(),i=[],a=0;r.textBaseline=`alphabetic`;', 'app 紙張數學排版')
 n = rep(n, 'e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'i.runs?window.__nqPx.draw(e,i,n+i.indent,r+i.y,vn):e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'app 紙張數學畫圖')
+# 換筆時跳出來的那排小色點會留 2.6 秒；已經下筆寫了就馬上收，不要別的都退開、只剩它清清楚楚
+n = rep(n, 'if (swDel && !e.target.closest?.("#nqSw")) { swDel = false; drawSw(); }', 'if (swUntil > performance.now() && e.pointerType !== "touch" && e.target.tagName === "CANVAS") { swUntil = 0; setTimeout(drawSw, 60); } if (swDel && !e.target.closest?.("#nqSw")) { swDel = false; drawSw(); }', 'app 寫字退開 小色點')
+# 寫字時退開改由 app/focus.js 一支管；舊的兩條樣式會壓過它（!important）、一換 class 就瞬間變淡
+n = rep(n, 'html.nq-inking :is(#nqAI,#nqLBtn,#nqExam,.nqTbMore):not(.tuck){opacity:.15!important}', 'html.nq-inking :is(#nqLBtn,#nqExam):not(.tuck){opacity:.15!important}', 'app 寫字退開 圓鍵')
+n = rep(n, 'html.nq-inking [class*="_bar_a0upv"],html.nq-inking :where(.glass)', 'html.nq-inking :where(.glass)', 'app 寫字退開 頁碼列')
 n = rep(n, 'async function fn(e){await Promise.all(', 'async function fn(e){await window.__nqPx?.ready(e);await Promise.all(', 'app 縮圖與匯出等數學')
 n = rep(n, 'function ln(e){return sn.add(e),', 'function ln(e){window.__nqPx?.onReady(()=>{Cn.clear();for(let e of sn)e()});return sn.add(e),', 'app 數學載好重畫')
 n = rep(n, 'const estTxtH = (text, size, wpx) => {', 'const estTxtH = (text, size, wpx) => { const mh = window.__nqTxtH?.(String(text), size, wpx); if (mh) return mh + 12;', 'app 貼題目高度')
