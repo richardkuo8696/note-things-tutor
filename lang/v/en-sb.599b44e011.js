@@ -319,7 +319,7 @@
   }
   const ctxM = document.createElement('canvas').getContext('2d');
   const textW = (t, fs) => { ctxM.font = `${fs}px "Noto Sans CJK TC", sans-serif`; return ctxM.measureText(t).width; };
-  function wrapLabel(t, fs, maxW) { const out = []; for (const para of String(t).split('\n')) { let cur = ''; for (const ch of [...para]) { if (textW(cur + ch, fs) > maxW && cur) { out.push(cur); cur = ch; } else cur += ch; } out.push(cur); } return out; }
+  function wrapLabel(t, fs, maxW) { const out = []; t = window.__lx.tr(String(t)); if (!/[\u3400-\u9fff]/.test(t)) { for (const para of t.split('\n')) { let cur = ''; for (const w of para.split(' ')) { const c = cur ? cur + ' ' + w : w; if (cur && textW(c, fs) > maxW) { out.push(cur); cur = w; } else cur = c; } out.push(cur); } return out; } for (const para of String(t).split('\n')) { let cur = ''; for (const ch of [...para]) { if (textW(cur + ch, fs) > maxW && cur) { out.push(cur); cur = ch; } else cur += ch; } out.push(cur); } return out; }
   function crossings(res) { const segs = []; (res.edges || []).forEach((e, i) => (e.sections || []).forEach(sc => { const pts = [sc.startPoint, ...(sc.bendPoints || []), sc.endPoint]; for (let k = 1; k < pts.length; k++) segs.push([pts[k - 1], pts[k], i]); }));
     let n = 0; for (let a = 0; a < segs.length; a++) for (let b = a + 1; b < segs.length; b++) { const [p1, p2, i] = segs[a], [p3, p4, j] = segs[b]; if (i === j) continue;
       const d = (p2.x - p1.x) * (p4.y - p3.y) - (p2.y - p1.y) * (p4.x - p3.x); if (Math.abs(d) < 1e-9) continue; const t = ((p3.x - p1.x) * (p4.y - p3.y) - (p3.y - p1.y) * (p4.x - p3.x)) / d, u = ((p3.x - p1.x) * (p2.y - p1.y) - (p3.y - p1.y) * (p2.x - p1.x)) / d; if (t > .02 && t < .98 && u > .02 && u < .98) n++; } return n; }

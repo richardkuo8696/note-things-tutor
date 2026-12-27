@@ -8,11 +8,13 @@
 (() => {
   const LX = window.__LX; if (!LX || window.__lx) return;
   const CJ = /[\u3400-\u9fff]/, ENG = /engine\.html/.test(location.pathname);
+  /* 圖裡字典沒有的字，請便宜的模型翻過一次就記在這台裝置（nt_lx_語言） */
+  const AK = 'nt_lx_' + LX.code; let ADD = {}; try { ADD = JSON.parse(localStorage.getItem(AK) || '{}'); } catch (e) {} for (const k in ADD) if (LX.ui[k] === undefined) LX.ui[k] = ADD[k];
   const D = new Map(Object.entries(LX.ui)), PUN = LX.punct || {}, memo = new Map();
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   /* 句型：依第一個固定字分桶，開頭就是 {} 的另外放 */
-  const pats = []; for (const [z, e] of D) if (z.includes('{}') && CJ.test(z)) { const fix = z.split('{}'); pats.push({ z, e, fix, w: fix.join('').length, key: fix.reduce((a, b) => b.length > a.length ? b : a, ''), re: null }); }
-  pats.sort((a, b) => b.w - a.w);
+  const pats = [], pat = (z, e) => { const fix = z.split('{}'); pats.push({ z, e, fix, w: fix.join('').length, key: fix.reduce((a, b) => b.length > a.length ? b : a, ''), re: null }); };
+  for (const [z, e] of D) if (z.includes('{}') && CJ.test(z)) pat(z, e); pats.sort((a, b) => b.w - a.w);
   /* 片段：以第一個字找，長的優先 */
   const frag = new Map(); for (const z of D.keys()) if (!z.includes('{}') && z.length <= 60) { const c = z.trim()[0]; if (!frag.has(c)) frag.set(c, []); frag.get(c).push(z.trim()); }
   for (const l of frag.values()) l.sort((a, b) => b.length - a.length);
@@ -41,7 +43,7 @@
     return cover(s, deep); }
   function T(s, deep) { if (typeof s !== 'string' || !CJ.test(s)) return null; const k = s; if (!deep && memo.has(k)) return memo.get(k);
     const a = s.match(/^\s*/)[0], b = s.match(/\s*$/)[0], c = s.slice(a.length, s.length - b.length); let r = null; try { r = look(c, deep || 0); } catch (e) {}
-    if (r != null) r = a + r + b; if (!deep) { if (memo.size > 6000) memo.clear(); memo.set(k, r); if (r == null && LX.miss) LX.miss.add(c); } return r; }
+    if (r != null) r = a + r + b; if (!deep) { if (memo.size > 6000) memo.clear(); memo.set(k, r); if (LX.miss && c.length < 160 && (r == null || CJ.test(r))) LX.miss(c); } return r; }
   const tr = s => { const r = T(s); return r == null ? s : r; };
 
   /* ---------- 畫面 ---------- */
@@ -88,7 +90,17 @@
     for (const E of [Element.prototype]) { const d = Object.getOwnPropertyDescriptor(E, 'innerHTML'); Object.defineProperty(E, 'innerHTML', { configurable: true, enumerable: true, get: d.get, set(v) { d.set.call(this, html(v)); } }); }
     const ih = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (p, h) { return ih.call(this, p, html(h)); };
     const ct = Document.prototype.createTextNode; Document.prototype.createTextNode = function (s) { return ct.call(this, tr(String(s))); };
+    /* 字典沒有的：集中起來請外層翻，翻好記住，畫面上的也換掉。數字換成 {}，下次別的數字也通用 */
+    const want = new Set(), asked = new Set(); let tm = 0, runs = 0;
+    LX.miss = c => { const k = c.replace(/\d+(?:\.\d+)?/g, '{}'); if (asked.has(k) || /\{\}\{\}/.test(k)) return; asked.add(k); want.add(k); clearTimeout(tm); tm = setTimeout(ask, 900); };
+    const ask = async () => { const f = window.parent !== window && parent.__lx && parent.__lx.fill, l = [...want].slice(0, 40); if (!f || !l.length || runs++ > 12) return; l.forEach(x => want.delete(x)); let r = null; try { r = await f(l); } catch (e) {} if (!r) return;
+      for (const z in r) { D.set(z, r[z]); if (z.includes('{}')) pat(z, r[z]); else { FD.set(z, r[z]); const a = frag.get(z[0]) || []; a.push(z); a.sort((x, y) => y.length - x.length); frag.set(z[0], a); } } memo.clear(); walk(document); if (want.size) tm = setTimeout(ask, 300); };
     return; }
+  /* 外層：請 Haiku 翻圖裡的字。只翻圖的字（老師畫的內容），你的筆記、檔名不會送出去 */
+  window.__lx.fill = async l => { const B = window.__mixBr; if (!B || !B.claude || localStorage.getItem('nt_lx_fill') === '0') return null;
+    const r = await B.claude({ model: 'claude-haiku-5-5', max_tokens: 3000, system: [{ type: 'text', text: 'Translate labels of teaching figures from Chinese to ' + LX.name + '. Keep each as short as the original, use the standard term of the subject, keep every {} (a number) in the same order, keep symbols and units. Reply with one JSON object: {"original": "translation", ...}, nothing else.' }], messages: [{ role: 'user', content: JSON.stringify(l) }] });
+    const m = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('').match(/\{[\s\S]*\}/); if (!m) return null; const o = JSON.parse(m[0]), ok = {}, n = s => s.split('{}').length;
+    for (const z of l) if (typeof o[z] === 'string' && o[z] && !CJ.test(o[z]) && n(z) === n(o[z])) ok[z] = o[z]; try { const a = JSON.parse(localStorage.getItem(AK) || '{}'); Object.assign(a, ok); const k = Object.keys(a); if (k.length > 3000) k.slice(0, k.length - 3000).forEach(x => delete a[x]); localStorage.setItem(AK, JSON.stringify(a)); } catch (e) {} return ok; };
 
   /* ---------- 圖的畫面換成這個語言的那一份 ---------- */
   const eng = u => typeof u === 'string' ? u.replace(/mixa\/engine\.html/, 'mixa/' + LX.code + '.engine.html') : u;

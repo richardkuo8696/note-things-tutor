@@ -23,7 +23,7 @@
   /* 換行：標點不放行首、最後一行不只剩一個字（「亮」單獨一行很醜）、英文單字不從中間切 */
   /* 一個「字」＝連續的非中文、非空白字元（英文字、數字、算式 f⁻¹(b)=a 都不從中間斷） */
   const WD = /^[^\s\u2E80-\u9FFF\uFF00-\uFFEF]$/;
-  const wrap = (s, px, maxW) => { const out = []; let line = ''; /* 「R = 1 kΩ」這種短算式不要從中間斷行（\u0001＝黏住的空格） */ const str = String(s == null ? '' : s).replace(/[A-Za-z0-9α-ωΑ-Ω₀-₉ₐ-ₜ_.%]{1,6} ?[=≈<>≤≥] ?-?[\d.]+(?: ?[A-Za-zμΩ°%/²³⁻¹·]{1,6})?/g, m => m.length <= 18 ? m.replace(/ /g, '\u0001') : m);
+  const wrap = (s, px, maxW) => { s = s == null ? '' : window.__lx.tr(String(s)); const out = []; let line = ''; /* 「R = 1 kΩ」這種短算式不要從中間斷行（\u0001＝黏住的空格） */ const str = String(s == null ? '' : s).replace(/[A-Za-z0-9α-ωΑ-Ω₀-₉ₐ-ₜ_.%]{1,6} ?[=≈<>≤≥] ?-?[\d.]+(?: ?[A-Za-zμΩ°%/²³⁻¹·]{1,6})?/g, m => m.length <= 18 ? m.replace(/ /g, '\u0001') : m);
     for (const ch of str) { if (W(line + ch, px) > maxW && line) { if (/^[，。、；：！？）」』,.;:!?)]$/.test(ch)) { line += ch; continue; } const m = WD.test(line.slice(-1)) && WD.test(ch) ? line.match(/^(.*[\s\u2E80-\u9FFF\uFF00-\uFFEF])([^\s\u2E80-\u9FFF\uFF00-\uFFEF]+)$/) : null; if (m && m[1].trim()) { out.push(m[1].trimEnd()); line = m[2]; } else { out.push(line); line = ''; } } line += ch; }
     if (line) out.push(line);
     if (out.length > 1 && [...out[out.length - 1]].length === 1 && [...out[out.length - 2]].length >= 4) { const pv = [...out[out.length - 2]]; out[out.length - 1] = pv.pop() + out[out.length - 1]; out[out.length - 2] = pv.join(''); }
@@ -1511,7 +1511,7 @@
     T.forEach((q, j) => { const h = Math.abs(q.a) / amax * bh, x = 6 + j * bwid; el('rect', { x: x.toFixed(1), y: (by - h).toFixed(1), width: (bwid * .62).toFixed(1), height: h.toFixed(1), rx: 2, fill: PAL[j % PAL.length], 'data-k': 'fo:b' + j, 'data-grow': 'y' }, sv); if (j % every === 0) txt(sv, q.k, x + bwid * .31, by + 17, { size: 13, fill: SUB }); });
     const fx = ph ? 0 : 300, fy = ph ? by + 50 : by - bh / 2;
     const FM = { sq: 'f(t) = 4/π · [ sin t + sin 3t / 3 + sin 5t / 5 + … ]', tri: 'f(t) = 8/π² · [ sin t − sin 3t / 9 + sin 5t / 25 − … ]', saw: 'f(t) = 2/π · [ sin t − sin 2t / 2 + sin 3t / 3 − … ]' }[kind];
-    txt(sv, p.formula || FM, fx, fy, { anchor: 'start', size: ph ? 16 : 18, weight: 700, fill: INK, k: 'fo:fm' }); txt(sv, p.note || (kind === 'sq' && T.length >= 4 ? "More terms look more square, but the jump always overshoots by about 9% (Gibbs phenomenon)" : "Term k spins k times faster, radius = coefficient"), fx, fy + 28, { anchor: 'start', size: 15, fill: SUB, k: 'fo:nt' });
+    txt(sv, p.formula || FM, fx, fy, { anchor: 'start', size: ph ? 16 : 18, weight: 700, fill: INK, k: 'fo:fm' }); txt(sv, p.note || (kind === 'sq' && T.length >= 4 ? "More terms look squarer; the jump always overshoots about 9% (Gibbs)" : "Term k spins k times faster, radius = coefficient"), fx, fy + 28, { anchor: 'start', size: 15, fill: SUB, k: 'fo:nt' });
     sv.setAttribute('data-fixed', `-4 0 ${Math.max(gx + gw + 30, ph ? 0 : fx + 520)} ${ph ? fy + 40 : by + 26}`); sv.dataset.minf = '18'; return sv; };
 
   /* ---------- tangent：切線與導數（微積分）。以前 plot 只能畫一條靜止的切線，看不出「斜率隨位置變」、也看不出 f′ 圖是怎麼來的；
@@ -2230,7 +2230,7 @@
     const iy = sq ? oy + b * S + 36 : oy + 66, cxm = sq ? ((2 * a + b) * S + 28) / 2 : (ox + b * S) / 2;
     if (sq) { const t2 = txt(sv, `a² + b² = ${r2(a * a)} + ${r2(b * b)} = ${r2(a * a + b * b)} = c²`, cxm, iy, { size: ph ? 15 : 18, weight: 700, fill: ACC, k: 'tr:eq' }); t2.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: '2.4s', dur: '.6s', fill: 'freeze' }, t2); }
     else { [[`sin θ = opp/hyp = ${r2(a)}/${r2(c)} = ${r2(a / c)}`, '#2e9d55'], [`cos θ = adj/hyp = ${r2(b)}/${r2(c)} = ${r2(b / c)}`, '#2f6fd6'], [`tan θ = opp/adj = ${r2(a)}/${r2(b)} = ${r2(a / b)}`, ACC]].forEach(([s2, col], i) => { const q = txt(sv, s2, cxm, iy, { size: ph ? 14 : 17, weight: 700, fill: col }); q.setAttribute('data-tick', '1'); if (i) q.setAttribute('display', 'none'); el('animate', { attributeName: 'display', values: [0, 1, 2, 2].map(j => j === i ? 'inline' : 'none').join(';'), keyTimes: '0;.333;.667;1', dur: dur + 's', repeatCount: 'indefinite', calcMode: 'discrete' }, q); });
-      txt(sv, p.note || "Opposite and adjacent are relative to angle θ; the hypotenuse is always the longest side, across from the right angle", cxm, iy + 28, { size: ph ? 12 : 14, fill: SUB, k: 'tr:nt' }); }
+      txt(sv, p.note || "Opposite and adjacent depend on θ; the hypotenuse faces the right angle", cxm, iy + 28, { size: ph ? 12 : 14, fill: SUB, k: 'tr:nt' }); }
     const FW = Math.max(sq ? (2 * a + b) * S + 40 : ox + b * S + 120, ph ? aw - 40 : 520); sv.setAttribute('data-fixed', `${cxm - FW / 2} 0 ${FW} ${iy + (sq ? 16 : 40)}`); sv.dataset.minf = '17'; return sv; };
 
   /* ---------- bsearch：二分搜尋（也可對照線性搜尋）。以前只能用 array 靜態畫格子；
@@ -2403,7 +2403,7 @@
     const ty = H + 32, f = v => (+v.toFixed(1)) + '°', r0 = res[0];
     let main = fan ? '入射 → 折射：' + res.map(q => `${f(q.a)}→${q.tir ? '全反射' : f(q.a2)}`).join('　') : r0.tir ? `${n1.toFixed(2)} × sin ${f(r0.a)} = ${(n1 * Math.sin(rd(r0.a))).toFixed(2)} > ${n2.toFixed(2)}：找不到折射角 → 全反射` : `${n1.toFixed(2)} × sin ${f(r0.a)} = ${n2.toFixed(2)} × sin θ₂ → θ₂ = ${f(r0.a2)}`;
     txt(sv, main, cx, ty, { size: ph ? (fan ? 13 : 15) : 19, weight: 700, fill: INK, k: 'sn:eq' });
-    txt(sv, p.note || (crit != null ? `Dense to thin bends away from the normal; critical angle = sin⁻¹(${n2.toFixed(2)}/${n1.toFixed(2)}) = ${f(crit)}; beyond it, total reflection (optical fiber)` : n2 > n1 ? '進入較密的介質（n 大）→ 光變慢 → 往法線偏' : '兩邊 n 一樣 → 光直直穿過不偏折'), cx, ty + 28, { size: ph ? 13 : 16, fill: SUB, k: 'sn:nt' });
+    txt(sv, p.note || (crit != null ? `Dense to thin bends away; critical angle = sin⁻¹(${n2.toFixed(2)}/${n1.toFixed(2)}) = ${f(crit)}; beyond it, total reflection` : n2 > n1 ? '進入較密的介質（n 大）→ 光變慢 → 往法線偏' : '兩邊 n 一樣 → 光直直穿過不偏折'), cx, ty + 28, { size: ph ? 13 : 16, fill: SUB, k: 'sn:nt' });
     sv.setAttribute('data-fixed', `0 0 ${W} ${ty + 42}`); sv.dataset.minf = '17'; return sv; };
 
   /* ---------- hanoi：河內塔（遞迴的經典例子）。以前只能列步驟文字；
