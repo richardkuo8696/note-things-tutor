@@ -54,7 +54,7 @@ new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,a
   };
 })();
 
-</script><script id="ntMerge" charset="utf-8" src="mixa/v/notes0.ba2bc0ee75.js"></script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv" charset="utf-8" src="mixa/v/notes1.a8a3137e5c.js"></script><script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>
+</script><script id="ntMerge" charset="utf-8" src="mixa/v/notes0.43f2c38b03.js"></script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv" charset="utf-8" src="mixa/v/notes1.a8a3137e5c.js"></script><script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>
 
 <meta name="theme-color" content="#12346e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1845,16 +1845,24 @@ addEventListener("keydown",(e)=>{const t=e.target;if(t&&(t.isContentEditable||/^
   /* ════ 5. 雷射筆 ════ */
   const LZ = mk("canvas", "nqLaser"); let laser = false, trails = [], lzRaf = 0;
   const lzSize = () => { const d = devicePixelRatio || 1; LZ.width = innerWidth * d; LZ.height = innerHeight * d; LZ.getContext("2d").setTransform(d, 0, 0, d, 0, 0); }; lzSize(); addEventListener("resize", lzSize);
+  /* 雷射筆的顏色（12/27 Richard：紅色要是正宗的深紅，不要偏粉）。
+     根因：線的正中間以前塗成混了八成半白色的亮芯，外面那圈又是半透明，白紙上看起來就是粉紅。
+     改成整條實心本色；淺色紙再把鮮豔的顏色加深（色相不變，學生自己選的淡色不動），深色紙保持明亮、黑色改成白色才看得到 */
+  const lzInk = (c, dark) => { const hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), sat = hi ? (hi - lo) / hi : 0;
+    if (dark) return hi < 90 ? { r: 255, g: 255, b: 255, a: c.a } : c;
+    const k = Math.max(0, Math.min(1, (sat - .5) / .15)); if (!k) return c;
+    const f = (v) => { const deep = hi - (hi - v) * (1 + (hi / (hi - lo) - 1) * .8); return Math.round(v + (deep * .88 - v) * k); }; return { r: f(c.r), g: f(c.g), b: f(c.b), a: c.a }; };
+  const lzDark = (e, ev) => { try { const b = e.host.getBoundingClientRect(), y = (ev.clientY - b.top - e.cam.y) / e.cam.scale, s = e.r.slots.find((s) => y >= s.y && y <= s.y + s.h), h = e.doc.pages[s ? s.index : 0].paper.color, n = parseInt(h.slice(1, 7), 16); return ((n >> 16) & 255) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11 < 110; } catch (_) { return false; } };
   const lzDraw = () => { const x = LZ.getContext("2d"), now = performance.now(); x.clearRect(0, 0, innerWidth, innerHeight); trails = trails.filter((t) => now - t.end < 1400 || t.live);
     for (const t of trails) { const age = t.live ? 0 : (now - t.end) / 1400; const al = Math.max(0, 1 - age); if (t.p.length < 2) continue; x.lineCap = x.lineJoin = "round";
-      const LC = window.__nqLzCfg?.() || { r: 255, g: 59, b: 48, a: 1 }, la = al * LC.a; for (const [w, c] of [[14, `rgba(${LC.r},${LC.g},${LC.b},${.18 * la})`], [6, `rgba(${LC.r},${LC.g},${LC.b},${.55 * la})`], [2.4, `rgba(${Math.round(LC.r + (255 - LC.r) * .85)},${Math.round(LC.g + (255 - LC.g) * .85)},${Math.round(LC.b + (255 - LC.b) * .85)},${.95 * la})`]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(t.p[0].x, t.p[0].y); for (const q of t.p) x.lineTo(q.x, q.y); x.stroke(); } }
+      const LC = lzInk(window.__nqLzCfg?.() || { r: 255, g: 59, b: 48, a: 1 }, t.dark), la = al * LC.a; for (const [w, o] of [[13, .14], [8, .26], [4.4, 1]]) { const c = `rgba(${LC.r},${LC.g},${LC.b},${o * la})`; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(t.p[0].x, t.p[0].y); for (const q of t.p) x.lineTo(q.x, q.y); x.stroke(); } }
     lzRaf = trails.length ? requestAnimationFrame(lzDraw) : 0; LZ.classList.toggle("on", laser || trails.length > 0); };
   let lzCur = null;
   /* 雷射筆、滴管、點筆跡跳轉、頁面連結都要先攔下筆的點擊 */
   addEventListener("pointerdown", (ev) => {
     if (ev.target.closest?.("nav,button,#nqRuler,:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),[role=dialog]")) return;
     const e = E(); if (!e || !e.host?.contains(ev.target)) return;
-    if (laser && ev.pointerType !== "touch") { ev.stopPropagation(); ev.preventDefault(); lzCur = { p: [{ x: ev.clientX, y: ev.clientY }], live: 1, id: ev.pointerId }; trails.push(lzCur); lzRaf ||= requestAnimationFrame(lzDraw); return; }
+    if (laser && ev.pointerType !== "touch") { ev.stopPropagation(); ev.preventDefault(); lzCur = { p: [{ x: ev.clientX, y: ev.clientY }], live: 1, dark: lzDark(e, ev), id: ev.pointerId }; trails.push(lzCur); lzRaf ||= requestAnimationFrame(lzDraw); return; }
   }, true);
   addEventListener("pointermove", (ev) => { if (lzCur && ev.pointerId === lzCur.id) { ev.stopPropagation(); for (const c of ev.getCoalescedEvents?.() || [ev]) lzCur.p.push({ x: c.clientX, y: c.clientY }); } }, true);
   const lzEnd = (ev) => { if (lzCur && ev.pointerId === lzCur.id) { ev.stopPropagation(); lzCur.live = 0; lzCur.end = performance.now(); lzCur = null; lzRaf ||= requestAnimationFrame(lzDraw); } };
@@ -3008,7 +3016,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .28s cubic-b
 
 </script>
 <script charset="utf-8" src="mixa/v/notes5.a28c5d1422.js"></script>
-<script charset="utf-8" src="mixa/v/notes6.019cba1a48.js"></script>
+<script charset="utf-8" src="mixa/v/notes6.1d9dab17f2.js"></script>
 <script charset="utf-8" src="mixa/v/notes7.976f55fa0f.js"></script>
 <script>
 /* 檔案管理「上課影片」（12/20 晚 Richard：上課時按「做成影片」做好的精華影片，要能在檔案管理直接看）。
@@ -3462,7 +3470,7 @@ document.addEventListener('click', function (e) {
 })();
 
 </script>
-<script id="ntGold" charset="utf-8" src="mixa/v/notes8.120a1579b7.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.28810fd9a8.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes10.ec7b718d92.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes11.1a36d00cb0.js"></script><script>
+<script id="ntGold" charset="utf-8" src="mixa/v/notes8.120a1579b7.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.1ae6225c9a.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes10.ec7b718d92.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes11.1a36d00cb0.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。
