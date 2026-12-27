@@ -939,6 +939,8 @@
     const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;display:inline-block'; box.appendChild(node); meas.appendChild(box);
     const mov = [...box.querySelectorAll('svg')].filter(v => !v.ownerSVGElement); mov.forEach(v => { try { v.pauseAnimations(); v.setCurrentTime(0); } catch (_) { } });   /* 量的時候會動的東西停在起點：不然讓出畫面的空檔它走到一半，圖的大小每次量都不一樣 */
     { const w = yld(); if (w) await w; } void box.offsetWidth; await document.fonts.ready;   // 大括號等字型是用到才載：等字型到齊再量，否則量出來比實際小
+    /* 圖包在版面裡（圖＋算式那一類）：裡面的圖也要檢查。以前只查最外層就是圖的，這一類從來沒查過（12/27） */
+    if (!p._m && node.tagName.toLowerCase() !== 'svg' && p.kind !== 'kin' && node.querySelectorAll) for (const v of [...node.querySelectorAll('svg')].slice(0, 6)) { if (v.ownerSVGElement || v.closest('.katex') || v.querySelectorAll('text').length < 1 || v.hasAttribute('data-placelabels')) continue; const q = v.viewBox && v.viewBox.baseVal; if (!q || !(q.width > 60)) continue; const f0 = v.getAttribute('data-fixed'); if (!f0) v.setAttribute('data-fixed', [q.x, q.y, q.width, q.height].join(' ')); try { await fixOverlaps(v, p.id); } catch (e) { SB.issues.push({ kind: 'ov-err', panel: p.id, msg: String(e) }); } if (!f0) v.removeAttribute('data-fixed'); }
     if (node.tagName.toLowerCase() === 'svg') { node.style.overflow = 'visible'; node.style.width = ''; node.style.height = ''; node.style.transform = '';
       const vb0 = node.viewBox && node.viewBox.baseVal; if (vb0 && vb0.width) { node.setAttribute('width', vb0.width); node.setAttribute('height', vb0.height); }
       if (p.kind === 'svg') fitTextInBoxes(node);
@@ -1015,23 +1017,26 @@
         if (!e && canDn && pq !== P[q + rw2]) { j = i + dn; a = D[i] - D[j]; if (a > T || a < -T) e = 1; else { a = D[i + 1] - D[j + 1]; if (a > T || a < -T) e = 1; else { a = D[i + 2] - D[j + 2]; if (a > T || a < -T) e = 1; } } }
         row += e; E[e1 + x] = E[e0 + x] + row; } }
     return E; }
+  /* 圖的線多半是「先藏著、再畫出來」：量重疊時要看畫完的樣子。以前拿第 0 秒的圖去量，線都還沒出現 → 檢查說沒壓到，畫完才發現線從字中間穿過去（12/27 根因） */
+  function inkEnd(c) { const M = new Map(); c.querySelectorAll('animate,set').forEach(a => { const e = a.parentNode, n = a.getAttribute('attributeName'); if (!e || !n || a.getAttribute('repeatCount') === 'indefinite') return; const fr = a.getAttribute('fill') === 'freeze' || a.tagName === 'set' && !a.getAttribute('dur'), v = a.getAttribute('to') ?? (a.getAttribute('values') || '').split(';').map(x => x.trim()).filter(Boolean).pop(); let m = M.get(e); if (!m) M.set(e, m = {}); const t = parseFloat(a.getAttribute('begin')) || 0; if (!m[n] || t >= m[n].t) m[n] = { t, v: fr ? v : null }; });
+    M.forEach((m, e) => { for (const n in m) if (m[n].v != null) { e.setAttribute(n, m[n].v); if (e.style && e.style.getPropertyValue(n)) e.style.removeProperty(n); } }); c.querySelectorAll('animate,set').forEach(a => { if (a.getAttribute('repeatCount') !== 'indefinite') a.remove(); }); }
   const INKC = new Map();
   async function inkMap(s) { const cb = fullBBox(s, true); const M = 20;
     /* 12/21 效能：只量「字以外」的範圍（字搬來搬去時範圍不變 → 快取接得上），並裁到面板自己宣告的可見框（干涉圖被裁掉的波紋圓以前讓點陣圖變成 1500×1360、一次一百多毫秒） */
     { const fx = s.getAttribute('data-fixed'); if (fx) { const [a, b, c, d] = fx.split(' ').map(Number); if ([a, b, c, d].every(isFinite) && c > 0 && d > 0) { const X0 = Math.max(cb.x, a - 30), Y0 = Math.max(cb.y, b - 30), X1 = Math.min(cb.x + cb.width, a + c + 30), Y1 = Math.min(cb.y + cb.height, b + d + 30); if (X1 > X0 && Y1 > Y0) { cb.x = X0; cb.y = Y0; cb.width = X1 - X0; cb.height = Y1 - Y0; } } } } const rx = Math.floor((cb.x - M) / 16) * 16, ry = Math.floor((cb.y - M) / 16) * 16, rw = Math.ceil((cb.x + cb.width + M - rx) / 16) * 16, rh = Math.ceil((cb.y + cb.height + M - ry) / 16) * 16;   /* 對齊 16px：差一兩個像素時快取也接得上 */
-    if (rw * rh > 6e6) return null; const cl = s.cloneNode(true); cl.querySelectorAll('text,[data-noink]').forEach(t => t.remove());   /* data-noink：很淡的底圖（地圖上沒亮起來的國家），本來就不算壓線，不必畫進檢查圖 */
+    if (rw * rh > 6e6) return null; const cl = s.cloneNode(true); cl.querySelectorAll('text,[data-noink]').forEach(t => t.remove()); inkEnd(cl);   /* data-noink：很淡的底圖（地圖上沒亮起來的國家），本來就不算壓線，不必畫進檢查圖 */
     cl.setAttribute('xmlns', NS); cl.setAttribute('viewBox', `${rx} ${ry} ${rw} ${rh}`); cl.setAttribute('width', rw); cl.setAttribute('height', rh); cl.removeAttribute('style');
     const src = new XMLSerializer().serializeToString(cl), hit = INKC.get(src); if (hit) return hit;   /* 12/21 效能：重疊檢查每一輪都把整張圖重新點陣化（地圖、地球儀一次 40–80 ms）；圖形（不含字）沒變就用上一次的結果 */
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); try { await img.decode(); } catch (e) { return null; }
     { const w = yld(); if (w) await w; } 
     const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh; const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, rw, rh); g.drawImage(img, 0, 0); const D = g.getImageData(0, 0, rw, rh).data;
     { const w = yld(); if (w) await w; }   /* 大張點陣圖：量完先讓畫面動一下再算邊緣 */
-    const E = edgeInt(D, rw, rh, 60);
+    const E = edgeInt(D, rw, rh, 48);
     { const w = yld(); if (w) await w; } 
     const out = { sum: (x0, y0, x1, y1) => { x0 = Math.max(0, Math.min(rw, Math.round(x0 - rx))); x1 = Math.max(0, Math.min(rw, Math.round(x1 - rx))); y0 = Math.max(0, Math.min(rh, Math.round(y0 - ry))); y1 = Math.max(0, Math.min(rh, Math.round(y1 - ry))); if (x1 <= x0 || y1 <= y0) return 0; return E[y1 * (rw + 1) + x1] - E[y0 * (rw + 1) + x1] - E[y1 * (rw + 1) + x0] + E[y0 * (rw + 1) + x0]; } }; INKC.set(src, out); if (INKC.size > 6) INKC.delete(INKC.keys().next().value); return out; }
   async function overlapCheck(s) { const res = []; const B = textBoxes(s); const ink = await inkMap(s);
-    B.forEach(b => { if (!ink) return; const ix = Math.min(3, b.w * .08), iy = b.h * .22; const n = ink.sum(b.x + ix, b.y + iy, b.x + b.w - ix, b.y + b.h - iy); const area = (b.w - 2 * ix) * (b.h - 2 * iy);
-      if (n > Math.max(8, area * .012)) res.push({ kind: 'ink', t: b.t, text: b.t.textContent.trim().slice(0, 14), n, halo: b.t.getAttribute('paint-order') === 'stroke' || /paint-order:\s*stroke/.test(b.t.getAttribute('style') || '') }); });
+    B.forEach(b => { if (!ink || b.t.hasAttribute('data-keep')) return; /* data-keep：本來就畫在線上的字（刪除線、面上的標示） */ const ix = Math.min(3, b.w * .08), iy = b.h * .22; const n = ink.sum(b.x + ix, b.y + iy, b.x + b.w - ix, b.y + b.h - iy); const area = (b.w - 2 * ix) * (b.h - 2 * iy);
+      if (n > Math.max(8, Math.min(area * .012, b.h * .5) /* 上限照字高：以前照面積，長的標籤被直線從中間穿過也算過關 */)) res.push({ kind: 'ink', t: b.t, text: b.t.textContent.trim().slice(0, 14), n, halo: b.t.getAttribute('paint-order') === 'stroke' || /paint-order:\s*stroke/.test(b.t.getAttribute('style') || '') }); });
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], c = B[j]; if (a.t.contains(c.t) || c.t.contains(a.t)) continue; const ox = Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x), oy = Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y);
       if (ox > 2 && oy > a.h * .25 && oy > c.h * .25) res.push({ kind: 'text', t: c.t, t2: a.t, text: c.t.textContent.trim().slice(0, 14) + '／' + a.t.textContent.trim().slice(0, 14) }); }
     return res; }
@@ -1043,25 +1048,34 @@
       if (!(cx > X0 && cx < X0 + W && cy > Y0 && cy < Y0 + H)) return; const A = W * H;
       const inside = Math.max(0, Math.min(b.x + b.w, X0 + W) - Math.max(b.x, X0)) * Math.max(0, Math.min(b.y + b.h, Y0 + H) - Math.max(b.y, Y0)); if (inside < .6 * b.w * b.h) return;   /* 大半在框外：是放錯位置的標籤，不是框太小 */
       if ((TB || (TB = textBoxes(s))).some(q => q.t !== t && q.x >= X0 && q.y >= Y0 && q.x + q.w <= X0 + W && q.y + q.h <= Y0 + H)) return;   /* 框裡已經有自己的字：這個字是闖進來的 */ if (A > 10 * b.w * b.h + 6000 || H > b.h * 5 + 40) return; if (A < ba) { ba = A; best = { r, X0, Y0, W, H, k: pm.a || 1 }; } }); return best; }
+  /* 一格挨一格的表（浮點數的 32 個位元）：撐大會蓋住隔壁那格的字，不撐 */
+  function crowd(h, b, s) { if (h.r.tagName !== 'rect') return false; const m = h.r.getBoundingClientRect(), z = m.width / (h.W || 1), dx = Math.max(0, (b.w + 20 - h.W) / 2 * z), dy = Math.max(0, (b.h + 10 - h.H) / 2 * z); if (!dx && !dy) return false; return [...s.querySelectorAll('rect')].some(r => { if (r === h.r || r.closest('defs,marker,clipPath')) return false; const q = r.getBoundingClientRect(); if (q.width > m.width * 2.5 || q.height > m.height * 2.5 || q.width < m.width * .4) return false; const x = Math.min(q.right, m.right + dx) - Math.max(q.left, m.left - dx), y = Math.min(q.bottom, m.bottom + dy) - Math.max(q.top, m.top - dy); return x > 1 && y > 1; }); }
   function growHost(h, b) { const r = h.r, pad = 10, k = h.k; const needW = b.w + 2 * pad, needH = b.h + pad;
     if (r.tagName === 'rect') { if (h.W < needW) { const x = +r.getAttribute('x') || 0, w = +r.getAttribute('width') || 0, d = (needW - h.W) / k; r.setAttribute('x', x - d / 2); r.setAttribute('width', w + d); } if (h.H < needH) { const y = +r.getAttribute('y') || 0, hh = +r.getAttribute('height') || 0, d = (needH - h.H) / k; r.setAttribute('y', y - d / 2); r.setAttribute('height', hh + d); } return true; }
     const cx = h.X0 + h.W / 2, cy = h.Y0 + h.H / 2; const far = Math.max(...[[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => Math.hypot(x - cx, y - cy))) + 4;
     if (r.tagName === 'circle') { if (far > h.W / 2) r.setAttribute('r', far / k); return true; }
     if (r.tagName === 'ellipse') { const sc = Math.max(1, Math.hypot((b.w / 2 + 6) / (h.W / 2), (b.h / 2 + 3) / (h.H / 2))); if (sc > 1) { r.setAttribute('rx', (+r.getAttribute('rx') || 0) * sc); r.setAttribute('ry', (+r.getAttribute('ry') || 0) * sc); } return true; } return false; }
+  /* 這個字是在標誰：旁邊同顏色的小圓點、小方塊最可能；找不到就用字自己的位置。以前一律用自己的位置，字被挪開時會跑到別的點旁邊 */
+  function ownDot(s, t, b, bb) { const c = getComputedStyle(t).fill, m = t.getScreenCTM(), i = m && m.inverse(), r = t.getBoundingClientRect(); let best = null, bd = 34 * (m ? Math.hypot(m.a, m.b) : 1);
+    if (i) s.querySelectorAll('circle,ellipse,rect').forEach(e => { if (e.closest('defs,marker,clipPath')) return; const q = e.getBoundingClientRect(); if (q.width < 3 || q.width * q.height > 1600 * m.a * m.a) return; const cs = getComputedStyle(e); if (cs.fill !== c && cs.stroke !== c) return; const x = q.left + q.width / 2, y = q.top + q.height / 2, d = Math.hypot(Math.max(0, r.left - x, x - r.right), Math.max(0, r.top - y, y - r.bottom)); if (d < bd) { bd = d; best = [x, y]; } });
+    return best ? [best[0] * i.a + best[1] * i.c + i.e, best[0] * i.b + best[1] * i.d + i.f] : Object.assign([bb.x + bb.width / 2, bb.y + bb.height / 2], { self: 1 }); }
   async function fixOverlaps(s, pid) { let ov = await overlapCheck(s); const first = ov.length; if (!first) return { ov, first };
     for (let round = 0; round < 2 && ov.length; round++) { const B = new Map(textBoxes(s).map(b => [b.t, b])); let moved = 0;
       ov.forEach(o => { [o.t, o.t2].filter(Boolean).forEach(t => { const b = B.get(t); if (!b || t.__fixed) return; const h = o.kind === 'ink' || o.kind === 'text' ? hostOf(t, b, s) : null;
         if (h && h.W * h.H < 6 * b.w * b.h + 5000) {   // 字在框／圈裡：先把字縮小（不小於 16px），還放不下才把框撐大
           const fs = parseFloat(t.getAttribute('font-size') || getComputedStyle(t).fontSize) || 18; const inner = h.r.tagName === 'rect' ? [h.W - 16, h.H - 6] : [h.W * .7, h.H * .7]; const sc = Math.min(inner[0] / b.w, inner[1] / b.h);
           if (sc < 1 && fs > 16) { t.setAttribute('font-size', Math.max(16, fs * sc)); t.style.fontSize = ''; const nb = textBoxes(s).find(q => q.t === t); if (nb) Object.assign(b, nb); }
-          growHost(h, b); t.__fixed = 1; return; }
+          if (!crowd(h, b, s)) growHost(h, b); t.__fixed = 1; return; }
         if (t.hasAttribute('data-model') && t.textContent.trim().length > 2) { t.removeAttribute('data-model'); if (!t.hasAttribute('data-ax')) { let bb; try { bb = t.getBBox(); } catch (_) { bb = null; } if (bb) { t.setAttribute('data-ax', bb.x + bb.width / 2); t.setAttribute('data-ay', bb.y + bb.height / 2); } } }   // 模型放的字真的壓到東西：允許搬遠，拉引線
-        if (!t.hasAttribute('data-label') && !t.hasAttribute('data-tick')) { let bb; try { bb = t.getBBox(); } catch (_) { return; } t.setAttribute('data-label', 1); t.setAttribute('data-ax', bb.x + bb.width / 2); t.setAttribute('data-ay', bb.y + bb.height / 2); moved++; }   // 散落的字：交給擺字器重新找位置
+        /* 極板上的正負號、運算符號是圖的一部分；一段話的其中一行也不能單獨搬走 */
+        if (!t.hasAttribute('data-label') && (/^[+＋\-−–×✕÷·•=＝<>]$/.test(t.textContent.trim()) || o.kind === 'ink' && [...B.values()].some(q => q.t !== t && Math.abs(q.x - b.x) < 2 && Math.abs(q.h - b.h) < 2 && Math.abs(q.y - b.y) > b.h * .5 && Math.abs(q.y - b.y) < b.h * 1.5 && (q.w > b.h * 6 || b.w > b.h * 6)))) return;
+        if (!t.hasAttribute('data-label') && !t.hasAttribute('data-tick')) { let bb; try { bb = t.getBBox(); } catch (_) { return; } t.setAttribute('data-label', 1); if (o.kind === 'ink') t.setAttribute('data-loose', 1); if (o.kind === 'ink' && o.halo) t.setAttribute('data-near', 1) /* 本來就有白邊、放在圖畫上的字（岩漿、變質岩）：只准挪到旁邊，不准搬去別的地方 */; const own = ownDot(s, t, b, bb); if (own.self && o.kind === 'ink' && !t.hasAttribute('data-near')) t.setAttribute('data-near', 2); /* 找不到它在標哪個點：只挪到旁邊，搬遠了就不知道在說誰 */ t.setAttribute('data-ax', own[0]); t.setAttribute('data-ay', own[1]); moved++; }   // 散落的字：交給擺字器重新找位置
         else if (t.hasAttribute('data-label')) moved++; }); });
       if (moved) { s.setAttribute('data-placelabels', '1'); await placeLabels(s); }
       { const w = yld(); if (w) await w; }
       ov = await overlapCheck(s); }
     // 還是壓到線的字：加白邊（線從字底下穿過，字看得清楚）
+    s.querySelectorAll('text[data-near]').forEach(t => { if (!t.getAttribute('paint-order') && !/paint-order/.test(t.getAttribute('style') || '') && !ov.some(o => o.t === t)) ov.push({ kind: 'ink', t }); });
     ov.filter(o => o.kind === 'ink').forEach(o => { const t = o.t, fc = String(t.getAttribute('fill') || '').match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i), lite = fc ? .3 * parseInt(fc[1], 16) + .59 * parseInt(fc[2], 16) + .11 * parseInt(fc[3], 16) > 165 : /^(#fff|white)$/i.test(t.getAttribute('fill') || ''), deep = lite && !!(t.closest && t.closest('.realc'));   /* 深色底（太空）上的淺色字：外框用底色，不然變成白糊一團；實景圖上的深色字照樣加白邊 */
       t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', deep ? '#0d1424' : lite ? '#33333b' : '#fff'); t.setAttribute('stroke-width', 5); t.setAttribute('stroke-linejoin', 'round'); });
     const left = ov.filter(o => o.kind === 'text');
@@ -1084,13 +1098,13 @@
     const rw = Math.ceil((fb ? fb[2] : cb.width) + (fb ? 0 : 2 * M)), rh = Math.ceil((fb ? fb[3] : cb.height) + (fb ? 0 : 2 * M));
     if (!(rw * rh <= 6e6)) { SB.issues.push({ kind: 'label-raster', msg: '圖太大，不重新擺字' }); return; }   /* 點寫在很遠的地方（x＝20000）：以前要一張幾十億像素的圖，整格出錯 */
     // 1) 畫障礙圖（不含標籤）
-    const cl = s.cloneNode(true); cl.querySelectorAll('text[data-label],[data-noink]').forEach(t => t.remove()); cl.querySelectorAll('[data-inkfill]').forEach(t => t.setAttribute('fill', t.getAttribute('data-inkfill')));   /* 底圖拿掉後，用代表色當底，判斷字的對比 */
+    const cl = s.cloneNode(true); cl.querySelectorAll('text[data-label],[data-noink]').forEach(t => t.remove()); inkEnd(cl); cl.querySelectorAll('[data-inkfill]').forEach(t => t.setAttribute('fill', t.getAttribute('data-inkfill')));   /* 底圖拿掉後，用代表色當底，判斷字的對比 */
     cl.setAttribute('xmlns', NS); cl.setAttribute('viewBox', `${rx} ${ry} ${rw} ${rh}`); cl.setAttribute('width', rw); cl.setAttribute('height', rh); cl.removeAttribute('style');
     { const w = yld(); if (w) await w; } const srcL = new XMLSerializer().serializeToString(cl); let RC = PLC.get(srcL);   /* 12/21 效能：障礙圖（不含標籤）沒變就沿用上一次點陣化的結果（重疊修正每輪都會再擺一次字） */
     if (!RC) { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(srcL);
     try { await img.decode(); } catch (e) { SB.issues.push({ kind: 'label-raster', msg: String(e) }); return; }
     const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh; const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, rw, rh); g.drawImage(img, 0, 0);
-    if (window.__dbgRaster) window.__dbgRaster.push(cv.toDataURL()); const D = g.getImageData(0, 0, rw, rh).data; { const w = yld(); if (w) await w; } const E = edgeInt(D, rw, rh, 55); { const w = yld(); if (w) await w; }    // 邊緣的積分圖
+    if (window.__dbgRaster) window.__dbgRaster.push(cv.toDataURL()); const D = g.getImageData(0, 0, rw, rh).data; { const w = yld(); if (w) await w; } const E = edgeInt(D, rw, rh, 48); { const w = yld(); if (w) await w; }    // 邊緣的積分圖
     const px = (x, y) => (y * rw + x) * 4;
     // 底色積分圖（算字和底色的對比，白字不能搬到白底上）
     const rw1 = rw + 1, IR = new Uint32Array(rw1 * (rh + 1)), IG = new Uint32Array(rw1 * (rh + 1)), IB = new Uint32Array(rw1 * (rh + 1));   /* 255×寬×高 遠小於 2^32，整數陣列比較小也比較快 */
@@ -1112,12 +1126,13 @@
       smalls.forEach(q => { const qx = q.x + q.width / 2, qy = q.y + q.height / 2; const d = Math.hypot(Math.max(0, Math.abs(qx - cx) - b.width / 2), Math.max(0, Math.abs(qy - cy) - b.height / 2)); if (d < bd) { bd = d; best = [qx, qy]; } });
       if (best && bd < 30) { t.setAttribute('data-ax', best[0]); t.setAttribute('data-ay', best[1]); } });
     const rootInv = s.getScreenCTM() ? s.getScreenCTM().inverse() : null;
-    const items = L.map(t => { const b0 = t.getBBox(); const pm = rootInv && t.parentNode.getScreenCTM ? rootInv.multiply(t.parentNode.getScreenCTM()) : { a: 1, d: 1, e: 0, f: 0 }; const b = { x: b0.x * pm.a + pm.e, y: b0.y * pm.d + pm.f, width: b0.width * pm.a, height: b0.height * pm.d }; const [ax0, ay0] = anc(t); const ax = ax0 * pm.a + pm.e, ay = ay0 * pm.d + pm.f;   /* 在群組 transform 裡的字：換到整張圖的座標再判斷撞不撞 */ const hasA = t.hasAttribute('data-ax'); return { t, b, ax, ay, pm, hasA, model: t.hasAttribute('data-model'), ox: +t.getAttribute('x') || 0, oy: +t.getAttribute('y') || 0, dx: 0, dy: 0, col: colOf(t) }; });
-    const content = cb; const GAPL = 4;
+    const items = L.map(t => { const b0 = t.getBBox(); const pm = rootInv && t.parentNode.getScreenCTM ? rootInv.multiply(t.parentNode.getScreenCTM()) : { a: 1, d: 1, e: 0, f: 0 }; const b = { x: b0.x * pm.a + pm.e, y: b0.y * pm.d + pm.f, width: b0.width * pm.a, height: b0.height * pm.d }; const [ax0, ay0] = anc(t); const ax = ax0 * pm.a + pm.e, ay = ay0 * pm.d + pm.f;   /* 在群組 transform 裡的字：換到整張圖的座標再判斷撞不撞 */ const hasA = t.hasAttribute('data-ax'); return { t, b, ax, ay, pm, hasA, model: t.hasAttribute('data-model'), near: t.hasAttribute('data-near'), mid: t.getAttribute('data-near') === '2', base: t.hasAttribute('data-loose') ? avg(b) /* 寫在色塊上的字（亮面、灰面）：只能待在同一塊顏色裡，換到隔壁那塊就標錯了 */ : null, ox: +t.getAttribute('x') || 0, oy: +t.getAttribute('y') || 0, dx: 0, dy: 0, col: colOf(t) }; });
+    const tolOf = b => Math.max(4, Math.min(b.width * b.height * .03, b.height * .5)); const content = cb; const GAPL = 4;
     /* lim：目前最好的分數。分數只會往上加，超過就不用算完（結果一樣，整張粗掃快很多） */
     const OVER = { c: 1e18, ink: 1e9, ov: 1e9, bad: true };
     const cost = (it, dx, dy, others, lim) => { lim = lim == null ? 1e18 : lim; let c = Math.hypot(dx, dy) * .6; if (c >= lim) return OVER; const b = { x: it.b.x + dx, y: it.b.y + dy, width: it.b.width, height: it.b.height };
-      let ov = 0, bad = false; const ink = sum(b.x - 2, b.y + b.height * .1 - 2, b.x + b.width + 2, b.y + b.height * .95 + 2); const dark = false; c += ink * 6; if (c >= lim) return OVER; const cr = contrast(it.col, avg(b)); if (cr < 3) { c += (3 - cr) * 400; if (!it.model) bad = true; }
+      let ov = 0, bad = false; const ink = sum(b.x - 2, b.y + b.height * .1 - 2, b.x + b.width + 2, b.y + b.height * .95 + 2); const dark = false; c += ink * 6 + (!it.model && ink > tolOf(b) ? 120 : 0) /* 寧可挪遠一點，也不要線從字中間穿過去 */; if (c >= lim) return OVER; const cr = contrast(it.col, avg(b)); if (cr < 3) { c += (3 - cr) * 400; if (!it.model) bad = true; }
+      if (it.base) { const c2 = avg(b), dc = Math.max(Math.abs(c2[0] - it.base[0]), Math.abs(c2[1] - it.base[1]), Math.abs(c2[2] - it.base[2])); if (dc > (Math.min(...it.base) < 200 ? 30 : 60)) { c += 600; bad = true; } }
       if (it.hasA) { const cx = b.x + b.width / 2, cy = b.y + b.height / 2; const dOwn = Math.hypot(Math.max(0, Math.abs(it.ax - cx) - b.width / 2), Math.max(0, Math.abs(it.ay - cy) - b.height / 2));
         // 不能比較靠近「別的」物件（否則會被看成在標別的東西）
         for (const q of smalls) { const qx = q.x + q.width / 2, qy = q.y + q.height / 2; if (Math.hypot(qx - it.ax, qy - it.ay) < 4) continue; const d = Math.hypot(Math.max(0, Math.abs(qx - cx) - b.width / 2 - q.width / 2), Math.max(0, Math.abs(qy - cy) - b.height / 2 - q.height / 2)); if (d + 6 < dOwn) { c += 250; break; } }
@@ -1135,23 +1150,25 @@
         const cx0 = it.b.x + w / 2, cy0 = it.b.y + h / 2; for (const d of [4, 10, 18, 28, 40, 56, 76]) for (const [ux, uy] of [[1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]]) {
           const tx = it.ax + ux * (w / 2 + d) , ty = it.ay + uy * (h / 2 + d * .7); out.push([tx - cx0, ty - cy0]); } }
       for (const r of [6, 12, 20, 30, 42, 56, 72, 90]) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r * .8]); }
+      if (it.near) return out.filter(([dx, dy]) => Math.hypot(dx, dy) <= (it.mid ? 90 : 34 + w * .6));
       if (it.model) return out.filter(([dx, dy]) => Math.hypot(dx, dy) <= 64);   // 模型自己放的字：只允許小幅挪動
       return out; };
     const grid = it => { const out = [], w = it.b.width, h = it.b.height; for (let y = ry; y < ry + rh - h; y += 8) for (let x = rx; x < rx + rw - w; x += 8) out.push([x - it.b.x, y - it.b.y]); return out; };   // 整張圖粗掃：近處都被佔滿時也找得到空位
     // 原位就乾淨的字不動（只在真的撞到時才搬）；模型自己放的字容忍碰到線（角度標在扇形裡、原子字母在鍵的端點），兩個字以內的永遠不搬
     const core = it => { const b = it.b; const x0 = b.x + b.width * .12, x1 = b.x + b.width * .88, y0 = b.y + b.height * .3, y1 = b.y + b.height * .85; return [sum(x0, y0, x1, y1), (x1 - x0) * (y1 - y0)]; };
-    const okAt0 = (it, r) => { const A = it.b.width * it.b.height; if (r.ov > 0 || r.bad) return false; if (it.model) { const [ci, ca] = core(it); return ci <= Math.max(3, ca * .02); } return r.ink <= Math.max(4, A * .03); };
+    const okAt0 = (it, r) => { const A = it.b.width * it.b.height; if (r.ov > 0 || r.bad) return false; if (it.model) { const [ci, ca] = core(it); return ci <= Math.max(3, ca * .02); } return r.ink <= tolOf(it.b); };
     for (let pass = 0; pass < 3; pass++) for (const it of items) { let best = null; const placed = pass === 0 ? items.slice(0, items.indexOf(it)) : items;
       const r0 = cost(it, 0, 0, placed); if (okAt0(it, r0) || (it.model && it.t.textContent.trim().length <= 2 && r0.ov === 0 && core(it)[0] <= Math.max(3, core(it)[1] * .05))) { it.dx = 0; it.dy = 0; it.ink = r0.ink > (it.model ? 1e9 : 6) ? r0.ink : 0; continue; }
       for (const [dx, dy] of cands(it)) { const r = cost(it, dx, dy, placed, best && best.c); if (!best || r.c < best.c) best = { ...r, dx, dy }; }
       /* 近處已經有乾淨的位置就不必整張掃（以前每個字都掃整張圖，一張圖要算幾萬次）；近處都被佔滿才粗掃 */
-      if (!it.model && !(best.ov === 0 && !best.bad && best.ink <= Math.max(4, it.b.width * it.b.height * .03))) for (const [dx, dy] of grid(it)) { const r = cost(it, dx, dy, placed, best.c); if (r.c < best.c) best = { ...r, dx, dy }; }
+      if (!it.model && !it.near && !(best.ov === 0 && !best.bad && best.ink <= tolOf(it.b))) for (const [dx, dy] of grid(it)) { const r = cost(it, dx, dy, placed, best.c); if (r.c < best.c) best = { ...r, dx, dy }; }
       { const w = yld(); if (w) await w; }
+      if ((it.near || it.base && Math.min(...it.base) < 200) && r0.ov === 0 && (best.bad || best.ink > tolOf(it.b))) best = { ...r0, dx: 0, dy: 0 };   /* 旁邊也沒有乾淨的位置：留在原地 */
       it.dx = best.dx; it.dy = best.dy; it.ink = best.ink; }
     for (const it of items) { const t = it.t; if (it.dx || it.dy) { t.setAttribute('x', it.ox + it.dx / (it.pm.a || 1)); t.setAttribute('y', it.oy + it.dy / (it.pm.d || 1)); }
       const nb = { x: it.b.x + it.dx, y: it.b.y + it.dy, width: it.b.width, height: it.b.height };
       const far = Math.hypot(it.ax - (nb.x + nb.width / 2), it.ay - (nb.y + nb.height / 2)) - Math.hypot(nb.width, nb.height) / 2;
-      if (it.hasA && far > 14 && Math.hypot(it.dx, it.dy) > 12) { const cx = Math.max(nb.x, Math.min(it.ax, nb.x + nb.width)), cy = Math.max(nb.y, Math.min(it.ay, nb.y + nb.height));
+      if (it.hasA && (!it.near || it.mid) && far > 14 && Math.hypot(it.dx, it.dy) > 12) { const cx = Math.max(nb.x, Math.min(it.ax, nb.x + nb.width)), cy = Math.max(nb.y, Math.min(it.ay, nb.y + nb.height));
         const ln = el('line', { x1: it.ax, y1: it.ay, x2: cx, y2: cy, stroke: '#aaa', 'stroke-width': 1.2 }); if (it.pm.a === 1 && it.pm.d === 1 && !it.pm.e && !it.pm.f) t.parentNode.insertBefore(ln, t); else s.appendChild(ln); }
       if (it.ink > 6) { const bx = Math.round(nb.x + nb.width / 2 - rx), by = Math.round(nb.y - 3 - ry); const q = px(Math.max(0, Math.min(rw - 1, bx)), Math.max(0, Math.min(rh - 1, by))); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', `rgb(${D[q]},${D[q + 1]},${D[q + 2]})`); t.setAttribute('stroke-width', 5); t.setAttribute('stroke-linejoin', 'round'); SB.issues.push({ kind: 'label-ink', msg: t.textContent.trim().slice(0, 16) }); } }
   }
