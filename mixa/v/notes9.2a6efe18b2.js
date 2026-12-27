@@ -29,16 +29,11 @@
   #lnBk{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
   /* 紙面上下兩端慢慢融進狀態列、導覽列的底色（App 外殼用的是同一個 --v5bg），不要一刀切。只是兩條不動的漸層，不用即時模糊，寫字不會變慢 */
   #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
-  /* 12/27 Richard：太尖銳，往內縮、範圍拉長。頭尾都慢慢起步的曲線（smootherstep），工具列下緣以下剩不到一成五，字照樣讀得到 */
-  #lnEd::before,#lnEd::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(84px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(var(--e) 5%,color-mix(in srgb,var(--e) 99.5%,transparent) 12.9%,color-mix(in srgb,var(--e) 96.5%,transparent) 20.8%,color-mix(in srgb,var(--e) 89.6%,transparent) 28.8%,color-mix(in srgb,var(--e) 79.0%,transparent) 36.7%,color-mix(in srgb,var(--e) 65.3%,transparent) 44.6%,color-mix(in srgb,var(--e) 50.0%,transparent) 52.5%,color-mix(in srgb,var(--e) 34.7%,transparent) 60.4%,color-mix(in srgb,var(--e) 21.0%,transparent) 68.3%,color-mix(in srgb,var(--e) 10.4%,transparent) 76.2%,color-mix(in srgb,var(--e) 3.5%,transparent) 84.2%,color-mix(in srgb,var(--e) 0.5%,transparent) 92.1%,transparent)}
-  #lnEd::after{top:auto;bottom:0;height:64px;rotate:180deg}
-  /* 漸層裡再疊三層模糊，越靠邊越糊，像隔著一片磨砂玻璃（12/27 Richard：「漸層也可以加模糊化 要很有質感」）。
-     即時模糊每一格都要重算，寫字、捲動、縮放時會掉格，所以只在畫面停住時才有：一動就立刻收掉（慢慢淡會讓剛下筆那幾格變慢），漸層留著，停下來再慢慢浮出來（edgeBlur） */
-  #lnEd i{position:absolute;left:0;right:0;height:calc((84px + var(--lnS,0px))*var(--k));top:0;opacity:.06;visibility:hidden;-webkit-backdrop-filter:blur(var(--b))!important;backdrop-filter:blur(var(--b))!important;-webkit-mask:linear-gradient(#000 30%,#000c 50%,#0005 76%,#0000);mask:linear-gradient(#000 30%,#000c 50%,#0005 76%,#0000)}
-  #lnEd i:nth-child(n+4){top:auto;bottom:0;height:calc(64px*var(--k));rotate:180deg}
-  #lnEd i:nth-child(3n+1){--b:1.2px;--k:1}#lnEd i:nth-child(3n+2){--b:3px;--k:.8}#lnEd i:nth-child(3n){--b:8px;--k:.58}
-  #lnEd.on i{opacity:1;visibility:visible;transition:opacity .45s ease-in-out}
-  @media(prefers-reduced-transparency:reduce){#lnEd i{display:none}}
+  /* 12/28 Richard：像 Vision Pro、不要過於凸顯。最靠邊接得上底色，往內很快變淡，尾巴拉長到看不出在哪裡結束 */
+  #lnEd::before,#lnEd::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(116px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(color-mix(in srgb,var(--e) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--e) 81.2%,transparent) 8.3%,color-mix(in srgb,var(--e) 64.6%,transparent) 16.7%,color-mix(in srgb,var(--e) 50.1%,transparent) 25.0%,color-mix(in srgb,var(--e) 37.8%,transparent) 33.3%,color-mix(in srgb,var(--e) 27.4%,transparent) 41.7%,color-mix(in srgb,var(--e) 18.9%,transparent) 50.0%,color-mix(in srgb,var(--e) 12.2%,transparent) 58.3%,color-mix(in srgb,var(--e) 7.2%,transparent) 66.7%,color-mix(in srgb,var(--e) 3.6%,transparent) 75.0%,color-mix(in srgb,var(--e) 1.4%,transparent) 83.3%,color-mix(in srgb,var(--e) 0.3%,transparent) 91.7%,transparent)}
+  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}
+  /* 內容自己化開的那三層由 app/edge-veil.js 畫；這裡只有位置。黑或白的漸層疊在上面，淡淡的 */
+  #lnEd canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
   html.lnN.gd.gdK :is(${PB},${TB}){background:#1c1c1d!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
   /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
@@ -255,16 +250,7 @@
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
   const edg = el('div', 'lnEd'); edg.setAttribute('aria-hidden', 'true');
-  /* 紙的上下緣模糊：畫面停住 0.3 秒才開（寫字是 0.9 秒，字和字中間不要一直開開關關），筆或手指碰到紙、鏡頭一動就關。nt_glass=0 不開 */
-  const edgeBlur = (() => { let off = false; try { off = localStorage.getItem('nt_glass') === '0'; } catch (e) {} if (off || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) return () => {};
-    edg.innerHTML = '<i></i>'.repeat(6); let t = 0, on = false, down = 0, e0 = null; const set = v => { if (v !== on) { on = v; edg.classList.toggle('on', v); } }, rest = (ms = 300) => { clearTimeout(t); t = setTimeout(() => { if (!down) set(true); }, ms); }, go = () => { set(false); rest(); };
-    const paper = e => e.target && (e.target.localName === 'canvas' || (e.target.closest && !e.target.closest('button,input,nav,aside,[role=menu],[role=dialog]')));
-    D.addEventListener('pointerdown', e => { if (paper(e)) { down = 1; set(false); clearTimeout(t); } }, { capture: true, passive: true });
-    for (const k of ['pointerup', 'pointercancel']) D.addEventListener(k, () => { if (down) { down = 0; rest(900); } }, { capture: true, passive: true });
-    addEventListener('resize', () => go()); rest();
-    /* 按外框的學習／筆記／檔案／並排時整頁在換，等換完再開 */
-    try { if (parent !== window) for (const k of ['pointerdown', 'click']) parent.document.addEventListener(k, () => { set(false); rest(1500); }, { capture: true, passive: true }); } catch (e) {}
-    return () => { const e = ed(); if (!e || e === e0) return; e0 = e; try { e.events.on('camera', () => go()); } catch (x) {} }; })();
+  window.__lnEdge = edg;   /* app/edge-veil.js 往裡面放模糊的畫布 */
   const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
   const ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
@@ -371,7 +357,7 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(); edgeBlur(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
+  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
     let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; window.__ntVar('--lnF', p,'#nqTip'); const l = lum(p); window.__ntVar('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9','#nqTrack,#nqTip'); }
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
@@ -1056,6 +1042,87 @@
   addEventListener('blur', () => { if (d) end(false); });
 })();
 
+/* 紙的上下緣：Vision Pro 那種化開（12/28 Richard：「模糊是希望有 vision pro 效果」「漸層與元件交互質感作用」「不要過於凸顯」「我說的漸層是黑或是白的那種上下的」）
+   他附的圖：內容越靠邊越糊、顏色自己暈開、慢慢融進背景，看不出從哪裡開始。
+   以前用 backdrop-filter，每一格都要重算，所以寫字時要關、停下來再開，提筆就一閃一閃。
+   現在不用即時模糊：把畫面上下兩段縮成小畫布，縮小再放大幾次就糊了（很便宜），所以可以一直開著，捲動時跟著動。
+   兩張（都在 #lnEd 裡，多了平板每格要多疊一次整個畫面）：
+     b 上下緣，由 s、m、d 三種糊法疊成，越靠邊換越糊的。每一種都要很快變成全蓋住：半透明地疊在清楚的字上會變成兩個影子，不像化開。
+     h 按鍵周圍那一圈，用同一份糊開的內容，形狀跟著按鍵走，和上下緣連成一片。
+   寫字：不重畫。b 降到四成五（靠邊的字好讀），h 和按鍵一起淡掉；由 app/focus.js 的 join 用同一條彈簧帶，只動 opacity。手拿開時才重畫一次。
+   黑或白的漸層本身在 notes-ui.js #lnEd。關掉：localStorage nt_glass=0。測試 node app/test/edgeveil.js */
+(() => {
+  'use strict';
+  const D = document, H = D.documentElement, edg = window.__lnEdge; if (!edg) return; try { if (localStorage.getItem('nt_glass') === '0') return; } catch (e) {}
+  const TOP = 98, BOT = 80, MORE = 56, Q = 4, S = 8;   /* 上下各多高；多抓一段才糊得到邊；淺的縮 4 倍、深的縮 8 倍。畫布都用整個畫面的大小：太小瀏覽器會改用 CPU 畫，讀紙的畫布就會卡 */
+  const cv = () => { const c = D.createElement('canvas'); return { c, x: c.getContext('2d') }; }, L = { b: cv(), h: cv() }, A = cv(), B = cv(), C = cv(), Z = cv(), T = cv(), M = { s: cv(), m: cv(), d: cv(), h: cv(), t: cv() };
+  for (const k in L) { L[k].c.className = 'v' + k; L[k].c.dataset.nqGhost = L[k].c.dataset.moGhost = '1'; edg.appendChild(L[k].c); }
+  const ed = () => { try { return window.__hnqEditor(); } catch (e) { return null; } }, away = () => !!(window.__ntFocus && window.__ntFocus.away()), now = () => performance.now();
+  let W = 0, V = 0, E = null, pills = [], aim = [], hT = 0, hB = 0, stale = true, penT = -1e9, tm = 0, mv = 0;
+
+  const size = () => { const w = innerWidth, h = innerHeight; if (w === W && h === V) return false; W = w; V = h; const set = (o, k) => { o.c.width = Math.ceil(w / k); o.c.height = Math.ceil(h / k); }; [L.b, A, T, M.s].forEach(o => set(o, Q)); [L.h, B, C, Z, M.m, M.d, M.h, M.t].forEach(o => set(o, S)); return true; };
+
+  /* 浮在紙上的按鍵在哪裡（左上切換列在外框） */
+  const PILL = ['main > nav[aria-label="工具列"]', 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])', '#nqAI', '._dock_l4mik_1 form'];
+  function find() {
+    const out = [], add = (e, fx, fy) => { if (!e) return; const r = e.getBoundingClientRect(), c = e.ownerDocument.defaultView.getComputedStyle(e); if (r.width < 8 || c.visibility === 'hidden') return; for (let q = e; q && q !== e.ownerDocument.body; q = q.parentElement) if (+q.ownerDocument.defaultView.getComputedStyle(q).opacity < .3) return; const x = r.left - fx, y = r.top - fy; if (x > W || y > V || x + r.width < 0 || y + r.height < 0) return; out.push([x, y, r.width, r.height, Math.min(r.height / 2, parseFloat(c.borderTopLeftRadius) || 0)].map(Math.round)); };
+    for (const s of PILL) add(D.querySelector(s), 0, 0); try { if (parent !== window) { const f = frameElement.getBoundingClientRect(); add(parent.document.getElementById('nav'), f.left, f.top); } } catch (e) {}
+    return out;
+  }
+  /* 濃淡的形狀。s、m、d 是上下兩條，a～b 是從哪裡（離裡面那端）開始、到哪裡全滿；h 把每顆按鍵往外擴一圈再糊開，靠在一起的會自己連起來 */
+  const ramp = (x, h, w, y0, dir, a, b) => { const g = x.createLinearGradient(0, y0, 0, y0 + dir * h); for (let i = 0; i <= 16; i++) { const v = Math.max(0, Math.min(1, (a - i / 16) / (a - b))); g.addColorStop(i / 16, `rgba(0,0,0,${(v * v * (3 - 2 * v)).toFixed(3)})`); } x.fillStyle = g; x.fillRect(0, dir > 0 ? y0 : y0 - h, w, h); };
+  function edges() { const st = safe(); for (const [o, k, a, b] of [[M.s, Q, 1, .62], [M.m, S, .74, .36], [M.d, S, .5, .06]]) { const c = o.c; o.x.clearRect(0, 0, c.width, c.height); ramp(o.x, (TOP + st) / k, c.width, 0, 1, a, b); ramp(o.x, BOT / k, c.width, V / k, -1, a, b); } }
+  const safe = () => parseFloat(getComputedStyle(H).getPropertyValue('--lnS')) || 0;
+  function halo() {
+    const { c, x } = M.t; x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#000'; x.globalAlpha = .62;
+    for (const [l, t, w, h, r] of pills) { const m = 11; x.beginPath(); x.roundRect((l - m) / S, (t - m) / S, (w + m * 2) / S, (h + m * 2) / S, (r + m) / S); x.fill(); } x.globalAlpha = 1;
+    M.h.x.clearRect(0, 0, c.width, c.height); M.h.x.drawImage(c, 0, 0); soft(M.h, 2);
+    const mid = V / 2; hT = TOP + safe(); hB = BOT; for (const [, t, , h] of pills) { if (t + h / 2 < mid) hT = Math.max(hT, t + h + 24); else hB = Math.max(hB, V - t + 24); }
+  }
+  /* 縮成一半再放回來，n 次越縮越小：等於糊開。W0＝暫存 */
+  function soft(o, n) {
+    const c = o.c, w = c.width, h = c.height, t = w === A.c.width && h === A.c.height ? T : tmp(w, h), x = t.x;
+    for (let i = 0; i < n; i++) { const k = 2 << i; x.clearRect(0, 0, w / k + 1, h / k + 1); x.drawImage(c, 0, 0, w, h, 0, 0, w / k, h / k); o.x.clearRect(0, 0, w, h); o.x.drawImage(t.c, 0, 0, w / k, h / k, 0, 0, w, h); }
+  }
+  let tp = null; const tmp = (w, h) => { tp = tp || cv(); if (tp.c.width !== w || tp.c.height !== h) { tp.c.width = w; tp.c.height = h; } return tp; };
+
+  /* 把紙的上下兩段照現在畫面上的樣子縮小畫下來（紙、筆跡、捲動時用的整頁圖） */
+  function paint() {
+    const e = E; if (!e || !W || D.hidden) return; stale = false; const b = e.r.paper.parentElement, x = A.x, w = A.c.width, h = A.c.height, a = (hT + MORE) / Q, z = h - (hB + MORE) / Q;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = getComputedStyle(H).getPropertyValue('--v5bg').trim() || '#eee'; x.fillRect(0, 0, w, h); x.save(); x.beginPath(); x.rect(0, 0, w, a); x.rect(0, z, w, h - z); x.clip(); x.imageSmoothingQuality = 'low';
+    const o = b.getBoundingClientRect(); for (const c of b.querySelectorAll('canvas')) { if (!c.width || c === e.r.live) continue; const r = c.getBoundingClientRect(); if (r.width < 2 || r.bottom < o.top || r.top > o.bottom || r.right < o.left || r.left > o.right) continue; try { x.drawImage(c, r.left / Q, r.top / Q, r.width / Q, r.height / Q); } catch (q) {} } x.restore();
+    /* 只算上下兩段，中間不碰 */
+    const cut = (o, f) => { const y = o.x, W1 = o.c.width, H1 = o.c.height, u = H1 / h; y.save(); y.beginPath(); y.rect(0, 0, W1, Math.ceil(a * u)); y.rect(0, Math.floor(z * u), W1, H1); y.clip(); f(y, W1, H1); y.restore(); };
+    const put = src => (y, p, q) => { y.clearRect(0, 0, p, q); y.drawImage(src.c, 0, 0, p, q); }, mask = (src, m) => (y, p, q) => { put(src)(y, p, q); y.globalCompositeOperation = 'destination-in'; y.drawImage(m.c, 0, 0); };
+    cut(B, put(A)); cut(C, put(B)); cut(A, () => soft(A, 1)); cut(C, () => soft(C, 1)); cut(B, () => soft(B, 3));
+    /* 只在紙面上化開：紙的亮度漏到旁邊的深色桌面，會變成一團白光（12/27 他說過深色時不要亮成白色） */
+    const sl = e.r.slots.map(q => [e.cam.x + q.x * e.cam.scale, e.cam.y + q.y * e.cam.scale, q.w * e.cam.scale, q.h * e.cam.scale]).filter(q => q[1] < V && q[1] + q[3] > 0), page = (o, f) => cut(o, (y, p, q) => { y.clearRect(0, 0, p, q); y.beginPath(); for (const [l, t, w1, h1] of sl) y.rect(l * p / W + .5, t * q / V + .5, w1 * p / W - 1, h1 * q / V - 1); y.clip(); f(y, p, q); });
+    cut(T, mask(A, M.s)); cut(Z, mask(C, M.m)); cut(C, mask(B, M.d)); page(L.b, (y, p, q) => { for (const o of [T, Z, C]) y.drawImage(o.c, 0, 0, p, q); }); cut(Z, mask(B, M.h)); page(L.h, (y, p, q) => y.drawImage(Z.c, 0, 0));
+  }
+
+  /* 按鍵收合、展開、換位置：那一圈慢慢變成新的形狀，不要跳 */
+  const same = (a, b) => a.length === b.length && a.every((p, i) => p.every((v, j) => Math.abs(v - b[i][j]) < 1));
+  function shape(force) {
+    const n = find(); if (!force && same(n, aim)) return; aim = n; cancelAnimationFrame(mv);
+    if (force || n.length !== pills.length || matchMedia('(prefers-reduced-motion:reduce)').matches) { pills = n; halo(); paint(); return; }
+    const a = pills, t0 = now(), go = () => { const t = Math.min(1, (now() - t0) / 320), k = 1 - (1 - t) ** 3; pills = a.map((p, i) => p.map((v, j) => v + (n[i][j] - v) * k)); halo(); paint(); if (t < 1) mv = requestAnimationFrame(go); }; mv = requestAnimationFrame(go);
+  }
+  const busy = () => away() || now() - penT < 700, later = ms => { clearTimeout(tm); tm = setTimeout(() => { if (busy()) return later(400); if (stale) paint(); }, ms); };
+  function hook() {
+    const e = ed(); if (!e || e === E) return; E = e; if (e.__veil) return; e.__veil = 1; let cam = '', odd = false; const f = e.frame;
+    /* 跟在引擎畫完的同一格後面：鏡頭動了就跟著畫（隔一格畫一次，糊的東西看不出來）；只是多了筆跡，等手停下來再畫 */
+    e.frame = function (t) { const ink = this.dirty.paper || this.dirty.ink || this.pendingAppend, r = f.call(this, t), c = this.cam, k = c.x + ',' + c.y + ',' + c.scale; if (this !== E) return r; if (k !== cam) { cam = k; if (odd = !odd) paint(); stale = true; later(260); } else if (ink) { stale = true; later(260); } return r; };
+    stale = true; later(60);
+  }
+  let joined = false; const join = () => { const F = window.__ntFocus; if (joined || !F || !F.join) return; joined = true; const o = p => 1 - .55 * p; F.join(L.b.c, { opacity: o }); F.join(L.h.c, { opacity: p => 1 - p }); };
+  D.addEventListener('ntfocus', e => { if (e.detail && !e.detail.to) { penT = -1e9; if (stale) paint(); } });
+  for (const k of ['pointerdown', 'pointerup']) addEventListener(k, e => { if (e.target && e.target.localName === 'canvas' && e.pointerType !== 'touch') { penT = now(); stale = true; later(720); } }, { capture: true, passive: true });
+  const all = () => { if (size()) { edges(); shape(true); } };
+  let sf = -1, bg = ''; const tick = () => { if (D.hidden || !innerWidth) return; join(); hook(); all(); if (busy()) return; const s = safe(), b = getComputedStyle(H).getPropertyValue('--v5bg'); if (s !== sf) { sf = s; edges(); shape(true); } else shape(); if (b !== bg) { bg = b; stale = true; later(120); } };
+  addEventListener('resize', () => setTimeout(tick, 60)); setInterval(tick, 400); tick();
+  window.__ntVeil = { paint, L, get pills() { return pills; } };
+})();
+
 /* 並排上課：老師看得到旁邊的筆記頁，也能把題目寫上去（12/27 Richard：左邊開著老師、右邊自己寫或畫，想連貫地一來一往）
    根因：以前筆記頁只有按「給老師看」才交出一張圖，之後 5 分鐘都用那張舊圖；老師出題只會另開一本，把正在寫的那頁換掉。
    這支在筆記頁跑，把 __ntSide 放到學習頁給 mix-voice.js／bridge.js 用：
@@ -1136,22 +1203,30 @@
    4. 退開時按鈕畫得比較小，按下去照「原本的位置」算是哪一顆，不會按錯。
    5. 能不能按和看起來回來了沒是兩件事（12/27 22:14 Richard：「寫完馬上要用橡皮擦，不要再等那一下，但還是要有柔和的過渡」）：筆一離開紙，第一下就算數，動畫自己在後面走完。
       以前覺得要等：筆抬起 0.7 秒才開始回來，再走 0.8 秒，看不清楚就不敢按（模擬時橡皮擦其實按得到）；另外寫完 0.25 秒內手指按到按鈕邊邊會被當手掌，可能漏掉。
+   6. 什麼時候回來看「要不要用工具」，不是看「筆抬起來了沒」（12/28 01:11 Richard：「寫一個算式有時會提筆，四個角落不斷模糊與恢復，很不好看」）：
+      根本問題是以前只看時間，筆抬起 0.45 秒就當成手拿開，想一下、換行都會閃一次。現在整段書寫都待在退開的樣子；筆朝按鈕過去、碰到按鈕、手指點一下紙，才馬上回來。
+      什麼都沒做就等 3.2 秒才慢慢浮回來；剛浮回來他又接著寫，代表等得不夠久，下次等長一點（最多 8 秒）。第一下本來就算數（第 5 點），所以待久一點不會讓他等。
+   7. 模糊的樣子（同一則，附 Vision Pro 的圖；「但不要過於凸顯」）：沒有外框，越來越糊的三張接力，最後化成很寬、很淡的一團顏色融進底色；中間那張留一點點，看得出工具在哪，寫完才按得準。
+   給別支程式接（紙的四周漸層）：__ntFocus.join(元素,{opacity:p=>…,scale:p=>…}) 跟著同一條彈簧走；事件 ntfocus {to,ms}；away() 整段書寫都是 true。
    關掉：localStorage nt_calm=0（按鈕就一直不動）。測試 node app/test/focus.js */
 (() => {
   'use strict';
   try { if (localStorage.getItem('nt_calm') === '0') return; } catch (e) {}
   const D = document, RM = matchMedia('(prefers-reduced-motion:reduce)'), now = () => performance.now();
-  const AWAY = .5, BACK = .55, DIM = .5, DIMP = .34;   /* 退開、回來的彈簧反應時間（秒，都不回彈）；退開後模糊的那張剩多少濃度；蓋在紙上的（左下、右下）再淡一點，深色外觀才不會是一塊灰 */
-  const HOLD = 450, LEFT = 180, AHEAD = 260;   /* 沒有懸停的筆抬起多久算拿開；懸停的筆離開感應範圍多久算拿開；照筆現在的方向和速度，幾毫秒內會到按鈕就先回來 */
+  const AWAY = .5, BACK = .55, SLOW = .95, DIM = .62, DIMP = .24;   /* 退開、要用工具時回來、放著沒動自己回來的彈簧反應時間（秒，都不回彈）；退開後模糊的那張剩多少濃度；蓋在紙上的（左下、右下）再淡一點，深色外觀才不會是一塊灰 */
+  const HOLD = 3200, LONG = 8000, AHEAD = 260;   /* 筆離開後多久沒動靜才自己回來，最短、最長；照筆現在的方向和速度，幾毫秒內會到按鈕就先回來 */
   let up = null; try { up = parent !== window && parent.document.getElementById('nav') ? parent : null; } catch (e) {}
   const PILL = ['main > nav[aria-label="工具列"]', 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])', '#nqAI'], FADE = ['#nqBar', '.nqTbMore'];
 
   const sm = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
-  /* 三層在進度 p 的濃淡：清楚的、微糊的、縮放模糊的 */
-  const MIX = [p => 1 - sm(0, .62, p), p => sm(0, .4, p) * (1 - sm(.45, 1, p)) * .8, (p, d) => sm(.3, 1, p) * d];
+  /* 四層在進度 p 的濃淡：清楚的、微糊的、更糊的（留一點影子）、化開的（d＝最後剩多少） */
+  const MIX = [p => 1 - sm(0, .42, p), p => sm(0, .26, p) * (1 - sm(.3, .66, p)) * .9, (p, d) => sm(.24, .6, p) * (1 - (d < DIM ? .82 : .45) * sm(.6, 1, p)) * (.2 + d * .75), (p, d) => sm(.45, 1, p) * d];
+  /* 前面幾張跟著按鈕一起縮；化開的那張往外散 */
+  const SIZE = (i, k, p) => i === 3 ? .92 + .1 * p : 1 - (1 - k) * p;
 
   /* ---------- 先畫好的模糊小圖 ---------- */
-  const Q = .5, PAD = 18, shots = new Map(), solid = v => { const m = (String(v).match(/rgba?\([^)]+\)/g) || []).map(q => q.match(/[\d.]+/g).map(Number)).filter(q => q.length < 4 || q[3] > .04); if (!m.length) return ''; const n = m.length, z = i => m.reduce((t, q) => t + (q[i] === undefined ? 1 : q[i]), 0) / n; return `rgba(${Math.round(z(0))},${Math.round(z(1))},${Math.round(z(2))},${z(3).toFixed(3)})`; };
+  /* CUT：每張四周留多寬（糊得少的留少，顯示卡少疊一點） */
+  const Q = .25, PAD = 84, CUT = [20, 40, 84], shots = new Map(), solid = v => { const m = (String(v).match(/rgba?\([^)]+\)/g) || []).map(q => q.match(/[\d.]+/g).map(Number)).filter(q => q.length < 4 || q[3] > .04); if (!m.length) return ''; const n = m.length, z = i => m.reduce((t, q) => t + (q[i] === undefined ? 1 : q[i]), 0) / n; return `rgba(${Math.round(z(0))},${Math.round(z(1))},${Math.round(z(2))},${z(3).toFixed(3)})`; };
   const cv = (w, h) => { const c = D.createElement('canvas'); c.width = w; c.height = h; return c; };
   const icon = (W, v) => new Promise(ok => { const k = v.cloneNode(true), a = [v, ...v.querySelectorAll('*')], b = [k, ...k.querySelectorAll('*')], r = v.getBoundingClientRect(); a.forEach((e, i) => { const c = W.getComputedStyle(e); b[i].removeAttribute('class'); b[i].setAttribute('style', ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'color'].map(q => q + ':' + c.getPropertyValue(q)).join(';')); }); k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', r.width); k.setAttribute('height', r.height); const m = new Image(); m.onload = () => ok([m, r]); m.onerror = () => ok(null); m.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(k)); });
   /* 把一塊按鈕大略畫出來：底色、圓角、文字、圖示。之後會糊掉，不用一模一樣 */
@@ -1171,9 +1246,9 @@
   const soft = (c, r) => { for (const m of [.8, .5, .3]) for (let i = 0; i < 4; i++) { const t = .785 * i, x = r * Q * m * Math.cos(t), y = r * Q * m * Math.sin(t); c = two(c, [x, y, 1], [-x, -y, 1]); } return c; }, zoom = (c, k) => { for (const m of [.25, .125, .0625, .03]) c = two(c, [0, 0, 1 + k * m], [0, 0, 1 - k * m]); return c; };
   async function bake(e, W) {
     const o = shots.get(e) || { L: [], W }; if (o.busy) return; o.busy = true; o.dirty = false; try {
-      const c = await shot(e, W), R = e.getBoundingClientRect(), k = Math.min(.12, 20 / Math.max(R.width, R.height)), im = [soft(c, 2.2), soft(zoom(c, k), 3.6)], z = W === window ? (e.id === 'nqAI' ? 2147482994 : 19) : 49;
+      const c = await shot(e, W), R = e.getBoundingClientRect(), k = Math.min(.12, 20 / Math.max(R.width, R.height)), m1 = soft(c, 2.4), m2 = soft(zoom(m1, k), 3.6), im = [m1, m2, soft(m2, 15)], z = W === window ? (e.id === 'nqAI' ? 2147482994 : 19) : 49;
       if (S) { o.dirty = true; return; }
-      im.forEach((m, i) => { const g = o.L[i] || (o.L[i] = W.document.createElement('canvas')); g.width = m.width; g.height = m.height; g.getContext('2d').drawImage(m, 0, 0); g.dataset.nqGhost = '1'; g.dataset.moGhost = '1'; g.className = 'ntCalm'; g.setAttribute('aria-hidden', 'true'); g.style.cssText = `position:fixed!important;margin:0!important;border:0!important;background:none!important;pointer-events:none!important;transition:none!important;display:none;opacity:0;will-change:scale,opacity;z-index:${z};left:${R.left - PAD}px;top:${R.top - PAD}px;width:${m.width / Q}px;height:${m.height / Q}px`; if (!g.isConnected) W.document.documentElement.append(g); });
+      im.forEach((m, i) => { const g = o.L[i] || (o.L[i] = W.document.createElement('canvas')), c = PAD - CUT[i]; g.width = m.width - c * Q * 2; g.height = m.height - c * Q * 2; g.getContext('2d').drawImage(m, -c * Q, -c * Q); g.dataset.nqGhost = '1'; g.dataset.moGhost = '1'; g.className = 'ntCalm'; g.setAttribute('aria-hidden', 'true'); g.style.cssText = `position:fixed!important;margin:0!important;border:0!important;background:none!important;pointer-events:none!important;transition:none!important;display:none;opacity:0;will-change:scale,opacity;z-index:${z};left:${R.left - CUT[i]}px;top:${R.top - CUT[i]}px;width:${g.width / Q}px;height:${g.height / Q}px`; if (!g.isConnected) W.document.documentElement.append(g); });
       o.w = R.width; o.h = R.height; if (!shots.has(e)) { o.mo = new MutationObserver(() => { o.dirty = true; soon(); }); o.mo.observe(e, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'disabled', 'aria-label', 'data-side'] }); shots.set(e, o); }
     } catch (x) {} finally { o.busy = false; }
   }
@@ -1186,6 +1261,7 @@
   const stale = () => { shots.forEach(o => { o.dirty = true; }); soon(); };
   new MutationObserver(stale).observe(D.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-lk'] }); addEventListener('resize', stale); setTimeout(() => soon(0), 2500);
 
+  const joins = new Map();
   let set = [], S = null, g = 0, wcT = 0;
   const pos = t => { const A = S.x - S.g; return S.g + (A + (S.v + S.w * A) * t) * Math.exp(-S.w * t); }, vel = t => { const A = S.x - S.g, B = S.v + S.w * A; return (B - S.w * (A + B * t)) * Math.exp(-S.w * t); };
   const at = () => { if (!S) return [0, 0]; const a = set.find(q => q.a && q.e.isConnected), t = Math.min(((a && a.a.currentTime) || 0), S.T) / 1000; return t * 1000 >= S.T ? [S.g, 0] : [pos(t), vel(t)]; };
@@ -1200,25 +1276,27 @@
   }
   const wc = v => set.forEach(q => { q.e.style.willChange = v; });
   const run = (e, W, K) => { const a = new W.Animation(new W.KeyframeEffect(e, K, { duration: S.T, fill: 'both' }), e.ownerDocument.timeline); a.play(); return a; };   /* 筆記頁把 animate() 包了好幾層（會放慢），用原生的 */
-  function go(to) {
-    if (to === g) return; const [x, v] = at(); if (to && !S) { if (wcT) wc(''); clearTimeout(wcT); wcT = 0; pick(); wc('scale,opacity'); } if (!set.length) return; g = to;
-    const w = 2 * Math.PI / (to ? AWAY : BACK); S = { x, v, g: to, w, T: 0 }; let t = .2; while (t < 1.6 && (Math.abs(pos(t) - to) > .0015 || Math.abs(vel(t)) > .02)) t += 1 / 60; S.T = Math.round(t * 1000);
-    const n = Math.ceil(S.T / 25), P = Array.from({ length: n + 1 }, (_, i) => i === n ? to : Math.max(0, Math.min(1, pos(S.T / 1000 * i / n)))), me = S; let left = 0;
+  function go(to, slow) {
+    if (to === g && !(S && S.slow && !slow)) return; const [x, v] = at(); if (to && !S) { if (wcT) wc(''); clearTimeout(wcT); wcT = 0; pick(); wc('scale,opacity'); } if (!set.length) return; g = to;
+    const w = 2 * Math.PI / (to ? AWAY : slow ? SLOW : BACK); S = { x, v, g: to, w, T: 0, slow: !!slow }; let t = .2; while (t < 2.2 && (Math.abs(pos(t) - to) > .0015 || Math.abs(vel(t)) > .02)) t += 1 / 60; S.T = Math.round(t * 1000);
+    const n = Math.ceil(S.T / 25), P = Array.from({ length: n + 1 }, (_, i) => i === n ? to : Math.max(0, Math.min(1, pos(S.T / 1000 * i / n)))), me = S; let left = 0; D.dispatchEvent(new CustomEvent('ntfocus', { detail: { to, ms: S.T } }));
     for (const q of set) {
-      const o = q.pill && shots.get(q.e), G = o && o.L.length === 2 ? o.L : [], size = q.plain && !RM.matches, f = G.length ? MIX : q.pill ? [p => 1 - p * (1 - DIM * .6)] : [p => 1 - p], old = [q.a, ...(q.g || [])];
-      if (G.length && !old[0]) G.forEach(g => { g.style.left = q.x - (q.W === window ? set.fx : 0) - PAD + 'px'; g.style.top = q.y - (q.W === window ? set.fy : 0) - PAD + 'px'; g.style.display = 'block'; });
-      const K = i => P.map(p => { const k = { opacity: +f[i](p, q.dim).toFixed(4) }; if (size) k.scale = (1 - (1 - q.k) * p).toFixed(5); return k; });
+      const o = q.pill && shots.get(q.e), G = o && o.L.length === 3 ? o.L : [], size = q.plain && !RM.matches, f = G.length ? MIX : q.pill ? [p => 1 - p * (1 - DIM * .6)] : [p => 1 - p], old = [q.a, ...(q.g || [])];
+      if (G.length && !old[0]) G.forEach((g, i) => { g.style.left = q.x - (q.W === window ? set.fx : 0) - CUT[i] + 'px'; g.style.top = q.y - (q.W === window ? set.fy : 0) - CUT[i] + 'px'; g.style.display = 'block'; });
+      const K = i => P.map(p => { const k = { opacity: +f[i](p, q.dim).toFixed(4) }; if (size) k.scale = SIZE(i, q.k, p).toFixed(5); return k; });
       try { q.a = run(q.e, q.W, K(0)); q.g = G.map((g, i) => run(g, q.W, K(i + 1))); left++; q.a.finished.then(() => { if (--left || S !== me) return; if (!to) rest(); }, () => {}); } catch (e) { q.a = null; } old.forEach(a => a && a.cancel());
     }
+    for (const [e, j] of joins) { const old = j.a; j.a = null; if (e.isConnected) try { j.a = run(e, e.ownerDocument.defaultView, P.map(p => { const k = {}; if (j.opacity) k.opacity = +j.opacity(p).toFixed(4); if (j.scale && !RM.matches) k.scale = j.scale(p).toFixed(5); return k; })); } catch (z) {} old && old.cancel(); }
   }
   /* 回到原樣：最後一格就是原樣，拿掉動畫不會跳。圖層多留 20 秒，馬上再寫就不用重新準備 */
-  function rest() { set.forEach(q => { [q.a, ...(q.g || [])].forEach(a => a && a.cancel()); q.a = q.g = null; const o = shots.get(q.e); o && o.L.forEach(g => { g.style.display = 'none'; }); }); S = null; if ([...shots.values()].some(o => o.dirty)) soon(); const L = set; clearTimeout(wcT); wcT = setTimeout(() => { wcT = 0; L.forEach(q => { q.e.style.willChange = ''; }); }, 20000); }
+  function rest() { set.forEach(q => { [q.a, ...(q.g || [])].forEach(a => a && a.cancel()); q.a = q.g = null; const o = shots.get(q.e); o && o.L.forEach(g => { g.style.display = 'none'; }); }); joins.forEach(j => { j.a && j.a.cancel(); j.a = null; }); S = null; if ([...shots.values()].some(o => o.dirty)) soon(); const L = set; clearTimeout(wcT); wcT = setTimeout(() => { wcT = 0; L.forEach(q => { q.e.style.willChange = ''; }); }, 20000); }
 
   let down = 0, dT = 0, bT = 0, last = 0, lift = -1e9, ux = 0, uy = 0, H = [], prev = -1e9, wd = 0;
-  const back = ms => { clearTimeout(dT); clearTimeout(bT); if (!g) return; if (!ms) return go(0); bT = setTimeout(() => go(0), ms); };
+  let hold = HOLD, auto = -1e9, tap = null;
+  const back = ms => { clearTimeout(dT); clearTimeout(bT); if (!ms) return S && go(0); if (g) bT = setTimeout(() => { auto = now(); go(0, true); }, ms); };
   const draws = () => { try { return !/lasso|image|text|hand/.test(window.__hnqUI.get().tool); } catch (e) { return true; } };
   /* 筆落下 70 毫秒後才開始，第一點墨水先出來；只點一下不動作，但連續寫的短筆畫算 */
-  function pen(e) { down = e.pointerId + 1; last = now(); clearTimeout(bT); clearTimeout(dT); const f = () => go(1); if (last - prev < 900) dT = setTimeout(f, 16); else dT = setTimeout(f, 70); prev = last; clearInterval(wd); wd = setInterval(() => { if (!g && !down) clearInterval(wd); else if (down && now() - last > 6000) { down = 0; back(0); } }, 2000); }   /* 筆的「抬起」偶爾會被系統吃掉，不能一直停在退開 */
+  function pen(e) { down = e.pointerId + 1; last = now(); if (auto > 0) { hold = last - auto < 4000 ? Math.min(LONG, hold * 1.6) : Math.max(HOLD, hold * .9); auto = -1e9; } clearTimeout(bT); clearTimeout(dT); const f = () => go(1); if (last - prev < 900) dT = setTimeout(f, 16); else dT = setTimeout(f, 70); prev = last; clearInterval(wd); wd = setInterval(() => { if (!g && !down) clearInterval(wd); else if (down && now() - last > 6000) { down = 0; back(0); } }, 2000); }   /* 筆的「抬起」偶爾會被系統吃掉，不能一直停在退開 */
   const inn = (q, x, y, m) => x > q.x - m && x < q.x + q.w + m && y > q.y - m && y < q.y + q.h + m;
   /* 懸著的筆是不是要去按按鈕：已經在按鈕上，或離開剛寫的地方、朝著按鈕過去。在工具列旁邊寫字的小移動不算 */
   function coming(x, y) { const t = now(); H.push([x, y, t]); while (H.length > 2 && t - H[0][2] > 80) H.shift(); if (set.some(q => q.pill && inn(q, x, y, 0))) return true; if (Math.hypot(x - ux, y - uy) < 60) return false; const [a, b, c] = H[0], d = t - c; if (d < 12) return false; const X = x + (x - a) / d * AHEAD, Y = y + (y - b) / d * AHEAD; return set.some(q => q.pill && [.25, .5, .75, 1].some(k => inn(q, x + (X - x) * k, y + (Y - y) * k, 10))); }
@@ -1232,19 +1310,20 @@
       want = null; eat = 0; const finger = e.pointerType === 'touch', big = Math.max(e.width || 0, e.height || 0) > 45, h0 = S && at()[0] > .01 ? hit(X(e), Y(e)) : null, palm = finger && (down || big || (now() - lift < 250 && !(h0 && h0.b && !h0.q.paper)));   /* 手掌會放在紙上（左下、右下），不會放在最上面：上面那兩條筆一離開就能按 */
       if (h0 && !palm) { const h = h0; { back(0); if (h.b && h.b.isConnected && !h.b.disabled) { want = { b: h.b, id: e.pointerId, x: X(e), y: Y(e) }; kill(e); } return; } }
       if (main && !finger && !e.button && e.target.tagName === 'CANVAS' && draws()) return pen(e);
+      if (finger && main && e.target.tagName === 'CANVAS') { if (g && !palm) back(hold); tap = !palm && !tap && now() - lift > 600 ? { id: e.pointerId, x: X(e), y: Y(e), t: now() } : null; return; }   /* 手指捲紙、縮放是在找地方繼續寫，不算要用工具；點一下才算 */
       if (!palm) back(0);
     }, true);
-    const end = e => { if (want && want.id === e.pointerId) { const w = want; want = null; kill(e); eat = now(); if (e.type === 'pointerup' && Math.hypot(X(e) - w.x, Y(e) - w.y) < 24) { window.__ntTap = w.b; try { w.b.click(); } finally { window.__ntTap = null; } } return; } if (down === e.pointerId + 1) { down = 0; last = lift = now(); ux = X(e); uy = Y(e); H = []; clearTimeout(dT); back(HOLD); } };
+    const end = e => { if (tap && tap.id === e.pointerId) { const t = tap; tap = null; if (e.type === 'pointerup' && now() - t.t < 250 && Math.hypot(X(e) - t.x, Y(e) - t.y) < 10) back(0); } if (want && want.id === e.pointerId) { const w = want; want = null; kill(e); eat = now(); if (e.type === 'pointerup' && Math.hypot(X(e) - w.x, Y(e) - w.y) < 24) { window.__ntTap = w.b; try { w.b.click(); } finally { window.__ntTap = null; } } return; } if (down === e.pointerId + 1) { down = 0; last = lift = now(); ux = X(e); uy = Y(e); H = []; clearTimeout(dT); back(hold); } };
     W.addEventListener('pointerup', end, true); W.addEventListener('pointercancel', end, true);
     W.addEventListener('click', e => { if (e.isTrusted && now() - eat < 400) { eat = 0; kill(e); } }, true);
     W.addEventListener('blur', () => { if (!D.hasFocus() && !down) back(0); });
   }
   listen(window, true); if (up) listen(up, false);
   /* 懸在紙上的筆：手還在 */
-  addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (e.buttons) { last = now(); return; } if (!g) return; if (down === e.pointerId + 1) down = 0; if (coming(e.clientX + set.fx, e.clientY + set.fy)) return back(0); if (e.pointerType === 'pen') { last = now(); back(HOLD); } }, { capture: true, passive: true });
-  D.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'pen' && !down) back(LEFT); });
+  addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (e.buttons) { last = now(); return; } if (!g) return; if (down === e.pointerId + 1) down = 0; if (coming(e.clientX + set.fx, e.clientY + set.fy)) return back(0); if (e.pointerType === 'pen') { last = now(); back(hold); } }, { capture: true, passive: true });
+  D.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'pen' && !down) back(hold); });
   D.addEventListener('visibilitychange', () => { if (D.hidden) { down = 0; back(0); } });
   addEventListener('resize', () => { down = 0; back(0); });
-  window.__ntFocus = { shots, p: () => at()[0], away: () => !!g, set: () => set, back: () => back(0) };
+  window.__ntFocus = { shots, p: () => at()[0], away: () => !!g, set: () => set, back: () => back(0), hold: () => hold, join: (e, o) => { const q = joins.get(e); q && q.a && q.a.cancel(); joins.set(e, { ...o, a: null }); return () => { const j = joins.get(e); j && j.a && j.a.cancel(); joins.delete(e); }; } };
 })();
 
