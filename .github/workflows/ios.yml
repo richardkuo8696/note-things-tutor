@@ -92,7 +92,7 @@ jobs:
           set -o pipefail
           A=(); for t in $ONLY; do A+=("-only-testing:NoteThingsUITests/SmokeTests/$t"); done
           xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$SIM" -derivedDataPath ios/build/sim ${A[@]+"${A[@]}"} test-without-building 2>&1 \
-            | grep -E "PROBE|error:|Test Case.*(passed|failed)|\*\* "
+            | tee /tmp/test.log | grep -E "PROBE|error:|Test Case.*(passed|failed)|\*\* " || { echo "沒過，完整記錄的最後一段："; tail -60 /tmp/test.log | cut -c1-600; exit 1; }
       - name: Upload screenshots
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

@@ -92,14 +92,18 @@ final class SmokeTests: XCTestCase {
         const f = (t, i, b) => c.dispatchEvent(new N.PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 7, isPrimary: true, clientX: x + i * 8, clientY: y + Math.sin(i / 2) * 12, pressure: 0, buttons: b }));
         f('pointerdown', 0, 1); for (let i = 1; i < 20; i++) { f('pointermove', i, 1); await new Promise(r => setTimeout(r, 12)); } f('pointerup', 20, 0);
         await new Promise(r => setTimeout(r, 300));
-        const s = N.__hnqEditor().doc.pages.flatMap(p => p.strokes).pop(); o.points = s ? s.points.length : 0; o.p = s ? s.points[Math.floor(s.points.length / 2)].p : null;
+        const s = N.__hnqEditor().doc.pages.flatMap(p => p.strokes).pop(); o.points = s ? s.points.length : 0; o.p = s ? s.points[Math.floor(s.points.length / 2)].p : null; o.ends = s ? [s.points[0].p, s.points[s.points.length - 1].p] : [];
         window.__ntPencil('tap', { pref: 'switchEraser' }); o.tap = N.__hnqUI.get().tool; window.__ntPencil('tap', { pref: 'switchEraser' });
         window.__ntPencil('squeeze', { pref: 'showContextualPalette', x: innerWidth / 2, y: innerHeight / 2 });
         for (let i = 0; i < 20 && !o.palette; i++) { await new Promise(r => setTimeout(r, 300)); const q = N.document.getElementById('ntPcl'), b = q && q.getBoundingClientRect(); o.palette = !!b && b.width > 300 && b.left >= 0 && b.right <= N.innerWidth; }
         return JSON.stringify(o);
         """)
         XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")
-        XCTAssertEqual(r["p"] as? Double ?? 0, 0.5, accuracy: 0.01, "沒有壓力的筆應該用固定粗細")
+        // 沒有壓力的筆：粗細由速度算（.34～.62），頭尾漸細
+        let mid = r["p"] as? Double ?? 0, ends = r["ends"] as? [Double] ?? []
+        XCTAssertTrue((0.33...0.63).contains(mid), "沒有壓力的筆，中間的粗細不對：\(mid)")
+        XCTAssertEqual(ends.count, 2)
+        XCTAssertTrue(ends.allSatisfy { $0 < mid - 0.05 }, "沒有壓力的筆，頭尾沒有漸細：\(ends)，中間 \(mid)")
         XCTAssertEqual(r["tap"] as? String, "eraser")
         XCTAssertEqual(r["palette"] as? Bool, true, "工具盤沒有完整顯示")
     }
