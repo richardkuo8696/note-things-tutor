@@ -388,8 +388,8 @@ open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_var
 
 # 外框
 sh = lookpal(vg['icons'](R('v5/shell.html')))
-sh = rep(sh, '--top:clamp(6px,1.2vmin,12px);', '--top:calc(clamp(6px,1.2vmin,12px) + env(safe-area-inset-top,0px));', 'app 滿版 頂列讓開缺口')
-sh = rep(sh, '--side:clamp(10px,1.8vmin,24px)', '--side:calc(clamp(10px,1.8vmin,24px) + max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))', 'app 滿版 兩側讓開缺口')
+sh = rep(sh, '--top:clamp(6px,1.2vmin,12px);', '--top:calc(10px + env(safe-area-inset-top,0px));', 'app 滿版 頂列讓開缺口')
+sh = rep(sh, '--side:clamp(10px,1.8vmin,24px)', '--side:calc(14px + max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))', 'app 滿版 兩側讓開缺口')
 sh = rep(sh, '<title>Note Things（新版介面測試）</title>', '<title>Note Things</title>', 'app 標題')
 sh = rep(sh, "F.T.src='v5-learn.html';", "F.T.src='app-learn.html';", 'app 學習頁')
 sh = rep(sh, "F.N.src='v5-notes.html';", "F.N.src='app-notes.html';", 'app 筆記頁')

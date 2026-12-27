@@ -1,0 +1,10 @@
+// 上面那一排在不在同一條水平線：node app/test/toprow.js。左上切換列、右上筆刷列／檔案鍵／更多，量中心差；含系統列露出（外框讀得到、內頁讀不到）和鏡頭缺口
+const { open, sleep } = require('./h');
+(async () => { let bad = 0;
+  for (const [w, h] of [[820, 1180], [1180, 820], [744, 1133], [800, 1280], [1280, 800], [924, 1480], [1480, 924], [1024, 1366], [1366, 1024]]) for (const ins of ['無', '系統列', '缺口']) {
+    const a = await open({ w, h, quiet: 1 }), pg = a.pg; await sleep(2500); if (ins === '系統列') await pg.evaluate(() => document.documentElement.style.setProperty('--ntst', '24px')); if (ins === '缺口') await pg.evaluate(() => __ntSafe(36, 0, 0, 0)); await sleep(1200);
+    const m = async (k, f, s) => { const r = await pg.evaluate(([f, s]) => { const n = document.getElementById('nav').getBoundingClientRect(), F = document.getElementById(f), q = F.getBoundingClientRect(), D = F.contentDocument, e = s === 'tool' ? [...D.querySelectorAll('main .glass')].find(e => e.querySelector('[aria-label^="橡皮擦"]')) : D.querySelector(s); if (!e || !e.offsetWidth) return null; const r = e.getBoundingClientRect(); return [n.top + n.height / 2, q.top + r.top + r.height / 2, D.documentElement.classList.contains('lnR2'), q.top] }, [f, s]);
+      const two = r && r[2] && s === 'tool', off = r ? Math.abs(r[0] - r[1]) : 999, ok = two || r && r[3] > 100 || off < .6; if (!ok) bad++; console.log(ok ? '過' : '不過', w + 'x' + h, ins, k, r ? (two ? '兩排' : '差 ' + off.toFixed(1)) : '找不到'); };
+    await m('學習', 'fT', '#lnMo'); await pg.evaluate(() => document.querySelector('#seg button[data-m=N]').click()); await sleep(2200); await m('筆記', 'fN', 'tool'); await pg.evaluate(() => document.querySelector('#bFolder').click()); await sleep(1500); await m('檔案', 'fN', '#nfAI'); await m('檔案新增', 'fN', '#v5Add');
+    await pg.evaluate(() => document.querySelector('#seg button[data-m=N]').click()); await sleep(900); await pg.evaluate(() => document.querySelector('#bSplit').click()); await sleep(2600); await m('並排', 'fN', 'tool'); if (a.errs.length) { bad++; console.log(a.errs[0]); } await a.close(); }
+  console.log(bad ? bad + ' 項不過' : '全部通過'); process.exit(bad ? 1 : 0); })();
