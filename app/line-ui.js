@@ -169,6 +169,7 @@
   #lnRt.on{display:flex;animation:lnRtI .45s .24s ease-out backwards}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}   /* 等圖卡的標題先往下讓開才淡進來，不然兩行字疊在一起一瞬間 */
   #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.7;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
   #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:600;flex-shrink:0}
+  @media(min-width:560px){#lnRt button{height:42px;margin-block:-2px -10px;padding-bottom:8px}}   /* 平板：按得到的範圍往下長，不伸到左上切換列底下 */
   #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid currentColor;transition:all .4s}
   #lnRt button.did i{background:currentColor}#lnRt button.now i{width:9px;height:9px;border-color:var(--ln);background:var(--ln)}
   #lnRt button s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
@@ -189,7 +190,7 @@
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important}
   html.ln body #cvBar#cvBar{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 「對話」收進右上角「⋯」（more.js），主畫面不放 */
-  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:38px;top:calc(var(--lnCy,var(--lnLY,0px)) - 66px);bottom:auto}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
+  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:38px;top:calc(var(--lnCy,var(--lnLY,0px)) - var(--lnCo,66px));bottom:auto}html.ln body.u2home:not(.v15m) #nttBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 73px)}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
   html.ln.lnTwo body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:12px}   /* 上課中右邊多一顆一樣大的「下課」：兩顆的左右緣剛好對齊上面那張縮圖卡（12～108px） */
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
@@ -238,7 +239,7 @@
   html.ln body.u2home :is(#lnHome,#lnCv){transition:opacity .28s ease}html.ln body.u2home.agmenu :is(#lnHome,#lnCv){opacity:.16}
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
-  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
+  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:var(--lnMoT,calc(var(--v15st,env(safe-area-inset-top,0px)) + 14px));right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
   #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
@@ -550,11 +551,14 @@
   let rcK = '';
   /* 左側欄（12/25）：家教鍵和「剛才的圖」疊在圖卡左邊，都在底下那條線的上方。打字列伸到左邊時整欄往上讓。
      手機沒有左側欄：直拿放麥克風左邊、線的下方；橫拿放麥克風那一欄的最下面。 */
+  /* 右上「更多」和外框左上切換列同一條水平線：直接量切換列的中心 */
+  let moT = ''; function moTop() { if (parent === window) return; try { const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (!n.height || f.top > n.top + 20) return; const v = Math.round(n.top + n.height / 2 - f.top - 22) + 'px'; if (v !== moT) { moT = v; H.style.setProperty('--lnMoT', v); } } catch (e) {} }
+  setInterval(() => { if (!document.hidden) moTop(); }, 1000); addEventListener('resize', () => setTimeout(moTop, 30)); setTimeout(moTop, 0);
   function knots() {
     const L = past(), n = L.length, on = lesson() && n > 0, P2 = !phone() && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), q = P2 && P2.getBoundingClientRect(), base = Math.round(q && q.left < 104 && q.top < LY && q.bottom > LY - 160 ? Math.max(240, q.top + 8) : LY), nb = $('nttBtn');
-    if (nb && !phone()) { const v = base + 'px'; [nb, $('lnEnd')].forEach(e => { if (e && e.style.getPropertyValue('--lnCy') !== v) e.style.setProperty('--lnCy', v); }); }
+    if (nb && !phone()) { const v = base + 'px'; /* 夠寬：和語音鍵同一條水平線（12/27 Richard）；打字時、並排的一半太窄才往上讓 */ const co = q || W < 700 ? '66px' : '22px'; if (H.style.getPropertyValue('--lnCo') !== co) H.style.setProperty('--lnCo', co); [nb, $('lnEnd')].forEach(e => { if (e && e.style.getPropertyValue('--lnCy') !== v) e.style.setProperty('--lnCy', v); }); }
     rc.classList.toggle('on', on); H.classList.toggle('lnRc', on); if (!on) { rcK = ''; tray(false); return; }
-    let x = 12, y = base - (nb ? 160 : 100);
+    let x = 12, y = base - (nb ? q || W < 700 ? 160 : 128 : 100);
     if (phone()) { const land = B.classList.contains('v15land'), v = [$('v15kb'), $('v15bar')].map(e => e && e.offsetWidth ? e.getBoundingClientRect() : null).filter(Boolean), typing = B.classList.contains('quiet') || B.classList.contains('agnv');
       if (land) { x = W - 72; y = Math.min(LY - 52, HH - 60); } else { x = 14; y = Math.max(LY + 12, Math.min(HH - 48, v.length ? v[0].top + v[0].height / 2 - 20 : LY + 24)); }
       if (typing || !land && v.some(b => b.left < x + 60 && b.bottom > y && b.top < y + 40)) { x = 10; y = LY - (land ? 56 : 51); } }
