@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>v[i]>0?E.style.setProperty("--nts"+k,v[i]+"px"):E.style.removeProperty("--nts"+k));for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script><script id="ntGold">window.LINE_PAGE="shell";
+<!DOCTYPE html><html lang="zh-Hant"><head><script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;const A=/NotesApp[/]/.test(navigator.userAgent),S=(k,n)=>n>0||A?E.style.setProperty("--nts"+k,(n>0?n:0)+"px"):E.style.removeProperty("--nts"+k);if(A)K.forEach(k=>S(k,0));window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>S(k,v[i]));for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script><script>try{const L=localStorage;if(L.getItem('nt_first')===null)L.setItem('nt_first',['nt_srv_sess','nt_flow','nt_told','nt_tutor','v5_mode'].some(k=>L.getItem(k)!==null)?'old':'new');if(L.getItem('nt_first')==='new')document.documentElement.classList.add('ntFirst','ntFirstW');}catch(e){}</script><script id="ntGold">window.LINE_PAGE="shell";
 /* 不說廢話（12/25 Richard：不用有這種解釋性文字，例如「筆盒已收起」）。
    畫面上看得出來的事、教人怎麼操作的句子，一律不跳提示。三頁所有提示都先問這一支，名單只有這一份。
    留著的：錯誤、還在跑的進度、看不到結果的事（備份、匯出、複製）、可以復原的刪除、「再按一次」的確認。
@@ -676,7 +676,7 @@
 <style>
 :root{--bg:#161618;--s1:#202023;--s2:#2a2a2e;--hair:rgba(255,255,255,.07);--hi:rgba(255,255,255,.05);--ink:#efede8;--mut:#8e8c87;--dim:#5d5c59;--g1:#dcc08a;--g2:#b48f55;
 --ez:cubic-bezier(.28,.4,.1,1);--T:.45s;--sh:0 1px 0 var(--hi) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);
---top:calc(clamp(6px,1.2vmin,12px) + var(--ntst,env(safe-area-inset-top,0px)));--side:calc(clamp(10px,1.8vmin,24px) + max(var(--ntsl,env(safe-area-inset-left,0px)),var(--ntsr,env(safe-area-inset-right,0px))))}
+--top:calc(10px + var(--ntst,env(safe-area-inset-top,0px)));--side:calc(14px + max(var(--ntsl,env(safe-area-inset-left,0px)),var(--ntsr,env(safe-area-inset-right,0px))))}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
@@ -997,11 +997,21 @@ $('bLine').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_line',li
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 let aftN=0;const aft=f=>{const n=++aftN;requestAnimationFrame(()=>setTimeout(()=>{if(n===aftN)f();}));};
 document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i);aft(()=>set(b.dataset.m==='N'?nMode():b.dataset.m,false));});   /* 並排時按「學習」或「筆記」＝那一頁變全畫面；以前只有標記移動，看起來像沒反應 */
-{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||f.shown())return go();
+{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||(f.shown()&&!split))return go();
   close();segPos(1,true);aft(()=>{if(mode!=='L')return go();now(true);f.show();$('bFolder').classList.add('on');requestAnimationFrame(()=>setTimeout(()=>set(nMode(),false,true)));});};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
 /* 並排在動的時候瀏覽器把整頁換成快照，點擊都落在 html 上（像沒反應）→ 依位置交給底下那顆鍵 */
 addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documentElement)return;for(const b of document.querySelectorAll('#seg button,#bSplit,#bFolder')){const r=b.getBoundingClientRect();if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){b.click();return;}}},true);
+/* 第一次打開（12/27 Richard：一鍵匯入要在最一開始、還沒登入就能按）
+   順序：一鍵匯入專案（可以跳過）→ 登入 → 開場引導（app/water.js）。
+   畫面是筆記頁檔案頁的 app/move.js 那一頁，拿掉旁邊的東西變成全畫面；這裡只管要不要出現、先載筆記頁、做完切回學習頁。
+   localStorage nt_first：new＝第一次、還沒做完；in＝做完或跳過；old＝這個功能之前就在用的人，不出現（判斷在 build.py 的 FIRST0，要比別的程式早）。 */
+window.__ntFirst=(()=>{const H=document.documentElement,C=H.classList,on=()=>C.contains('ntFirst');
+  const c=document.createElement('style');c.textContent='html.ntFirst :is(#nav,#more,#menu,#sdiv,#sx){visibility:hidden!important}html.ntFirstW #cover{opacity:1!important}';document.head.append(c);
+  const done=()=>{if(!on())return;C.remove('ntFirst','ntFirstW');try{localStorage.setItem('nt_first','in');}catch(e){}set('L',false);};
+  if(on()){set('N',false);setTimeout(()=>{if(C.contains('ntFirstW'))done();},20000);}   /* 筆記頁一直沒好：不要卡在這裡 */
+  return {on,up:()=>C.remove('ntFirstW'),done};})();
+
 /* 先載看得到的那一頁（12/22 夜）
    根因：學習頁（3.9 MB）和筆記頁（4.2 MB）是同網域的 iframe，共用同一條執行緒。以前開 App 兩頁同時載，
    一段一段輪流跑，眼前那頁要等兩頁都差不多跑完才能用（平板速度約多等 1 倍）。
@@ -1395,10 +1405,6 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
     const L = await ink(s, c, '圈起來', ring, ac, 4, hits); if (!L) return; s.box.classList.add('think'); await open(s); await nap(420); s.box.classList.remove('think'); if (!alive(s)) return;
     s.glow.style.cssText = `left:${x}px;top:${y + k * 2.9}px;width:${k * 5.4}px;height:${k * 3}px`; s.glow.classList.add('on'); await hand(s, word('水', x - .7 * k, y + k * 2.05, k * 1.35), ac, k * .075, 3); await look(s, 1900); s.glow.classList.remove('on');
   }
-  /* 五、原本的筆記搬過來（12/27）：按檔案夾，停在「從其他 App 搬過來」那一頁。沒有要搬的按跳過，或直接去別的地方 */
-  async function bring(s) {
-    const g = () => seen($('bFolder')); if (!g() || !await tap(s, g, '舊筆記搬過來')) return; press($('bFolder')); for (let i = 0; i < 60 && alive(s); i++) { const w = W('N'); if (w && w.__ntFiles && w.__ntFiles.shown() && w.__ntMove && w.__ntFilesApi) { w.__ntFilesApi.go('move'); break; } await nap(50); } s.stay = 1; await nap(300);
-  }
 
   /* ---------- 路線 ---------- */
   const seg = m => D.querySelector('#seg button[data-m=' + m + ']'), mic = () => q('T', '#vbtn'), plus = () => q('T', '#inkBar button[data-t=add]') || q('T', '#v15plus') || byText('T', 'button[aria-label^="加"]', '') || q('T', '#v15kb button:not(#vbtn)');
@@ -1445,16 +1451,18 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
       s.rs = () => { size(); clearTimeout(s.fix); s.fix = setTimeout(() => refit(s), 60); setTimeout(() => refit(s), 500); if (s.fr) { const A = area(), k = Math.min(A.w / s.W, A.h / s.H); s.fr.style.left = A.l + (A.w - s.W * k) / 2 + 'px'; s.fr.style.top = A.t + 'px'; s.fr.style.transform = `scale(${k})`; } }; addEventListener('resize', s.rs);
       setup(); D.body.append(box); mist(s, 0); hush(true);
       (async () => { if (SHELL && !D.body.classList.contains('L')) { press(seg('L')); await nap(500); } engine(s);
-        for (const f of SHELL ? [speak, shoot, write, circle, bring] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write && !s.stay) await home(s); if (!alive(s)) return; }
-        await open(s); const m = !s.stay && mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
+        for (const f of SHELL ? [speak, shoot, write, circle] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write) await home(s); if (!alive(s)) return; }
+        await open(s); const m = mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
     });
   }
   window.__ntWater = { run, stop, on: () => !!S, at: () => S && S.t && S.box.classList.contains('idle') ? { x: S.t.x, y: S.t.y, rx: S.t.rx, ry: S.t.ry, text: S.text, kind: S.kind } : null };
 
   /* ---------- 第一次打開：登入完、首頁排好、沒在上課才流 ---------- */
-  const fresh = () => { if (ls(KEY) || ls('nt_told')) return false; try { return !W('T').__ntLine.items(4).some(t => t.note); } catch (e) { return true; } };
+  const fresh = () => { if (ls(KEY)) return false; if (ls('nt_first') === 'in') return true;   /* 剛從第一頁進來的新使用者：匯入過筆記也要看 */
+    if (ls('nt_told')) return false; try { return !W('T').__ntLine.items(4).some(t => t.note); } catch (e) { return true; } };
   let calm = 0, tries = 0; const watch = () => {
-    if (ls(KEY) || S || ++tries > 1200) return; let ok = false; try { const w = W('T'), d = w.document, g = d.getElementById('ntGate'), b = d.body.classList, v = d.getElementById('vbtn'); ok = D.visibilityState === 'visible' && w.__ntLine && b.contains('u2home') && !b.contains('live') && !b.contains('quiet') && !(g && w.getComputedStyle(g).display !== 'none') && v && v.offsetWidth > 0 && !d.documentElement.classList.contains('ntBoot') && (!SHELL || (D.body.classList.contains('L') && !D.body.classList.contains('S') && $('cover').classList.contains('off') && W('N').__v5BarSize && q('N', 'nav button[aria-label="筆"]'))); } catch (e) {}
+    if (ls(KEY) || S) return; if (D.documentElement.classList.contains('ntFirst')) { calm = 0; setTimeout(watch, 250); return; }   /* 還在第一頁（一鍵匯入）：不算時間 */
+    if (++tries > 1200) return; let ok = false; try { const w = W('T'), d = w.document, g = d.getElementById('ntGate'), b = d.body.classList, v = d.getElementById('vbtn'); ok = D.visibilityState === 'visible' && w.__ntLine && b.contains('u2home') && !b.contains('live') && !b.contains('quiet') && !(g && w.getComputedStyle(g).display !== 'none') && v && v.offsetWidth > 0 && !d.documentElement.classList.contains('ntBoot') && (!SHELL || (D.body.classList.contains('L') && !D.body.classList.contains('S') && $('cover').classList.contains('off') && W('N').__v5BarSize && q('N', 'nav button[aria-label="筆"]'))); } catch (e) {}
     calm = ok ? calm + 1 : 0; if (calm >= 4) { if (fresh()) run(); return; } setTimeout(watch, 250); };
   setTimeout(watch, 900);
 })();

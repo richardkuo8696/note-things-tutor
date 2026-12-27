@@ -2,7 +2,7 @@
    1. 工具列、左下頁碼列、面板、選單、AI 對話框全部是同一種圓角玻璃：看得到底下的紙滑過去，上緣一道亮邊。
    2. 選到的工具上有一顆「玻璃珠」，換工具時滑過去；珠子底部是一小筆，用你手上那支筆的顏色和粗細。
    3. 左下只留本子名稱、頁碼、加頁；符合寬度、刪頁、匯出收進「更多」；點頁碼就是頁面總覽。
-   4. 右邊捲動條是一條線，每一頁一個節點。
+   4. 右邊捲動條是一條線加一個握把，旁邊寫第幾頁（拖曳在 page-slide.js）。
    5. 筆在寫的時候，周圍的按鈕縮放模糊退開，手拿開就回來（app/focus.js）。
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
@@ -15,7 +15,7 @@
   const css = el('style', 'ntLineCss');
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
-  html.lnN{--lnS:env(safe-area-inset-top,0px);--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
+  html{--lnS:env(safe-area-inset-top,0px)}html.lnN{--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
     --gl:rgba(255,255,255,.72);--glE:transparent;--glS:0 0 0 1px rgba(0,0,0,.09),0 12px 32px -20px rgba(0,0,0,.3);
     --gp:rgba(250,249,247,.96);--gb:rgba(0,0,0,.06);--gc:rgba(255,255,255,.5)}
   html.lnN.ntSm{--gl:rgba(253,253,252,.97)}
@@ -144,12 +144,17 @@
   html.lnN{--mono:Inter,"Noto Sans TC",system-ui,sans-serif}html.lnN [class*="_slider_"] input::-webkit-slider-runnable-track{height:3px!important}html.lnN [class*="_slider_"] input::-webkit-slider-thumb{width:20px;height:20px;margin-top:-8.5px!important;box-shadow:0 0 0 1px rgba(40,30,12,.16),0 1px 3px rgba(20,16,8,.18)}
   /* 捲動條 */
   html.lnN #nqBar{top:calc(var(--lnH) + 20px)!important}
-  html.lnN #nqBar #nqThumb{width:4px!important;right:8px!important;border-radius:4px!important;background:var(--lnA,#b07d23)!important;box-shadow:none!important;opacity:.55!important}html.lnN #nqBar #nqThumb::after{display:none}
-  html.lnN #nqBar.drag #nqThumb{width:6px!important;right:7px!important;opacity:.95!important}
-  html.lnN #nqBar #nqTrack{display:none}
-  #lnPg{position:absolute;inset:0;pointer-events:none}#lnPg::before{content:"";position:absolute;right:9.25px;top:0;bottom:0;width:1.5px;background:var(--lnP,#1b1b1b);opacity:.22}
-  #lnPg i{position:absolute;right:5.5px;width:9px;height:9px;margin-top:-4.5px;box-sizing:border-box;border-radius:50%;background:var(--lnF,#fcfaf5);border:2px solid color-mix(in srgb,var(--lnP,#1b1b1b) 55%,var(--lnF,#fcfaf5));transition:scale .25s cubic-bezier(.34,1.4,.64,1),background .2s,border-color .2s}
-  #lnPg i.on{background:var(--lnA);border-color:var(--lnA);scale:1.35;z-index:1}
+  /* 一條線加一個握把，頁碼在握把旁邊（12/27 起沒有一頁一個圓點）。滑桿不接觸控，誰能拖由 page-slide.js 判斷，紙邊才寫得到字 */
+  html.lnN #nqBar#nqBar{pointer-events:none!important}
+  html.lnN #nqBar #nqTrack{display:block;opacity:.2!important;width:2px!important;right:11px!important;background:var(--lnP,#1b1b1b)!important;transition:none}
+  html.lnN #nqBar #nqThumb{width:6px!important;right:9px!important;border-radius:6px!important;background:var(--lnA,#b07d23)!important;box-shadow:none!important;opacity:1!important;transition:width .22s cubic-bezier(.2,.8,.2,1),right .22s cubic-bezier(.2,.8,.2,1)!important}html.lnN #nqBar #nqThumb::after{display:none}
+  html.lnN #nqBar.drag #nqThumb{width:12px!important;right:6px!important}
+  html.lnN #nqBar #nqTip{right:14px;opacity:1;transform:translateY(-50%);transform-origin:right center;padding:5px 7px!important;border:0!important;border-radius:11px!important;font:600 12px/1 var(--mono)!important;font-variant-numeric:tabular-nums!important;color:var(--lnP,#1b1b1b)!important;background:color-mix(in srgb,var(--lnF,#fcfaf5) 86%,transparent)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}
+  html.lnN #nqBar #nqTip i{display:none;font-style:normal;font-weight:500;opacity:.7}html.lnN #nqBar.drag #nqTip i{display:inline}
+  html.lnN #nqBar.drag #nqTip{transform:translate(-44px,-50%) scale(1.5);color:var(--lnF,#fcfaf5)!important;background:var(--lnP,#1b1b1b)!important}   /* 拖的時候放大、往裡讓開，不被手指蓋住 */
+  /* 工具列放右邊時，滑桿換到左邊，頁碼在它右側；兩個疊在一起手指會按錯 */
+  html.lnN.lnPL #nqBar#nqBar{left:0;right:auto;top:84px!important}html.lnN.lnPL #nqBar #nqTrack{left:11px;right:auto!important}html.lnN.lnPL #nqBar #nqThumb{left:9px;right:auto!important;transition:width .22s cubic-bezier(.2,.8,.2,1),left .22s cubic-bezier(.2,.8,.2,1)!important}html.lnN.lnPL #nqBar.drag #nqThumb{left:6px;right:auto!important}
+  html.lnN.lnPL #nqBar #nqTip{left:14px;right:auto;transform-origin:left center}html.lnN.lnPL #nqBar.drag #nqTip{transform:translate(44px,-50%) scale(1.5)}
   /* 面板、選單、對話框 */
   html.lnN,html.lnN body{--acc:var(--lnA)!important}
   html.lnN aside[class*="_sheet_"],html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome),html.lnN main form.glass.solid{${GL};background:var(--gp)!important}
@@ -248,12 +253,16 @@
   /* ---------- 排版：跟外框左上的切換同一排放得下就一排，放不下兩排 ---------- */
   let navR = 0, lk = '';
   function navSpan() { try { if (parent === window) return 0; const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (!n.width || n.left > f.right - 40 || n.right < f.left + 4 || n.top > f.top + 60 || n.bottom < f.top) return 0; return n.right - f.left; } catch (e) { return 0; } }
+  /* 左上切換列（外框）和右上工具列共用同一個上緣：工具列直接量切換列在哪裡，不要兩邊各算各的。
+     以前外框照螢幕大小算（6～12px）、這裡固定 10px，又只有外框讀得到系統列的高度，兩塊就差幾個像素（12/27 Richard） */
+  let topS = null; const lnS = () => { let v = 0; try { if (parent === window) return 0; const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (n.height && f.top < n.top + 20) v = Math.max(0, Math.round((n.top + n.height / 2 - f.top - 36) * 2) / 2); } catch (e) { return topS || 0; } if (v !== topS) { topS = v; H.style.setProperty('--lnS', v + 'px'); } return v; };
   /* 上面盡量排成一排。放不下時依序：外框的「學習／筆記」只留圖示 → 工具每顆窄一點 → 還是不行才兩排。
      只有大小或工具有變才重量一次，平常每半秒只比對，不會一直觸發排版 */
   let fit = '', fitT = false; const PH = () => { try { return parent !== window && parent.document.documentElement; } catch (e) { return null; } };
   function oneRow(n, on) {
-    const P = PH(), sp0 = navSpan(), sig = () => [on, innerWidth, navSpan(), n.offsetWidth, H.classList.contains('lnTi')].join(); if (sig() === fit) return fitT;
+    const P = PH(), F = H.classList.contains('nt-files'), sp0 = navSpan(), sig = () => [on, F, innerWidth, navSpan(), n.offsetWidth, H.classList.contains('lnTi')].join(); if (sig() === fit) return fitT;
     const nv = v => { if (!P || P.classList.contains('nvC') === v) return; P.classList.toggle('nvC', v); try { parent.segPos(); } catch (e) {} }, ti = v => H.classList.toggle('lnTi', v);
+    if (F) { nv(false); fit = sig(); window.__ntFilesLine && window.__ntFilesLine(); return fitT; }   /* 檔案頁上面放得下，切換列的字留著 */
     const ok = () => { navR = navSpan(); return !(navR > 0) || navR + 10 + n.offsetWidth + 14 <= innerWidth; };
     ti(false); if (sp0 > 0 || !on || (P && P.ownerDocument.body.classList.contains('S'))) nv(false); fitT = false;
     if (on && !ok()) { nv(true); if (!ok()) { ti(true); H.style.setProperty('--tiW', '41px'); if (!ok()) H.style.setProperty('--tiW', '38px'); if (!ok()) { ti(false); nv(false); ok(); fitT = true; } } } else navR = navSpan();
@@ -268,14 +277,15 @@
     let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
     H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');
   }
-  new MutationObserver(() => { if (H.classList.contains('lnN')) row(); }).observe(H, { attributes: true, attributeFilter: ['class'] });
+  let nf = false; new MutationObserver(() => { const f = H.classList.contains('nt-files'); if (f !== nf) { nf = f; layout(); } else if (H.classList.contains('lnN')) row(); }).observe(H, { attributes: true, attributeFilter: ['class'] });
   function layout() {
+    lnS();
     const n = bar(), ok = !!n; H.classList.toggle('lnN', ok); if (!ok) return;
     if (bead.parentElement !== n) { n.appendChild(bead); key = ''; }
-    const V = n.matches(TV); H.classList.toggle('lnV', V); try { H.classList.toggle('lnLH', window.__hnqSet.get().hand === 'left'); } catch (e) {} const two = V ? (navR = navSpan(), oneRow(n, 0), false) : oneRow(n, 1); H.classList.toggle('lnR2', two); row();
+    const V = n.matches(TV); H.classList.toggle('lnV', V); H.classList.toggle('lnPL', V && n.dataset.side === 'right'); try { H.classList.toggle('lnLH', window.__hnqSet.get().hand === 'left'); } catch (e) {} const two = V ? (navR = navSpan(), oneRow(n, 0), false) : oneRow(n, 1); H.classList.toggle('lnR2', two); row();
     const k = [innerWidth, innerHeight, two, V && n.dataset.side].join(); if (k !== lk) { lk = k; key = ''; const e = ed(); if (e) window.__ntView.size(e); }   /* 工具列換排、換邊：視角交給 view-keep.js，不要在這裡縮放或跳頁 */
   }
-  const barH = () => H.classList.contains('lnV') ? (navR > 0 ? 64 : 4) : H.classList.contains('lnR2') ? 126 : 68;
+  const barH = () => H.classList.contains('lnV') ? (navR > 0 ? 64 : 4) : (H.classList.contains('lnR2') ? 126 : 68) + (topS || 0);
   window.__nqTopY = () => H.classList.contains('lnN') ? barH() + 12 : 28;   /* 頁面從工具列下面開始；往上捲時從玻璃底下經過 */
 
   /* ---------- 玻璃珠：選到的工具 ---------- */
@@ -340,16 +350,6 @@
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nqMore'), n = bar(); if (!b || !n || !n.matches(TV)) return; requestAnimationFrame(() => { const m = D.getElementById('nqMoreM'); if (!m || !m.classList.contains('on')) return; const q = n.getBoundingClientRect(), r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight; m.style.left = (n.dataset.side === 'left' ? q.right + 10 : q.left - w - 10) + 'px'; m.style.top = clamp(r.bottom - h, 12, innerHeight - h - 12) + 'px'; }); }, true);
   function pages() { const p = pbar(); if (p && mo.parentElement !== p) p.appendChild(mo); const c = p && p.querySelector('[class*="_count_"]'); if (c && !c.title) { c.title = '頁面總覽'; } }
 
-  /* ---------- 右邊捲動條的節點 ---------- */
-  const pg = el('div', 'lnPg'); let pk = '';
-  function nodes() {
-    const b = D.getElementById('nqBar'), th = D.getElementById('nqThumb'), e = ed(); if (!b || !e || !e.r) return; if (pg.parentElement !== b) b.prepend(pg);
-    const sl = e.r.slots, s = e.cam.scale, Hh = e.r.size.h; if (!sl.length) return; const last = sl[sl.length - 1], yM = Hh * .5, yN = Hh * .4 - (last.y + last.h) * s, sp = Math.max(1, yM - yN), T = b.clientHeight, t = th.offsetHeight;
-    const step = Math.max(1, Math.ceil(sl.length / Math.max(2, T / 16))), k = [sl.length, s.toFixed(3), T, t, e.pageIndex].join(); if (k === pk) return; pk = k;
-    const L = sl.length < 2 ? [] : sl.map((q, i) => i).filter(i => i % step === 0 || i === e.pageIndex); while (pg.children.length < L.length) pg.append(el('i')); while (pg.children.length > L.length) pg.lastChild.remove();
-    L.forEach((i, j) => { const f = clamp((yM - (window.__nqTopY() - sl[i].y * s)) / sp, 0, 1), c = pg.children[j]; c.style.top = (f * (T - t) + t / 2).toFixed(1) + 'px'; c.classList.toggle('on', i === e.pageIndex); });
-  }
-
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
   function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
@@ -388,7 +388,7 @@
 
   H.style.setProperty('--lnAx', '640px');   /* 先建好那條規則，第一次點才不用當場加樣式表 */
   /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
-  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!e.isTrusted || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
+  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!(e.isTrusted || window.__ntTap === b) || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
     const r = b.getBoundingClientRect(), H = D.documentElement, on = (b.id === 'nqMore' || /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '')) && r.top < 140 && innerWidth > 460;
     H.classList.toggle('lnAx', on); H.classList.toggle('lnAxR', on && r.left > innerWidth / 2); if (on) H.style.setProperty('--lnAx', Math.round(Math.max(214, Math.min(innerWidth - 214, r.left + r.width / 2))) + 'px'); }, true);
 
@@ -418,13 +418,13 @@
   D.addEventListener('pointerdown', e => { if (e.isTrusted && e.target.closest?.('#nqMore')) putAway(true); else if (e.isTrusted && e.isPrimary && e.target.tagName === 'CANVAS' && e.target.closest('main') && !e.target.closest('aside')) addEventListener('pointerup', () => setTimeout(() => putAway(), 0), { once: true, capture: true }); }, true);
 
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
-  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
+  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
   /* 單獨打開筆記頁（沒有外框傳配色）：自己套白金／黑金，不然一半深一半淺，左下的字看不見 */
   if (parent === window && window.__ntGold && window.__v5Pal) { const m = matchMedia('(prefers-color-scheme:dark)'), go = () => { try { window.__v5Pal(window.__ntGold.pal({ id: 'system', dark: m.matches })); slow(); } catch (e) {} }; setTimeout(go, 0); m.addEventListener('change', go); }
   try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
   const mores = () => { const w = D.getElementById('nqWelcome'); if (!w) return; if (!w.classList.contains('on')) { if (w.classList.contains('lnAll')) w.classList.remove('lnAll'); return; }
     const c = w.querySelector('.wC'); if (w.dataset.sig !== 'note' || !c || c.querySelector('.lnMr')) return; const b = D.createElement('button'); b.type = 'button'; b.className = 'lnMr'; b.textContent = '更多'; b.onclick = e => { e.stopPropagation(); w.classList.add('lnAll'); }; c.append(b); };
   if (parent !== window) try { new MutationObserver(() => desk()).observe(parent.document.documentElement, { attributes: true, attributeFilter: ['data-lk'] }); } catch (e) {}
-  setInterval(slow, 500); setInterval(() => { if (!D.hidden) { follow(); nodes(); mores(); } }, 120); addEventListener('resize', () => setTimeout(slow, 40)); slow();
+  setInterval(slow, 500); setInterval(() => { if (!D.hidden) { follow(); mores(); } }, 120); addEventListener('resize', () => setTimeout(slow, 40)); slow();
   window.__ntLineN = { slow, st: () => ({ navR, bx, two: H.classList.contains('lnR2'), key, desk: dk }) };
 })();
