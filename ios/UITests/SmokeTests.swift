@@ -301,15 +301,21 @@ final class SmokeTests: XCTestCase {
         play([swipe(100)])
         let f = try more(n, js: state)
         XCTAssertEqual((f["said"] as? [String])?.contains { $0.contains("跳過") }, true, "右滑沒有往下")
-        // 前一段可能快講完了：再問一句，等老師重新開口才按住
+        // 前一段可能快講完了：再問一句，等老師重新開口才按
         _ = try more(n, js: T + "T.__say('那下一段呢'); for (let i = 0; i < 40 && T.document.body.dataset.ux === 'speak'; i++) await new Promise(r => setTimeout(r, 100)); " + speaking.replacingOccurrences(of: T, with: "") + "return '{}';")
-        play([[[0, 48, ly], [1.2, 48, ly]]])
+        // 手掌靠在線上（按很久）不算點；語音鍵按多久都算點一下
+        play([[[0, 48, ly], [1.6, 48, ly]]])
+        let palm = try more(n, js: state)
+        XCTAssertEqual(palm["held"] as? Bool, false, "手掌靠在線上，老師停了")
+        XCTAssertEqual(palm["mic"] as? Bool, true, "手掌靠在線上，麥克風關了")
+        XCTAssertEqual(palm["sel"] as? String, "", "按住變成選字")
+        play([[[0, x, y], [0.9, x, y]]])
         let g = try more(n, js: state)
-        XCTAssertEqual(g["held"] as? Bool, true, "按住沒有停")
-        XCTAssertEqual(g["mic"] as? Bool, true, "按住時麥克風沒有開")
+        XCTAssertEqual(g["held"] as? Bool, true, "按久一點語音鍵，老師沒有停")
+        XCTAssertEqual(g["mic"] as? Bool, false, "停住時麥克風還開著")
         XCTAssertEqual(g["sel"] as? String, "", "按住變成選字")
         XCTAssertEqual(g["gum"] as? Int, 1, "上課中又重新要了麥克風")
-        shot("voice-held")
+        shot("voice-stopped-long")
         // 停久了只剩小顆「繼續」：點一下要接著講，補的那下 click 不可以又停住
         let i = try more(n, js: T + "for (let i = 0; i < 80 && !T.document.documentElement.classList.contains('lnS'); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1500)); const h = T.document.elementFromPoint(\(x), \(y - top)); return JSON.stringify({ small: !!(h && h.closest('#lnGoB')) });")
         XCTAssertEqual(i["small"] as? Bool, true, "停久了沒有剩下小顆繼續")
