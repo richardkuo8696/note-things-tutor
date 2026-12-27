@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1125）
+/* Note Things Beta：三段式語音轉接層（build 1227.1139）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1089,7 +1089,8 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
     const ship = () => { if (!pend) return; const t = pend; pend = ''; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
-      end() { if (dead || ended) return; ship(); ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
+      /* 12/27 根因：自動接著教時一開頭就換格，第一段還沒有字就收尾 → 千問回「input text is valid」、畫面跳出錯誤。沒有字的段不送，直接算念完 */
+      end() { if (dead || ended) return; ship(); ended = true; if (!sent.trim()) { setTimeout(fin, 0); return; } put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
       cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
   return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
 /* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
@@ -1101,11 +1102,12 @@ const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u
   function begin(onAudio, onFinal) { const segs = []; let i = 0, ended = false, dead = false, finSent = false;
     const adv = () => { if (dead) return; while (segs[i] && segs[i].fin) { const nx = segs[i + 1]; if (!nx) break; i++; if (nx.pre) onAudio(zeros(nx.pre), { brk: nx.pre }); nx.buf.forEach(a => onAudio(a, null)); nx.buf = []; }
       if (ended && !finSent && segs[i] && segs[i].fin && i === segs.length - 1) { finSent = true; onFinal(); } };
-    const mk = pre => { const sg = { buf: [], fin: false, pre: pre || 0 }; segs.push(sg); const me = segs.length - 1;
-      sg.h = QTTS.begin(a => { if (dead) return; if (me === i) onAudio(a, null); else sg.buf.push(a); }, () => { sg.fin = true; adv(); }); return sg; };
+    const mk = pre => { const sg = { buf: [], fin: false, pre: pre || 0, lead: 0, used: false }, lead = () => { if (sg.lead) { const m = sg.lead; sg.lead = 0; onAudio(zeros(m), { brk: m }); } }; segs.push(sg); const me = segs.length - 1;
+      sg.h = QTTS.begin(a => { if (dead) return; if (me === i) { lead(); onAudio(a, null); } else sg.buf.push(a); }, () => { if (!dead && me === i) lead(); sg.fin = true; adv(); }); return sg; };
     let cur = mk(0);
-    return { text(t, flush) { if (!dead) cur.h.text(t, flush); },
-      brk(ms) { if (dead || ended) return false; cur.h.end(); cur = mk(Math.max(MARK, ms || 0)); return true; },
+    return { text(t, flush) { if (dead) return; if (t && t.trim()) cur.used = true; cur.h.text(t, flush); },
+      /* 這一段還沒有字就換格：不另開一段，停頓放在它前面 */
+      brk(ms) { if (dead || ended) return false; const m = Math.max(MARK, ms || 0); if (!cur.used && !cur.lead && cur === segs[i]) { cur.lead = m; return true; } cur.h.end(); cur = mk(m); return true; },
       end() { if (dead || ended) return; ended = true; cur.h.end(); adv(); },
       cancel() { if (dead) return; dead = true; segs.forEach(sg => { try { sg.h.cancel(); } catch (e) {} }); } }; }
   return { begin }; })();
