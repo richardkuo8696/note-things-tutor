@@ -254,7 +254,7 @@ NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqF
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
-n = n.replace('</head>', NCSS + '</head>', 1)
+n = n.replace('</head>', NCSS + '<script id="ntView">\n' + R('app/view-keep.js') + '\n</script></head>', 1)   # 視角：要比筆記引擎先載入
 # 紙張周圍的桌面可以是透明的，露出後面那層流動的光（深夜藍、黑板、紙本，見 notes-ui.js 的 desk()）；其他外觀照舊塗滿
 n = rep(n, 'r.setTransform(1,0,0,1,0,0),r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height)', 'r.setTransform(1,0,0,1,0,0),n===`transparent`?r.clearRect(0,0,this.paper.width,this.paper.height):(r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height))', 'app 桌面透明')
 n = rep(n, 'P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height)', 'this.desk===`transparent`?P.clearRect(0,0,R.paper.width,R.paper.height):(P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height))', 'app 桌面透明 縮放中')

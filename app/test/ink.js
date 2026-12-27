@@ -32,6 +32,10 @@ async function one(kind) {
   const mid = L => L[L.length >> 1], z = L => [L[0], mid(L), L[L.length - 1]];
   if (ios) { ok(P.slow[0] < .1 && P.slow[P.slow.length - 1] < .15 && mid(P.slow) > .5, '慢慢寫：頭尾漸細、中間飽滿', z(P.slow)); ok(P.fast[0] < .1 && P.fast[P.fast.length - 1] < .15 && mid(P.fast) < mid(P.slow) - .1, '快寫比慢寫細', z(P.fast)); ok(P.dot.length && P.dot.every(p => p === .5), '小點不可以變淡', P.dot); }
   else { const want = P.slow.map((_, i) => .4 + i % 3 * .05); ok(P.slow.length > 50 && P.slow.every(p => want.some(w => Math.abs(w - p) < 1e-3)), 'S Pen 的壓力原樣存下', z(P.slow)); ok(P.fast.every(p => Math.abs(p - .4) < 1e-3), 'S Pen 快寫：壓力沒有被改', z(P.fast)); }
+  /* 照片裡的兩個尖角：往下寫、筆尖往回彈一下再往前 */
+  const K = await N.evaluate(async p => { __clean(); for (let i = 0; i < 8; i++) { const P = []; let t = 0, y = 250; for (; y < 340; y += 3) P.push([t += 4, 300 + i * 70, y, p]); P.push([t += 4, 300 + i * 70 + (i % 3 - 1) * .8, y - 5 - i % 4, p]); for (y += 2; y < 440; y += 3) P.push([t += 4, 300 + i * 70, y, p]); __pen(P); } __zoom(5); const h = await __holes(); const back = Math.max(...__S().map(s => Math.max(...s.points.slice(1).map((q, i) => s.points[i].y - q.y)))); __zoom(1); __clean(); const Z = []; let t = 0; for (let k = 0; k < 6; k++) for (let i = 0; i < 10; i++) Z.push([t += 4, 400 + k * 6 + i * .6, 300 + (k % 2 ? 12 - i * 1.2 : i * 1.2), p]); __pen(Z); return { ...h, back, zig: __S()[0].points.reduce((n, q, i, L) => n + (i > 1 && (q.y - L[i - 1].y) * (L[i - 1].y - L[i - 2].y) < 0 ? 1 : 0), 0) }; }, ios ? 0 : .4);
+  ok(K.all > 2000 && K.n <= K.all * 2e-4, `筆尖往回彈一下再往前：沒有白色缺口（${K.n}／${K.all} 點）`, K); if (ios) ok(K.back < .5, '往回彈的那一點拿掉，不會有凸起', K);
+  ok(K.zig >= 5, '真的寫鋸齒，每個折角都還在', K);
   if (a.errs.length) ok(false, '程式錯誤', a.errs.slice(0, 2)); await a.close(); console.log((bad ? '沒過 ' : '過 ') + kind + '\n' + out.join('\n')); return bad;
 }
 (async () => { const q = process.argv.slice(2); let n = 0; for (const k of q.length ? q : Object.keys(KIND)) n += await one(k); console.log(n ? n + ' 項沒過' : '全部通過'); process.exit(n ? 1 : 0); })();
