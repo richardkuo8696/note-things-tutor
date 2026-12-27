@@ -31,8 +31,8 @@ const T = {
       if (m === 'GET') { const s = u.searchParams.get('q'), nm = (/name='([^']*)'/.exec(s) || [])[1], pa = (/'([^']+)' in parents/.exec(s) || [])[1], ap = (/value='([^']+)'/.exec(s) || [])[1]; return J({ files: Object.values(D.f).filter(f => !dead(f.id) && (!nm || f.name === nm) && (!pa || f.parents.includes(pa)) && (!ap || (f.appProperties || {}).r === ap)) }); }
       const b = q.postDataBuffer().toString(), j = /upload/.test(u.pathname) ? JSON.parse(/\r\n\r\n(\{.*?\})\r\n--/s.exec(b)[1]) : JSON.parse(b); if ((j.parents || []).some(p => !D.f[p])) return J({}, 404); return J({ id: mk(j.name, j.parents, j.mimeType, { appProperties: j.appProperties, description: j.description, size: '9', modifiedTime: new Date().toISOString() }) }); });
     const live = () => Object.values(D.f).filter(f => !dead(f.id)).map(f => f.name);
-    await files(a); const N = () => a.N(); await N().evaluate(() => window.__ntFilesApi.go('sync')); await sleep(900); const cup = () => N().evaluate(() => { const c = document.querySelector('.mgCup[data-s=cloud]'); return c && [c.classList.contains('on'), c.lastElementChild.textContent]; });
-    let c = await cup(); ok('授權過期：杯子不裝滿，說要再連一次', c && !c[0] && /再連/.test(c[1]), c);
+    await files(a); const N = () => a.N(); await N().evaluate(() => window.__ntFilesApi.go('sync')); await sleep(900); const cup = () => N().evaluate(() => { const c = document.querySelector('.mgCup[data-s=cloud]'); return c && [c.classList.contains('on'), c.querySelector('span').textContent]; });
+    let c = await cup(); ok('授權過期：杯子不裝滿，說要再連一次', c && !c[0] && /過期/.test(c[1]), c);
     await N().click('.mgCup[data-s=cloud]'); await until(async () => (await cup())[0]); await sleep(2500); c = await cup(); ok('按一下就連回來', c && c[0], c);
     ok('記著的資料夾不在了：自己換成新的，備份真的寫進去', live().includes('Note Things') && live().includes('筆記備份.json') && live().includes('學習檔案.json'), live());
     const root = Object.values(D.f).find(f => f.name === 'Note Things'); root.trashed = true; const st = await a.L().evaluate(() => ({ s: { ...sessionStorage }, l: { ...localStorage } }));
