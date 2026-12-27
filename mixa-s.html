@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1826）
+/* Note Things Beta：三段式語音轉接層（build 1227.1911）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16198,7 +16198,7 @@ const SBV=(()=>{
     /* 12/27 模型回饋：考生常想要、其實元件做得到但說明沒寫的用法 */
     .replace('"index":true}\n7.','"index":true}：字多會自動換列，也可指定 "cols":每列幾個；"start":1 讓編號從 1 起；hl 的 used＝用過、劃掉。好幾排上下對照寫 "rows":[{"label":"七天","cells":[…],"hl":[2]}]；格子寫 7♥、K♠ 就是撲克牌，? 是蓋著的牌；跳著數、繞回開頭寫 "jumps":[{"from":5,"step":3,"label":"+3"}]。\n7.')
     .replace('（國名中英文都可；','；places 加 "note":"小字說明"；往某方向走 {"from":"臺灣","dir":"東","km":800}；只看一帶加 "view":["長安","赤壁"]（或 [西,南,東,北]）（國名中英文都可；')
-    .replace('"dash":true,"label":"軌道"}]','"dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）、"count":10,"gone":4（十個走了四個）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
+    .replace('"dash":true,"label":"軌道"}]','"color":"藍","fill":"藍","dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）、"count":10,"gone":4（十個走了四個）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
     .replace('大寫單字母的點自動標名字，','要比大小、比位置的東西放同一塊 geo，不要拆兩塊（各自縮放就比不出來）；點寫 "r"＋"color" 不寫 label 就只畫圓不寫字，segs 可加 "width":8；點寫 "icon":"house" 就放小插圖（腳踩在那一點）。大寫單字母的點自動標名字，')
     .replace('   要讓曲線移動（','   沒有式子、只有幾筆資料的曲線，f 換成 "pts":[[x,y],…]，引擎平滑連起來。把 x 軸分成幾段（階段、安全／危險）寫 "zones":[{"from":0,"to":3,"label":"安全","color":"綠"}]。\n   要讓曲線移動（')
     .replace('自己畫 SVG 內容（不含外層 <svg>），','自己畫 SVG：{"kind":"svg","src":"<circle id=\'a\' cx=\'50\' cy=\'50\' r=\'20\' fill=\'red\'/>"}（不含外層 <svg>，屬性用單引號），').replace('要動的東西給 id，下一格改它的屬性，引擎會補動畫。','要動的東西給 id，下一格不用重寫整張，只寫 "set":{"那個id":{"fill":"red","x":40,"text":"新字"}}，引擎會補動畫（null＝拿掉）。要逐格加東西就寫 "viewBox":[0,0,320,180] 固定畫布，框才不會跳。')+GEN+SCN, FIRST0="\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面只放最基本、不可能錯的東西（一個 scene 或 text，最多 3 個東西），要能馬上畫。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。", RP="引擎畫這一格時，下面這些字疊在一起，引擎自己挪不開（列出的是「面板id：互相疊到的字」）：\n{OV}\n請重寫這一格，讓畫面不重疊：同一塊面板裡少放幾個標籤、把字寫短、把東西分散（scene 改 layout 或 at、geo 把點拉開），或換更合適的面板種類。旁白意思與內容正確性不變，跟前後格一致。只輸出 {\"frame\":重寫後的這一格}（格式同作者：say/show/hide/focus）。";
@@ -16462,7 +16462,7 @@ const SBV=(()=>{
     /* 這個引號是字串結尾嗎：後面要接 : , } ]，而且逗號後面要像是下一個值或下一個欄位 */
     const last=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;return k?o[k-1]:'';},cutC=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;if(o[k-1]===',')o=o.slice(0,k-1)+o.slice(k);};
     const isEnd=(j,q)=>{let k=j+1;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;const c=t[k];if(c===':'||c==='}'||c===']')return true;if(c==='/'&&t[k+1]==='/')return true;if(c==='"'&&st[st.length-1]==='{'&&/^"\w{1,20}"\s*:/.test(t.slice(k,k+30)))return true;/* 兩個欄位中間少逗號 */if(c!==',')return false;
-      k++;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;if(st[st.length-1]==='{')return /^(["'“}]|\{\s*"|\/\/)/.test(t.slice(k,k+8))&&(!/["'“]/.test(t[k])||/^["'“][\w\u4e00-\u9fff -]*(["'”]\s*(:|$)|$)/.test(t.slice(k,k+40)));return /^(["'“\]{[]|-?[\d.]|true|false|null|\/\/)/i.test(t.slice(k,k+6));};
+      k++;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;if(st[st.length-1]==='{')return /^(["'“}]|\{\s*"|\/\/)/.test(t.slice(k,k+8))&&(!/["'“]/.test(t[k])||/^["'“](?:[\w\u4e00-\u9fff -]*$|[^"'“”:,{}\[\]\n]{0,34}["'”]\s*(?::|$))/.test(t.slice(k,k+40)));return /^(["'“\]{[]|-?[\d.]|true|false|null|\/\/)/i.test(t.slice(k,k+6));};
     while(i<n){const c=t[i];
       if(c==='"'||c==='“'||(c==="'"&&/[:,[{]/.test(last()))){const q=c==='“'?'”':c;if(/[^:,[{]/.test(last()))o+=',';o+='"';i++;let shut=false;
         while(i<n){const d=t[i];
