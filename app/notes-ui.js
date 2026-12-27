@@ -254,9 +254,9 @@
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
   const edg = el('div', 'lnEd'); edg.setAttribute('aria-hidden', 'true');
-  /* 紙的上下緣模糊：畫面停住 0.3 秒才開（寫字是 0.9 秒，字和字中間不要一直開開關關），筆或手指碰到紙、鏡頭一動就關。nt_glass=0 不開 */
+  /* 紙的上下緣模糊：畫面停住 0.3 秒才開（寫字是 0.9 秒，字和字中間不要一直開開關關），筆或手指碰到紙、鏡頭一動就關。寫一個算式的中間（角落按鈕還退開著、還在滑回來）也不開，不然會跟著閃，按鈕回來也會掉到每秒 20 格。nt_glass=0 不開 */
   const edgeBlur = (() => { let off = false; try { off = localStorage.getItem('nt_glass') === '0'; } catch (e) {} if (off || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) return () => {};
-    edg.innerHTML = '<i></i>'.repeat(6); let t = 0, on = false, down = 0, e0 = null; const set = v => { if (v !== on) { on = v; edg.classList.toggle('on', v); } }, rest = (ms = 300) => { clearTimeout(t); t = setTimeout(() => { if (!down) set(true); }, ms); }, go = () => { set(false); rest(); };
+    edg.innerHTML = '<i></i>'.repeat(6); let t = 0, on = false, down = 0, e0 = null; const set = v => { if (v !== on) { on = v; edg.classList.toggle('on', v); } }, rest = (ms = 300) => { clearTimeout(t); t = setTimeout(() => { if (down) return; const f = window.__ntFocus; if (f && f.p() > 0) return rest(400); set(true); }, ms); }, go = () => { set(false); rest(); };
     const paper = e => e.target && (e.target.localName === 'canvas' || (e.target.closest && !e.target.closest('button,input,nav,aside,[role=menu],[role=dialog]')));
     D.addEventListener('pointerdown', e => { if (paper(e)) { down = 1; set(false); clearTimeout(t); } }, { capture: true, passive: true });
     for (const k of ['pointerup', 'pointercancel']) D.addEventListener(k, () => { if (down) { down = 0; rest(900); } }, { capture: true, passive: true });
