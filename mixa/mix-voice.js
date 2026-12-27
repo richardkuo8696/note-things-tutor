@@ -896,8 +896,8 @@ const SBV=(()=>{
   const rePlan=(u,a)=>!!(a&&(a.fr||a.jump!=null))||!!u&&(newTp(u)||/換|跳|順序|調整|路線|大綱|從頭|重新|地基|改(教|學|成|上)|不(想|要|用)(再)?(學|教|上|聽|講)|(我|可以|能不能|想|要|先|直接|來).{0,6}(教|學|看|講|上|複習|練)/.test(u));
   function olTake(sp,a){svTake(sp,a);if(!OLON()||!sp||sjOf(a)!==subjNow())return;olSync();let ch='';if(TCH()&&OL.secs)try{tcTake(sp,a);}catch(e){log('MIX A','階梯：'+(e.message||e));}
     try{const okP=p=>p&&Array.isArray(p.secs)&&p.secs.filter(Boolean).length>=2;
-      /* 12/27 會計課：老師自己又寫一次路線，程式照收 → 進度歸零、教過的重教。正在照大綱教時，學生這次有說要換、要學別的才收 */
-      if(TCH()&&OL.secs&&OL.cur<OL.secs.length&&(Array.isArray(sp.plans)||sp.no_plan)&&!rePlan(stuOf(a&&a.q),a)){delete sp.plans;delete sp.pick;delete sp.no_plan;tlog('大綱','學生沒說要換，老師自己重排的不收');}
+      /* 12/27 會計課：老師自己又寫一次路線，程式照收 → 進度歸零、教過的重教。正在照大綱教時，學生這次有說要換、要學別的才收。Haiku 版先不擋：它會誤擋「怎麼還在那個需求法則」「現在開始學習電路學」這種真的要求 */
+      if(!HK()&&TCH()&&OL.secs&&OL.cur<OL.secs.length&&(Array.isArray(sp.plans)||sp.no_plan)&&!rePlan(stuOf(a&&a.q),a)){delete sp.plans;delete sp.pick;delete sp.no_plan;tlog('大綱','學生沒說要換，老師自己重排的不收');}
       if(Array.isArray(sp.plans)){const ps=sp.plans.filter(okP).slice(0,4).map(p=>({name:olT(p.name)||'路線',secs:p.secs.filter(Boolean).slice(0,TCH()?12:8).map(olT)}));if(ps.length){OL.plT=Date.now();OL.plans=ps;OL.secs=null;OL.cur=0;ch='給了 '+ps.length+' 條路線';}}
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
