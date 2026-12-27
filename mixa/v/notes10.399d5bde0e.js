@@ -148,7 +148,7 @@
   }
   async function listDir(s) {
     const out = [];
-    if (s.k === 'native') { const n = NM(); if (!n) return null; for (const f of JSON.parse(n.list() || '[]')) out.push(item(s.app, f.path, f.size + ':' + f.t, f.t, async () => { const P = []; for (let o = 0; ;) { const b = n.read(f.id, o); if (b == null || b === '!') throw new Error('讀不到'); if (!b) break; const x = atob(b), u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); P.push(u); o += u.length; await wait(0); } return [typed(new Blob(P), f.path)]; })); return out; }
+    if (s.k === 'native') { const n = NM(); if (!n) return null; const l = await n.list(); if (l == null) return null; /* iPad 外殼：資料夾被刪掉或權限沒了 → 要再連一次 */ for (const f of JSON.parse(l || '[]')) out.push(item(s.app, f.path, f.size + ':' + f.t, f.t, async () => { if (n.file) return [typed(await n.file(f.id), f.path)]; const P = []; for (let o = 0; ;) { const b = n.read(f.id, o); if (b == null || b === '!') throw new Error('讀不到'); if (!b) break; const x = atob(b), u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); P.push(u); o += u.length; await wait(0); } return [typed(new Blob(P), f.path)]; })); return out; }
     if ((await s.h.queryPermission({ mode: 'read' })) !== 'granted') return null;
     const walk = async (d, pre, n) => { for await (const e of d.values()) { if (e.name[0] === '.' || out.length > 5000) continue; if (e.kind === 'directory') { if (n < 8) await walk(e, pre + e.name + '/', n + 1); } else if (WANT.test(e.name)) { const f = await e.getFile(); out.push(item(s.app, pre + e.name, f.size + ':' + f.lastModified, f.lastModified, async () => { const g = await e.getFile(); return [typed(g, e.name)]; })); } } };
     await walk(s.h, '', 0); return out;
@@ -238,7 +238,7 @@
       if (m === 'file') { const fs = await files(), a = app; if (!fs.length) return; done(await run(async () => fs.map(f => item(a, f.webkitRelativePath || f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true)); }
       else if (m === 'dir') { const s = await pickDir(app); await add(s); const R = await sync(s, true); if (R) { R.none = 0; R.sync = R.neu + R.upd + R.same > 0; } done(R); }
       else if (m === 'drive') { await drv().readToken(true); const s = { k: 'drive', app, name: '' }; await add(s); const R = await sync(s, true); if (R) R.sync = !R.none; done(R); }
-      else if (m === 'src') { const s = src[+b.dataset.i]; if (!s) return; const v = s.again ? 'now' : await FA().dialog({ title: APPS[s.app].n, options: [{ label: '現在同步', value: 'now' }, { label: '停止同步', value: 'off' }] });
+      else if (m === 'src') { const s = src[+b.dataset.i]; if (!s) return; if (s.again && s.k === 'native') { const n = await pickDir(s.app); s.name = n.name; s.again = 0; s.t = 0; await put('src', src); }   /* 資料夾權限沒了：重選一次才有用 */ const v = s.again || s.t === 0 ? 'now' : await FA().dialog({ title: APPS[s.app].n, options: [{ label: '現在同步', value: 'now' }, { label: '停止同步', value: 'off' }] });
         if (v === 'off') { src = src.filter(x => x !== s); if (s.k === 'native' && NM()) NM().clear(); if (s.k === 'drive' && !src.some(x => x.k === 'drive')) { const d = drv(); if (d && d.readOff) d.readOff(); } await put('src', src); paint(); } else if (v === 'now') { const R = await sync(s, true); if (R) R.sync = !R.none; done(R); } }
     } catch (x) { oops(x); }
   }
@@ -255,6 +255,6 @@
   #ntFiles#ntFiles .mvBad{padding:22px 8px;color:var(--ink)}#ntFiles#ntFiles .mvBad p{display:flex;gap:16px;justify-content:space-between;margin:12px 0 0;font-size:15px}#ntFiles#ntFiles .mvBad p b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ntFiles#ntFiles .mvBad p span{flex:none;color:var(--mut)}
   @media(max-width:640px){#ntFiles#ntFiles .mvSt li{flex-direction:row;align-items:center;padding:16px 48px 16px 18px}#ntFiles#ntFiles .mvSt{grid-template-columns:1fr;gap:10px}#ntFiles#ntFiles .mvApps{grid-template-columns:1fr 1fr}#ntFiles#ntFiles .mvApps button{height:116px}#ntFiles#ntFiles .mvSt em{top:calc(50% - .7em)}}`;
   D.head.append(st);
-  window.__ntMove = { draw, run: (fs, a) => run(async () => fs.map(f => item(a || 'gn', f.path || f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true), sync: tick, sources: async () => { await load(); return src; }, _led: () => led, _sdocx: sdocx, _zip: zipList };
+  window.__ntMove = { draw, run: (fs, a) => run(async () => fs.map(f => item(a || 'gn', f.path || f.name, f.size + ':' + f.lastModified, f.lastModified, async () => [f])), true, true), sync: tick, _sync: sync, sources: async () => { await load(); return src; }, _led: () => led, _sdocx: sdocx, _zip: zipList };
 })();
 

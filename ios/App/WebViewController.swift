@@ -166,6 +166,11 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         case "save":
             guard let b64 = o["data"] as? String, let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) else { return say("存檔失敗") }
             save(data, name: o["name"] as? String ?? "download")
+        case "movePick":
+            files.move.pick(from: front) { [weak self] ok, text in
+                self?.web.callAsyncJavaScript("window.__ntMoveResult && window.__ntMoveResult(ok, text)", arguments: ["ok": ok, "text": text], in: nil, in: .page)
+            }
+        case "moveClear": files.move.clear()
         case "print":
             printHTML(o["html"] as? String ?? "", name: o["name"] as? String ?? "Note Things")
         default: break

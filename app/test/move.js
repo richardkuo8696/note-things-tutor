@@ -1,5 +1,5 @@
 // 從其他 App 搬過來（app/move.js）：壓縮檔、資料夾分類、重複不再搬、改過的更新、自己寫的不動、雲端硬碟自己找到、三星原始檔（測試版才有）。
-// node app/test/move.js [zip|drive|raw|view]　raw 要先 MOVE_RAW=1 python3 app/build.py，測完記得再建一次正式版
+// node app/test/move.js [zip|drive|native|raw|view]　raw 要先 MOVE_RAW=1 python3 app/build.py，測完記得再建一次正式版
 const { open, sleep } = require('./h.js'), zlib = require('zlib'), fs = require('fs'), only = process.argv[2], out = [];
 const ok = (t, c, v) => { out.push(!!c); console.log((c ? '過 ' : '壞 ') + t + (v === undefined ? '' : ' ' + JSON.stringify(v))); };
 const until = async (f, ms = 20000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await f().catch(() => 0); if (v) return v; await sleep(200); } return v; };
@@ -39,6 +39,18 @@ const T = {
     const g = log.length; await back(); ok('沒改就不下載', !log.slice(g).some(x => /alt=media/.test(x)), log.slice(g).length);
     const id = B.find(b => b.t === '第一章').id; await N().evaluate(id => window.__hnqLibApi.update(ix => ({ ...ix, notebooks: ix.notebooks.map(n => n.id === id ? { ...n, trashedAt: new Date() } : n) })), id); F.f1.md5Checksum = 'm1c'; await back(); ok('自己丟掉的不再放回來', !(await N().evaluate(() => window.__hnqLib().get().index.notebooks.some(n => n.title === '第一章' && !n.trashedAt))));
     bad = 401; const p = await a.pg.evaluate(() => top.__pop); await back(); await N().evaluate(() => { const h = document.querySelector('#nfHead [data-m=home]'); if (h) h.click(); }); await sleep(400); const row = await N().evaluate(() => document.querySelector('[data-m=src]').innerText); ok('授權過期：說再連一次，不自己開視窗', /再連/.test(row) && p === await a.pg.evaluate(() => top.__pop), row); ok('沒有錯誤', !a.errs.length, a.errs); await a.close();
+  },
+  /* iPad 外殼的資料夾：list、file 回傳 Promise；權限沒了要重選。MOVE_PDFS=資料夾 可以換成真的 PDF 來搬 */
+  async native() {
+    const a = await open({ wait: 6000 }); await files(a); const N = () => a.N(), n0 = (await books(a)).length, dir = process.env.MOVE_PDFS, src = dir ? fs.readdirSync(dir).filter(f => /pdf$/i.test(f)).map(f => ['真的/' + f, fs.readFileSync(dir + '/' + f)]) : [['物理/第一章.pdf', pdf(2, 'a')], ['雜記.pdf', pdf(1, 'b')]];
+    await N().evaluate(L => { const F = L.map(([p, b]) => [p, Uint8Array.from(atob(b), c => c.charCodeAt(0))]); window.__off = 0; window.__picks = 0;
+      window.NTMove = { pick() { window.__picks++; window.__off = 0; setTimeout(() => window.__ntMoveResult(true, '匯出'), 50); }, clear() {}, list: async () => window.__off ? null : JSON.stringify(F.map(([p, b]) => ({ id: p, path: p, size: b.length, t: 1.75e12 }))), file: async id => new Blob([F.find(f => f[0] === id)[1]]) }; }, src.map(([p, b]) => [p, b.toString('base64')]));
+    await N().evaluate(() => window.__ntFilesApi.go('move')); await N().click('[data-m=app][data-a=gn]'); await sleep(300); await N().evaluate(() => { const o = document.querySelector('[data-m=once]'); if (o && !document.querySelector('[data-m=dir]')) o.click(); }); await sleep(200); const t0 = Date.now(); await N().click('[data-m=dir]');
+    const t = await until(() => N().evaluate(() => { const b = document.querySelector('.mvBox>b:not(.mvN)'); return b && document.querySelector('#nfList').innerText; }), 90000), B = await books(a); ok('選資料夾就整批搬進來', B.length === n0 + src.length, [t, Date.now() - t0 + 'ms', B.map(b => [b.t, b.s, b.p])]);
+    if (dir) for (const [i, b] of B.filter(b => b.s === '真的').entries()) fs.writeFileSync('/tmp/mv-real-' + i + '.png', Buffer.from(await N().evaluate(async id => { const p = (await window.__hnqLoadNb(id))[0], u = new Uint8Array(await (await window.__hnqPageImg(p, 700, 'image/png')).arrayBuffer()); let r = ''; for (let i = 0; i < u.length; i += 8192) r += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(r); }, b.id), 'base64'));
+    const back = () => N().evaluate(async () => { const s = await window.__ntMove.sources(); s.forEach(x => x.t = 0); await window.__ntMove.sync(); return s.map(x => [x.k, !!x.again]); }); await back(); ok('再同步不重複', (await books(a)).length === B.length);
+    await N().evaluate(() => { window.__off = 1; }); ok('資料夾權限沒了：標成要再連', (await back())[0][1] === true); await N().evaluate(() => { const h = document.querySelector('#nfHead [data-m=home]'); if (h) h.click(); }); await sleep(400); await N().click('[data-m=src]'); await sleep(3000);
+    ok('按一下就重選資料夾、又連上', await N().evaluate(async () => window.__picks === 2 && !(await window.__ntMove.sources())[0].again)); ok('沒有錯誤', !a.errs.length, a.errs); await a.close();
   },
   async raw() {
     const W = (...x) => Buffer.concat(x.map(v => Buffer.isBuffer(v) ? v : Buffer.from(v))), u8 = v => Buffer.from([v]), u16 = v => { const b = Buffer.alloc(2); b.writeUInt16LE(v); return b; }, u32 = v => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; }, i64 = v => { const b = Buffer.alloc(8); b.writeBigInt64LE(BigInt(v)); return b; }, f32 = v => { const b = Buffer.alloc(4); b.writeFloatLE(v); return b; }, f64 = v => { const b = Buffer.alloc(8); b.writeDoubleLE(v); return b; }, str = s => W(u16(s.length), Buffer.from(s, 'utf16le')), H = Buffer.alloc(32);

@@ -15,12 +15,12 @@ Richard：一個連接鈕，找到其他筆記 App 的資料夾，整個搬進�
 | 種類 | 怎麼拿 | 之後自己同步 |
 |---|---|---|
 | 選檔案 | 可多選、可以是壓縮檔（Goodnotes 選資料夾匯出就是一個壓縮檔） | 不會 |
-| 資料夾 | 平板 App 用外殼的 NTMove（要新的 APK 才有）；電腦用 showDirectoryPicker | 會 |
+| 資料夾 | 平板、iPad App 用外殼的 NTMove（NTMove.java、ios/App/MoveFolder.swift；要新的安裝檔才有）；電腦用 showDirectoryPicker | 會 |
 | Google 雲端硬碟 | 自己找名字是 Goodnotes、Notability 的資料夾 | 會 |
 
 - 雲端硬碟要另外一把唯讀權杖（drive.readonly，mixa/drive.js 的 readToken）。原本的 drive.file 看不到別的 App 建的檔案。只有按「連雲端硬碟」才開 Google 視窗；過期就顯示「按一下，再連一次」。
 - drive.readonly 是 Google 的「受限」權限：公開給名單外的人用之前要過 Google 驗證。
-- iPad 外殼沒有選資料夾和 Google 登入，只有「選檔案」。
+- iPad 外殼沒有 Google 登入，所以沒有雲端硬碟；可以選資料夾、選檔案。
 
 ## 同步
 檔案頁開著、沒在上課，每個來源 10 分鐘看一次。帳記在 IndexedDB `nt_move`（led＝哪一份變成哪一本、src＝連了哪些、old＝換下來等著清的檔）。
@@ -34,5 +34,5 @@ Richard：一個連接鈕，找到其他筆記 App 的資料夾，整個搬進�
 - 選完的那頁、搬好的那頁各留一個空的 `<div data-nt-gest></div>`。
 
 ## 檢查
-`node app/test/move.js`（zip、drive）；`view` 拍畫面；`raw` 要先用 MOVE_RAW=1 建。
+`node app/test/move.js`（zip、drive、native；MOVE_PDFS=資料夾 可以拿真的 PDF 來搬）；`view` 拍畫面；`raw` 要先用 MOVE_RAW=1 建。
 沒測過：真的 Google 帳號、真的 Goodnotes／Notability／三星匯出的檔、真平板。
