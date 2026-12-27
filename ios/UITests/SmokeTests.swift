@@ -59,6 +59,7 @@ final class SmokeTests: XCTestCase {
         const b = window.__v5Bridge(window); b.go('notes'); await new Promise(r => setTimeout(r, 12000));
         const N = document.getElementById('fN').contentWindow, o = {}, t0 = Date.now(), at = k => { o.step = k + ' ' + (Date.now() - t0) + 'ms'; };
         const work = (async () => {
+        at('load'); while (!(N.__ntMove && N.NTMove && N.__hnqLib)) await new Promise(r => setTimeout(r, 300));
         at('list'); o.list = JSON.parse(await N.NTMove.list()).map(f => f.path).sort();
         at('outside'); o.outside = await N.fetch('/__move/file?id=' + encodeURIComponent('../move.json')).then(r => r.status);
         const s = { k: 'native', app: 'gn', name: 'move' }, n = r => r && [r.neu, r.upd, r.same, r.bad.length];

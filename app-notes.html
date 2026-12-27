@@ -273,7 +273,7 @@ nav[aria-label="工具列"]>button:is([aria-label="計算機"],[aria-label="設�
 .nqLzOn ._brushBtn_1471r_129[aria-pressed=true]:not(.nqLzB){background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}
 .nqLzB .ic{overflow:visible}.nqLzB[aria-pressed=true] .ic circle{filter:drop-shadow(0 0 3px currentColor)}
 html.nq-laserpen nav[aria-label="工具列"] ._tool_f8zd9_13[aria-label="筆"]{box-shadow:0 0 0 2px var(--nqLzC,#ff3b30) inset}
-</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet"><script>window.__v5Desk=function(){try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P&&P.bg)return P.bg}catch(e){}return"#1e1c19"}</script><style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,#nqpModel+small{display:none!important}</style><script id="ntView">
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet"><script>window.__v5Desk=function(){try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P&&P.bg)return P.bg}catch(e){}return"#1e1c19"};try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P){var m={bg:"bg",bd:"bg",s1:"s1",s2:"s2",ink:"ink",mut:"mut",dim:"dim",hair:"hair",g1:"g1",g2:"g2",on:"on",sh:"sh"};for(var k in m)document.documentElement.style.setProperty("--v5"+k,P[m[k]])}}catch(e){}</script><style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,#nqpModel+small{display:none!important}</style><script id="ntView">
 /* 視角：筆記畫面只有使用者自己捲、縮放、跳頁時才會動，其他時候都留在原本的地方（12/27 Richard）。
    以前的根因：畫面大小一變（鍵盤、系統列、並排、轉向、工具列換排）或筆記重新載入，好幾段程式各自「符合寬度」再「回到頁首」。
    現在只有這裡決定：記住最後一次由使用者決定的視角（哪一頁、畫面上什麼高度、多大），大小變了就從那份記錄換算，不從換算過的再換算，所以來回切會回到一模一樣。
@@ -3190,7 +3190,7 @@ html.nq-narrow #nqCard.sized{max-width:min(62vw,420px)!important;max-height:42vh
 /* 紙張外圍的桌面（12/20 Richard：淺色太刺眼）：預設風格（跟隨系統／淺色／深色）一律深灰底＋中間一點暖金光暈，
    和學習模式深色同一種質感；自訂風格（data-nqstyle）照它自己的顏色。 */
 html:not([data-nqstyle]){--desk:#1e1c19!important}
-html:not([data-nqstyle]) body{background:radial-gradient(110% 90% at 50% 38%,#2f2a22 0%,#211f1b 48%,#161514 100%) fixed!important}
+html:not([data-nqstyle]) body{background:var(--v5bd,radial-gradient(110% 90% at 50% 38%,#2f2a22 0%,#211f1b 48%,#161514 100%) fixed)!important}
 /* 筆記本動畫（12/20 Richard：過渡不好看）：原本全部彈出都用很強的彈簧（從很小彈到 117% 再縮回），看起來跳、廉價。
    全域彈簧改成輕微回彈；工具面板改成從按鈕下方輕輕落下、0.32 秒，不再從一個點長大。 */
 html{--spring:cubic-bezier(.28,.4,.1,1)!important}
@@ -3275,7 +3275,7 @@ html[data-theme=dark] .pbd[style*="#1d1d1f"] i,html[data-theme=dark] .pbd[style*
 /* 外框傳來的整個 App 配色 */
 window.__v5Pal = function (P) {
   var r = document.documentElement.style, set = function (k, v) { r.setProperty(k, v); };
-  set('--v5bg', P.bg); set('--v5s1', P.s1); set('--v5s2', P.s2); set('--v5ink', P.ink); set('--v5mut', P.mut); set('--v5dim', P.dim);
+  set('--v5bg', P.bg); set('--v5bd', P.bg); set('--v5s1', P.s1); set('--v5s2', P.s2); set('--v5ink', P.ink); set('--v5mut', P.mut); set('--v5dim', P.dim);
   set('--v5hair', P.hair); set('--v5g1', P.g1); set('--v5g2', P.g2); set('--v5on', P.on); set('--v5sh', P.sh);
   var f = document.getElementById('ntFiles'); if (!f) return;
   var V = { '--bg': P.bg, '--pane': P.s1, '--ink': P.ink, '--mut': P.mut, '--line': P.hair, '--fill': P.dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.05)',

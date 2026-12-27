@@ -102,10 +102,10 @@ def main():
     n = g['rep'](n, 'function be(){return{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}',
                  'function be(){return{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}', 'v5 notes default grid paper')
     # 紙張外圍桌面：跟外框現在的底色一樣。以前先塗深暖灰（12/20），等 notes-ui 的 desk() 再改回來，
-    # 慢的平板打開筆記時會先看到一整片黑。單獨開筆記頁（沒有外框）才用深暖灰。
+    # 慢的平板打開筆記時會先看到一整片黑。網頁自己的底色（notes.css）也一樣，在 <head> 就先換好。單獨開筆記頁（沒有外框）才用深暖灰。
     n = g['rep'](n, 'const desk = custom ? st.d : dark ? "#111113" : "#e8e8ed";', 'const desk = custom ? st.d : window.__v5Desk();', 'v5 notes dark desk')
     n = g['rep'](n, 'n.setDesk(r.matches?`#111113`:`#e8e8ed`)', 'n.setDesk(window.__v5Desk())', 'v5 notes dark desk init')
-    n = no_manifest(head_inject(n, '<script>window.__v5Desk=function(){try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P&&P.bg)return P.bg}catch(e){}return"#1e1c19"}</script>', 'notes'))
+    n = no_manifest(head_inject(n, '<script>window.__v5Desk=function(){try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P&&P.bg)return P.bg}catch(e){}return"#1e1c19"};try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P){var m={bg:"bg",bd:"bg",s1:"s1",s2:"s2",ink:"ink",mut:"mut",dim:"dim",hair:"hair",g1:"g1",g2:"g2",on:"on",sh:"sh"};for(var k in m)document.documentElement.style.setProperty("--v5"+k,P[m[k]])}}catch(e){}</script>', 'notes'))
     n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
 
     t = g['build_tutor']()
