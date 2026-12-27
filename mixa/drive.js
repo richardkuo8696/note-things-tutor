@@ -49,6 +49,21 @@
       tc.requestAccessToken({ prompt: '' });
     });
   }
+  /* 「從其他 App 搬過來」（12/27，app/move.js）：drive.file 看不到別的 App 建的資料夾，要讀 Goodnotes、Notability 的自動備份得另外要「唯讀」。
+     跟上面那把權杖完全分開：只有按「連雲端硬碟」才要、只讀不寫，不會拿去做備份。一樣的規則：不是自己按的就絕對不開 Google 視窗（App 外殼的安靜更新不會跳畫面，可以）。 */
+  let rtok = null; try { rtok = JSON.parse(SS.get('nt_move_tok') || 'null'); } catch (e) {}
+  const readOk = () => ready() && (NAT ? typeof NAT.driveRead === 'function' : !inApp), readLive = () => !!(rtok && rtok.exp > Date.now() + 60000);
+  async function readToken(interactive) {
+    if (readLive()) return rtok.t; if (!readOk()) throw new Error('這個版本還不能讀雲端硬碟');
+    const keep = (t, s) => { rtok = { t, exp: Date.now() + s * 1000 }; SS.set('nt_move_tok', JSON.stringify(rtok)); return t; };
+    if (NAT) return new Promise((ok, no) => { const cb = (good, v) => good && v ? ok(keep(v, 3300)) : no(new Error(v || '沒有授權')); try { window.__ntDriveReadResult = cb; if (top !== window) top.__ntDriveReadResult = cb; } catch (e) {} NAT.driveRead(!!interactive); });
+    if (!interactive) throw Object.assign(new Error('要再連一次'), { again: 1 });
+    await loadGis();
+    return new Promise((ok, no) => google.accounts.oauth2.initTokenClient({ client_id: CID, scope: 'https://www.googleapis.com/auth/drive.readonly', include_granted_scopes: false,
+      callback: r => r && r.access_token ? google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/drive.readonly') ? no(new Error('要勾選允許讀取')) : ok(keep(r.access_token, +r.expires_in || 3600)) : no(new Error('沒有授權')),
+      error_callback: e => no(Object.assign(new Error('沒有連上'), { closed: e && e.type === 'popup_closed' })) }).requestAccessToken({ prompt: '' }));
+  }
+  const readOff = () => { rtok = null; SS.set('nt_move_tok', ''); };
   async function api(url, o = {}) {
     const t = await token(false); const r = await fetch(url, Object.assign({}, o, { headers: Object.assign({ Authorization: 'Bearer ' + t }, o.headers || {}) }));
     if (r.status === 401) { tok = ''; SS.set('mixa_gdrive_tok', ''); throw new Error('授權過期，請按「同步」'); }
@@ -151,6 +166,6 @@
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
   /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
-  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, ensure, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
+  window.__mixDrive = { readOk, readLive, readToken, readOff, sync, dirty, off, state: () => state, token, pick: pickFolder, auto, ensure, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();

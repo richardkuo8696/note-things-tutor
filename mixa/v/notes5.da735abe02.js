@@ -339,7 +339,7 @@
     if (window.__ntCloudView && !MG) F.push({ id: 'cloud', name: '雲端硬碟', color: '', cloud: true });
     /* 裝置資料夾、雲端硬碟、匯出、還原合成一頁；前兩個的內容從這頁點進去 */
     if (MG) F.push({ id: 'sync', name: '備份與同步', color: '', cloud: true });
-    var subV = MG && (sel === 'dev' || sel === 'cloud'), side = subV ? 'sync' : sel;
+    var subV = MG && (sel === 'dev' || sel === 'cloud' || (sel === 'move' && window.__ntMove)), side = subV ? 'sync' : sel;
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
     if (sel === 'trash' && !trash.length) side = sel = 'all';
     if (!subV && !F.some(function (f) { return f.id === sel; })) side = sel = 'all';
@@ -360,6 +360,7 @@
       hl.style.transform = 'translateY(' + y + 'px)'; hl.style.height = on.offsetHeight + 'px'; selY = y;
     };
     if (sel === 'sync') { lastKey = 'sync'; $('nfList').classList.remove('sw'); MG.drawSync($('nfHead'), $('nfList')); place(); return; }
+    if (sel === 'move' && window.__ntMove) { lastKey = 'move'; $('nfList').classList.remove('sw'); window.__ntMove.draw($('nfHead'), $('nfList')); place(); return; }
     if (sel === 'dev' && window.__ntDev) { lastKey = 'dev'; $('nfList').classList.remove('sw'); window.__ntDev.draw($('nfHead'), $('nfList')); place(); return; }
     if (sel === 'vid' && window.__ntLesVid) { lastKey = 'vid'; $('nfList').classList.remove('sw'); window.__ntLesVid.draw($('nfHead'), $('nfList')); place(); return; }
     if (sel === 'cloud' && window.__ntCloudView) { lastKey = 'cloud'; $('nfList').classList.remove('sw'); window.__ntCloudView.draw($('nfHead'), $('nfList')); place(); return; }
@@ -459,7 +460,7 @@
   /* 給 handout.js（一鍵講義、雲端硬碟）用 */
   var subjectsOf = function (l) { var s = st(); if (l === mode()) return (s && s.index && s.index.subjects) || []; return (other && other.lib === l && other.index && other.index.subjects) || []; };
   window.__ntFilesApi = {
-    toast: toast, dialog: dialog, switchTo: switchTo, subjects: subjectsOf,
+    toast: toast, dialog: dialog, switchTo: switchTo, colors: COLORS, subjects: subjectsOf,
     sel: function () { return sel; },
     go: function (id, r) { from = r || null; sel = id; draw(); from = null; }, soft: soft, move: mv,
     selName: function () { var id = selSub(); if (!id) return ''; var x = subjectsOf(selLib()).find(function (y) { return y.id === id; }); return x ? x.name : ''; },
