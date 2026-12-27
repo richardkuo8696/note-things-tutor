@@ -325,12 +325,12 @@
     if (n >= 3 && vals.every(v => v >= 0)) return pickBy(L[0].label, [null, null, 'lollipop']);
     return null; };
   const barsIcons = (p, L, vals) => {
-    const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), lw0 = Math.max(60, ...L.map(it => W(it.label, 22))) + 20, mx = Math.max(...vals), d = 34, gy = 58, half = p._ar >= 3 ? Math.ceil(L.length / 2) : L.length, cwd = lw0 + mx * (d + 8) + 72;   /* 又寬又矮的框：排成左右兩欄 */
+    const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), lw0 = Math.max(60, ...L.map(it => W(it.label, 22))) + 20, mx = Math.max(...vals), d = 34, gy = 58, half = p._ar >= 3 ? Math.ceil(L.length / 2) : L.length, cwd = lw0 + mx * (d + 8) + 72 + Math.max(0, ...L.map(it => it.note ? W(it.note, 18) + 10 : 0));   /* 又寬又矮的框：排成左右兩欄 */
     L.forEach((it, i) => { const y = i % half * gy, lw = lw0 + Math.floor(i / half) * cwd, c = col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
       txt(sv, it.label, lw - 18, y + 1, { anchor: 'end', base: 'central', size: 22, weight: hot ? 800 : 600, k: 'bl:' + id });
       for (let k = 0; k < vals[i]; k++) el('rect', { x: lw + k * (d + 8), y: y - d / 2, width: d, height: d, rx: 5, fill: dim ? soft(c, .4) : c, 'data-k': 'bi:' + id + ':' + k }, sv);
       for (let k = vals[i]; k < mx; k++) el('rect', { x: lw + k * (d + 8) + 2, y: y - d / 2 + 2, width: d - 4, height: d - 4, rx: 4, fill: 'none', stroke: HAIR, 'stroke-width': 1.3 }, sv);
-      txt(sv, fmt(vals[i]) + unit, lw + mx * (d + 8) + 10, y + 1, { anchor: 'start', base: 'central', size: 21, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); });
+      txt(sv, fmt(vals[i]) + unit, lw + mx * (d + 8) + 10, y + 1, { anchor: 'start', base: 'central', size: 21, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); if (it.note) txt(sv, it.note, lw + mx * (d + 8) + 22 + W(fmt(vals[i]) + unit, 21), y + 1, { anchor: 'start', base: 'central', size: 18, fill: SUB, k: 'bn:' + id }); });
     G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -40);
     return sv; };
   const barsLolli = (p, L, vals, rank) => {
@@ -346,7 +346,7 @@
     for (let k = 0; k < (half < L.length ? 2 : 1); k++) el('line', { x1: lw + k * cwd, y1: -22, x2: lw + k * cwd, y2: ((k ? L.length - half : half) - 1) * gy + 22, stroke: '#c9c9d0', 'stroke-width': 2 }, sv);
     G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -44);
     return sv; };
-  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; if (p.diff || p.ratio || p.mode || (p.ref ?? p.baseline ?? p.target ?? p.goal) != null || arr(p.items).some(it => it && it.unit)) return f0(p);   /* 標差額、逐項加減：走基本款 */
+  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; if (p.diff || p.ratio || p.mode || (p.ref ?? p.baseline ?? p.target ?? p.goal) != null || arr(p.items).some(it => it && it.unit)) { const L9 = items(p.items), was = L9[0] && MEMO.get('bars|' + (p.id || '') + '|' + String(L9[0].label)); return f0(was && !p.dir && !p.diff && !p.ratio && !p.mode ? { ...p, dir: 'h' } : p); }   /* 前一格是橫的（棒棒糖、排名、方格），多一條對照線還是橫的，不要整張轉九十度 */   /* 標差額、逐項加減：走基本款 */
       /* 只指定其中一兩根的顏色＝那幾根是重點：其他的一律灰，不要再配別的顏色搶（12/27） */ { const I = items(p.items), n = I.filter(it => it.color != null).length; if (n && n < I.length) p = { ...p, items: I.map(it => it.color != null ? it : { ...it, color: '#aeb4c2' }) }; }
       /* 同一種量的長條用同一個顏色：每根各一色像積木，而且顏色沒有意思；老師自己指定顏色、或只有兩根要對照時照舊 */
       { const I = items(p.items); if (auto() && I.length > 2 && I.every(it => it.color == null)) p = { ...p, items: I.map(it => ({ ...it, color: '藍' })) }; } const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
@@ -401,7 +401,7 @@
   /* ================= table：表格（以前是黑色粗框、灰表頭，跟其他圖的風格不搭） ================= */
   { const css = document.createElement('style'); css.textContent = 'table.sbt.s2.s2{border:0!important;border-radius:0;overflow:visible;font-size:23px;background:none}table.sbt.s2.s2 th{background:none!important;color:inherit;font-size:20px;font-weight:600;border-bottom:1.6px solid var(--tc)!important;padding:6px 22px 12px}table.sbt.s2.s2 th+th,table.sbt.s2.s2 td+td{border-left:0!important}' +
       'table.sbt.s2.s2 td{background:none!important;border-top:1px solid #e6e7ec!important;padding:14px 22px;font-variant-numeric:tabular-nums}table.sbt.s2.s2 tr:nth-child(2) td{border-top:0!important}table.sbt.s2.s2.fc td:first-child,table.sbt.s2.s2.fc th:first-child{font-weight:650;text-align:left;padding-left:8px}table.sbt.s2.s2 td.num{text-align:right}' +
-      'table.sbt.s2.s2 td[data-hl]{background:#fdeee5!important;box-shadow:none!important;border-radius:8px;color:#b8451a;font-weight:700!important}' +
+      'table.sbt.s2.s2 td[data-hl]{background:#fdeee5!important;box-shadow:none!important;border-radius:0;color:#b8451a;font-weight:700!important}' +
       'table.sbt.s2.s2 .ok,table.sbt.s2.s2 .no,table.sbt.s2.s2 .mid{display:inline-block;min-width:32px;height:32px;line-height:32px;border-radius:16px;font-weight:700;font-size:19px;text-align:center;box-shadow:inset 0 0 0 1.5px currentColor}table.sbt.s2.s2 .ok{color:#2e9d55}table.sbt.s2.s2 .no{color:#d1453b}table.sbt.s2.s2 .mid{color:#b98a00}';
     document.head.appendChild(css); }
   /* hl 的寫法統一成 [[列, 欄]]：模型會寫 "1:1"、"1,2"、{r,c}、整列 2（以前 "1:1" 會讓整張表畫不出來） */
@@ -525,7 +525,7 @@
       /* 年份寫在 year、date、time、when 或寫在事件前面都算：以前直排（縮到旁邊）的那一種只認 t，縮過去年份就不見了（12/26） */
       const L = items(p.items || p.events).map(it => { if (it.t != null && it.label !== String(it.t)) return it; const y = [it.year, it.date, it.time, it.when, it.period, it.t].find(v => v != null && typeof v !== 'object'), nm = [it.event, it.text, it.title, it.name, it.what, it.label].find(v => v != null && String(v) !== String(y)); if (y != null && nm != null) return { ...it, t: y, label: String(nm) }; const m = String(it.label || '').match(/^\s*((?:西元)?前?\s*\d{1,4}(?:\s*[-–~～]\s*\d{1,4})?\s*(?:年代|世紀|年)?)\s*[:：,，]?\s+(\D.*)$/); return y == null && m ? { ...it, t: m[1], label: m[2] } : it; });
       if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl); if (p._side || L.length >= 7 && AW() < 1250 && L.some(it => W(String(it.label || ''), 20) > (AW() - 60) / L.length * 1.6)) return tlSide(p, L, cur);
-      const s = keep('timeline', p, String(L[0].label || ''), () => pickTimeline(p, L)); try { if (s === 'zig' && AW() >= 600) return tlZig(p, L, cur); if (s === 'ribbon' && (AW() - 20) / L.length >= 120) return tlRibbon(p, L, cur); } catch (e) { console.warn('timeline style', s, e); }
+      const s = keep('timeline', p, String(L[0].t ?? L[0].label ?? ''), () => pickTimeline(p, L)); try { if (s === 'zig' && AW() >= 600) return tlZig(p, L, cur); if (s === 'ribbon' && (AW() - 20) / L.length >= 120) return tlRibbon(p, L, cur); } catch (e) { console.warn('timeline style', s, e); }
       return f0(p); }; }
 
   /* ================= tree：心智圖（第七批） =================
