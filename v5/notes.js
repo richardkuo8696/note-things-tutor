@@ -13,7 +13,7 @@
         var b = e.target.closest('button[data-a]'); if (!b) return; close();
         var f = document.getElementById('nfFile'), a = b.dataset.a;
         if (a === 'pdf' && f) { f.accept = 'application/pdf'; f.click(); }
-        else if (a === 'any' && f) { f.accept = 'application/pdf,image/*'; f.click(); }
+        else if (a === 'any' && f) { f.accept = window.__ntOffice ? window.__ntOffice.accept() : 'application/pdf,image/*'; f.click(); }
         else if (a === 'move') window.__ntFilesApi.go('move');
         else if (a === 'dir') window.__ntFilesApi.newFolder();
         else if (a === 'img' && f) { f.accept = 'image/*'; f.click(); }
