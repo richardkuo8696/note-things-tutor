@@ -23,12 +23,12 @@
     ['teacher', /teacher|professor|lecturer|instructor|tutor|老師|教師|教授|講師|家教/i], ['student', /student|pupil|learner|學生|同學|學員|小明|小華|小美/i],
     ['scientist', /scientist|chemist|researcher|physicist|biologist|科學家|研究員|化學家|物理學家/i], ['doctor', /doctor|nurse|physician|medic|醫生|醫師|護士|護理/i],
     ['worker', /worker|engineer|builder|construction|labor|工人|工程師|勞工|技師/i], ['chef', /chef|cook|廚師/i], ['astronaut', /astronaut|cosmonaut|太空人/i],
-    ['scholar', /poet|scholar|ancient|confucius|李白|杜甫|孔子|蘇軾|詩人|文人|古人|書生|夫子|作者|陶淵明|王維|韓愈|柳宗元/i], ['king', /king|queen|emperor|monarch|皇帝|國王|女王|君王|天子|帝/i],
-    ['elder', /elder|grandpa|grandma|old ?(man|woman)|老人|爺爺|奶奶|阿公|阿嬤|長輩|老翁/i], ['child', /child|kid|boy|girl|baby|小孩|兒童|男孩|女孩|孩子|嬰兒/i],
+    ['scholar', /poet|scholar|ancient|confucius|李白|杜甫|孔子|蘇軾|詩人|文人|古人|書生|夫子|作者|陶淵明|王維|韓愈|柳宗元|諸葛亮|孔明|周瑜|曹操|劉備|關羽|張飛|孫權|魯肅|司馬懿|馬謖|趙雲|軍師|將軍|使者|挪亞|諾亞|摩西|亞伯拉罕|耶穌|門徒|先知|祭司|法老/i], ['king', /king|queen|emperor|monarch|皇帝|國王|女王|君王|天子|帝/i],
+    ['elder', /elder|grandpa|grandma|old ?(man|woman)|老人|爺爺|奶奶|阿公|阿嬤|長輩|老翁|祖父|祖母|外公|外婆/i], ['child', /child|kid|boy|girl|baby|小孩|兒童|男孩|女孩|孩子|嬰兒/i],
     ['business', /business|manager|boss|ceo|merchant|商人|老闆|經理|上班族/i], ['farmer', /farmer|農夫|農民/i], ['athlete', /athlete|runner|player|運動員|選手/i],
     ['police', /police|officer|警察/i], ['artist', /artist|painter|畫家|藝術家/i], ['programmer', /programmer|developer|coder|工程|程式設計師/i]];
   const POSES = [['wave', /wave|hello|hi\b|揮手|打招呼/i], ['point', /point|present|explain|指|講解|說明/i], ['raise', /raise|ask|question|舉手|發問|提問/i], ['think', /think|wonder|ponder|confus|思考|想|疑惑|困惑/i], ['read', /read|study|book|讀|看書|閱讀|讀書/i], ['cheer', /cheer|happy|win|celebrat|歡呼|開心|成功|答對/i]];
-  const FEM = /woman|girl|female|she\b|her\b|queen|grandma|nurse|女|她|媽|奶奶|阿嬤|姐|姊|妹|小美/i, MAL = /\bman\b|boy|male|\bhe\b|king|grandpa|男|他|爸|爺爺|阿公|哥|弟/i;
+  const FEM = /woman|girl|female|she\b|her\b|queen|grandma|nurse|女|她|媽|奶奶|阿嬤|祖母|外婆|姐|姊|妹|小美/i, MAL = /\bman\b|boy|male|\bhe\b|king|grandpa|男|他|爸|爺爺|阿公|祖父|外公|哥|弟/i;
   const person = (q, key) => {
     const h = hash(key || q), s = q.toLowerCase(); let role = (ROLES.find(([, re]) => re.test(q)) || ['person'])[0], pose = (POSES.find(([, re]) => re.test(q)) || [null])[0];
     const fem = FEM.test(q) ? 1 : MAL.test(q) ? 0 : (h >>> 3) & 1, skin = SKIN[(h >>> 5) % 4], hairC = role === 'elder' ? '#d8d8dc' : HAIR[(h >>> 8) % HAIR.length], cloth = CLOTH[/\bc([0-7])\b/.test(q) ? +q.match(/\bc([0-7])\b/)[1] : (h >>> 11) % CLOTH.length], pants = ['#2f3a4f', '#3a3f45', '#4a5a7a', '#5b4636'][(h >>> 14) % 4];
@@ -525,20 +525,21 @@
   Object.keys(P).forEach(k => { if (!NAMES[k]) NAMES[k] = k; });
   ZH.push(['旗子', 'flag'], ['國旗', 'flag'], ['鈴鐺', 'bell'], ['鈴鐺', 'bell'], ['月曆', 'calendar'], ['日曆', 'calendar'], ['寺廟', 'temple'], ['廟宇', 'temple'], ['海', 'seawave'], ['大海', 'seawave'], ['島', 'island'], ['森林', 'pine'], ['閃電', 'lightning'], ['包裹', 'box'], ['藥丸', 'medicine'], ['拼圖', 'puzzle'], ['白飯', 'rice'], ['筆電', 'laptop'], ['筆記型電腦', 'laptop']);
   const PERSON_EN = /^(user|users|person|people|man|woman|boy|girl|child|kid|baby|student|teacher|professor|scientist|doctor|nurse|worker|engineer|chef|cook|astronaut|poet|scholar|king|queen|emperor|grandpa|grandma|elder|old man|old woman|businessman|businesswoman|farmer|athlete|runner|police|policeman|artist|painter|programmer|developer|human|friend|user-circle|user-check|mood-happy|face|speaker|presenter|reader|thinker|player)$/;
-  const PERSON_ZH = /顧客|乘客|旅客|遊客|消費者|老人|女人|男人|病人|客人|主人|大人|家人|路人|旅人|人|老師|教師|教授|學生|同學|科學家|醫生|醫師|護士|工人|工程師|廚師|太空人|詩人|文人|古人|書生|皇帝|國王|女王|爺爺|奶奶|阿公|阿嬤|長輩|小孩|兒童|男孩|女孩|嬰兒|商人|老闆|經理|農夫|運動員|選手|警察|畫家|作者|孔子|李白|杜甫|蘇軾|陶淵明|王維|韓愈|柳宗元|媽媽|爸爸|朋友|我|你|他|她/;
+  const PERSON_ZH = /祖父|祖母|外公|外婆|諸葛亮|孔明|周瑜|曹操|劉備|關羽|張飛|孫權|魯肅|司馬懿|馬謖|趙雲|軍師|將軍|使者|挪亞|諾亞|摩西|亞伯拉罕|耶穌|門徒|先知|祭司|法老|顧客|乘客|旅客|遊客|消費者|老人|女人|男人|病人|客人|主人|大人|家人|路人|旅人|人|老師|教師|教授|學生|同學|科學家|醫生|醫師|護士|工人|工程師|廚師|太空人|詩人|文人|古人|書生|皇帝|國王|女王|爺爺|奶奶|阿公|阿嬤|長輩|小孩|兒童|男孩|女孩|嬰兒|商人|老闆|經理|農夫|運動員|選手|警察|畫家|作者|孔子|李白|杜甫|蘇軾|陶淵明|王維|韓愈|柳宗元|媽媽|爸爸|朋友|我|你|他|她/;
   ZH.sort((a, b) => [...b[0]].length - [...a[0]].length);   /* 長的先比：「地球儀」不會被「地球」搶走 */
   const BAD_ZH = /圖|表|號|壓|力|量|率|流|電|式|法|性|值|度|數|化|論|理/;   /* 「樹狀圖」「電流」「水壓」這類是概念，不畫成物件 */
+  const NOART = s => !!(window.ICONS && ICONS.zh && ICONS.zh(s));   /* 線條圖示庫有的中文名（行李箱、彩虹…）：讓給它，不要改畫成標籤裡的東西 */
   const CACHE = new Map();
-  const make = (name, q, key) => { const ck = name + '|' + (key || ''); if (CACHE.has(ck)) return CACHE.get(ck); const b = name === 'person' ? person(q, key) : P[name] ? P[name]() : null; if (!b) return null; const r = { id: 'ic:art-' + name, b: name === 'person' ? b : b.replace(/(id="|url\(#)ar-/g, '$1ar-' + name + '-') /* 漸層編號要帶物件名：腦和筆刷共用 br，擺在一起時後面那個會拿到前面的顏色 */, v: 100, k: 'f', art: 1 }; CACHE.set(ck, r); if (CACHE.size > 400) CACHE.clear(); return r; };
+  const make = (name, q, key) => { const ck = name + '|' + (key || '') + (name === 'person' ? '|' + q : ''); if (CACHE.has(ck)) return CACHE.get(ck); const b = name === 'person' ? person(q, key) : P[name] ? P[name]() : null; if (!b) return null; const r = { id: 'ic:art-' + name, b: name === 'person' ? b : b.replace(/(id="|url\(#)ar-/g, '$1ar-' + name + '-') /* 漸層編號要帶物件名：腦和筆刷共用 br，擺在一起時後面那個會拿到前面的顏色 */, v: 100, k: 'f', art: 1 }; CACHE.set(ck, r); if (CACHE.size > 400) CACHE.clear(); return r; };
   /* 給外部用：ART.find(圖示名, 標籤) */
-  const find = (icon, label) => { const raw = String(icon || '').toLowerCase().trim().replace(/[_]+/g, ' '), lab = String(label || '');
+  const find = (icon, label, face, tint) => { const mp = (q, k) => make('person', q + (tint || ''), face || k); const raw = String(icon || '').toLowerCase().trim().replace(/[_]+/g, ' '), lab = String(label || '');
     if (raw && NAMES[raw]) return make(NAMES[raw]); const flat = raw.replace(/-/g, ' '); if (NAMES[flat]) return make(NAMES[flat]);
     const per = PERSON_EN.test(raw) || PERSON_EN.test(flat) || /^(user|person|man|woman|people)[- ]/.test(raw);
-    if (per) return make('person', (raw + ' ' + lab), lab || raw);
-    /* 圖示名直接寫中文（"icon":"籃球"）：當成短標籤查；查不到再看標籤本身 */ if (/[\u4e00-\u9fff]/.test(raw)) return find('', raw) || (lab && lab !== raw ? find('', lab) : null);
+    if (per) return mp(raw + ' ' + lab, lab || raw);
+    /* 圖示名直接寫中文（"icon":"籃球"）：當成短標籤查；查不到再看標籤本身 */ if (/[\u4e00-\u9fff]/.test(raw)) return find('', raw, face, tint) || (lab && lab !== raw && !NOART(raw) ? find('', lab, face, tint) : null);
     /* 沒寫圖示：只看短標籤（整個標籤就是那個東西），避免「信號」「水壓」「樹狀圖」「他的看法」這類被誤畫成信封、水滴、樹、人 */
     if (!raw || raw.length <= 1) { const t0 = lab.replace(/[\s（）()「」『』:：,，、.。!！?？]/g, ''); if (!t0 || [...t0].length > 6) return null;
-      if (/的人$/.test(t0)) return make('person', lab, lab); if (/^(人|我|你|他|她|我們|你們|他們)$/.test(t0) || (PERSON_ZH.test(t0) && !/^(人|我|你|他|她)$/.test((t0.match(PERSON_ZH) || [''])[0]))) return make('person', lab, lab);
+      if (/的人$/.test(t0)) return mp(lab, lab); if (/^(人|我|你|他|她|我們|你們|他們)$/.test(t0) || (PERSON_ZH.test(t0) && !/^(人|我|你|他|她)$/.test((t0.match(PERSON_ZH) || [''])[0]))) return mp(lab, lab);
       { const x = ZH.find(q => q[0] === t0); if (x) return make(x[1]); }   /* 整個標籤就是物件名（電視、電梯、河流）先認，再擋「電流」「水壓」這類概念 */
       if (BAD_ZH.test(t0)) return null;
       for (const [k, t] of ZH) if (t0 === k || ([...k].length >= 2 && t0.includes(k))) return make(t); }
@@ -546,16 +547,21 @@
   window.ART = { find, person: (q, key) => person(q, key || q), names: () => Object.keys(P) };
   /* 包住 ICONS.find。scene 會把 it.icon 傳進來；標籤由 scene 包裝夾帶在圖示名後面（SEP 之後），這裡拆開：不用全域變數，兩張圖同時畫也不會互相干擾 */
   const SEP = '\u241F', f0 = ICONS.find.bind(ICONS); ICONS.__art = 1;
-  ICONS.find = async q => { const s0 = String(q == null ? '' : q), k = s0.indexOf(SEP), icon = k < 0 ? s0 : s0.slice(0, k), lab = k < 0 ? '' : s0.slice(k + 1);
-    if (window.__mixArt !== false) { try { const r = find(icon, lab); if (r) return r; } catch (e) { console.warn('art', e); } }
+  ICONS.find = async q => { const s0 = String(q == null ? '' : q), k = s0.indexOf(SEP), icon = k < 0 ? s0 : s0.slice(0, k), [lab, face, tint] = k < 0 ? [''] : s0.slice(k + 1).split('\u2420');
+    if (window.__mixArt !== false) { try { const r = find(icon, lab, face, tint); if (r) return r; } catch (e) { console.warn('art', e); } }
     return icon && icon !== '_' ? f0(icon) : null; };
   const css = document.createElement('style'); css.textContent = ''; document.head.appendChild(css);
   /* scene：把標籤夾帶在圖示名後（同一個人名＝同一張臉；沒寫圖示但標籤是人物或常見物件也查得到）；畫完把插圖群組標成 artc（深色模式保留真實顏色：膚色不會被反相） */
+  /* 換格不變臉（12/27 模型回饋）：以前臉由標籤算，標籤多一個問號就換了一個人。改成第一次出現時的標籤，之後同一塊圖、同一個 id 都用它；
+     不同 id 要畫同一個人寫 "same":"名字" */
+  const FACE = new Map(), TINT = { 藍: 0, 橘: 1, 綠: 2, 紫: 3, 黃: 4, 紅: 5, 青: 6, 灰: 7 };
+  const faceOf = (p, it, lab) => { if (it.same != null && it.same !== '') return 'same:' + it.same; if (!p.id || !it.id) return lab; const k = p.id + '|' + it.id, r = String(it.icon || '') + '|' + ((ROLES.find(([, re]) => re.test(lab)) || [''])[0]), o = FACE.get(k); if (o && o.r === r) return o.lab; if (FACE.size > 300) FACE.clear(); FACE.set(k, { r, lab }); return lab; };
   const hook = () => { const R = window.SB && SB.R; if (!R || !R.scene) return false; if (R.scene.__art) return true; const s0 = R.scene;
     R.scene = async p => { if (window.__mixArt === false || !p || !Array.isArray(p.items)) return s0(p);
       const items = p.items.map(it => { if (!it || typeof it !== 'object' || it.dot != null) return it; const lab = String(it.label || it.id || '');
-        if (it.icon) return { ...it, icon: String(it.icon) + SEP + lab };
-        if (it.label && find('', it.label)) return { ...it, icon: '_' + SEP + lab }; return it; });
+        const tail = SEP + lab + '\u2420' + faceOf(p, it, lab) + '\u2420' + (TINT[it.color] != null ? ' c' + TINT[it.color] : '');
+        if (it.icon) return { ...it, icon: String(it.icon) + tail };
+        if (it.label && find('', it.label)) return { ...it, icon: '_' + tail }; return it; });
       const sv = await s0({ ...p, items });
       try { sv.querySelectorAll('g[data-icon]').forEach(g => { const t = (g.getAttribute('data-icon') || '').replace(new RegExp(SEP + '[^」]*', 'g'), ''); g.setAttribute('data-icon', t); if (/→ art-/.test(t)) g.querySelectorAll(':scope > g[transform]').forEach(x => x.classList.add('artc')); }); } catch (e) { }
       return sv; }; R.scene.__art = 1; return true; };

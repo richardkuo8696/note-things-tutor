@@ -12,7 +12,7 @@ const SBV=(()=>{
   /* 通用圖（mixa/gen.js，任何科目都能用）＋「每格都要有圖」。Richard 12/20 手機截圖：開場只放一張小文字卡（說「畫板上是三個基本閘」卻沒畫閘）。
      根因＝開場規則寫「一個 scene 或 text」，而且除了 text 沒有通用的圖可選；現在開場一定要有圖，text 只能當配角。 */
   const GEN='\n\n更多通用的圖（任何科目都能用，引擎排版、算比例、補動畫）：\n'+
-    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。要指出差多少加 "diff":{"from":"售價","to":"材料","label":"賺 42 元"}；從一個數一路加減到結果用 "mode":"waterfall"，增減寫正負數。\n'+
+    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。要指出差多少加 "diff":{"from":"售價","to":"材料","label":"賺 42 元"}，差幾倍改寫 "ratio":{"from":…,"to":…,"label":"×2"}；從一個數一路加減到結果用 "mode":"waterfall"，增減寫正負數。\n'+
     '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」；欄可加 "icon":"貓"，標題上面會有圖。\n'+
     '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。並列的選項、不是做完一步算一步的，加 "done":false；會分岔、會合的流程改用 graph。\n'+
     '20. venn：集合、共同點與差異。{"kind":"venn","sets":[{"label":"貓","items":["會爬樹"]},{"label":"狗","items":["會看門"]}],"both":["哺乳類","寵物"]}（最多 3 個集合）\n'+
@@ -37,7 +37,7 @@ const SBV=(()=>{
     '39. matrix：矩陣、行列式（線性代數、聯立方程的係數）。{"kind":"matrix","name":"A","rows":[[2,-1],[1,3]],"hl":{"row":0,"col":1,"cells":["1,0"]},"bracket":"[|(|\\|","after":"= ad-bc","note":"小字"}\n'+
     '40. code：程式碼（任何語言、虛擬碼），行號＋上色；hl＝現在講的行，notes 在那行旁邊寫說明，out＝執行結果；下一格多一行只會畫新的那行。{"kind":"code","lang":"python","src":"x = 3\\nprint(x * 2)","hl":[1],"notes":{"1":"印出 6"},"out":"6"}\n'+
     '41. forces：受力圖（自由體圖、向量合成）：物體在中間、箭頭長度依大小比例由引擎算。{"kind":"forces","body":"box|ball|dot","label":"m","forces":[{"dir":"down","mag":10,"label":"mg"},{"dir":"up","mag":10,"label":"F_N"},{"dir":30,"mag":5,"label":"F"}],"incline":30,"components":true,"net":"合力向右"}：dir 是 up/down/left/right 或角度（從右邊逆時針）；incline 是斜面角度（可省）；components 畫斜向力的分量；label 用 _ 寫下標。\n'+
-    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號。\n'+
+    '42. tape：線段圖（應用題的份數、和差倍、比例）：每列一條、每段長度依數值。{"kind":"tape","rows":[{"label":"哥哥","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"1 份"}],"total":"?"},{"label":"弟弟","parts":[{"v":1,"label":"1 份"},{"v":1,"label":"20 元","q":true}]}],"note":"兩人共 100 元"}：q＝未知（虛線框）；total 在下面畫大括號；一樣長的重複很多段寫 {"v":1,"n":15}。\n'+
     '43. logic：邏輯閘電路（數位邏輯、布林代數、加法器）：給布林式就好，引擎排成課本的閘電路；values 給輸入 0/1 會算出每條線的值（1 的線橘色），下一格只改 values 線會換色。{"kind":"logic","expr":"(A AND B) OR NOT C","values":{"A":1,"B":0,"C":0}}；也可寫 A\'B + AB\'、A·B、A⊕B；多輸出或指定閘用 {"gates":[{"id":"x1","type":"XOR","in":["A","B"]}],"out":{"S":"x1"}}。\n'+
     '44. kmap：卡諾圖（2～4 變數化簡）。{"kind":"kmap","vars":["A","B","C","D"],"ones":[0,2,8,10],"dc":[5],"groups":[{"cells":[0,2,8,10],"label":"B\'D\'"}]}：格雷碼順序、跨邊界的圈由引擎畫；先只給 ones，下一格再加 groups 就會一圈一圈出現。\n'+
     '45. phasor：相量圖（交流電路、RLC、阻抗三角形、向量相加）。{"kind":"phasor","items":[{"label":"V_R","mag":6,"ang":0},{"label":"V_L","mag":8,"ang":90,"tail":"V_R","dash":true},{"label":"V_S","mag":10,"ang":53.1}],"angles":[["V_R","V_S","φ"]],"wave":true,"note":"V_S = V_R + V_L"}：ang 是度數（逆時針）；tail＝接在哪個向量的頭上；wave 在旁邊畫對應的正弦波看相位差。\n'+
@@ -48,7 +48,7 @@ const SBV=(()=>{
     '50. wave：會動的波。{"kind":"wave","type":"travel"}（行進波，自動標 λ、A、v）｜{"kind":"wave","type":"standing","n":3}（駐波，第 n 諧音，自動標節點 N、腹點 A）｜{"kind":"wave","type":"longitudinal"}（縱波／聲波，疏密＋壓力曲線）；可加 note。\n'+
     '51. levels：能階圖／半導體能帶。{"kind":"levels","levels":[{"label":"n=1","E":-13.6},{"label":"n=2","E":-3.4},{"label":"n=3","E":-1.51}],"transitions":[["n=3","n=2","656 nm"]],"unit":"eV"}（能階照能量比例放，往下的躍遷自動畫放出的光子）｜{"kind":"levels","type":"n-type","Eg":1.12}（能帶：intrinsic／n-type／p-type，自動畫 Ec、Ev、EF、電子電洞、施體受體能階）。\n'+
     '52. profile：反應能量圖（活化能、放熱吸熱、催化劑、多步反應）。{"kind":"profile","reactants":{"label":"A + B","E":50},"products":{"label":"C","E":10},"Ea":60,"catalyst":true}：只給能量數字，曲線、Ea 與 ΔH 箭頭程式畫；多步反應用 "peaks":[60,75],"intermediates":[40]。\n'+
-    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
+    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條；學生沒學過 μ、σ 時加 symbols:false）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
     '54. ptree：機率樹（條件機率、抽球、篩檢），葉子路徑機率由引擎乘。{"kind":"ptree","branches":[{"label":"紅","p":"3/5","branches":[{"label":"白","p":"2/4"},…]},…],"hl":["紅","白"]}；每層一樣用 levels:[[{label,p},…],…]；root 起點名。\n'+
     '55. unitcircle：單位圓三角函數（sin、cos、tan、特殊角、弧度、象限正負），精確值由引擎算。{"kind":"unitcircle","angle":"3π/4","show":["sin","cos","tan"],"signs":"astc"}；angle 可寫 30、"π/6"、"135°"；"special":true 標出所有特殊角弧度（"deg" 標度數）；signs:true 標各象限 (±,±)。\n'+
     '56. punnett：遺傳棋盤方格（孟德爾、單基因／雙基因雜交、X 性聯遺傳），配子、格子、基因型與表現型比例由引擎算。{"kind":"punnett","p1":"AaBb","p2":"AaBb","traits":{"A":["圓","皺"],"B":["黃","綠"]}}（traits＝[顯性名, 隱性名]）；性聯：{"p1":"XAXa","p2":"XAY","traits":{"A":["正常","色盲"]}}；hl:["aa"] 只亮某些格。\n'+
@@ -280,11 +280,12 @@ const SBV=(()=>{
   /* 引擎的基本說明是給「一次畫完一支」用的，寫 4～6 格、每格一兩句；上課版後面又規定 2～3 格、每格 2～3 句。兩個都看得到就互相打架，只留上課版的 */
   const AP=__SB_AP__.replace('- 4～6 格。','- 格數照後面【回答方式】的規定。').replace('這格的旁白（口語、一兩句）','這格的旁白（口語）')
     /* 12/27 模型回饋：考生常想要、其實元件做得到但說明沒寫的用法 */
-    .replace('"index":true}\n7.','"index":true}：字多會自動換列，也可指定 "cols":每列幾個；"start":1 讓編號從 1 起；hl 的 used＝用過、劃掉。好幾排上下對照寫 "rows":[{"label":"七天","cells":[…]}]；跳著數、繞回開頭寫 "jumps":[{"from":5,"step":3,"label":"+3"}]。\n7.')
+    .replace('"index":true}\n7.','"index":true}：字多會自動換列，也可指定 "cols":每列幾個；"start":1 讓編號從 1 起；hl 的 used＝用過、劃掉。好幾排上下對照寫 "rows":[{"label":"七天","cells":[…],"hl":[2]}]；格子寫 7♥、K♠ 就是撲克牌，? 是蓋著的牌；跳著數、繞回開頭寫 "jumps":[{"from":5,"step":3,"label":"+3"}]。\n7.')
     .replace('（國名中英文都可；','；places 加 "note":"小字說明"；往某方向走 {"from":"臺灣","dir":"東","km":800}；只看一帶加 "view":["長安","赤壁"]（或 [西,南,東,北]）（國名中英文都可；')
-    .replace('"dash":true,"label":"軌道"}]','"dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向。')
-    .replace('   要讓曲線移動（','   沒有式子、只有幾筆資料的曲線，f 換成 "pts":[[x,y],…]，引擎平滑連起來。\n   要讓曲線移動（')
-    .replace('要動的東西給 id，下一格改它的屬性，引擎會補動畫。','要動的東西給 id，下一格不用重寫整張，只寫 "set":{"那個id":{"fill":"red","x":40,"text":"新字"}}，引擎會補動畫（null＝拿掉）。')+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
+    .replace('"dash":true,"label":"軌道"}]','"dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
+    .replace('大寫單字母的點自動標名字，','要比大小、比位置的東西放同一塊 geo，不要拆兩塊（各自縮放就比不出來）；點寫 "r"＋"color" 不寫 label 就只畫圓不寫字，segs 可加 "width":8。大寫單字母的點自動標名字，')
+    .replace('   要讓曲線移動（','   沒有式子、只有幾筆資料的曲線，f 換成 "pts":[[x,y],…]，引擎平滑連起來。把 x 軸分成幾段（階段、安全／危險）寫 "zones":[{"from":0,"to":3,"label":"安全","color":"綠"}]。\n   要讓曲線移動（')
+    .replace('自己畫 SVG 內容（不含外層 <svg>），','自己畫 SVG：{"kind":"svg","src":"<circle id=\'a\' cx=\'50\' cy=\'50\' r=\'20\' fill=\'red\'/>"}（不含外層 <svg>，屬性用單引號），').replace('要動的東西給 id，下一格改它的屬性，引擎會補動畫。','要動的東西給 id，下一格不用重寫整張，只寫 "set":{"那個id":{"fill":"red","x":40,"text":"新字"}}，引擎會補動畫（null＝拿掉）。')+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
   /* 12/20 用量（Sonnet 快取寫 63.7 萬 token，佔 Sonnet 費用一半）：分鏡的系統提示詞約 2.4 萬字，以前整段當一塊快取，
      尾巴的學科元件說明（kinSec）和各科提示（genx）每次依題目不同 → 整段 2.4 萬字每次都重寫快取（快取寫入是一般輸入的 1.25 倍），幾乎從沒讀到。
      改成兩塊：不變的規則（格式、元件、教法）一塊有快取，依題目變的放後面一塊。內容一字不差，只是前面那塊之後每次都讀快取（價格 1/25）。 */
