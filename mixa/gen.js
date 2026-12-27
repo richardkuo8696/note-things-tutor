@@ -567,8 +567,11 @@
   /* ---------- derive：推導（每一步在「=」對齊，右邊寫這步做了什麼；下一格多一行就只畫新的那行） ---------- */
   const K = (t, o) => { try { return katex.renderToString(String(t), { throwOnError: false, strict: false, ...(o || {}), trust: false }); } catch (e) { return String(t); } };
   R.derive = async p => {
-    const d = document.createElement('div'); d.className = 'drv'; const L = arr(p.steps || p.lines || p.items), hl = new Set(arr(p.hl).map(Number)), tb = document.createElement('table'); d.appendChild(tb);
+    const d = document.createElement('div'); d.className = 'drv'; const L = arr(p.steps || p.lines || p.items), hl = new Set(arr(p.hl).map(Number)), tb = document.createElement('table'); let prevR = ''; d.appendChild(tb);
     L.forEach((st0, i) => { let st = st0; if (typeof st === 'string') { const k = st.indexOf('='); st = k > 0 ? { l: st.slice(0, k), r: st.slice(k + 1) } : { r: st }; } st = { ...(st || {}) }; /* r 自己帶了關係符號（⇒、≈、≤）：放到對齊的那一欄，不要再多一個 = */ if (st.op == null && st.r != null) { const m9 = String(st.r).match(/^\s*(\\(?:Rightarrow|Leftrightarrow|approx|implies|iff|leq?|geq?|neq?|to|rightarrow|therefore|propto|equiv)(?![A-Za-z])|[≈⇒→≤≥≠<>∝≡∴=])\s*/); if (m9 && String(st.r).length > m9[0].length) { st.op = m9[1]; st.r = String(st.r).slice(m9[0].length); } }
+      /* 這一行右邊從「×、÷」開始（在上一行的結果上再乘）：前面補上一行的結果，不然會變成「= ×100%」 */
+      if (st.l == null && st.r != null && i > 0 && /^\s*(\\times|\\div|\\cdot|[×÷·])/.test(String(st.r)) && prevR) st.r = prevR + ' ' + st.r;
+      if (st.r != null) { const z = String(st.r).split(/=|\\approx/).pop().trim(); prevR = /^[-\d.,\s\\%{}a-zA-Z^]+$/.test(z) && z.length < 24 ? z : ''; }
       const tr = tb.insertRow(); tr.dataset.k = 'dv:' + i; if (hl.has(i)) tr.className = 'hot'; const rel = st.op || (st.l != null || i > 0 ? '=' : '');
       const c1 = tr.insertCell(), c2 = tr.insertCell(), c3 = tr.insertCell(), c4 = tr.insertCell(); c1.className = 'l'; c2.className = 'op'; c3.className = 'r'; c4.className = 'n';
       c1.innerHTML = st.l != null ? K(st.l) : ''; c2.innerHTML = rel ? K(rel) : ''; c3.innerHTML = K(st.r != null ? st.r : st.t != null ? st.t : ''); c4.textContent = st.note || st.why || ''; });
