@@ -44,7 +44,7 @@ def fix(n, rep):
     n = rep(n, 'W.setAttribute("aria-label", "Claude API 與安裝版")', 'W.setAttribute("aria-label", "寫字手感與備份")', 'app 安裝版標籤')
     n = rep(n, "<p>這是手寫筆記的「安裝版」。筆記存在這台平板上；AI 功能用你自己的 Claude API 金鑰。</p>", "<p>筆記存在這台裝置上。</p>", 'app 安裝版說明')
     n = rep(n, "'<span><b>Claude API 與安裝版</b><small></small></span>'", "'<span><b>寫字手感與備份</b><small></small></span>'", 'app 安裝版入口')
-    n = rep(n, '(C.key() ? "金鑰已設定" : "還沒設定金鑰") + "・" + (C.relayS() ? "中轉已設定" : "中轉未設定")', '"低延遲筆跡、S Pen 側鍵、安裝、搬筆記"', 'app 安裝版入口說明')
+    n = rep(n, '(C.key() ? "金鑰已設定" : "還沒設定金鑰") + "・" + (C.relayS() ? "中轉已設定" : "中轉未設定")', '"低延遲筆跡、筆的側鍵、安裝、搬筆記"', 'app 安裝版入口說明')
     n = rep(n, '（設定 → Claude API 與安裝版）', '（設定 → 寫字手感與備份）', 'app 中轉說明')
     n = rep(n, 'border:0;background:light-dark(rgba(10,132,255,.08),rgba(10,132,255,.16));color:inherit;font:inherit;cursor:pointer}",', 'border:0;background:var(--acc-soft,rgba(127,127,127,.12));color:inherit;font:inherit;cursor:pointer}",', 'app 安裝版入口顏色')
     # B22 刪除這一頁沒有任何回饋。根因：只有一頁時改成清空內容（不能沒有頁），但沒有告訴他；多頁時也不知道可以復原。
