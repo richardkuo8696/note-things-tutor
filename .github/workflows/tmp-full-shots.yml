@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { include: [{ api: 35 }, { api: 33 }, { api: 29 }] }
+      matrix: { include: [{ api: 35 }, { api: 33 }] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -42,5 +42,5 @@ jobs:
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "tmp-full-${{ github.run_number }}" --prerelease --target "${{ github.sha }}" --title "tmp full" --notes tmp || true
-          gh release upload "tmp-full-${{ github.run_number }}" shots/* --clobber
+          gh release create "tmp-full-${{ github.run_number }}-${{ matrix.api }}" --prerelease --target "${{ github.sha }}" --title "tmp full" --notes tmp || true
+          gh release upload "tmp-full-${{ github.run_number }}-${{ matrix.api }}" shots/* --clobber
