@@ -1330,6 +1330,10 @@
            每個元件只會畫自己，裡面的圖被當成文字，畫面只剩兩個空框。
      做法：進排版以前先拆開：一塊變成幾塊真正的圖，標題掛在各自的卡片上，位置、大小、轉場都交給同一套排版（同一組的排成一樣大）。老師只要寫一塊。 */
   const GRP = /^(compare|comparison|versus|vs|before_?after|group|split|side_by_side|pair|panels|combo|combine|row|columns|cols|grid|layout|figures|multi)$/, BOX = o => o && typeof o === 'object' && !Array.isArray(o);
+  /* 同一件事只寫一次：卡片小標題和這一格的標題意思一樣就不寫（以前「SR 禁止狀態」上下疊兩行）。只有一張圖時才省，兩張以上要靠小標題分 */
+  const bareT = t => String(t || '').replace(/\$|\\[a-z]+|[\s，。、：:（）()「」『』\-–—·.？?！!]/gi, '').toLowerCase();
+  SB.sameT = (a, b) => { a = bareT(a); b = bareT(b); if (!a || !b) return false; const [s, l] = a.length < b.length ? [a, b] : [b, a]; return l.includes(s) && s.length >= Math.min(3, l.length) && s.length / l.length > .45; };
+  const capOf = (F, id) => { const c = F.cur.get(id) && F.cur.get(id).cap; return c && F.cur.size === 1 && SB.sameT(c, document.getElementById('title').textContent) ? '' : c; };
   const figIn = (q, t) => { if (!BOX(q)) return null; const inn = ['figure', 'fig', 'panel', 'content', 'visual', 'show', 'diagram', 'image'].map(k => q[k]).find(v => BOX(v) && typeof v.kind === 'string'), cap = q.title ?? q.label ?? q.name ?? q.cap ?? t; if (inn) return { ...inn, cap: inn.cap ?? cap }; if (typeof q.kind !== 'string') return null; const o = { ...q }; if (o.cap == null && cap != null) { o.cap = cap; if (o.title === cap) delete o.title; } return o; };
   function parts(p) { if (!BOX(p)) return null; const k = String(p.kind || '').toLowerCase();
     if (GRP.test(k)) { const ends = [['left', 'right'], ['before', 'after'], ['a', 'b'], ['first', 'second']].find(([a, b]) => BOX(p[a]) && BOX(p[b])), list = ends ? [p[ends[0]], p[ends[1]], ends[0] === 'left' && p.middle].filter(Boolean) : [p.items, p.cols, p.columns, p.panels, p.figures, p.children, p.parts, p.cells].find(v => Array.isArray(v) && v.some(BOX)); if (!list) return null; const F = list.map((q, i) => figIn(q, ends && ends[0] === 'before' ? ['改變前', '改變後'][i] : null)); if (F.filter(Boolean).length < 2 || F.length > 4) return null;
@@ -1512,7 +1516,7 @@
       if (L.fill && !L.zoom) { bw = L.cell.w; bh = L.cell.h; bx = L.cell.x; by = L.cell.y; ox = -(L.left ? Math.min(14, (bw - 2 * PAD - r.w * s) / 2) : (bw - 2 * PAD - r.w * s) / 2) / s; oy = -(bh - 2 * PAD - r.h * s) / 2 / s; }   /* 卡片填滿格子、內容置中 */
       let P = SB.panels.get(id);
       if (!P) { const e = document.createElement('div'); e.className = 'panel'; const inner = document.createElement('div'); inner.className = 'inner'; e.appendChild(inner);
-        const cap = F.cur.get(id) && F.cur.get(id).cap; if (cap) { const c = document.createElement('div'); c.className = 'cap'; if (SB.mtSet) SB.mtSet(c, cap); else c.textContent = cap; e.appendChild(c); }
+        const cap = capOf(F, id); if (cap) { const c = document.createElement('div'); c.className = 'cap'; if (SB.mtSet) SB.mtSet(c, cap); else c.textContent = cap; e.appendChild(c); }
         stage.insertBefore(e, hadOld && stage.querySelector('.panel') || hl);   /* 新卡片放在舊卡片下面：舊的滑到旁邊時才不會隔著半透明的新卡片，兩張圖疊在一起 */ P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null, st: { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s } }; SB.panels.set(id, P);
         Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); e.style.opacity = 0; tween(.5, p => { e.style.opacity = Math.min(1, p * 2); e.style.transform = p >= 1 ? '' : `translateY(${(1 - p) * 18}px) scale(${.95 + .05 * back(p)})`; }, lag.get(id) || 0, out); }   /* 新面板：淡入＋微微浮上來 */
       else { /* 舊面板換位置／換大小：框和裡面的圖用同一段時間、同一條曲線一起走。st＝這一刻的框與內容縮放 */
@@ -1525,7 +1529,7 @@
         if (way) tween(DUR, u => { if (P.mv !== mv) return; if (u >= 1) { P.at = null; put9(st1, 1); return; } const q = { ...lane(way, st0, st1, u * DUR) }, z = q.z; ['tx', 'ty', 'sx', 'sy'].forEach(k => { q[k] = a0[k] + (st1[k] - a0[k]) * z; }); P.at = q; put9(q, Math.min(.999, u)); }, 0, x => x);
         else tween(MV, p => { if (P.mv !== mv) return;   /* 移動到一半又要換位置：從現在的位置接著走，舊的那段作廢 */ const q = {}; for (const k in st1) q[k] = a0[k] + (st1[k] - a0[k]) * p; P.at = p >= 1 ? null : q; if (P.lane === 'box' && p < 1) detour(q, st0, st1, p); put9(q, p); }, 0, glide);
         P.box = { x: bx, y: by, w: bw, h: bh }; P.s = s; P.ox = ox; P.oy = oy;
-        const cap2 = F.cur.get(id) && F.cur.get(id).cap; let ce = P.el.querySelector('.cap');   // 同一塊面板換了標題：標題跟著換
+        const cap2 = capOf(F, id); let ce = P.el.querySelector('.cap');   // 同一塊面板換了標題：標題跟著換
         if ((cap2 || '') !== (ce ? ce.dataset.raw ?? ce.textContent : '')) { if (!cap2) { if (ce) ce.remove(); } else { if (!ce) { ce = document.createElement('div'); ce.className = 'cap'; P.el.appendChild(ce); } const c3 = ce; c3.style.opacity = 0; if (SB.mtSet) SB.mtSet(c3, cap2); else c3.textContent = cap2; tween(.4, p => c3.style.opacity = p, .2); } } }
       P.el.classList.toggle('zoom', !!L.zoom); P.el.classList.toggle('pin', !!L.pin); P.el.classList.toggle('bare', !!(r.node.dataset && r.node.dataset.bare));   /* bare：內容自己就是一張卡（題目卡），外面不再套一層框 */
       P.inner.style.width = r.w + 'px';   // 內層寬度固定成量的時候的寬度：縮小顯示時 HTML 字才不會換行變高、跑出面板
