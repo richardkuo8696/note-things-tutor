@@ -69,7 +69,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/gest.js'))   # gest.js：熟悉的手勢（12/27），說明在 app/gest.md
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + R('app/gest.js') + '\n' + R('app/focus.js'))   # stick.js：膠帶、便利貼、放大書寫； focus.js：寫字時按鈕縮放模糊退開； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
@@ -119,6 +119,17 @@ def add_tutor(h, page):
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
     return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' + WATER if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
+
+
+# 滿版（12/27 Richard：畫面要鋪到螢幕四邊，不可有邊界）。App 外殼把網頁鋪滿整塊螢幕；有鏡頭缺口的平板，外殼用 __ntSafe(上,右,下,左) 告訴網頁缺口多大。
+# 瀏覽器只把 env(safe-area-inset-*) 給最外層頁面，學習、筆記在內頁裡永遠是 0，所以三頁都改讀 --nts*，外殼沒給就照舊用 env。
+SAFE = ('<script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;'
+        'window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>v[i]>0?E.style.setProperty("--nts"+k,v[i]+"px"):E.style.removeProperty("--nts"+k));'
+        'for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};'
+        'try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script>')
+def safe(h):
+    h = re.sub(r'env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,\s*0(?:px)?\s*)?\)', lambda m: 'var(--nts%s,env(safe-area-inset-%s,0px))' % (m.group(1)[0], m.group(1)), h)
+    return h.replace('<head>', '<head>' + SAFE, 1)
 
 
 # 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。
@@ -174,7 +185,7 @@ t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15
 t = rep(t, "try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}", "const tr=()=>{try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}};if(!fq)tr();", 'app 版面先換 4')
 t = rep(t, "B.classList.toggle('v15land',m&&land);", "B.classList.toggle('v15land',m&&land);if(fq)tr();", 'app 版面先換 5')
 t = rep(t, "if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}", "if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}", 'app 版面先換 2')
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(one_spring(add_tutor(t, 'learn')), root_vars.LEARN))))), 'learn'))
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(safe(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(one_spring(add_tutor(t, 'learn')), root_vars.LEARN)))))), 'learn'))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -234,6 +245,11 @@ n = rep(n, 'Mn=3e3,Nn=', 'Mn=9e3,Nn=', 'app 紙張文字長度')
 n = rep(n, 'pages:Kc(e,i,a)', 'pages:(await window.__nqPx?.load(),Kc(e,i,a))', 'app 分頁前先載入數學排版')
 n = rep(n, 'function En(e,t,n){let r=bn(),i=[],a=0;', 'window.__nqTxtH=(e,t,n)=>/[$^_√∫∑]|sqrt/.test(e)?Tn(e,n,t).height:0;function En(e,t,n){let q=window.__nqPx?.layout(e,t,n,{ctx:bn,font:vn,words:xn});if(q)return q;let r=bn(),i=[],a=0;r.textBaseline=`alphabetic`;', 'app 紙張數學排版')
 n = rep(n, 'e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'i.runs?window.__nqPx.draw(e,i,n+i.indent,r+i.y,vn):e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'app 紙張數學畫圖')
+# 換筆時跳出來的那排小色點會留 2.6 秒；已經下筆寫了就馬上收，不要別的都退開、只剩它清清楚楚
+n = rep(n, 'if (swDel && !e.target.closest?.("#nqSw")) { swDel = false; drawSw(); }', 'if (swUntil > performance.now() && e.pointerType !== "touch" && e.target.tagName === "CANVAS") { swUntil = 0; setTimeout(drawSw, 60); } if (swDel && !e.target.closest?.("#nqSw")) { swDel = false; drawSw(); }', 'app 寫字退開 小色點')
+# 寫字時退開改由 app/focus.js 一支管；舊的兩條樣式會壓過它（!important）、一換 class 就瞬間變淡
+n = rep(n, 'html.nq-inking :is(#nqAI,#nqLBtn,#nqExam,.nqTbMore):not(.tuck){opacity:.15!important}', 'html.nq-inking :is(#nqLBtn,#nqExam):not(.tuck){opacity:.15!important}', 'app 寫字退開 圓鍵')
+n = rep(n, 'html.nq-inking [class*="_bar_a0upv"],html.nq-inking :where(.glass)', 'html.nq-inking :where(.glass)', 'app 寫字退開 頁碼列')
 n = rep(n, 'async function fn(e){await Promise.all(', 'async function fn(e){await window.__nqPx?.ready(e);await Promise.all(', 'app 縮圖與匯出等數學')
 n = rep(n, 'function ln(e){return sn.add(e),', 'function ln(e){window.__nqPx?.onReady(()=>{Cn.clear();for(let e of sn)e()});return sn.add(e),', 'app 數學載好重畫')
 n = rep(n, 'const estTxtH = (text, size, wpx) => {', 'const estTxtH = (text, size, wpx) => { const mh = window.__nqTxtH?.(String(text), size, wpx); if (mh) return mh + 12;', 'app 貼題目高度')
@@ -249,7 +265,7 @@ NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqF
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
-n = n.replace('</head>', NCSS + '</head>', 1)
+n = n.replace('</head>', NCSS + '<script id="ntView">\n' + R('app/view-keep.js') + '\n</script></head>', 1)   # 視角：要比筆記引擎先載入
 # 紙張周圍的桌面可以是透明的，露出後面那層流動的光（深夜藍、黑板、紙本，見 notes-ui.js 的 desk()）；其他外觀照舊塗滿
 n = rep(n, 'r.setTransform(1,0,0,1,0,0),r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height)', 'r.setTransform(1,0,0,1,0,0),n===`transparent`?r.clearRect(0,0,this.paper.width,this.paper.height):(r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height))', 'app 桌面透明')
 n = rep(n, 'P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height)', 'this.desk===`transparent`?P.clearRect(0,0,R.paper.width,R.paper.height):(P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height))', 'app 桌面透明 縮放中')
@@ -345,7 +361,7 @@ n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2,
         if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }''', 'app 圖片找空位')
 # 選了別的 App 的手勢（gest.js）時，橡皮擦設定不要被拉回「按住筆尖」，不然一打開就失效
 n = rep(n, 'if (s.eraserSwitch !== "hold" || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: "hold",', 'let own = true; try { own = (localStorage.getItem("nt_gest") || "own") === "own"; } catch (e) {} if ((own && s.eraserSwitch !== "hold") || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: own ? "hold" : x.eraserSwitch,', '手勢 橡皮擦')
-open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(one_spring(n)))), 'notes'))
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(safe(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(one_spring(n))))), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))
@@ -354,6 +370,8 @@ open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_var
 
 # 外框
 sh = lookpal(vg['icons'](R('v5/shell.html')))
+sh = rep(sh, '--top:clamp(6px,1.2vmin,12px);', '--top:calc(clamp(6px,1.2vmin,12px) + env(safe-area-inset-top,0px));', 'app 滿版 頂列讓開缺口')
+sh = rep(sh, '--side:clamp(10px,1.8vmin,24px)', '--side:calc(clamp(10px,1.8vmin,24px) + max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))', 'app 滿版 兩側讓開缺口')
 sh = rep(sh, '<title>Note Things（新版介面測試）</title>', '<title>Note Things</title>', 'app 標題')
 sh = rep(sh, "F.T.src='v5-learn.html';", "F.T.src='app-learn.html';", 'app 學習頁')
 sh = rep(sh, "F.N.src='v5-notes.html';", "F.N.src='app-notes.html';", 'app 筆記頁')
@@ -568,5 +586,5 @@ $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V
 addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documentElement)return;for(const b of document.querySelectorAll('#seg button,#bSplit,#bFolder')){const r=b.getBoundingClientRect();if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){b.click();return;}}},true);""", 'app 先亮再換')
 k = sh.rfind('</body>')
 sh = sh[:k] + WATER + sh[k:]
-open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(one_spring(sh))
+open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(safe(one_spring(sh)))
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))

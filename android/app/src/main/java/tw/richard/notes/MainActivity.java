@@ -105,8 +105,8 @@ public class MainActivity extends Activity {
         String edge = bgHex();
         boolean lightBg = !edgeDark();
         root.setBackgroundColor(Color.parseColor(edge));
-        getWindow().setStatusBarColor(Color.parseColor(edge));
-        getWindow().setNavigationBarColor(Color.parseColor(edge));
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 30) {
             android.view.WindowInsetsController wc = getWindow().getInsetsController();
             int m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
@@ -140,22 +140,32 @@ public class MainActivity extends Activity {
         root.addView(home, new FrameLayout.LayoutParams(M, M));
         home.loadUrl(HOME);
         setContentView(root);
-        /* 新版 Android 會讓 App 畫到狀態列（時間、電池）和導覽列底下。這裡把整個介面縮進安全範圍，
-           四邊再多留一點；鍵盤出現時底部也跟著讓開。狀態列底下是深色底，所以圖示用淺色。 */
+        /* 滿版（12/27）：網頁鋪到螢幕四邊，狀態列和手勢條藏起來，從邊緣滑一下才會暫時浮出來（不推擠畫面）。
+           只有兩種情況縮進去：鍵盤出現時底部讓開；分割視窗、視窗模式時系統列藏不掉，就讓開它。
+           有鏡頭缺口的平板：底色照樣鋪滿，把缺口的大小交給網頁（window.__ntSafe），靠邊的按鍵自己讓開。 */
         root.setOnApplyWindowInsetsListener((v, in) -> {
-            int l, t, r, bo;
+            int[] bar = new int[4], cut = new int[4];
+            int ime = 0;
             if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                android.graphics.Insets k = in.getInsets(WindowInsets.Type.ime());
-                l = i.left; t = i.top; r = i.right; bo = Math.max(i.bottom, k.bottom);
+                android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars()), c = in.getInsets(WindowInsets.Type.displayCutout());
+                bar = new int[]{i.left, i.top, i.right, i.bottom};
+                cut = new int[]{c.left, c.top, c.right, c.bottom};
+                ime = in.getInsets(WindowInsets.Type.ime()).bottom;
             } else {
-                l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bo = in.getSystemWindowInsetBottom();
+                bar = new int[]{in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom()};
+                if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
+                    android.view.DisplayCutout c = in.getDisplayCutout();
+                    cut = new int[]{c.getSafeInsetLeft(), c.getSafeInsetTop(), c.getSafeInsetRight(), c.getSafeInsetBottom()};
+                }
             }
-            int e = dp(6);
-            /* 12/15 他：上方元素離狀態列太遠 → 頂端不再多留 6dp（網頁本身也只留 6～12px，且不再重複加瀏海的安全距離） */
-            v.setPadding(l + e, t, r + e, bo + e);
-            return in;
+            for (int k = 0; k < 4; k++) if (bar[k] > cut[k]) cut[k] = 0; else bar[k] = 0;
+            if (ime > 0) cut[3] = 0;
+            v.setPadding(bar[0], bar[1], bar[2], Math.max(bar[3], ime));
+            if (!java.util.Arrays.equals(cut, safe)) { safe = cut; for (WebView w : new WebView[]{home, notes, tutor}) tellSafe(w); }
+            /* 已經讓開了：不再往下傳，不然新版 WebView 會自己再讓一次 */
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
         });
+        full();
         root.requestApplyInsets();
         ratio = clampRatio(prefs().getFloat("ratio", 0.5f));
         row.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> placeHandle());
@@ -164,6 +174,43 @@ public class MainActivity extends Activity {
         if ("notes".equals(prefs().getString("resume", ""))) show("notes");
         prefs().edit().remove("resume").apply();
         updateWeb();
+    }
+
+    /** 鏡頭缺口：左、上、右、下（px）。沒有缺口的平板都是 0。 */
+    int[] safe = new int[4];
+
+    void tellSafe(WebView w) {
+        if (w == null) return;
+        float d = getResources().getDisplayMetrics().density;
+        w.evaluateJavascript("window.__ntSafe&&window.__ntSafe(" + safe[1] / d + "," + safe[2] / d + "," + safe[3] / d + "," + safe[0] / d + ")", null);
+    }
+
+    /** 滿版：畫到螢幕四邊（含鏡頭缺口兩側），藏起狀態列和導覽列。系統開過別的視窗後會把它們叫回來，所以拿回焦點時再藏一次。 */
+    void full() {
+        android.view.Window w = getWindow();
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams p = w.getAttributes();
+            int c = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            if (p.layoutInDisplayCutoutMode != c) { p.layoutInDisplayCutoutMode = c; w.setAttributes(p); }
+        }
+        if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
+        if (Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false);
+            android.view.WindowInsetsController wc = w.getInsetsController();
+            if (wc == null) return;
+            wc.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            wc.hide(WindowInsets.Type.systemBars());
+        } else {
+            View d = w.getDecorView();
+            d.setSystemUiVisibility(d.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean on) {
+        super.onWindowFocusChanged(on);
+        if (on) full();
     }
 
     WebUpdate web;
@@ -503,6 +550,9 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new NTMove(this, web), "NTMove");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageCommitVisible(WebView v, String u) { tellSafe(v); }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());

@@ -17,7 +17,16 @@ def fix(n, rep):
     if k[0] < 25:
         raise SystemExit('app/notes-fix.py: 主色底白字的規則只找到 %d 條，樣式寫法改過了' % k[0])
     # B14 新增頁面→復原，畫面整片空白。根因：頁數變少後只重算頁面位置，鏡頭沒有跟著夾回範圍內。
-    n = rep(n, 'P.clear());this.onDocChange(e)})', 'P.clear());this.onDocChange(e),e.kind===`pages`&&this.cameraChanged()})', 'app 頁數改變後夾回鏡頭')
+    # 12/27 起由 view-keep.js 處理：夾回範圍，而且正在看的那頁留在原位。
+    n = rep(n, 'P.clear());this.onDocChange(e)})', 'P.clear());this.onDocChange(e),e.kind===`pages`&&__ntView.pages(this)})', 'app 頁數改變後夾回鏡頭')
+    # 視角一直留在原本的地方（12/27）。根因和做法寫在 app/view-keep.js；鏡頭的「自動移動」只剩那裡一個地方。
+    n = rep(n, 'this.fitted?this.cameraChanged():(this.fitted=!0,this.r.setPages(this.doc.pages),this.fitWidth())', 'this.fitted?__ntView.size(this):(this.fitted=!0,this.r.setPages(this.doc.pages),__ntView.load(this))', 'app 視角 換大小')
+    n = rep(n, 'this.clearSelection(),this.fitted&&this.fitWidth()', 'this.clearSelection(),this.fitted&&__ntView.load(this)', 'app 視角 打開筆記本')
+    n = rep(n, 'this.events.emit(`camera`,{...this.cam}),', 'this.events.emit(`camera`,{...this.cam}),__ntView.cam(this),', 'app 視角 記錄')
+    n = rep(n, 'let camAnim = 0;', 'let camAnim = 0, camGo = null; window.__nqCamStop = () => { cancelAnimationFrame(camAnim); const t = camGo; camGo = null; return t; };', 'app 視角 停下滑動')
+    n = rep(n, 'if (!done) camAnim = requestAnimationFrame(step); };\n    ed.cam = { ...from };', 'if (done) camGo = null; else camAnim = requestAnimationFrame(step); };\n    camGo = { ...to }; ed.cam = { ...from };', 'app 視角 滑動目的地')
+    n = rep(n, 'if (!e.target.closest?.("#nqBar")) cancelAnimationFrame(camAnim); }, true);', 'if (!e.target.closest?.("#nqBar")) { cancelAnimationFrame(camAnim); camGo = null; } }, true);', 'app 視角 碰到就停')
+    n = rep(n, 'try { if (ed?.fitWidth && !root.classList.contains("nq-typing")) { const c0 = ed.cam, wy = -c0.y / c0.scale; Object.getPrototypeOf(ed).fitWidth.call(ed); ed.cam = { ...ed.cam, y: -wy * ed.cam.scale }; ed.cameraChanged(); } } catch (e) {} root', 'root', 'app 視角 拿掉舊的換寬度縮放')
     # B15 文字方塊的「完成」壓在字上。根因：用 getBoundingClientRect 量，輸入框正在放大動畫，量到的是縮小中的位置。改用不受動畫影響的版面尺寸。
     n = rep(n, 'const r = ta.getBoundingClientRect(); bt.style.left = clamp(r.right - 80',
             'const r = { top: ta.offsetTop, right: ta.offsetLeft + ta.offsetWidth, bottom: ta.offsetTop + ta.offsetHeight }; bt.style.left = clamp(r.right - 80', 'app 文字方塊完成鍵')
