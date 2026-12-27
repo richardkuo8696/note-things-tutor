@@ -74,6 +74,9 @@ public class NTAuth {
     @JavascriptInterface
     public void driveRead(boolean interactive) { act.runOnUiThread(() -> startDrive(interactive, true)); }
 
+    /* Google 的錯誤代碼（10＝這個安裝檔沒有登記在 Google 專案、7＝沒網路、16＝取消）：只寫 ApiException 看不出原因 */
+    private static String code(Exception e) { return e instanceof com.google.android.gms.common.api.ApiException ? String.valueOf(((com.google.android.gms.common.api.ApiException) e).getStatusCode()) : e.getClass().getSimpleName(); }
+
     private void startDrive(boolean interactive, boolean read) {
         AuthorizationRequest req = AuthorizationRequest.builder()
                 .setRequestedScopes(Collections.singletonList(new Scope("https://www.googleapis.com/auth/" + (read ? "drive.readonly" : "drive.file")))).build();
@@ -86,7 +89,7 @@ public class NTAuth {
                         catch (Exception e) { driveReply(read, false, "無法開啟授權畫面"); }
                     } else driveReply(read, true, r.getAccessToken());
                 })
-                .addOnFailureListener(e -> driveReply(read, false, "雲端硬碟授權失敗（" + e.getClass().getSimpleName() + "）"));
+                .addOnFailureListener(e -> driveReply(read, false, "雲端硬碟授權失敗（" + code(e) + "）"));
     }
 
     /** MainActivity.onActivityResult 先交給這裡；是雲端硬碟授權的結果就處理並回 true */
@@ -96,7 +99,7 @@ public class NTAuth {
         try {
             AuthorizationResult r = Identity.getAuthorizationClient(a.act).getAuthorizationResultFromIntent(data);
             if (r.getAccessToken() != null) a.driveReply(a.asking, true, r.getAccessToken()); else a.driveReply(a.asking, false, "沒有拿到授權");
-        } catch (Exception e) { a.driveReply(a.asking, false, res == Activity.RESULT_CANCELED ? "沒有授權雲端硬碟" : "雲端硬碟授權失敗"); }
+        } catch (Exception e) { a.driveReply(a.asking, false, res == Activity.RESULT_CANCELED ? "沒有授權雲端硬碟" : "雲端硬碟授權失敗（" + code(e) + "）"); }
         return true;
     }
 

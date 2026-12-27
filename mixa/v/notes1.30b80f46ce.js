@@ -61,16 +61,27 @@
   /* 12/22 抓 bug（B02）：上課中網路閃斷一下，學生那句話就不見了，還跳英文「Failed to fetch」。根因：連不上時沒有人重試。
      所有 AI 請求都經過這裡，所以只在這裡處理一次：連不上（fetch 直接失敗，伺服器沒收到）就等網路回來再送，最多約 12 秒；被取消（插話、結束上課）立刻放棄。
      有收到回應的（不管狀態碼）不重送，避免重複計費。 */
-  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); sg && sg.addEventListener('abort', f); });
+  /* 12/27 Richard：網路明明正常，卻一直跳「網路有問題」。根因：以前只要一個請求失敗、一條語音連線被伺服器關掉、或裝置說一聲 offline，就直接當成網路斷了，沒有人去確認。
+     現在全部問這裡：真的連一次我們的伺服器（不用登入、不花費用），隔 1.2 秒兩次都不通才算斷線。斷線後每 3 秒再試，通了就發 nt-net 讓提示自己收掉。
+     down()＝已確認不通；check()＝現在確認一次，回傳是不是不通。 */
+  const Net = window.__ntNet = (() => { let bad = false, p = null, tm = 0;
+    const hit = () => new Promise(ok => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000); F0(BASE + '/', { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ac.signal }).then(() => ok(true), () => ok(false)).then(() => clearTimeout(t)); });
+    const set = v => { clearTimeout(tm); if (v) tm = setTimeout(again, 3000); if (v === bad) return; bad = v; dispatchEvent(new CustomEvent('nt-net', { detail: v })); };
+    const again = async () => { if (document.hidden) { tm = setTimeout(again, 3000); return; } set(!(await hit())); };
+    const check = () => p || (p = (async () => { let up = await hit(); if (!up && !bad) { await new Promise(z => setTimeout(z, 1200)); up = await hit(); } p = null; set(!up); return !up; })());
+    addEventListener('offline', check); addEventListener('online', () => { if (bad) again(); }); if (navigator.onLine === false) check();
+    return { down: () => bad, check }; })();
+  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); removeEventListener('nt-net', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); addEventListener('nt-net', f); sg && sg.addEventListener('abort', f); });
   async function sure(u, o) {
-    const sg = o.signal, once = o.body && typeof o.body !== 'string';
+    const sg = o.signal, once = o.body && typeof o.body !== 'string'; let over = false; const done = () => { over = true; Tell.clear('net'); };
     for (let k = 0; ; k++) {
-      try { const r = await F(u, o); if (k) Tell.clear('net'); return r; }
-      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) throw e;
-        if (once || k >= 4) { Tell.clear('net'); throw Object.assign(new Error('網路斷了，這句沒有送出去。連上後再說一次'), { offline: true }); }
-        Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 });
-        await nap(navigator.onLine === false ? 4000 : [400, 900, 2000, 3000][k], sg);
-        if (sg && sg.aborted) throw new DOMException('Aborted', 'AbortError'); } } }
+      try { const r = await F(u, o); if (k) done(); return r; }
+      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) { over = true; throw e; }
+        if (once || k >= 4) { const off = await Net.check(); done(); throw Object.assign(new Error(off ? '網路斷了，這句沒有送出去。連上後再說一次' : '老師沒接上，這句沒有送出去。再說一次'), { offline: true }); }
+        /* 先安靜地重送；確認網路真的不通才說 */
+        if (!k) Net.check().then(off => { if (off && !over && !(sg && sg.aborted)) Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 }); });
+        await nap(k && Net.down() ? 4000 : [400, 900, 2000, 3000][k], sg);
+        if (sg && sg.aborted) { over = true; throw new DOMException('Aborted', 'AbortError'); } } } }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -97,6 +108,7 @@
     [/麥克風打不開|NotFoundError/i, () => ({ id: 'mic', t: '找不到可以用的麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
     [/千問|語音連線|聽寫|念稿/, () => ({ id: 'voice', t: '語音暫時連不上。檢查網路後再按一次麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
     [/Failed to fetch|NetworkError|Load failed|網路斷了/i, () => ({ id: 'net', t: '網路斷了，這句沒有送出去。連上後再說一次', ms: 8000 })],
+    [/沒接上，這句沒有送出去/, () => ({ id: 'busy', t: '老師剛才沒接上，請再說一次', ms: 7000 })],
     [/429|忙線|(大腦|串流)錯誤 ?(5\d\d|.*overloaded)/i, () => ({ id: 'busy', t: 'AI 老師現在有點忙，請再說一次', ms: 7000 })],
     [/金鑰無效|大腦錯誤 401|還沒登入/, () => ({ id: 'auth', t: '登入過期了，請重新登入', ms: 7000 })],
     [/大腦(錯誤|串流錯誤)/, () => ({ id: 'busy', t: '剛剛沒有接上，請再說一次', ms: 7000 })],
@@ -106,10 +118,10 @@
     el: null, tm: 0, id: '',
     mount() { if (this.el || !document.body) return this.el; const st = document.createElement('style');
       st.textContent = `#btToast{display:none!important}
-#ntTell{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top,0px));translate:-50% 0;z-index:2147483100;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:20px;
+#ntTell{position:fixed;left:50%;top:max(14px,var(--ntst,env(safe-area-inset-top,0px)));translate:-50% 0;z-index:2147483100;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:20px;
 background:var(--gdG,var(--pane,#fff));color:var(--gdInk,var(--ink,#1d1d1f));box-shadow:var(--gdGs,0 10px 30px -12px rgba(0,0,0,.4),0 0 0 .75px rgba(127,127,127,.28));-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
 font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pretty;opacity:0;scale:.96;visibility:hidden;transform:translateY(-10px);transition:opacity .22s ease,scale .55s cubic-bezier(.28,.4,.1,1),transform .55s cubic-bezier(.28,.4,.1,1),visibility 0s linear .3s}
-#ntTell.on{opacity:1;scale:1;visibility:visible;transform:none;transition-delay:0s}#ntTell.lo{top:max(70px,calc(env(safe-area-inset-top,0px) + 70px))}
+#ntTell.on{opacity:1;scale:1;visibility:visible;transform:none;transition-delay:0s}#ntTell.lo{top:max(70px,calc(var(--ntst,env(safe-area-inset-top,0px)) + 70px))}
 #ntTell svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gdLn,var(--accent,#a87b29));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #ntTell button{all:unset;box-sizing:border-box;flex:none;min-height:36px;display:grid;place-items:center;padding:0 14px;border-radius:18px;background:var(--gdM,var(--ink,#1d1d1f));color:var(--gdOn,var(--pane,#fff));font:600 13.5px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#ntTell{transition:opacity .2s,visibility 0s linear .2s;transform:none;scale:1}}`;
@@ -121,7 +133,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
       if (o.act) { const n = document.createElement('button'); n.type = 'button'; n.textContent = o.act; d.appendChild(n); }
       /* 外框左上的膠囊、右上的「⋯」在窄畫面會擋到，往下移一排 */
       d.classList.toggle('lo', innerWidth < 1000 || document.body.classList.contains('v15m')); d.classList.add('on'); clearTimeout(this.tm); this.tm = setTimeout(() => this.clear(), o.ms || 5000); },
-    clear(id) { if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
+    clear(id) { if (id === 'net' && window.__ntTell) window.__ntTell.ok(); if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
     raw(m) { const s = String(m || '').trim(); if (!s) return false; for (const [re, f] of RULE) if (re.test(s)) { const o = f(); this.say(o.t, o); return true; } return false; },
     /* 監看舊的兩個出口：#hint 只轉出事的那幾種（平常的「連線中」「換你說」不用跳）；#btToast 全部轉 */
     watch() { const see = (el, all) => { if (!el || el.__ntW) return; el.__ntW = 1; let last = ''; const f = () => { const s = el.textContent; if (all ? el.style.display === 'none' : s === last) { last = s; return; } last = s; if (!this.raw(s) && all && s) this.say(s, { ms: 5000 }); };
@@ -133,8 +145,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
   /* 沒有網路：說清楚還能做什麼，回來了也說一聲。筆記頁和學習頁都載入這支，藏著的那頁不說 */
   const seen = () => { try { const f = window.frameElement; return !f || f.checkVisibility({ opacityProperty: true, visibilityProperty: true }); } catch (e) { return true; } };
   let wasOff = false;
-  addEventListener('offline', () => { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); });
-  addEventListener('online', () => { if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
+  addEventListener('nt-net', e => { if (e.detail) { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); return; } if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
 
   /* ---- 1：登入畫面 ---- */
   const Gate = {

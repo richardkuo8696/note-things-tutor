@@ -407,7 +407,16 @@ window.LINE_PAGE="notes";
   const calm = (f, n = 0) => idle(() => n > 40 ? 0 : performance.now() - touch < 1200 || D.hidden ? setTimeout(() => calm(f, n + 1), 900) : f());
   if (!RM.matches) setTimeout(() => calm(warm), 2500);
   const solid = s => { const L = (s || '').match(/rgba?\([^)]+\)/g); if (!L) return ''; const v = L.map(q => q.match(/[\d.]+/g).map(Number)).filter(q => q.length < 4 || q[3] >= .35); return v.length ? `rgb(${[0, 1, 2].map(i => Math.round(v.reduce((n, q) => n + q[i], 0) / v.length)).join()})` : ''; };   /* 漸層底取平均色 */
-  function tone(el, cs) { for (const e of [el, el.firstElementChild]) if (e) { const c = e === el ? cs : getComputedStyle(e), k = solid(c.backgroundColor) || solid(c.backgroundImage); if (k) return k; } const v = solid(getComputedStyle(D.body).backgroundColor); return v || 'rgb(250,249,246)'; }
+  /* 柔底的顏色＝面板自己的底。面板本身沒有底、是由幾塊拼起來的（筆記的問 AI 列），就取裡面最大一塊有底的；
+     真的找不到才用這個外觀的面板色。以前找不到時一律用米白，深色外觀打開問 AI 就亮起一條白光（12/27 Richard 的 iPad）。
+     這種拼起來的面板也不墊柔底（bare）：柔底是一整塊方的，中間的空隙會跟著變黑，在白紙上像一團墨 */
+  const bare = (el, cs) => !solid(cs.backgroundColor) && !solid(cs.backgroundImage) && !!el.querySelector(':scope>form'), NOFOG = { run() {}, end() {} };
+  function tone(el, cs) {
+    const of = c => solid(c.backgroundColor) || solid(c.backgroundImage); let k = of(cs); if (k) return k; const A = el.offsetWidth * el.offsetHeight * .15; let best = 0;
+    for (const e of el.querySelectorAll(':scope>*,:scope>*>*')) { const a = e.offsetWidth * e.offsetHeight; if (!(a > A && a > best)) continue; const q = of(getComputedStyle(e)); if (q) { best = a; k = q; } }
+    return k || solid(cs.getPropertyValue('--gdPanF')) || hex(cs.getPropertyValue('--gdPanF')) || solid(getComputedStyle(D.body).backgroundColor) || (/dark/.test(cs.colorScheme) || lum(cs.color) > 140 ? 'rgb(28,28,29)' : 'rgb(250,249,246)');
+  }
+  const hex = s => { const m = /^\s*#([\da-f]{6})/i.exec(s || ''), n = m && parseInt(m[1], 16); return m ? `rgb(${n >> 16},${n >> 8 & 255},${n & 255})` : ''; }, lum = c => { const v = (String(c).match(/[\d.]+/g) || [0, 0, 0]).map(Number); return v[0] * .3 + v[1] * .59 + v[2] * .11; };
   let turn = 0;
   /* at(p)＝面板在進度 p 的框（中心、寬、高）。run(彈簧) 可以一直換：打斷時從新的彈簧接著走 */
   function soft(at, col) {
@@ -430,7 +439,7 @@ window.LINE_PAGE="notes";
     const [tx, ty = '0px'] = P[1] === 'none' ? ['0px'] : P[1].split(' '), sc = P[0] === 'none' ? '1' : P[0];   /* 加在面板自己的位置上，置中的視窗不會跑掉 */
     const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.3, .8, p);
     /* 用寫在元素上的 transition，不用動畫：樣式表裡標 !important 的位置、透明度會壓過動畫，壓不過 transition */
-    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
+    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: bare(el, cs) ? NOFOG : soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
     J.run = () => {
       const now = performance.now(), dir = J.out, g = dir ? 0 : 1, K = SPR[dir ? (J.quick ? 2 : 1) : 0], u = J.S ? Math.min((now - J.t0) / 1000, J.S.T / 1000) : 0, S = J.S ? spring(J.S.at(u), J.S.vel(u), g, K) : spring(1 - g, 0, g, K), t = S.T; if (J.S) { const v = clamp(S.at(0), -.05, 1.05); set(el, 'transition', 'none'); set(el, 'opacity', see(v)); set(el, 'translate', `calc(${tx} + ${(x * (1 - v)).toFixed(2)}px) calc(${ty} + ${(y * (1 - v)).toFixed(2)}px)`); set(el, 'scale', sc.split(' ').map(q => q * (s0 + (1 - s0) * v)).join(' ')); void el.offsetWidth; }   /* 打斷：先釘在當下的樣子。直接改方向的話，瀏覽器會自作主張把時間縮短，速度就接不起來 */
       J.S = S; J.t0 = now;
@@ -519,7 +528,7 @@ window.LINE_PAGE="notes";
   html body #settings#settings>.row button{font-size:15px;font-weight:500}html #ntFiles#ntFiles>header .nfBtn{font-size:15px}html aside .nqPenAdv.nqPenAdv{font-size:13px!important}
   html body :is(#clov #clovX,#qHead .mxVoice){position:relative}html body :is(#clov #clovX,#qHead .mxVoice)::after{content:"";position:absolute;inset:-5px}html body #settings .mxMicBlk button{min-height:44px}   /* 看起來一樣，按得到的範圍 46 */
   /* 手機：視窗靠下，拇指按得到；上緣留給標題 */
-  @media(max-width:600px) and (orientation:portrait){html body.v15m .ntq-scrim.ntq-scrim{align-items:flex-end;place-items:end center;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
+  @media(max-width:600px) and (orientation:portrait){html body.v15m .ntq-scrim.ntq-scrim{align-items:flex-end;place-items:end center;padding-bottom:calc(150px + var(--ntsb,env(safe-area-inset-bottom,0px)))}}
   /* 還沒有重點：一張圖、一句話 */
   html body.ui2.ui2 #clovB>.empty:only-child::before{content:"";display:block;width:112px;height:84px;margin:0 auto 12px;background:currentColor;-webkit-mask:var(--ntNo) center/contain no-repeat;mask:var(--ntNo) center/contain no-repeat;--ntNo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='20' y='8' width='42' height='56' rx='8'/%3E%3Cpath d='M31 24h20M31 36h20M31 48h11M70 34l5 5 9-11'/%3E%3C/svg%3E")}
   html body #settings .mxDrv .mxDrvF{color:inherit!important;opacity:.76!important;font-size:13px}

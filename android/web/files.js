@@ -224,7 +224,7 @@
       '<button type="button" id="nfMore" class="nfBtn ico" aria-label="更多">' + IC.more + '</button>' +
       '<button type="button" id="nfNew" class="nfBtn pri">' + IC.plus + '<span>新筆記本</span></button></header>' +
       '<div class="nfBody"><nav id="nfFolders" aria-label="資料夾"></nav><main><div id="nfHead"></div><div id="nfList"></div></main></div>' +
-      '<input id="nfFile" type="file" accept="application/pdf,image/*" multiple hidden><input id="nfBak" type="file" accept="application/json,.json" multiple hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
+      '<input id="nfFile" type="file" accept="' + (window.__ntOffice ? window.__ntOffice.accept() : 'application/pdf,image/*') + '" multiple hidden><input id="nfBak" type="file" accept="application/json,.json" multiple hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
     document.body.appendChild(el);
     $('nfHome').onclick = function () { NT.go('home'); };
     $('nfSplit').onclick = function () { hide(); NT.go(NT.mode() === 'split' ? 'notes' : 'split'); };
@@ -367,6 +367,9 @@
     var isT = sel === 'trash';
     var tms = function (r) { var u = r.n.updatedAt; return String(u && u.toISOString ? u.toISOString() : u || ''); };
     var list = (isT ? trash : live.filter(function (r) { return inF(r, sel); })).sort(function (a, b) { return tms(b).localeCompare(tms(a)); });
+    /* 科目裡有子資料夾（從其他 App 搬過來的照原本分）：同一個的排在一起，前面放名稱 */
+    var grp = sel.indexOf(':') > 0 && list.some(function (r) { return r.n.folder; });
+    if (grp) list.sort(function (a, b) { return String(a.n.folder || '').localeCompare(String(b.n.folder || ''), 'zh-TW', { numeric: true }); });
     var cur = F.find(function (f) { return f.id === sel; });
     $('nfHead').innerHTML = '<b>' + esc(cur ? cur.name : '全部') + '</b><span>' + list.length + ' 個檔案' + (isT ? '・30 天後自動清除' : '') + '</span>';
     var subX = function (r) { return subsOf(r.lib).find(function (y) { return y.id === r.n.subjectId; }); };
@@ -377,7 +380,7 @@
     var L = $('nfList');
     var html = list.length ? list.map(function (r, i) {
       var n = r.n, both = sel === 'all' || isT;
-      return '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
+      return (grp && n.folder && (!i || list[i - 1].n.folder !== n.folder) ? '<h4 class="nfGrp">' + esc(n.folder) + '</h4>' : '') + '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
         '<span>' + (both ? LN[r.lib] + '・' : '') + ((sel === 'all' || sel === 'note' || sel === 'quiz') && n.subjectId && sub(r) ? esc(sub(r)) + '・' : '') + (n.pageCount || 1) + ' 頁・' + ago(n.updatedAt) + '</span>' +
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
     }).join('') : (window.__ntEmpty && !isT ? window.__ntEmpty() : '<p>這裡還沒有檔案。</p>');
