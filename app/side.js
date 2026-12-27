@@ -37,20 +37,21 @@
   async function ready(ms) { const t = performance.now() + ms, n = r => setTimeout(r, 40); while (on() && performance.now() < t) { const p = at().p; if (!p || !has(p) || same(shot, p)) return; if (!busy && !(ed() && ed().draft)) snap(p); await new Promise(n); } }
 
   /* ---------- 題目寫到頁面上 ---------- */
+  const isQ = b => b.kind === 'text' && b.dark && /^\d+\. /.test(b.text || '');   /* 存檔只留引擎認得的欄位，題目靠這個認 */
   const clean = s => String(s || '').replace(/\\n(?![a-z])/g, '\n').replace(/\*\*|__|`/g, '').replace(/^\s*#+\s*/gm, '').trim();
   const cx = document.createElement('canvas').getContext('2d'), SZ = 19, GAP = 26, ROOM = 170, X = 44;
   const high = (t, w) => { cx.font = SZ + 'px sans-serif'; return t.split('\n').reduce((h, l) => { const big = /\\(d?frac|int|sum|prod|lim|begin)/.test(l), n = cx.measureText(l.replace(/\\[a-zA-Z]+/g, 'm').replace(/[{}$]/g, '')).width; return h + Math.max(1, Math.ceil(n * 1.06 / w)) * SZ * (big ? 2.5 : 1.6); }, 0) + 8; };
-  const bottom = p => { const H = p.height || 1123; let y = 0; p.strokes.forEach(s => s.points.forEach(q => { if (q.y > y) y = q.y; })); blk(p).forEach(b => { y = Math.max(y, (b.y + (b.h || .03)) * H + (b.quiz ? ROOM : 0)); }); (p.images || []).forEach(i => { y = Math.max(y, (i.y || 0) + (i.h || i.height || 0)); }); return Math.min(y, H); };
+  const bottom = p => { const H = p.height || 1123; let y = 0; p.strokes.forEach(s => s.points.forEach(q => { if (q.y > y) y = q.y; })); blk(p).forEach(b => { y = Math.max(y, (b.y + (b.h || .03)) * H + (isQ(b) ? ROOM : 0)); }); (p.images || []).forEach(i => { y = Math.max(y, (i.y || 0) + (i.h || i.height || 0)); }); return Math.min(y, H); };
   async function put(items) {
     if (!on()) throw new Error('沒有並排開著的筆記'); const L = (items || []).map(x => clean(x && x.q)).filter(Boolean).slice(0, 6); if (!L.length) throw new Error('沒有題目');
     for (let i = 0; i < 20 && !quiet(500); i++) await new Promise(r => setTimeout(r, 150));   /* 他正在寫就等他停一下，最多 3 秒 */
     let first = null, ids = [];
     await window.__hnqEdit(lib().currentId, window.__hnqLibApi.key(), ps => {
-      const cur = at().p, k0 = Math.max(0, ps.findIndex(p => p.id === cur.id)), out = ps.slice(); let k = k0, p = out[k], y, no = blk(p).filter(b => b.quiz).length; first = null; ids = [];
+      const cur = at().p, k0 = Math.max(0, ps.findIndex(p => p.id === cur.id)), out = ps.slice(); let k = k0, p = out[k], y, no = blk(p).filter(isQ).length; first = null; ids = [];
       const page = () => { p = window.__hnqBlank(Object.assign({}, p.paper, { template: null, pdf: undefined, image: undefined })); out.splice(++k, 0, p); y = 64; };
       if (sheet(p) || blk(p).length > 30) page(); else y = bottom(p) ? bottom(p) + GAP : 64;
       for (const q of L) { const text = (++no) + '. ' + q; let W = p.width || 794, H = p.height || 1123, h = high(text, W - X * 2); if (y + h + ROOM > H && y > 64) { page(); W = p.width || 794; H = p.height || 1123; h = high(text, W - X * 2); }
-        const t = p.paper.template, b = { kind: 'text', x: X / W, y: y / H, w: (W - X * 2) / W, h: Math.min(h, H - y) / H, text, accent: false, size: SZ, quiz: true };
+        const t = p.paper.template, b = { kind: 'text', x: X / W, y: y / H, w: (W - X * 2) / W, h: Math.min(h, H - y) / H, text, accent: false, size: SZ, dark: true };
         p = out[k] = Object.assign({}, p, { paper: Object.assign({}, p.paper, { template: { name: t && t.name || '練習', blocks: blk(p).concat(b) } }) }); if (!first) first = { id: p.id, y: b.y }; if (!ids.includes(p.id)) ids.push(p.id); y += h + ROOM; }
       return out; });
     show(first); return { n: L.length, ids };
