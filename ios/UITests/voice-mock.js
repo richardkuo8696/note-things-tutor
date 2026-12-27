@@ -47,10 +47,10 @@
     send(m) {
       if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
       if (h.action === 'run-task') { this.task = j.payload.task; if (this.task === 'asr') asr = { ws: this, id: h.task_id }; setTimeout(() => this.event('task-started', h.task_id), 5); }
-      else if (h.action === 'continue-task' && this.task === 'tts') this.speak(String(((j.payload || {}).input || {}).text || ''));
-      else if (h.action === 'finish-task') setTimeout(() => this.event('task-finished', h.task_id), this.task === 'tts' ? 400 : 50);
+      else if (h.action === 'continue-task' && this.task === 'tts') this.saying = (this.saying || Promise.resolve()).then(() => this.speak(String(((j.payload || {}).input || {}).text || '')));
+      else if (h.action === 'finish-task') Promise.resolve(this.saying).then(() => setTimeout(() => this.event('task-finished', h.task_id), this.task === 'tts' ? 400 : 50));   // 聲音送完才能說念完了，不然後半段會被丟掉
     }
-    async speak(t) { if (!t) return; W.__tts++; for (let i = 0, n = Math.max(1, Math.round(t.length * 5)); i < n; i++) { this.say(Int16Array.from({ length: 4800 }, (_, k) => Math.round(Math.sin(k / 3.5) * 800)).buffer); await wait(15); } }   // 每個字 1 秒，比真的慢很多：雲端機器一來一回要幾秒，念太快會點下去時已經講完（每字 0.5 秒時有兩次晚了不到半秒，App 就當成「說暫停」）
+    async speak(t) { if (!t) return; W.__tts++; for (let i = 0, n = Math.max(1, Math.round(t.length * 5)); i < n; i++) { this.say(Int16Array.from({ length: 14400 }, (_, k) => Math.round(Math.sin(k / 3.5) * 800)).buffer); await wait(5); } }   // 每個字 3 秒，整段兩分鐘左右：雲端機器從「看到老師在講」到「真的點下去」可能隔二十幾秒，念太快會點在講完之後，App 就當成「說暫停」
     close() { if (this.readyState > 1) return; this.readyState = 3; setTimeout(() => this.fire('close', new CloseEvent('close', { code: 1000 })), 0); }
   }
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach((k, v) => { FakeSocket[k] = FakeSocket.prototype[k] = v; });
