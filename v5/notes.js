@@ -1,12 +1,12 @@
 /* v5 新版介面：筆記這一邊。檔案頁右上角的「＋」選單（匯入 PDF／圖片、空白筆記本、匯入備份）。 */
 (function () {
-  var IC = {gear:'@@gear@@', plus:'@@plus@@', doc:'@@doc@@', img:'@@img@@', note:'@@note@@', box:'@@box@@'};
+  var IC = {gear:'@@gear@@', plus:'@@plus@@', doc:'@@doc@@', img:'@@img@@', note:'@@note@@', box:'@@box@@', move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.500 5.500h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5M3.500 12h11M10.500 8l4 4-4 4"/></svg>'};
   var pop = null;
   var close = function () { if (pop) pop.classList.remove('open'); };
   var open = function (btn) {
     if (!pop) {
       pop = document.createElement('div'); pop.id = 'v5Pop';
-      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
+      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="move">' + IC.move + '從其他 App 搬過來</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
         '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="bak">' + IC.box + '匯入備份</button>';
       (document.getElementById('ntFiles') || document.body).appendChild(pop);
       pop.addEventListener('click', function (e) {
@@ -14,6 +14,7 @@
         var f = document.getElementById('nfFile'), a = b.dataset.a;
         if (a === 'pdf' && f) { f.accept = 'application/pdf'; f.click(); }
         else if (a === 'any' && f) { f.accept = 'application/pdf,image/*'; f.click(); }
+        else if (a === 'move') window.__ntFilesApi.go('move');
         else if (a === 'dir') window.__ntFilesApi.newFolder();
         else if (a === 'img' && f) { f.accept = 'image/*'; f.click(); }
         else if (a === 'new') { var n = document.getElementById('nfNew'); n && n.click(); }

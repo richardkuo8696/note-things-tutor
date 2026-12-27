@@ -4467,7 +4467,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
     addEventListener("pointerout", (e) => { if (e.pointerType === "pen" && hEl && !hEl.contains(e.relatedTarget)) hide(); }, true);
     addEventListener("pointerdown", hide, true);
     /* 第一次使用：三個藏起來的好用操作，可以跳過，之後不再出現 */
-    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["用筆轉圈圈塗", "擦掉底下的筆跡；停住不動半秒會變成形狀"]]; let i = 0;
+    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["畫完停住半秒", "變成標準的直線、圓、方形"]]; let i = 0;
       const ob = document.createElement("div"); ob.id = "nqOnb"; document.body.appendChild(ob);
       const draw = () => { const [t, d] = steps[i]; ob.innerHTML = `<small>${i + 1} / ${steps.length}</small><b>${t}</b><p>${d}</p><div><button type="button" data-a="skip">跳過</button><button type="button" class="pri" data-a="next">${i < steps.length - 1 ? "下一個" : "開始使用"}</button></div>`; ob.classList.remove("in"); void ob.offsetWidth; ob.classList.add("in"); };
       const done = () => { try { localStorage.setItem(OK, "1"); } catch (e) {} ob.classList.add("out"); setTimeout(() => ob.remove(), 300); };
@@ -6405,7 +6405,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
     if (window.__ntCloudView && !MG) F.push({ id: 'cloud', name: '雲端硬碟', color: '', cloud: true });
     /* 裝置資料夾、雲端硬碟、匯出、還原合成一頁；前兩個的內容從這頁點進去 */
     if (MG) F.push({ id: 'sync', name: '備份與同步', color: '', cloud: true });
-    var subV = MG && (sel === 'dev' || sel === 'cloud'), side = subV ? 'sync' : sel;
+    var subV = MG && (sel === 'dev' || sel === 'cloud' || (sel === 'move' && window.__ntMove)), side = subV ? 'sync' : sel;
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
     if (sel === 'trash' && !trash.length) side = sel = 'all';
     if (!subV && !F.some(function (f) { return f.id === sel; })) side = sel = 'all';
@@ -6426,6 +6426,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
       hl.style.transform = 'translateY(' + y + 'px)'; hl.style.height = on.offsetHeight + 'px'; selY = y;
     };
     if (sel === 'sync') { lastKey = 'sync'; $('nfList').classList.remove('sw'); MG.drawSync($('nfHead'), $('nfList')); place(); return; }
+    if (sel === 'move' && window.__ntMove) { lastKey = 'move'; $('nfList').classList.remove('sw'); window.__ntMove.draw($('nfHead'), $('nfList')); place(); return; }
     if (sel === 'dev' && window.__ntDev) { lastKey = 'dev'; $('nfList').classList.remove('sw'); window.__ntDev.draw($('nfHead'), $('nfList')); place(); return; }
     if (sel === 'vid' && window.__ntLesVid) { lastKey = 'vid'; $('nfList').classList.remove('sw'); window.__ntLesVid.draw($('nfHead'), $('nfList')); place(); return; }
     if (sel === 'cloud' && window.__ntCloudView) { lastKey = 'cloud'; $('nfList').classList.remove('sw'); window.__ntCloudView.draw($('nfHead'), $('nfList')); place(); return; }
@@ -6525,7 +6526,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
   /* 給 handout.js（一鍵講義、雲端硬碟）用 */
   var subjectsOf = function (l) { var s = st(); if (l === mode()) return (s && s.index && s.index.subjects) || []; return (other && other.lib === l && other.index && other.index.subjects) || []; };
   window.__ntFilesApi = {
-    toast: toast, dialog: dialog, switchTo: switchTo, subjects: subjectsOf,
+    toast: toast, dialog: dialog, switchTo: switchTo, colors: COLORS, subjects: subjectsOf,
     sel: function () { return sel; },
     go: function (id, r) { from = r || null; sel = id; draw(); from = null; }, soft: soft, move: mv,
     selName: function () { var id = selSub(); if (!id) return ''; var x = subjectsOf(selLib()).find(function (y) { return y.id === id; }); return x ? x.name : ''; },
@@ -8324,13 +8325,13 @@ html[data-theme=dark] .pbd[style*="#1d1d1f"] i,html[data-theme=dark] .pbd[style*
 <script>
 /* v5 新版介面：筆記這一邊。檔案頁右上角的「＋」選單（匯入 PDF／圖片、空白筆記本、匯入備份）。 */
 (function () {
-  var IC = {gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.5h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2L3.8 8.8l1.7-2.9 2.3.9 1.7-.9z"/></svg>', plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', doc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 13h5M10 16.5h3.5"/></svg>', img:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17.5l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>', note:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg>', box:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8L12 4l7.5 4v8.5L12 20.5l-7.5-4z"/><path d="M4.5 8L12 12l7.5-4M12 12v8.5"/></svg>'};
+  var IC = {gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.5h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2L3.8 8.8l1.7-2.9 2.3.9 1.7-.9z"/></svg>', plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', doc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 13h5M10 16.5h3.5"/></svg>', img:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17.5l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>', note:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg>', box:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8L12 4l7.5 4v8.5L12 20.5l-7.5-4z"/><path d="M4.5 8L12 12l7.5-4M12 12v8.5"/></svg>', move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.500 5.500h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5M3.500 12h11M10.500 8l4 4-4 4"/></svg>'};
   var pop = null;
   var close = function () { if (pop) pop.classList.remove('open'); };
   var open = function (btn) {
     if (!pop) {
       pop = document.createElement('div'); pop.id = 'v5Pop';
-      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
+      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="move">' + IC.move + '從其他 App 搬過來</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
         '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="bak">' + IC.box + '匯入備份</button>';
       (document.getElementById('ntFiles') || document.body).appendChild(pop);
       pop.addEventListener('click', function (e) {
@@ -8338,6 +8339,7 @@ html[data-theme=dark] .pbd[style*="#1d1d1f"] i,html[data-theme=dark] .pbd[style*
         var f = document.getElementById('nfFile'), a = b.dataset.a;
         if (a === 'pdf' && f) { f.accept = 'application/pdf'; f.click(); }
         else if (a === 'any' && f) { f.accept = 'application/pdf,image/*'; f.click(); }
+        else if (a === 'move') window.__ntFilesApi.go('move');
         else if (a === 'dir') window.__ntFilesApi.newFolder();
         else if (a === 'img' && f) { f.accept = 'image/*'; f.click(); }
         else if (a === 'new') { var n = document.getElementById('nfNew'); n && n.click(); }

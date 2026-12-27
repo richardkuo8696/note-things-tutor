@@ -162,6 +162,10 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
     const L = await ink(s, c, '圈起來', ring, ac, 4, hits); if (!L) return; s.box.classList.add('think'); await open(s); await nap(420); s.box.classList.remove('think'); if (!alive(s)) return;
     s.glow.style.cssText = `left:${x}px;top:${y + k * 2.9}px;width:${k * 5.4}px;height:${k * 3}px`; s.glow.classList.add('on'); await hand(s, word('x=2', x - 1.4 * k * 1.25, y + k * 2.05, k * 1.25), ac, k * .085, 3); await look(s, 1900); s.glow.classList.remove('on');
   }
+  /* 五、原本的筆記搬過來（12/27）：按檔案夾，停在「從其他 App 搬過來」那一頁。沒有要搬的按跳過，或直接去別的地方 */
+  async function bring(s) {
+    const g = () => seen($('bFolder')); if (!g() || !await tap(s, g, '舊筆記搬過來')) return; press($('bFolder')); for (let i = 0; i < 60 && alive(s); i++) { const w = W('N'); if (w && w.__ntFiles && w.__ntFiles.shown() && w.__ntMove && w.__ntFilesApi) { w.__ntFilesApi.go('move'); break; } await nap(50); } s.stay = 1; await nap(300);
+  }
 
   /* ---------- 路線 ---------- */
   const seg = m => D.querySelector('#seg button[data-m=' + m + ']'), mic = () => q('T', '#vbtn'), plus = () => q('T', '#inkBar button[data-t=add]') || q('T', '#v15plus') || byText('T', 'button[aria-label^="加"]', '') || q('T', '#v15kb button:not(#vbtn)');
@@ -208,8 +212,8 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
       s.rs = () => { size(); clearTimeout(s.fix); s.fix = setTimeout(() => refit(s), 60); setTimeout(() => refit(s), 500); if (s.fr) { const A = area(), k = Math.min(A.w / s.W, A.h / s.H); s.fr.style.left = A.l + (A.w - s.W * k) / 2 + 'px'; s.fr.style.top = A.t + 'px'; s.fr.style.transform = `scale(${k})`; } }; addEventListener('resize', s.rs);
       setup(); D.body.append(box); mist(s, 0); hush(true);
       (async () => { if (SHELL && !D.body.classList.contains('L')) { press(seg('L')); await nap(500); } engine(s);
-        for (const f of SHELL ? [speak, shoot, write, circle] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write) await home(s); if (!alive(s)) return; }
-        await open(s); const m = mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
+        for (const f of SHELL ? [speak, shoot, write, circle, bring] : [speak, shoot]) { await f(s); if (!alive(s)) return; if (f !== write && !s.stay) await home(s); if (!alive(s)) return; }
+        await open(s); const m = !s.stay && mic(); m && bump(m.e); fin(s); })().catch(e => { console.warn('[引導]', e); fin(s); });
     });
   }
   window.__ntWater = { run, stop, on: () => !!S, at: () => S && S.t && S.box.classList.contains('idle') ? { x: S.t.x, y: S.t.y, rx: S.t.rx, ry: S.t.ry, text: S.text, kind: S.kind } : null };
