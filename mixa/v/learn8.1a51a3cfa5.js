@@ -4447,7 +4447,7 @@ const SBV=(()=>{
   /* 並排上課（12/27 Richard：左邊開著老師、右邊自己寫或畫）。app/side.js 在筆記頁停筆後就先拍好最新一張，這裡直接拿、不用等。
      只在他提到旁邊那一頁、或他剛在上面寫了新東西時才附圖（附圖的那段不能提早想，會慢一點，所以沒變就不附）。沒並排或 mixa_side=0：送出去的一字不差 */
   const SDON=()=>{try{const S=window.__ntSide;return LSG('mixa_side')!=='0'&&S&&S.on()?S:null;}catch(e){return null;}};
-  const SDASK=/筆記|這一?頁|這張紙|紙上|講義|右邊|右側|旁邊|手寫|好不好看|(畫|寫|算)(得|的)(好|對|怎|如何|可以|像|正確)|(我|我們)(剛|已經|都|有|現在|又|再|也|想|在)*(寫|畫|算|改)|(寫|畫|算|改)(好|完)(了|囉|啦)|幫我(看|改|檢查|批)|批改|(再|你)看(一次|一下|看)(我|這)|(看|讀)得到/,SDQUIZ=/(出|給|派|送|寫|放|來).{0,10}(題|練習|作業)|(題目?|練習).{0,8}(出|寫|放|送|傳)(到|在|去|給)|考我|考考|測驗|小考|練習/;
+  const SDASK=/筆記|這一?頁|這張紙|紙上|講義|右邊|右側|旁邊|手寫|好不好看|(畫|寫|算)(得|的)(好|對|怎|如何|可以|像|正確)|(我|我們)(剛|已經|都|有|現在|又|再|也|想|在)*(寫|畫|算|改)|(寫|畫|算|改)(好|完)(了|囉|啦)|幫我(看|改|檢查|批)|批改|再看(一次|一下|看)|你看(一下|看)?(我|這)|(看|讀)得到/,SDQUIZ=/(出|給|派|送|寫|放|來).{0,10}(題|練習|作業)|(題目?|練習).{0,8}(出|寫|放|送|傳)(到|在|去|給)|考我|考考|測驗|小考|練習/;
   let SDI=null,SDQ=null;
   window.__mixSide={did:(items,ids)=>{SDQ={t:Date.now(),items:(items||[]).slice(0,6),ids:ids||[]};},
     /* 看旁邊那頁、把題目寫上去，分鏡老師這一段就做完了：不用再叫大腦接手（不然會回答兩次） */
@@ -4455,7 +4455,7 @@ const SBV=(()=>{
   function sideFor(stu){SDI=null;const S=SDON();if(!S||!stu)return '';let g=null;try{g=S.get();}catch(e){}if(!g)return '';const ask=SDASK.test(stu)&&!/(你|老師)(剛剛?|現在|又)?(畫|寫)的/.test(stu);
     SDI={ask,g,d:g.has&&g.d&&(ask||g.ink)?g.d:''};return SDI.d;}
   const sideTxt=stu=>{const S=SDON();if(!S||!stu)return '';const I=SDI,q=(I&&I.d||/我把筆記這一頁給你看/.test(stu))&&SDQ&&Date.now()-SDQ.t<7200000&&SDQ.ids.includes((S.get()||{}).id)?SDQ.items:null;
-    return '\n\n【並排】學生左右並排，旁邊開著他自己的筆記頁。'+(I&&I.ask&&!I.d?(I.g.has?'他提到那一頁，但畫面還沒拿到：請他停筆一下再說一次，不要假裝看到了。':'那一頁現在是空白的：他要你看那一頁的話就直接說還是空白的，不要假裝看到東西；不是的話照常回答。'):'')+
+    return '\n\n【並排】學生左右並排，旁邊開著他自己的筆記頁'+(I?'（現在在第 '+I.g.page+' 頁，共 '+I.g.pages+' 頁'+(I.d&&I.g.where?'；剛寫的在'+I.g.where:'')+'）':'')+'。'+(I&&I.ask&&!I.d?(I.g.has?'他提到那一頁，但畫面還沒拿到：請他停筆一下再說一次，不要假裝看到了。':'那一頁現在是空白的：他要你看那一頁的話就直接說還是空白的，不要假裝看到東西；不是的話照常回答。'):'')+
       '他要你出題、給練習，或要把題目寫到筆記時：在 JSON 最外層 frames 後面加 "page":[{"q":"完整題目（數學式用 $...$）","a":"答案和關鍵步驟"}]，程式會把題目寫到那一頁讓他手寫（1～3 題，他說了幾題就照他的，最多 6 題；只出已經教過的）。這時不寫 ask，say 簡短說題目寫在他的筆記上了、寫完說一聲，不要念出答案、也不要畫出解法；要等他寫就加 "wait":true，他要你邊出題邊繼續講就照常教。平常口頭問他的小問題照舊用 ask，不用 page。'+
       (q?'\n【旁邊那頁你出的題目】'+q.map((x,i)=>'\n'+(i+1)+'. '+String(x.q||'').slice(0,400)+'\n　參考答案：'+String(x.a||'').slice(0,600)).join('')+'\n他寫了就照圖對照批改：先說對或錯，錯就指出是哪一行、為什麼（參考答案有疑問就自己重算）。還沒寫的不要說出答案。':'');};
   const sideNote=()=>SDI.ask?'（上面是學生旁邊那一頁筆記現在的樣子，可能是他手寫的字、算式、畫的圖，或他打開的講義。先看懂再回答：講義就照上面的內容講；算式指明是哪一行；畫的圖就依他在學的東西給具體評語，先說哪裡好，再挑一兩個最值得改的地方，說清楚在哪個位置、怎麼改。看不清楚就說看不清楚，不要猜，也不要只說很棒）\n':'（上面是學生旁邊那一頁筆記現在的樣子，他剛在上面寫了新東西。跟他這句話有關才用；無關就照常教，不用提）\n';
@@ -4546,7 +4546,7 @@ const SBV=(()=>{
     if(A&&A.h){WQ.push(A);while(WQ.length>5)WQ.shift();}
     A=HS[HS.length]={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
-    try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
+    try{await waitReady();{const S=SDON();if(S&&stuOf(job.req)&&(SDASK.test(stuOf(job.req))||(S.get()||{}).ink))await S.ready(900);}if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
       else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true,true);}

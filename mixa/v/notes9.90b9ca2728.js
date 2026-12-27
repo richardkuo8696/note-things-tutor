@@ -679,6 +679,7 @@
    這支在筆記頁跑，把 __ntSide 放到學習頁給 mix-voice.js／bridge.js 用：
      on()   並排、正在上課、筆記開著
      get()  停筆後先拍好的最新一張 { d 圖, ink 上次看過之後他又寫了, has 頁面上有沒有東西 }，不用等、不叫 AI
+     ready() 剛停筆就問時，等最新那張拍好
      seen() 這張給老師看過了
      put(題目) 寫到開著的那一頁；放不下、或那頁是講義，就在後面加一頁。不換筆記本
    說明與開關見 app/side.md。mixa_side=0 關。 */
@@ -698,12 +699,18 @@
   const base = new Map(), quiet = ms => !(ed() && ed().draft) && performance.now() - (window.__nqPenT || -1e9) > ms;
   const look = p => base.set(p.id, new Set(p.strokes.map(s => s.id)));
   const fresh = p => { const b = base.get(p.id); return !!b && p.strokes.some(s => mine(s) && !b.has(s.id)); };
+  /* 新寫的在這一頁的哪裡：老師評語才說得出位置 */
+  const where = p => { const b = base.get(p.id), N = b ? p.strokes.filter(s => mine(s) && !b.has(s.id)) : []; if (!N.length) return ''; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; N.forEach(s => s.points.forEach(q => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }));
+    const x = (x0 + x1) / 2 / (p.width || 794), y = (y0 + y1) / 2 / (p.height || 1123), v = y < .34 ? '上' : y > .66 ? '下' : '', h = x < .34 ? '左' : x > .66 ? '右' : ''; return h + v ? h + v + '方' : '中間'; };
   let shot = null, busy = false, tried = null;
   const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
   async function snap(p) { busy = true; tried = p; const s = p.strokes, q = p.paper; try { const b = await window.__hnqPageImg(p, 1200, 'image/jpeg', .85), d = b && await b64(b); if (d) shot = { id: p.id, s, q, d }; } catch (e) { console.warn('[並排] 拍不到這一頁', e); } busy = false; }
   const same = (x, p) => !!x && x.id === p.id && x.s === p.strokes && x.q === p.paper;
   setInterval(() => { const w = T(); if (w && !w.__ntSide && !off()) { w.__ntSide = api; tablet(w); } if (!on()) { if (base.size) { base.clear(); shot = null; } tried = null; return; }
-    const p = at().p; if (!p) return; if (!base.has(p.id)) look(p); if (busy || same(shot, p) || !has(p) || !quiet(700) || tried === p && shot && shot.id !== p.id) return; snap(p); }, 350);
+    const p = at().p; if (!p) return; if (!base.has(p.id)) look(p); if (busy || same(shot, p) || !has(p) || !quiet(450) || tried === p && shot && shot.id !== p.id) return; snap(p); }, 350);
+
+  /* 剛停筆就問：最新的那張還沒拍好就等一下（通常 0.1～0.3 秒），不要拿舊的 */
+  async function ready(ms) { const t = performance.now() + ms, n = r => setTimeout(r, 40); while (on() && performance.now() < t) { const p = at().p; if (!p || !has(p) || same(shot, p)) return; if (!busy && !(ed() && ed().draft)) snap(p); await new Promise(n); } }
 
   /* ---------- 題目寫到頁面上 ---------- */
   const clean = s => String(s || '').replace(/\\n(?![a-z])/g, '\n').replace(/\*\*|__|`/g, '').replace(/^\s*#+\s*/gm, '').trim();
@@ -730,7 +737,7 @@
 
   /* 大腦用 push_question 出題時，並排就寫在這一頁；沒並排、或寫不進去，照舊另開一本 */
   function tablet(w) { const B = w.__tablet; if (!B || B.sd) return; const f = B.push; B.sd = 1; B.push = async a => { if (on()) try { const r = await put(a && a.items); if (w.__mixSide) w.__mixSide.did(a.items, r.ids); return '已把 ' + r.n + ' 題寫在學生旁邊開著的筆記頁上。請他直接寫在題目下面，寫完說一聲，你就會看到。現在先停下來等他。'; } catch (e) { console.warn('[並排] 題目寫不進去', e); } return f(a); }; }
-  const api = { on, put, get: () => { if (!on()) return null; const p = at().p; if (!p) return null; const h = has(p), ok = h && shot && shot.id === p.id; return { id: p.id, d: ok ? shot.d : '', stale: ok && !same(shot, p), ink: fresh(p), has: h, sheet: sheet(p) }; }, seen: () => { try { look(at().p); } catch (e) {} } };
+  const api = { on, put, ready, get: () => { if (!on()) return null; const p = at().p; if (!p) return null; const h = has(p), ok = h && shot && shot.id === p.id; return { id: p.id, d: ok && same(shot, p) ? shot.d : '', where: where(p), page: at().k + 1, pages: at().P.length, ink: fresh(p), has: h, sheet: sheet(p) }; }, seen: () => { try { look(at().p); } catch (e) {} } };
   window.__ntSideN = api;
 })();
 
