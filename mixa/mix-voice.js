@@ -1423,9 +1423,9 @@ const SBV=(()=>{
     tlog('混合',({teach:'照教案講第 '+(D.beat+1)+' 段',tell:'直接回答',wait:'先停'})[D.do]+'（'+((T()-t.t0)/1000).toFixed(1)+' 秒'+(D.j==='none'?'':'，'+({yes:'答對',part:'答對一部分',no:'答錯'})[D.j])+'）');}
   /* 他說要跳到別節、那一節還沒備好：Sonnet 馬上開始現寫（不用等），同時請 Haiku 拿剛才教過的帶到這一節的問題，把中間八、九秒講滿。
      兩邊各寫各的，所以分工寫死：Haiku 只講學過的、停在問題上；Sonnet 第 0 格直接從新內容開始 */
-  function msOver(st,P0,a,prevA,cut,h,live){const c=msCtx(st,P0.stu,prevA,cut);c.over=a.rx.t;const hk=c.hook=ML.hook(st);c.ask=null;c.cut=null;const meta={},room=MSCAP-20000;a.msO=meta;
-    ML.talk(c,{system:sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),history:msHist(a,prevA,'',room),meta,onPlan:D=>D.do==='live'}).catch(()=>null).then(R=>{const say=String(R&&R.say||'').trim();if(!say||A!==a||!h.alive()||a.frames.length)return;h.ack(say,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句','（帶到這一節）'+say);});
-    const u=live();u.user+='\n\n（你寫這段的同時，老師正拿剛才教過的例子，用兩三句話帶到這一節要弄清楚的問題，停在那個問題上'+(hk?'，大概是：「'+hk+'」':'')+'。所以第 0 格直接給新的內容，不要再回顧，也不要再說這一節要看什麼。）';return u;}
+  function msLeadIn(st,P0,a,prevA,cut,h){const c=msCtx(st,P0.stu,prevA,cut);c.over=a.rx.t;c.hook=ML.hook(st);c.ask=null;c.cut=null;const meta={},room=MSCAP-20000;a.msO=meta;
+    ML.talk(c,{system:sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),history:msHist(a,prevA,'',room),meta,onPlan:D=>D.do==='live'}).catch(()=>null).then(R=>{const say=String(R&&R.say||'').trim();if(!say||A!==a||!h.alive()||a.frames.length)return;h.ack(say,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句','（帶到這一節）'+say);});}
+  function msOver(st,P0,a,prevA,cut,h,live){if(!a.msO)msLeadIn(st,P0,a,prevA,cut,h);const hk=ML.hook(st),u=live();u.user+='\n\n（你寫這段的同時，老師正拿剛才教過的例子，用兩三句話帶到這一節要弄清楚的問題，停在那個問題上'+(hk?'，大概是：「'+hk+'」':'')+'。所以第 0 格直接給新的內容，不要再回顧，也不要再說這一節要看什麼。）';return u;}
   /* 開課：「好，我們來看…」說完到路線出來還要七、八秒。這段請 Haiku 說這件事哪裡會碰到、為什麼想知道 */
   function msIntro(a,P0,prevA,h,u){const c=msCtx(null,P0.stu,prevA,null);c.intro=a.lead;c.ask=null;c.cut=null;const meta={};a.msO=meta;
     ML.talk(c,{system:sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),history:msHist(a,prevA,'',MSCAP-20000),meta,onPlan:D=>D.do==='live'}).catch(()=>null).then(R=>{const say=String(R&&R.say||'').trim();if(!say||A!==a||!h.alive()||a.frames.length)return;h.ack(say,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句','（開場）'+say);});
@@ -1440,7 +1440,7 @@ const SBV=(()=>{
   const msStay=(a,p)=>{if(a.sent||!p||!Object.keys(msBoard(p)).length)return true;a.go=false;return 2;};
   const msFill=k=>{const L=FILL[k];let t=L[MS.fill++%L.length];if(MS.leads.slice(-4).includes(t))t=L[MS.fill++%L.length];return t;};
   async function msGo(job,a,P0,prevA,h,ms0){if(!ML)return null;if(!msPlain(job,a,P0)){dfDrop();/* 說要從頭學：第一段要想五六秒，先應一句 */if(!(a.fr&&P0.stu&&!P0.img&&!a.rx&&!a.lead&&h.ack))return null;const L='好，我們從最基本的地方開始。先不看式子，我拿一個生活裡會碰到的例子，帶你看它在說什麼。';h.ack(L,true,true);a.mxL=L;msLead(L);tlog('先接一句',L);return {user:P0.user+'\n\n（老師剛剛已經先說了「'+L+'」。第 0 格直接進入內容，不要再說一次。）'};}
-    const cut=ms0.cut,okRx=!!(a.rx&&a.rx.k==='ok'),said=()=>a.rx?'':a.mxL||'',live=l=>({user:msUser(a,P0,l==null?said():l)});
+    const cut=ms0.cut,okRx=!!(a.rx&&a.rx.k==='ok'),said=()=>a.rx?(a.msO&&a.mxL!==a.rx.t?a.mxL:''):a.mxL||'',live=l=>({user:msUser(a,P0,l==null?said():l)});
     const redo=()=>{CUT=cut;if(window.__hoDone)window.__hoDone.told=ms0.ho;P0=prep(job,a,prevA,h.ctx);};
     const lead=say=>{if(!say)return;h.ack(say,true,msStay(a,prevA));a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句',say);},fill=k=>{if(!a.mxL)lead(msFill(k));};
     try{if(a.rx)a.mxL=a.rx.t;const free=!a.rx&&a.jump==null&&!!P0.stu,rd=free?rdHit(P0.stu):null,rp=free&&!rd?rdPick(P0.stu):null,sh=free&&!rd&&!rp?shHit(P0.stu):null,sk=free&&!rd&&!rp&&!sh?shPick(P0.stu):null;shAt();
@@ -1459,7 +1459,7 @@ const SBV=(()=>{
       if(q&&a.jump==null&&v.ex&&!v.fin)next();
       if(q&&v.fin&&(!P0.stu||MS.closed!==OL.secs)){dfDrop();return msWrap(a,P0,prevA,h,v.st);}
       for(let n=0;n<2;n++){
-        if(q&&!v.todo){dfDrop();msKill(t2);t2=null;const ok1=await near(()=>fill('go'),1);if(gone())return {dead:1};if(!ok1){stale();return a.jump!=null&&a.rx&&P0.stu?msOver(v.st,P0,a,prevA,cut,h,live):live();}more=told();}
+        if(q&&!v.todo){dfDrop();msKill(t2);t2=null;const jp=a.jump!=null&&a.rx&&P0.stu,/* 等教案寫完可能要十幾秒，這段也要有話聽 */ok1=await near(()=>jp?msLeadIn(v.st,P0,a,prevA,cut,h):fill('go'),1);if(gone())return {dead:1};if(!ok1){stale();return jp?msOver(v.st,P0,a,prevA,cut,h,live):live();}more=told();}
         const t=t2||(!n&&dfTake(job,prevA,q))||msOpen(q?'':P0.stu,a,prevA,cut,more);t2=null;if(!t){fill('any');return live();}a.meta=t.meta;a.msW=t;const w=await msAwait(t);if(a.dead){msKill(t);return {dead:1};}a.msW=null;if(!h.alive()||A!==a){msKill(t);return {dead:1};}
         if(w!=='done'&&t.t2)msAbort(t.t2.meta);
         if(w==='mute'){tlog('混合','3 秒還沒有一格可以念，同時請分鏡老師現寫');fill('any');a.msR=t;return Object.assign(live(),{race:t,cut,ok});}

@@ -369,6 +369,15 @@
   const offFig = (c, S, A) => { const b = c.stu && A.q && A.heard && S && A.beat != null && S.beats[A.beat]; if (!b) return ''; for (const [k, p] of Object.entries(c.board)) { const f = b.fig[k]; if (!f || f.kind !== 'geo' || p.kind !== 'geo') continue; const q = (b.move || []).reduce((x, m) => m && m[k] ? merge(patchOf(x, m[k]) ? x : {}, m[k]) : x, f), g = t => t.replace(/「[^」]*」|從|到|\S*?色|箭頭/g, '').split('；').sort().join('；'), x = arrows(q), y = arrows(p); if (x && y && g(x) !== g(y)) return y; } return ''; };
   const lastSaid = c => { const t = sents(txt(c.turns, 400) || txt(c.spoken, 400)).pop(); return t ? cut(t, 60) : ''; };
   const olds = (c, S, i) => { const b = S && S.beats[i]; if (!b) return ''; const L = b.core.map((x, k) => again(c, x, .6) ? k + 1 : 0).filter(Boolean); return L.length ? '\n（第 ' + (i + 1) + ' 段的 core 第 ' + L.join('、') + ' 句他剛剛聽過了：不要重講，最多用半句帶過，直接講沒講過的）' : ''; };
+  /* 圖上「名稱＝數字」的清單 */
+  const nmap = p => { const o = {}; (function go(v) { if (Array.isArray(v)) v.forEach(go); else if (isO(v)) { const l = str(v.label || v.name || v.t || v.title), n = [v.v, v.val, v.value, v.n].find(x => typeof x === 'number'); if (l && n != null) o[l] = n; Object.entries(v).forEach(([k, x]) => { if (typeof x === 'number' && /[\u4e00-\u9fff]/.test(k)) o[k] = x; else go(x); }); } })(p); return o; };
+  /* 教案是背後先寫的，這中間現寫可能又把同一個例子往下算了（借貸那堂：老闆投入，現寫講二十萬、教案寫三十萬），接到教案時嘴上和圖上的數字就對不起來。
+     畫面上的數字不是這份教案裡的任何一步，又和這段的圖不同 → 回不一樣的那幾個 */
+  const drift = (c, S, i) => {
+    const b = S && S.beats[i], out = []; if (!b) return out; const near = Object.entries(c.board).map(([, p]) => [p.kind, nmap(p)]).filter(x => Object.keys(x[1]).length > 1); if (!near.length) return out;
+    const steps = S.beats.map(y => { const L = []; Object.entries(y.fig || {}).forEach(([k, f]) => { let q = f; L.push(q); (y.move || []).forEach(m => { if (m && m[k]) { q = merge(patchOf(q, m[k]) ? q : {}, m[k]); L.push(q); } }); }); return L; }), same = (x, y) => Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(k => x[k] === y[k]), all = steps.flat().map(f => nmap(f));
+    for (const [kd, m] of near) { if (all.some(y => same(m, y))) continue; for (const f of Object.values(b.fig || {})) { if (f.kind !== kd) continue; const y = nmap(f), D = Object.keys(m).filter(k => k in y && y[k] !== m[k]); if (D.length && Object.keys(m).filter(k => k in y).length > 1) return D.map(k => k + '變成 ' + y[k]); } } return out;
+  };
   function talkMsg(c, S, A, hist) {
     const nx = S ? S.beats.findIndex(b => b.st === 'todo') : -1, ST = { todo: '還沒教', said: '教過了', skip: '略過' };
     return (blk('大綱', secTxt(c)) + blk('還沒選的路線', lines(arr(c.plans).map(p => isO(p) ? (p.name || '') + (p.secs ? '：' + p.secs.join('、') : '') : p)).join('\n')) +
@@ -377,7 +386,7 @@
       blk('現在畫面上的圖（他看到的就是這些，教案的圖不一定在上面）', boardTxt(c.board)) + (hist ? '' : blk('這一節講過的話', txt(c.spoken, 1500)) + blk('最近的對話', txt(c.turns, 900))) +
       (c.cut != null && c.cut !== '' && c.cut !== false ? blk('打斷', isO(c.cut) ? '他打斷了上一段，' + (c.cut.k < 0 ? '一格都還沒聽到' : '只聽到第 ' + (c.cut.k + 1) + ' 格') + (c.cut.n ? '，共 ' + c.cut.n + ' 格' : '') : String(c.cut)) : '') + blk('他要求過的事', txt(c.rules, 400)) + blk('上次上到哪', c.last ? c.last + '\n（他剛回來接著上：第一句用半句話帶他回到那裡，再往下教，不要整段重講）' : '') + blk('你最近用過的開頭', lines(c.leads).slice(-4).map(x => cut(x, 24)).join('\n'))).trim() +
       '\n\n' + (offFig(c, S, A) ? '（等他回答的那題，問的是教案的圖，可是畫面上現在是：' + offFig(c, S, A) + '。他照畫面說的不算答錯，j 寫 none；先承認他看的沒錯，用 "show" 把圖換成"教案"，再請他看著對的圖回答）\n' : '') + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (c.intro ? '\n（這堂課剛開始。老師已經先說了「' + c.intro + '」，路線和圖八、九秒後才接上，你現在只負責中間這段話：j 寫 none，do 寫 live，寫 2 格，每格一句話，加起來 30～45 字。說他在生活裡或這一科的哪裡會碰到這件事，停在一個會讓他好奇的問題上。只講大家都知道的，不下定義、不給數字和結論，不提路線，不問他想怎麼學，不說「我們接著看」這種沒有內容的話）' : c.over ? '\n（老師已經先說了「' + c.over + '」，不用再說要去哪一節。完整的講解和圖八、九秒後才接上，你現在只負責中間這段話：j 寫 none，do 寫 live，寫 2～3 格，每格一句話，加起來 35～50 字。拿他剛才學到的東西，帶到「' + secNm(c, c.sec || 0) + '」要弄清楚的問題；中間跳過的內容他沒學過，不要當他會。不講這一節的結論，不給新的數字，不問他問題；不說「我們接著看」「一步一步看」「接著弄清楚」這種沒有內容的話' + (c.hook ? '。你備課時想好的帶法：「' + c.hook + '」，照這個意思說；裡面提到他還沒聽過的例子就換成他聽過的' : '') + '）' : '') + (c.nopic ? '\n（他說看不到圖。' + (c.nopic > 1 ? '剛才重新放過了，他還是看不到：用 live，那一格說你重畫一張給他）' : '程式已經把「現在畫面上的圖」重新放上去了：用 tell，j 寫 none，第一格說圖重新放上來了、請他看圖上哪裡，接著把剛才他沒看到的那一兩句對著圖再講一次；最後 ask 把等著的那題再問一次；不要說圖一直都在，也不要另外畫）') : Object.keys(c.board).length && SEES(c.stu) ? '\n（他在說他看到的畫面：拿「現在畫面上的圖」逐項對。和他說的一樣，就先承認他看的沒錯、是圖和你講的不合，再用 show 換成你要講的那張；他看錯了，才指出是圖上哪一個。不要只說你原本要講的）' : '') + (A.q && A.heard && dunno(c.stu, A.q) ? '\n（他答不出來：j 寫 no，用 tell。' + (A.tries ? '這次把答案和為什麼一路講完，不要再問）' : '先給他看得到的那一步，再問更小的一步）') : '') + (NOTAU(c.stu) ? '\n（他說這個還沒教過。不管有沒有講過，都不要跟他爭，也不要說「是我漏了」「這個沒講過」「剛才講過了」，他就是沒聽進去：j 寫 none，用 tell，第一格就直接講，換一個跟剛才不一樣的說法，把這題要用到的那一點教給他，對著圖講清楚、把這題的答案講出來，最後換一個數字或情況，問一題用剛教的就做得出來的；剛剛講出答案的那題、講過的步驟不要再拿來問。不要叫他自己推，不要說「你可以從圖上看出來」）' : '') + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
-        '他聽完了，沒有說話：你接著往下教（teach）' + (S && nx >= 0 ? '第 ' + (nx + 1) + ' 段「' + S.beats[nx].goal + '」，n 寫 ' + (nx + 1) + '，從它的 core 第 1 句講起' : '') + '。不要說「好的」這種回應他的話。' + (lastSaid(c) ? '你上一句講的是「' + lastSaid(c) + '」，第一句從這裡接下去。' : '') + (S && nx === 0 && (c.sec || 0) > 0 ? '這是新的內容，前面那一節已經講完，不要再講它。' : '')) + olds(c, S, nx) + (hush(c) ? '\n（他要你直接講、不要問他：不寫 ask，講完就好）' : '');
+        '他聽完了，沒有說話：你接著往下教（teach）' + (S && nx >= 0 ? '第 ' + (nx + 1) + ' 段「' + S.beats[nx].goal + '」，n 寫 ' + (nx + 1) + '，從它的 core 第 1 句講起' : '') + '。不要說「好的」這種回應他的話。' + (lastSaid(c) ? '你上一句講的是「' + lastSaid(c) + '」，第一句從這裡接下去。' : '') + (S && nx === 0 && (c.sec || 0) > 0 ? '這是新的內容，前面那一節已經講完，不要再講它。' : '')) + (z => z.length ? '\n（下一段的圖換了一組數字，跟剛才畫面上的不一樣。要 teach 這一段的話，回應完他，第一句就說：「我們換一組數字，' + z.slice(0, 4).join('、') + '。」之後只照教案和圖上的數字講，不要接著剛才的數字往下算）' : olds(c, S, nx))(drift(c, S, nx)) + (hush(c) ? '\n（他要你直接講、不要問他：不寫 ask，講完就好）' : '');
   }
 
   /* ═══ 6 核對 Haiku 說的數字：寬。只管帶單位的數值和「名稱＝數字」；
@@ -412,7 +421,7 @@
     const all = nums(t), W0 = (all.some(a => a.dim === '元') ? all : nums(before + '\n' + t)).filter(a => a.raw && (has(a, K) || !a.dim && a.raw % 1 === 0 && a.raw <= 10));
     for (const x of claims(t, true)) {
       if (!x.dim && !x.big && !(x.dec > 0 && !x.cn) && !/[A-Za-z][A-Za-z\d]{0,3}\s*(=|等於|是)\s*$/.test(x.t.slice(0, x.at))) continue; if (casual(x, K)) continue;
-      const e = x.dim && !x.hyp && clash(x, N); if (e) return e; if (has(x, K) || known(x)) continue;
+      const e = x.dim && !x.hyp && !(K.okN && has(x, K.okN)) && clash(x, N); if (e) return e; if (has(x, K) || known(x)) continue;
       if (!((x.hyp || EX.test(x.t.slice(0, x.at))) && !onName(x, N)) && !onestep(x, K, W0.filter(a => !sameVal(x, a)))) return '教案沒有 ' + x.txt; K.push(x); W0.push(x); if (K.core) K.core.push(x);
     } return '';
   }
@@ -585,7 +594,7 @@
         if (d === 'live' || d === 'sec') { if (i > 2 || i && endW) return; say = sents(say).filter((y, k) => !(i + k && bare(y).length < 16 && /(接著看|一步一步|弄清楚|往下走|來看看|慢慢來)。?$/.test(y.trim()))).join(''); /* 帶到下一個問題的那句常常是問句：不是要他現在回答，改成句號照念。以前整句丟掉，只剩一句，後面空八秒 */ say = reopen(sents(say).filter(y => !/(先|待會|等一?下|晚點|之後|等會).{0,6}(記|放|再說|再講|回來)|我想一下/.test(y)).join('').replace(/[？?]/g, '。').trim()); say = unpraise(say, D.j, !!A.q); if (say.length > 44) say = say.length && sents(say)[0].length <= 44 ? sents(say)[0] : ''; const e = say && numBad(say, core(K), N, c.stu); if (e) { log('混合', '接的那句不說：' + e); say = ''; } if (i && e) { x.lvX = 1; } if (say && !x.lvX && !(x.lv || []).some(y => lap(y, say) > .7)) (x.lv = x.lv || []).push(dot(say)); if (i === 2 || endW) lead((x.lv || []).join(''), endW); if (endW) stopCall(meta); return; }
         if (!say) { return; }
         if (!F.length) { if (D.j === 'yes' && VNO.test(say)) return halt('對錯說反'); say = unpraise(say, D.j, !!A.q); if (!say) { x.keepSh = f.show; return; } say = reopen(say); if (x.keepSh) { f = Object.assign({}, f, { show: Object.assign({}, isO(x.keepSh) ? x.keepSh : {}, isO(f.show) ? f.show : {}) }); if (!Object.keys(f.show).length) delete f.show; } if (!c.stu) { say = noHead(noOpen(say) || say); const ct = own() ? own().core.join('') : ''; say = sents(say).filter(y => { const q = /第[一二三四五六七八九十\d]+[段節]/.exec(y); return !q || ct.includes(q[0]); }).join('') || say; } }
-        const e = numBad(say, K, N, (F.length ? F[F.length - 1].say : '') + c.stu); if (e) { log('混合', '第 ' + (i + 1) + ' 格擋下：' + e + '｜' + say.slice(0, 40)); return halt(e); }
+        K.okN = nums(A.key.join('；') + '\n' + str(A.q));   /* 題目自己換過的數字（「電阻要選多少」→ 九千歐姆）不是跟教案的值打架 */ const e = numBad(say, K, N, (F.length ? F[F.length - 1].say : '') + c.stu); if (e) { log('混合', '第 ' + (i + 1) + ' 格擋下：' + e + '｜' + say.slice(0, 40)); return halt(e); }
         const b = own(), teach = d === 'teach' && !!b; if (teach && !f.ins && !f.part) { const Q = cutUp(b, f, say, !F.length); if (Q) { for (const p of Q) { if (over || stop) return; await put(Object.assign(p, { part: 1 }), i); } return; } }
         if (F.length && !f.ins && bare(say).length > 5 && contain(say, F.map(y => y.say).join('')) >= .85 && nums(say).every(y => has(y, nums(F.map(z => z.say).join(''))))) { log('混合', '剛剛那幾句講過了，不再說：' + say.slice(0, 24)); return; }
         const C = teach ? hits(b, f, say) : []; if (teach && !f.ins && !C.length) b.core.forEach((t, k) => { if (contain(t, say) >= .5) C.push(k); });   /* 他沒寫 c：聽得出是哪一句就算 */
@@ -641,6 +650,6 @@
     }
     return { hook, notes, put, pack, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
   }
-  lib._t = { noHead, dunno, read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK, mathAns };
+  lib._t = { nmap, drift, noHead, dunno, read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK, mathAns };
   root.__mixLib = lib; if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 })(typeof window !== 'undefined' ? window : globalThis);
