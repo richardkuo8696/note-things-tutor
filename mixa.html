@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.0508）
+/* Note Things Beta：三段式語音轉接層（build 1228.0548）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -15988,7 +15988,7 @@ const SBV=(()=>{
     '74. conic：圓錐曲線（橢圓、雙曲線、拋物線、圓；引擎算焦點、離心率、準線、漸近線，動點沿曲線跑、到焦點／準線的線段跟著動，寫出定義）。{"kind":"conic","type":"ellipse","a":5,"b":3}；拋物線 {"type":"parabola","p":1.5}。\n'+
     '75. decay：半衰期／指數衰減（100 顆粒子隨機衰變變灰，旁邊 N(t) 同步、標 N₀/2、N₀/4、N₀/8，逐步顯示剩幾顆）。{"kind":"decay","halfLife":5730,"timeUnit":"年"}；藥物、放電也可用（unit、note）。\n'+
     '76. interference：雙波源干涉／雙狹縫（波峰圓往外擴，引擎畫加強線與抵消線，屏幕亮暗條紋＋強度曲線，標 m 與 Δy=λL/d）。{"kind":"interference","lambda":1,"d":3,"L":12}。\n'+
-    '77. doppler：都卜勒效應（波源真的移動、每週期在當時位置發出一圈波，前密後疏；vs ≥ v 變成跟著走的馬赫錐；算前後頻率）。{"kind":"doppler","v":340,"vs":120,"f":500}。\n'+
+    '77. doppler：都卜勒效應（波源真的移動、每週期在當時位置發出一圈波，前密後疏；vs ≥ v 變成跟著走的馬赫錐；算前後頻率）。{"kind":"doppler","v":340,"vs":120,"f":500}。"sourceIcon":"救護車"；"observers":[{"side":"front","label":"你"},{"side":"back","label":"路人"}]；還沒要講頻率或正要問學生時寫 "formula":false，只留波，不會先露出答案。\n'+
     '78. gears：齒輪組（引擎排成互相咬合、真的轉，轉速＝齒數反比、相鄰反向，標齒輪比、輸出轉速與力矩）。{"kind":"gears","teeth":[12,24],"rpm":60}。\n'+
     '79. kepler：克卜勒定律（橢圓軌道、太陽在焦點，行星真的依等時間掃過等面積的扇形，近日點快、遠日點慢，列三定律）。{"kind":"kepler","e":0.6}。\n'+
     '80. taylor：泰勒／馬克勞林展開（引擎自己算係數，P₀、P₁、P₂… 依序長出來貼近原函數，下方寫出 Pₙ(x) 式子）。{"kind":"taylor","f":"sin(x)","a":0,"n":7}。\n'+
@@ -16014,7 +16014,7 @@ const SBV=(()=>{
     '100. dna：中心法則（給 DNA 編碼股 seq 或模板股 template，引擎內建遺傳密碼自動配出 mRNA、每 3 個鹼基框成密碼子翻成胺基酸，從 AUG 開始、遇終止停）。{"kind":"dna","seq":"ATGAAGTTTCGGTGGTAA"}。\n'+
     '101. energycons：能量守恆／雲霄飛車（heights 軌道各點高度 m，球從第一點放下，K 動能、U 位能、E 總能三條長條跟著變；friction 0～0.3 有摩擦會越來越少）。{"kind":"energycons","heights":[10,2,6,1,4]}。\n'+
     '102. snell：折射與全反射（n1、n2 兩介質折射率，angle 入射角度數，引擎算折射角並畫彎折；n1>n2 超過臨界角自動畫全反射；angles 給多個角度畫成扇形）。{"kind":"snell","n1":1,"n2":1.5,"angle":40}。\n'+
-    '103. hanoi：河內塔（n 盤子數 1～5，引擎自己解出最少步數，盤子照順序抬起→平移→放下，字幕同步第幾步）。{"kind":"hanoi","n":3}。\n'+
+    '103. hanoi：河內塔（n 盤子數 1～5，引擎自己解出最少步數，盤子照順序抬起→平移→放下，字幕同步第幾步）。{"kind":"hanoi","n":3}。要停在某一步給學生看或問下一步：加 "at":2（走完第 2 步停住，0＝還沒開始），下一格改 at 就接著走。\n'+
     '104. spectrum：電磁波譜（對數刻度從無線電到 γ 射線，可見光放大成彩虹；wavelength 波長 nm 或 frequency 如 "2.4 GHz" 會標出位置與所屬波段，label 選填）。{"kind":"spectrum","wavelength":530}。\n'+
     '105. periodic：元素週期表（引擎內建 118 元素位置與分類自動排好上色；element 單一元素放大成元素卡，highlight 元素陣列、group 族、period 週期、category（alkali／halogen／noble／transition…）亮起來；trend：radius／electronegativity／ionization 畫趨勢箭頭）。{"kind":"periodic","element":"Na"}。\n'+
     '106. phscale：酸鹼 pH 尺度（0～14 彩色尺度，生活物質自動排上下不擠；ph 直接給值，或 h＝[H⁺]、oh＝[OH⁻] mol/L 由引擎算出 pH、酸鹼與比純水幾倍；items 可自訂 [[名稱,pH],…]）。{"kind":"phscale","h":0.001}。\n'+
@@ -16196,7 +16196,7 @@ const SBV=(()=>{
   const DRW='16. draw：把東西的樣子畫出來。裝置、剖面、現場、受力、流動、構造，只要沒有專門的圖就用它，不要改用字卡或關係圖。你只說「有哪些形狀、誰在誰的哪一邊、誰在動」，位置、大小、箭頭、文字位置都由引擎算，不用寫座標。{"kind":"draw","items":[…],"arrows":[…]}\n'+
     '   items 每個寫 id、label，樣子二選一："icon":"塔"（一看就認得的實物，中文名字）或 "shape"：circle、ellipse、rect、triangle、ring（線圈、環）、coil（螺線管）、tube（管子、河道、血管）、water（水面以下）、ground（地面）、wall（牆）、magnet（"n":"右"＝N 極朝右）、y（抗體、受體、分岔）、wheel（滑輪、輪子）、cylinder、ramp（斜坡）、cloud、diamond、hexagon、star、trapezoid、meter（指針表，"needle":-1～1）、line、point、text。大小用 "w"、"h"，1＝一個圖示那麼大。\n'+
     '   擺哪裡："in":"湖"（在湖裡面，外框會自己變大裝得下）、"on":"地面"、"above"、"below"、"left"、"right"：後面接另一個的 id（"left":"球"＝在球的左邊；"right":"球","below":"球" 一起寫＝在球的右下方）；"between":["甲","乙"]（兩個的正中間）；"attach":"細胞","pos":"右"（貼在它的外框上，加 "count":6 就沿著外框放一圈）；要離遠一點加 "gap":1.5。\n'+
-    '   會動的："spin":"順|逆"（旋轉）、"push":[{"dir":"右","label":"拉力 20 N","len":1}]（力的箭頭，len 是相對長短，力越大越長）、"move":{"dir":"左","label":"拉遠"} 或 {"to":"湯匙"}（往哪移動、朝哪個東西移動）、"stream":{"dir":"左","fast":"下","label":"空氣"}（一條條流線繞過它，fast 那側比較密、比較快）。人可以 "hold":"劍"（手上拿東西）、"bubble":"要說的話"（對話框）。\n'+
+    '   會動的："spin":"順|逆"（旋轉）、"push":[{"dir":"右","label":"拉力 20 N","len":1}]（力的箭頭，len 是相對長短，力越大越長）、"move":{"dir":"左","label":"拉遠"} 或 {"to":"湯匙"}（往哪移動、朝哪個東西移動；這只是箭頭，真的到了那邊，下一格把它的 on、in、left、right 改成新位置，它會自己滑過去）、"stream":{"dir":"左","fast":"下","label":"空氣"}（一條條流線繞過它，fast 那側比較密、比較快）。人可以 "hold":"劍"（手上拿東西）、"bubble":"要說的話"（對話框）。\n'+
     '   樣子："color":"淺藍|紅|棕…"、"lit":"左"（圓的哪一邊被照亮，也可以寫照它的東西的 id，例如 "lit":"太陽"）、"fill":false（只有框）、"dash":true、"state":"hot|dim"、"coat":"橘"（圖示的表面變色：鍍上、生鏽、染色、燒紅）、"note":"小字"。\n'+
     '   arrows：{"from":"磁鐵","to":"線圈","label":"磁力線","color":"橘"}；"to" 也可以寫方向 "上"（"len":1.2 是長度）。"over":true＝先往上、橫過去、再下來（"under" 走下面），兩支一上一下就是一圈循環；中間有東西擋著時引擎會自己繞過去。"rope":true＝繩子。"n":5＝畫五條、"spread":true＝越走越散開、"through":true＝穿過去、"stop":true＝被擋住、"both"、"dash"、"curve"、"head":false＝只是連線、"pipe":true＝用一根真的管子接起來（水管、血管、氣管），裡面有東西在流。\n'+
     '   下一格只寫有變的："+items":[{"id":"球","push":[…]}]（同一個 id＝只改你寫到的欄位，寫新的位置就會搬過去；新 id＝多一個）、"+arrows":[…]。\n'+
@@ -16254,7 +16254,7 @@ const SBV=(()=>{
     '- "points"、"labels" 這種 {名稱:值} 只寫新增或改掉的那幾個，要拿掉的寫 null。\n'+
     '- 陣列欄位（segs、vecs、src、curves…）只是多幾項時，欄位名前面加 +，只寫多的那幾項："+segs":[…]。要改掉或拿掉舊的，才寫原本的欄位名和完整的新陣列。\n'+
     '- items、nodes 這些清單裡有 id 的東西，要改其中一個就直接寫它的 id："g":{"ram":{"state":"hot"}}，其他的照舊。\n'+
-    '- geo 要畫座標軸時寫 "axes":{"x":[-3,4],"y":[-2,3],"xl":"實軸","yl":"虛軸","ticks":true}，程式會畫好兩條軸、箭頭、原點和刻度；不要自己用點和線段拼軸。ticks 不需要就不寫。\n'+
+    '- geo 要畫座標軸時寫 "axes":{"x":[-3,4],"y":[-2,3],"xl":"實軸","yl":"虛軸","ticks":true}，程式會畫好兩條軸、箭頭、原點和刻度；不要自己用點和線段拼軸。ticks 不需要就不寫。東西會移動、每格要比位置的（球場、軌道、走法）第一格就寫 "view":[左,下,右,上]，之後每格畫面範圍固定，不會放大縮小；點要移動，下一格只改那個點的座標。\n'+
     '例：第 0 格 "g":{"kind":"geo","axes":{"x":[-1,4],"y":[-1,3],"xl":"實軸","yl":"虛軸"},"points":{"A":[3,0]},"labels":{"A":"3"}}；下一格只寫 "g":{"points":{"P":[3,2]},"labels":{"P":"3+2i"},"+segs":[{"from":"A","to":"P","arrow":true,"color":"紅"}]}。\n'+
     '- 換成另一種圖，或這塊面板是這段第一次出現，照舊寫 kind 和完整內容。省的是重抄，不是畫面：該畫的一樣都要畫。';
   /* 四點教法（12/27 Richard 按卡「四點都做進測試版」，原省錢測試版）。他上數位邏輯那堂：剛說什麼是 D、JK 就教更進階的、一個邏輯閘都沒畫（27 段裡表格 22 張）、22 題有 18 題在問「現在是某值，再來一次變多少」。
@@ -16537,7 +16537,7 @@ const SBV=(()=>{
     /* 單排改多排：給了 rows 就不要再留著舊的 cells（以前 rows 被默默忽略，整段數字都沒出現） */
     if(b&&o.kind==='cells'&&p.rows&&!p.cells)delete o.cells;if(b&&o.kind==='cells'&&p.cells&&!p.rows)delete o.rows;Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
       if(v===null){delete o[k];return;}
-      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels'||Object.values(v).some(x=>x===null))){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=k==='points'&&svObj(x)&&svObj(o[k][n])?Object.assign(Object.fromEntries(['r','label','color','state','note','shape'].filter(z=>o[k][n][z]!==undefined).map(z=>[z,o[k][n][z]])),x):x;});return;}
+      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels'||Object.values(v).some(x=>x===null))){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=k==='points'&&svObj(x)&&o[k][n]!=null&&!Object.keys(x).some(z=>/^(x|y|at|foot|proj|inter|rot|mirror|from|toward|along|perp|mid|on|polar|ang|len)$/.test(z))?Object.assign({},svObj(o[k][n])?o[k][n]:{at:o[k][n]},x):k==='points'&&svObj(x)&&svObj(o[k][n])?Object.assign(Object.fromEntries(['r','label','color','state','note','shape'].filter(z=>o[k][n][z]!==undefined).map(z=>[z,o[k][n][z]])),x):x;});return;}
       /* 用 id 直接改清單裡的一項："g":{"ram":{"state":"hot"}}＝items（nodes、parts…）裡 id 是 ram 的那個只換 state；svg 的 set 也是一項一項累加 */
       if(svObj(v)&&o[k]===undefined){for(const f of ['items','nodes','parts','pieces','curves','bodies']){const L=o[f],i=Array.isArray(L)?L.findIndex(y=>svObj(y)&&y.id!=null&&String(y.id)===k):-1;if(i>=0){o[f]=L.slice();o[f][i]=Object.assign({},L[i],v);return;}}}
       /* 照上面的寫法多包一層也收："items":{"ram":{"state":"hot"}}；沒有舊清單時就當成整份清單 */
