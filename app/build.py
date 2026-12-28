@@ -362,7 +362,7 @@ n = rep(n, 'onText:({text:e})=>Iu(f.id,{text:e})});Iu(f.id,{text:e.text,cut:e.tr
 # 按「停止」會多送一題：停止和送出是同一顆 DOM 按鍵，點下去當場從 button 變成 submit，瀏覽器接著就把空的輸入列送出（解這一頁）→ 停止時擋掉預設動作
 n = rep(n, '"aria-label":`停止`,onClick:Bu,', '"aria-label":`停止`,onClick:e=>{e.preventDefault(),Bu()},', 'app 筆記 AI 停止不重送')
 # 編輯有數學式的文字方塊：框裡放看得懂的寫法（½、√、x²），存回去時沒改到的式子換回原本的（notes-ui.js 的 __lnTx）
-n = rep(n, 'done = true; const txt = ta.value.replace(/\\s+$/, "");', 'done = true; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
+n = rep(n, 'const txt = ta.value.replace(/\\s+$/, "");', 'const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
 # 輸入列只寫你要做的事，不寫模型名
 n = rep(n, '`問 Claude（直接送出：解圈選的題目）`:`問 Claude（直接送出：解這一頁）`:`問 Claude`', '`問圈起來的這題`:`問這一頁`:`問老師`', 'app 筆記輸入列')
 n = rep(n, 'name:`sparkle`,size:18}),`Claude`]', 'name:`sparkle`,size:18}),`老師`]', 'app 筆記對話標題')

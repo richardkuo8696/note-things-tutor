@@ -133,6 +133,7 @@
   html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
   html.lnN ${PB} :is(._count_a0upv_23,._count_wqv0i_7) i{opacity:1!important;color:color-mix(in srgb,var(--lnI) 66%,transparent)!important}html.lnN:not(.gd) ${PB} :is(._count_a0upv_23,._count_wqv0i_7),html.lnN:not(.gd) ${PB} :is(._count_a0upv_23,._count_wqv0i_7) i{color:color-mix(in srgb,var(--lnI) 80%,transparent)!important}
   #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .55s cubic-bezier(.28,.4,.1,1)}html.lnO #lnMoN svg{rotate:90deg}
+  @media(max-width:430px){html.lnN main>:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5):has(>#lnMoN)>*{flex:none}html.lnN main>:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5):has(>#lnMoN)>._title_a0upv_8{flex:0 1 auto!important;min-width:0!important}html.lnN main>:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5)>#lnMoN{width:40px}}   /* 窄分割：筆記名縮短，「更多」不可以被切掉 */
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
   html.lnN #nqAI{background:#1b1b1d!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
   html.lnN:not(.gd) #nqAI{background:var(--v5g2)!important;color:var(--v5on)!important}   /* 紙本、深夜藍、黑板、自訂：跟著那個風格的強調色，不要一顆黑的 */
@@ -652,7 +653,9 @@
   const tapes = () => { const E = ED(); return E ? E.doc.pages.flatMap(p => X().of(p).filter(b => b.kind === 'tape')) : []; };
   bar.draw = () => { if (!X() || !bar.isConnected) return; bar.querySelectorAll('.c').forEach((b, i) => { b.style.setProperty('--c', X().C[i]); b.setAttribute('aria-pressed', i === col('tape')); }); const T = tapes(), a = bar.querySelector('[data-a=all]'); a.hidden = !T.length; a.textContent = T.some(b => !X().open.has(b.nid)) ? '全部露出' : '全部蓋上'; };
   bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) return color('tape', b.dataset.c); if (b.dataset.a === 'ok') return tape(false); const T = tapes(), o = T.some(t => !X().open.has(t.nid)); T.forEach(t => o ? X().open.add(t.nid) : X().open.delete(t.nid)); X().touch(); bar.draw(); };
-  function tape(on = !arm) { if (on === arm) return; if (on) { if (H.classList.contains('nq-laser')) window.__nqLaserSet(false); ED()?.clearSelection(); } arm = on; H.classList.toggle('nt-tape', on); bar.draw(); window.__ntGest?.lit(); }
+  function tape(on = !arm) { if (on === arm) return; if (on) { if (H.classList.contains('nq-laser')) window.__nqLaserSet(false); ED()?.clearSelection(); } arm = on; H.classList.toggle('nt-tape', on); bar.draw(); window.__ntGest?.lit(); clearInterval(tape.t); if (on) { lift(); tape.t = setInterval(lift, 300); } }
+  /* AI 對話列開著：色盤往上移，不要疊在輸入框上 */
+  const lift = () => { const f = document.querySelector('main ._dock_l4mik_1 form'), d = f && f.offsetWidth && f.closest('._dock_l4mik_1'); let top = 1e9; if (d) for (const c of d.children) { const r = c.getBoundingClientRect(); if (r.height > 20 && getComputedStyle(c).visibility !== 'hidden') top = Math.min(top, r.top); } const v = top < innerHeight - 20 ? Math.round(innerHeight - top + 10) + 'px' : ''; if (bar.style.bottom !== v) bar.style.bottom = v; };
 
   /* 便利貼：放在畫面中間，錯開已經有的 */
   function note() {
