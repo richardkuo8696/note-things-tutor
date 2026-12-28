@@ -137,8 +137,9 @@ final class SmokeTests: XCTestCase {
         Thread.sleep(forTimeInterval: 6)
         shot("pencil-landscape-later")
         let look = try more("pencil-landscape", js: """
-        const E = document.getElementById('fN').contentWindow.__hnqEditor(), R = E.r, c = R.paper, px = (x, y) => [...R.pctx.getImageData(x, y, 1, 1).data].slice(0, 3);
-        return JSON.stringify({ desk: String(E.desk), side: px(2, c.height >> 1), mid: px(c.width >> 1, c.height >> 1), canvas: c.width + 'x' + c.height, view: R.w + 'x' + R.h, fast: E.__glOn || 0, layer: E.__gl ? E.__gl.style.display : null });
+        const E = document.getElementById('fN').contentWindow.__hnqEditor(), R = E.r, c = R.paper, rd = (x, y) => [...R.pctx.getImageData(x, y, 1, 1).data], px = (x, y) => { const d = rd(x, y); return d[3] < 8 ? [0, 0, 0] : d.slice(0, 3); };
+        const first = rd(2, c.height >> 1); if (!(px(2, c.height >> 1)[0] > 100)) await new Promise(r => setTimeout(r, 6000));   // 畫布被系統弄丟時 app/heal.js 會補畫，給它時間；補了幾次記在 healed
+        return JSON.stringify({ first, healed: document.getElementById('fN').contentWindow.__ntHeal?.fixed ?? -1, desk: String(E.desk), side: px(2, c.height >> 1), mid: px(c.width >> 1, c.height >> 1), canvas: c.width + 'x' + c.height, view: R.w + 'x' + R.h, fast: E.__glOn || 0, layer: E.__gl ? E.__gl.style.display : null });
         """)
         XCTAssertGreaterThan((look["side"] as? [Int] ?? []).reduce(0, +), 300, "紙的四周是黑的：\(look)")
         XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")

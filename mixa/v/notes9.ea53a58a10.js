@@ -8,7 +8,7 @@
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
   'use strict';
-  if (window.__ntLineN || (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的筆記介面 */
+  if (window.__ntLineN || (() => { try { return localStorage.getItem('nt_dev_line') === '0' || localStorage.getItem('nt_dev_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的筆記介面 */
   const D = document, H = D.documentElement, el = (t, id, h) => { const e = D.createElement(t); if (id) e.id = id; if (h) e.innerHTML = h; return e; };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const NV = 'main > nav[aria-label="工具列"]', AN = ':is([data-side],:not([data-side]))', TB = NV + AN + AN, TT = NV + ':not([data-side=left]):not([data-side=right])', TV = NV + ':is([data-side=left],[data-side=right])';   /* TB 不管放哪邊、TT 放上方、TV 放左右側 */
@@ -280,7 +280,7 @@
   let rk = ''; function row() {
     const p = pbar(); if (!p) return; const t = p.querySelector('._title_a0upv_8>span'), ai = H.classList.contains('nq-ai'), k0 = [innerWidth, ai, p.childElementCount, t && t.textContent, (p.querySelector(':is(._count_a0upv_23,._count_wqv0i_7)') || {}).textContent, H.classList.contains('lnLH')].join(); if (k0 === rk) return; rk = k0;
     const W = innerWidth, X = W < 560 ? 12 : 20, G = 10, was = H.classList.contains('lnBc'); if (t) t.style.setProperty('transition', 'none', 'important');
-    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.offsetWidth) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
+    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.getBoundingClientRect().width) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
     const L = H.classList.contains('lnLH'), box = pw => { const a = pw ? X + pw + G : X, b = X + 48 + G, w = Math.min(560, W - a - b), l = L ? b : a, r = W - (L ? a : b); return [Math.max(l + w / 2, Math.min(W / 2, r - w / 2)), w]; };
     let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
     H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');
@@ -340,8 +340,9 @@
     if (dk && t !== 'ai') c = inkOn(c);   /* 深色介面上的黑筆：和寫在深色紙上一樣，顯示成淺色 */
     bead.style.setProperty('--bc', c); const m = MARK[t](w);
     bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
-    const d = bx === null ? 0 : Math.abs(x - bx); if (bx === null) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
-    bead.style.opacity = 1; bx = x; if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });
+    const d = bx === null ? 0 : Math.abs(x - bx), F = window.__ntFeel, draw = F && /^(chalk|paper)$/.test(F.kind());   /* 黑板、紙本：記號在新的筆上當場畫出來，不是滑過去 */
+    if (bx === null || draw) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
+    bead.style.opacity = 1; bx = x; if (d > 4 && draw) F.mark(bead); else if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });
   }
 
   /* ---------- 左下：更多、頁碼＝總覽 ---------- */
@@ -360,15 +361,15 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
-    let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; window.__ntVar('--lnF', p,'#nqTip'); const l = lum(p); window.__ntVar('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9','#nqTrack,#nqTip'); }
+  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} window.__ntPage && window.__ntPage.sync(e); const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
+    let p = '#fcfaf5'; try { p = window.__hnqUI && window.__ntPage.ink(e.doc.pages[e.pageIndex]) || p; } catch (x) {} let q = c0; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; window.__ntVar('--lnF', p,'#nqTip'); const l = lum(p); window.__ntVar('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9','#nqTrack,#nqTip'); }
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
   const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
   const fstEnd = () => { fd = true; try { localStorage.setItem('nt_np_wrote', '1'); } catch (e) {} fst.classList.remove('on'); setTimeout(() => fst.remove(), 500); };
   let saw = false; function first() {
     if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || P[0].background || (P[0].images && P[0].images.length) || (P[0].paper && ((P[0].paper.template && P[0].paper.template.blocks || []).length || P[0].paper.pdf || P[0].paper.image))) return fstEnd();
-    const busy = [...D.querySelectorAll('#ntFiles,#nqOnb,#nqWelcome.on,#nqFind.on,#nqMoreM,#nqRuler,#nqProt,main > aside,section._thread_l4mik_27,[role=dialog]')].some(x => x.id !== 'nqSnap' && x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) || H.classList.contains('lnO') || innerHeight < 420; if (!fst.isConnected) sky.after(fst);   /* 放在紙的正上方、所有面板下面 */ fst.classList.toggle('dk', lum(P[0].paper && P[0].paper.color || '#ffffff') < 110); fst.classList.toggle('on', !busy && innerWidth > 0);
+    const busy = [...D.querySelectorAll('#ntFiles,#nqOnb,#nqWelcome.on,#nqFind.on,#nqMoreM,#nqRuler,#nqProt,main > aside,section._thread_l4mik_27,[role=dialog]')].some(x => x.id !== 'nqSnap' && x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) || H.classList.contains('lnO') || innerHeight < 420; if (!fst.isConnected) sky.after(fst);   /* 放在紙的正上方、所有面板下面 */ fst.classList.toggle('dk', lum(window.__ntPage ? window.__ntPage.ink(P[0]) : '#ffffff') < 110); fst.classList.toggle('on', !busy && innerWidth > 0);
   }
   addEventListener('pointerdown', () => { fd = true; fst.classList.remove('on'); }, true);   /* 碰任何地方就退開，這次不再回來（還沒寫過字的話，下次打開再出現） */
 
@@ -700,7 +701,7 @@
   function paint(sv, G, b0, b, w, h) {
     let c = sv.firstElementChild; if (!c || c.tagName !== 'CANVAS') { c = D.createElement('canvas'); sv.replaceChildren(c); } const k = (devicePixelRatio || 1), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k)); if (c.width !== cw) c.width = cw; if (c.height !== ch) c.height = ch;
     const g = c.getContext('2d'), s = G.s * k, pg = G.page, same = Math.abs(b0.w - b.w) < 1e-9 && Math.abs(b0.h - b.h) < 1e-9, q = { ...b, shut: undefined }; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(s, 0, 0, s, -b.x * pg.width * s, -b.y * pg.height * s); window.__nqInk.en(g, { nq: q, B: X().rect(q, pg) });
-    if (b.kind === 'note') { if (same) g.translate((b.x - b0.x) * pg.width, (b.y - b0.y) * pg.height); for (const t of ['highlighter', 'pen']) for (const x of pg.strokes) if (x.kind === t && x.style.nt === b.nid) window.__nqInk.en(g, x, pg.paper.color); }
+    if (b.kind === 'note') { if (same) g.translate((b.x - b0.x) * pg.width, (b.y - b0.y) * pg.height); for (const t of ['highlighter', 'pen']) for (const x of pg.strokes) if (x.kind === t && x.style.nt === b.nid) window.__nqInk.en(g, x, __ntPage.ink(pg)); }
   }
 
   /* ---------- 放大書寫：下面大框寫，照比例縮小寫進頁面 ---------- */
@@ -710,7 +711,7 @@
   const page = () => ED() && ED().doc.page(Z.pid), SZ = [36, 48, 66];
   const fitZ = () => { const r = cb.getBoundingClientRect(), k = devicePixelRatio || 1; Z.cw = r.width || 1; Z.ch = r.height || 1; for (const c of [cb, cl]) { c.width = Math.round(Z.cw * k); c.height = Math.round(Z.ch * k); } Z.h = SZ[Z.sz]; const pg = page(); Z.w = Math.min(pg.width * .9, Z.h * Z.cw / Z.ch); Z.h = Z.w * Z.ch / Z.cw; Z.x = clamp(Z.x, 0, pg.width - Z.w); Z.y = clamp(Z.y, 0, pg.height - Z.h); };
   const set = (g, c) => { const k = c.width / Z.w; g.setTransform(k, 0, 0, k, -Z.x * k, -Z.y * k); return k; };
-  function base() { const pg = page(); if (!pg) return zoom(false); const g = cb.getContext('2d'), N = window.__nqInk, A = { x: Z.x, y: Z.y, w: Z.w, h: Z.h }; const k = set(g, cb); g.save(); N.Wn(g, pg, A, k / (devicePixelRatio || 1)); for (const s of N.L(pg)) { if (!s.nq) { const b = s.__b || (s.points.length && bound(s)); if (!b || b[0] > A.x + A.w + 20 || b[2] < A.x - 20 || b[1] > A.y + A.h + 20 || b[3] < A.y - 20) continue; } N.en(g, s, pg.paper.color); } g.restore(); }
+  function base() { const pg = page(); if (!pg) return zoom(false); const g = cb.getContext('2d'), N = window.__nqInk, A = { x: Z.x, y: Z.y, w: Z.w, h: Z.h }; const k = set(g, cb); g.save(); N.Wn(g, pg, A, k / (devicePixelRatio || 1)); for (const s of N.L(pg)) { if (!s.nq) { const b = s.__b || (s.points.length && bound(s)); if (!b || b[0] > A.x + A.w + 20 || b[2] < A.x - 20 || b[1] > A.y + A.h + 20 || b[3] < A.y - 20) continue; } N.en(g, s, __ntPage.ink(pg)); } g.restore(); }
   const BC = new WeakMap(), bound = s => { let b = BC.get(s); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const p of s.points) { if (p.x < b[0]) b[0] = p.x; if (p.y < b[1]) b[1] = p.y; if (p.x > b[2]) b[2] = p.x; if (p.y > b[3]) b[3] = p.y; } BC.set(s, b); } return b; };
   const place = () => { if (!Z) return; const G = V().geo(Z.pid); if (!G) return; const [l, t] = G.toS(Z.x, Z.y); Object.assign(frame.style, { left: l + 'px', top: t + 'px', width: Z.w * G.s + 'px', height: Z.h * G.s + 'px' }); };
   const live = () => { const g = cl.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cl.width, cl.height); if (!S || !S.d) return; const i = S.d.ink(true), pg = page(); set(g, cl); for (const p of i.paths) window.__nqInk.tn(g, p, i.style, i.kind, window.__nqInk.bg(pg, i.paths)); };
@@ -1200,6 +1201,43 @@
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.style.visibility = 'hidden'; edg.classList.remove('gl'); }); cv.addEventListener('webglcontextrestored', () => { G = boot(); if (G) { paint(); cv.style.visibility = ''; } });
   addEventListener('resize', () => setTimeout(tick, 60)); setInterval(tick, 400); tick();
   window.__ntVeil = { paint, cv, px: (x, y) => { paint(); const d = new Uint8Array(4); G.g.readPixels(Math.round(x), V - 1 - Math.round(y), 1, 1, G.g.RGBA, G.g.UNSIGNED_BYTE, d); return [...d]; }, holes, get pills() { return pills; } };
+})();
+
+/* iPad：紙的畫布內容被系統弄丟時自己補畫（12/28）。
+   iPad 的畫布是另一支系統程式（GPU 行程）在畫，記憶體不夠、App 退到背景或機器太慢時它會重來，已經送出的塗色會整塊不見。
+   雲端模擬器第 31、33、44 次都遇到：引擎記得的桌面色是對的，紙也在，紙的四周卻是黑的；引擎以為已經畫好了，所以會一直黑到下一次捲動。
+   做法：畫完停下來後看幾個點，該有顏色的地方是全黑或全透明，就換一張新的底重畫；回到 App 時一律重畫一次。
+   只看一個點就要從顯示卡讀回來，所以先縮到自己的小畫布再讀，不直接讀紙的畫布（讀多了瀏覽器會把它改成慢的那種）。測試 app/test/heal.js。 */
+(() => {
+  if (!/NoteThingsIOS/.test(navigator.userAgent)) return;
+  const D = document, ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
+  const cv = D.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const at = (c, x, y) => { cx.clearRect(0, 0, 1, 1); cx.drawImage(c, Math.floor(x), Math.floor(y), 1, 1, 0, 0, 1, 1); return cx.getImageData(0, 0, 1, 1).data; };
+  const dark = h => { const m = /^#([0-9a-f]{6})/i.exec(h || ''); if (!m) return true; const n = parseInt(m[1], 16); return (n >> 16) + (n >> 8 & 255) + (n & 255) < 24; };   /* 本來就接近全黑的顏色看不出來，不判斷 */
+  const lost = d => d[3] < 8 || d[0] + d[1] + d[2] === 0;
+  function broken(e) {
+    const r = e.r, c = r.paper, k = r.dpr * e.cam.scale, pages = r.slots.map(s => [r.dpr * e.cam.x + s.x * k, r.dpr * e.cam.y + s.y * k, s.w * k, s.h * k, e.doc.pages[s.index]]), W = c.width, V = c.height; if (!W || !V) return false;
+    /* 紙的外面：左右中間、四個角，沒被紙蓋到的點，有一個不見就算 */
+    if (typeof e.desk === 'string' && e.desk !== 'transparent' && !dark(e.desk)) for (const [x, y] of [[2, V / 2], [W - 3, V / 2], [2, 2], [W - 3, 2], [2, V - 3], [W - 3, V - 3]]) if (!pages.some(p => x > p[0] - 4 && x < p[0] + p[2] + 4 && y > p[1] - 4 && y < p[1] + p[3] + 4) && lost(at(c, x, y))) return true;
+    /* 紙上：看得到的那一段取四點，全部不見才算（講義圖片裡可能真的有黑色） */
+    for (const [x, y, w, h, p] of pages) { const l = Math.max(0, x), t = Math.max(0, y), a = Math.min(W, x + w) - l, b = Math.min(V, y + h) - t; if (!p || a < 40 || b < 40 || dark(p.paper && p.paper.color)) continue; return [[.1, .1], [.9, .3], [.3, .9], [.7, .6]].every(([u, v]) => lost(at(c, l + a * u, t + b * v))); }
+    return false;
+  }
+  function redraw(e) {
+    const r = e.r; for (const c of [r.paper, r.ink, r.live]) c.width = c.width;   /* 換一張新的底，舊的可能已經不能用 */
+    e.fillDesk(); if (e.__pc) { for (const q of e.__pc.values()) q.cv && q.cv.remove(); e.__pc.clear(); } for (const k of ['paper', 'ink', 'live']) e.markDirty(k);
+  }
+  let tm = 0, n = 0, E = null; const stat = window.__ntHeal = { fixed: 0, check: () => look() };
+  const later = ms => { clearTimeout(tm); tm = setTimeout(look, ms); };
+  function look() {
+    const e = ed(); if (!e || D.hidden || !e.host.offsetWidth) return false; if (e.mode !== 'idle' || e.gestureCam || e.__glOn || e.raf) { later(700); return false; }
+    let bad = false; try { bad = broken(e); } catch (x) { return false; }
+    if (!bad) { n = 0; return false; } if (n >= 4) return true;   /* 補了四次還是不行就別再試，等下一次有變化 */
+    stat.fixed++; redraw(e); later(600 * 2 ** n++); return true;
+  }
+  setInterval(() => { const e = ed(); if (!e || e === E) return; E = e; const f = e.r.drawPaper; e.r.drawPaper = function (...a) { const v = f.apply(this, a); later(900); return v; }; later(900); }, 500);
+  const back = () => { if (D.hidden) return; const e = ed(); n = 0; if (e && e.mode === 'idle') redraw(e); later(900); };
+  D.addEventListener('visibilitychange', back); addEventListener('pageshow', e => { if (e.persisted) back(); });
 })();
 
 /* 並排上課：老師看得到旁邊的筆記頁，也能把題目寫上去（12/27 Richard：左邊開著老師、右邊自己寫或畫，想連貫地一來一往）

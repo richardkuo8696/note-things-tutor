@@ -41,7 +41,7 @@
       if (el > 4500) return reveal();
       var g = document.getElementById('ntGate');
       if (g && getComputedStyle(g).display !== 'none') return reveal();
-      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_ui2') === '0' || el > 3000);
+      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_dev_ui2') === '0' || el > 3000);
       if (ready && b.classList.contains('v15m') && !document.getElementById('agPlus') && el < 3500) ready = false;
       if (ready) {
         var s = sig();

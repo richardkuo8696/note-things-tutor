@@ -31,8 +31,8 @@ def fix(n, rep):
     n = rep(n, 'const yMax = Hh * 0.5, yMin = Hh * 0.4 - (last.y + last.h) * s;', 'const yMax = Math.min(Hh * 0.3, window.__nqTopY?.() ?? 28), yMin = Math.min(yMax - 1, Hh * 0.8 - (last.y + last.h) * s);', 'app 滑桿 範圍')
     n = rep(n, 'if (tip.textContent !== tt) tip.textContent = tt; } };', 'if (tip.__t !== tt) { tip.__t = tt; const i = document.createElement("i"); i.textContent = tt.slice(tt.indexOf(" ")); tip.replaceChildren(tt.split(" ")[0], i); } } }; window.__nqRange = () => ed && range();', 'app 滑桿 頁碼')
     # B15 文字方塊的「完成」壓在字上。根因：用 getBoundingClientRect 量，輸入框正在放大動畫，量到的是縮小中的位置。改用不受動畫影響的版面尺寸。
-    n = rep(n, 'const r = ta.getBoundingClientRect(); bt.style.left = clamp(r.right - 80',
-            'const r = { top: ta.offsetTop, right: ta.offsetLeft + ta.offsetWidth, bottom: ta.offsetTop + ta.offsetHeight }; bt.style.left = clamp(r.right - 80', 'app 文字方塊完成鍵')
+    n = rep(n, 'const r = ta.getBoundingClientRect(); const up = r.top',
+            'const r = { top: ta.offsetTop, right: ta.offsetLeft + ta.offsetWidth, bottom: ta.offsetTop + ta.offsetHeight }; const up = r.top', 'app 文字方塊完成鍵')
     # B17 深色直尺、量角器看不到刻度。根因：底色跟系統深淺（Canvas），刻度顏色寫死近黑。
     n = rep(n, 'html.nq-smooth #nqRuler{background-color:color-mix(in srgb,Canvas 94%,transparent)!important}',
             'html.nq-smooth :is(#nqRuler,#nqProt){color:CanvasText}html.nq-smooth #nqRuler{background-color:color-mix(in srgb,Canvas 94%,transparent)!important}', 'app 直尺刻度')
