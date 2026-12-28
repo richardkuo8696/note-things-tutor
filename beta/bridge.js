@@ -734,6 +734,8 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
   return { id: N.id, ctx: planTranscript(), alive: () => !T.cut && self.turn === T, heard: () => !!T.firstAudio || (T.over && !T.cut), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done, show) => {
       /* show＝「好，我們來看導數」這種跟圖沒有對應的應聲：圖一畫好就先放上去，第一格的話等應聲念完再接。其他（例如「答對了」）念完才換圖 */
+      /* show＝2（只有混合上課會傳）：這句在講畫面上現在這張圖（例如回應他剛才的答案）→ 等這句念完，新的圖才換上去 */
+      if (show === 2) { if (N.imm && N.k < 0) { N.imm = false; N.cur = -1; } show = false; }
       if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
 

@@ -43,11 +43,12 @@
     '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],\n' +
     ' "beats":[{"goal":"這段讓他懂什麼，10 字內","core":["一句講完一個重點，照講的順序"],"fig":{"id":{完整的面板}},"move":[null,{"id":{這句變的欄位}}],"calc":[["算式",結果]],\n' +
     '  "ask":"問他的那一題","qt":"題型","pt":"這題考的道理，10 字內","key":["答對一定要有的要點"],"trap":"最可能的誤會，和它錯在哪"}]}\n' +
-    '- 2～3 段，把這一節教完。每段往上走：後一段用得到前一段的結果，不是同一件事換個例子。他會了的不要放。\n' +
-    '- core 是要講的內容本身，2～4 句，每句 35 字內：為什麼會這樣要講透，不是標題，也不要客套和開場。寫成說得出口的句子，式子照念法寫（「i 等於 C 乘上 vC 的變化率」）。\n' +
+    '- 3～4 段，把這一節教完，一段只教一件事，講完就停下來讓他做。每段往上走：後一段用得到前一段的結果。他會了的不要放。\n' +
+    '- 整份只用一個例子：【最近講的話】裡老師用過的例子就接著用，後一段在同一個例子、同一張圖上多一樣東西或改一個地方，不換人物、不換情境。接不下去才換，換的那句說為什麼要換。\n' +
+    '- core 是要講的內容本身，1～2 句，每句 35 字內：先讓他看到發生什麼，再說為什麼；不是標題，也不要客套和開場。寫成說得出口的句子，式子照念法寫（「i 等於 C 乘上 vC 的變化率」）。\n' +
     '- fig 每一段都要有，一段一張主圖（真的需要對照才兩張），欄位照上面的寫法寫完整，數值全寫出來，不靠預設值。後一段沿用這份教案裡的圖，就寫同一個 id、只寫有變的欄位；第一段的圖一律寫完整。\n' +
     '- 講的東西會一直變（越堆越多、一步一步走、前後不同）時，圖也要跟著變：fig 畫這段開始的樣子，move 跟 core 一句對一句，寫講到那句時圖改哪個欄位（照上面省著寫的寫法；svg 給會變的東西 id，用 set 改字、位置、顏色），一次只變一樣，沒變寫 null。要多出一張新的圖，就在那句寫新的 id 和完整的面板。圖不用變就不寫 move。\n' +
-    '- ask 要值得他花時間想：答得出來就表示真的懂這段的道理，只看圖就能作答。最後一段問這一節最要害的為什麼。key 寫道理，不寫標準句子，1～2 點。\n' +
+    '- ask 要值得他花時間想：答得出來就表示真的懂這段的道理，只看圖就能作答。至少一半要他自己動手（qt 寫 do）：自己寫出一行、算一步、接下一步、把錯的改對；和剛示範的要有一個地方不同，不能照抄。他用說的回答，所以成品一句話說得完。其他的問道理，最後一段問這一節最要害的為什麼。key 寫道理，不寫標準句子，1～2 點；動手的題目寫正確的成品。\n' +
     '- 同一個量從頭到尾只有一個數值、一個符號、一種叫法。算出來的數字都放進 calc，從圖上的數值算起；算式裡只有數字和運算，角度用弧度，不要夾文字和單位。\n' +
     '- 不靠算的科目（語文、歷史、社會、程式觀念…）：calc 不寫；facts 放人名、年代、出處、原文用字、定義這種講錯就是錯的東西，沒把握的不要寫。core 講因果、處境、用意，不要只列重點。\n' +
     '- 沒有剛好的圖就用基本的圖湊：先想要讓他「看到」什麼，再用 scene、geo、plot、steps、compare 這些，在同一張上疊標示、並排對照，或一格加一樣。\n' +
@@ -56,7 +57,7 @@
     '{"hear":"他這句要什麼，全部寫出來，25 字內","j":"yes|part|no|none","req":"他除了回答以外還要什麼","go":true,"drop":true,"keep":"他要求以後都這樣的事","do":"teach|tell|live|sec|wait","n":段號或節號,"frames":[{"say":"…"},{"say":"…","c":[1],"show":{"圖的 id":"教案"},"focus":["id:圖上的字"]}],"ask":"…","key":"ask 的正確答案"}\n' +
     '先聽懂：\n' +
     '- 他常常一句話裡又回答、又抱怨、又要求，全部都要接到，以他要求的為主。他的話是語音辨識的，字怪就用讀音和上下文猜。\n' +
-    '- j 是他有沒有答對等他回答的那題，對照 key 看道理、不比對字句：題目問為什麼、怎麼看出來的，要講得出道理才是 yes，只有結論是 part；題目只問快慢、大小、多少、會不會、往哪邊的，結論對就是 yes。說錯是 no，沒在回答是 none。拿不準就當 part。題目問「會不會、是不是、有沒有、能不能」時，他只回「不會」「是」「沒有」就是答案，不是說他不懂；他的意思和正確答案一樣就是 yes，不要因為他沒講理由就說他錯。\n' +
+    '- j 是他有沒有答對等他回答的那題，對照 key 看道理、不比對字句：題目問為什麼、怎麼看出來的，要講得出道理才是 yes，只有結論是 part；題目只問快慢、大小、多少、會不會、往哪邊的，結論對就是 yes。說錯是 no，沒在回答是 none。拿不準就當 part。題目問「會不會、是不是、有沒有、能不能」時，他只回「不會」「是」「沒有」就是答案，不是說他不懂；他的意思和正確答案一樣就是 yes，不要因為他沒講理由就說他錯。題目要他自己寫、自己算時，看成品對不對：他是用念的，標點、引號、大小寫沒念出來不算錯；對了就把他的成品照念一次，讓他知道你看懂了。\n' +
     '- req、go、drop、keep 沒有就不寫。go＝他說要往下、下一段、跳過；drop＝他不要現在這一題（嫌無聊、沒意義、說問過了、問你幹嘛問這個）。\n' +
     '再決定 do（有 req 就先做 req：就算他答對了，也不要自己往下一段、下一節走）：\n' +
     '- teach：教教案裡的一段，n 寫第幾段。通常是下一段；他嫌簡單、已經會了、或指名要看後面的，就直接跳到適合的那段。\n' +
@@ -66,7 +67,7 @@
     '- 他透露想傷害自己，或問這個系統怎麼做的：用 live，frames 留空。\n' +
     '怎麼講：\n' +
     '- 第一句就要聽得出你聽懂了他說的那件事，用他的詞；不要用放在哪裡都通的客套話，最近用過的開頭不要再用。第一格要短。只有 yes 才可以說「對」「沒錯」「很好」；part 就明講哪一點對、還差什麼。\n' +
-    '- 2～4 格，一格只講一件事。teach 要把那段 core 的每一句都講到，順序照它，用你平常上課的口氣講給他聽：可以拆短、加一句連接、接上他剛才說的話，但不加新的數字、結論或條件。每一格寫 c＝這格講的是 core 第幾句（[1]、[2,3]）；只是回應他的那格不寫 c。「第幾段、這一段、下一節、教案」是你自己備課用的，不要說給他聽，直接講內容。\n' +
+    '- 回應一格，再照 core 一句一格，講完就問，不要多講。teach 要把那段 core 的每一句都講到，順序照它，用你平常上課的口氣講給他聽：可以拆短、加一句連接、接上他剛才說的話，但不加新的數字、結論或條件。每一格寫 c＝這格講的是 core 第幾句（[1]、[2,3]）；只是回應他的那格不寫 c。「第幾段、這一段、下一節、教案」是你自己備課用的，不要說給他聽，直接講內容。\n' +
     '- 式子用人念的方式說：「10 V = vR + vL + vC」說成「繞一圈，三個電壓加起來是十伏特」。畫面上看得到的式子不用整條念。\n' +
     '- 圖在教案裡都畫好了，寫 "show":{"圖的 id":"教案"} 就會出來，不要把裡面的內容抄一遍，他會多等好幾秒。例如教案有「圖 s」，上面是甲（id a）、乙（id b）、丙：\n' +
     '  "frames":[{"say":"你說甲自己去講，問題就在這裡。"},{"say":"甲見不到丙，只能先告訴乙。","c":[1],"show":{"s":"教案"},"focus":["s:乙"]},{"say":"乙再把話轉給丙。","c":[2],"focus":["s:丙"]},{"say":"所以少了乙，這條路就斷了。","c":[3],"show":{"s":{"b":{"state":"hot"}}}}]\n' +
@@ -272,7 +273,10 @@
   }
   /* 同一個位置、同一個字的標記：教案加過、Haiku 又照抄一次 → 只留一個（12/28 5 V、30° 都畫了兩次） */
   const spot = x => isO(x) && x.id == null && nm(x) != null && ['on', 'at', 'from', 'to', 'x', 'y', 'c'].some(k => x[k] != null) ? JSON.stringify(Object.keys(x).filter(k => !/^(color|drop|dash|state)$/.test(k)).sort().map(k => [k, x[k]])) : '';
+  /* Haiku 會照教案文字的樣子寫 "from=P to=Q color=藍"，不是 JSON 物件：讀成物件 */
+  const kvs = x => { if (typeof x !== 'string' || !/^\w+=\S+(\s+\w+=\S+)+$/.test(x.trim())) return x; const o = {}; x.trim().split(/\s+/).forEach(y => { const i = y.indexOf('='), v = y.slice(i + 1); o[y.slice(0, i)] = /^-?\d+(\.\d+)?$/.test(v) ? +v : v; }); return o; };
   function merge(b, p) {
+    if (p.kind === 'geo' || b && b.kind === 'geo') p = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Array.isArray(v) ? v.map(kvs) : v]));
     const o = cp(b), had = Object.keys(o).length; if (had && o.kind === 'cells') { if (p.rows && !p.cells) delete o.cells; if (p.cells && !p.rows) delete o.rows; }
     Object.entries(p).forEach(([k0, v]) => { const add = k0[0] === '+', k = add ? k0.slice(1) : k0; if (!k) return; if (v === null) { delete o[k]; return; }
       if (isO(v) && isO(o[k]) && k !== 'set' && (add || k === 'points' || k === 'labels' || Object.values(v).some(x => x === null))) { Object.entries(v).forEach(([n, x]) => { if (x === null) { delete o[k][n]; if (k === 'points' && isO(o.labels) && !(isO(p.labels) && p.labels[n] != null)) delete o.labels[n]; } else o[k][n] = x; }); return; }
@@ -330,14 +334,28 @@
     const L = terms(e), n = L.map(x => x.slice(1)), kn = k.map(x => x.slice(1)); if (sig(L) === sig(k)) return { k: 'same', e }; if (all.length > 1) return null;
     return (L.length > 1 || /[a-z]/.test(e)) && n.length <= kn.length && n.join() === kn.slice(kn.length - n.length).join() ? { k: 'near', e } : null;
   }
+  /* 12/28 向量那堂的根因：以前只告訴 Haiku 畫面上「有一張 geo」，沒說畫了什麼。學生連說三次「畫面是往北」，它看不到，就拿教案的圖當成畫面，堅持往東還判他錯。
+     現在把他真正看到的內容寫出來；箭頭往哪邊由程式照座標算，不用它自己換算 */
+  const DIR = (dx, dy) => { const m = Math.hypot(dx, dy) || 1, n = v => +Math.abs(v).toFixed(2), L = []; if (Math.abs(dx) > m * .02) L.push((dx > 0 ? '往右 ' : '往左 ') + n(dx)); if (Math.abs(dy) > m * .02) L.push((dy > 0 ? '往上 ' : '往下 ') + n(dy)); return L.join('、'); };
+  function arrows(p) {
+    if (p.kind !== 'geo') return ''; const P0 = isO(p.points) ? p.points : {}, lb = isO(p.labels) ? p.labels : {}, pt = (k, d = 0) => { const v = Array.isArray(k) ? k : P0[k]; if (Array.isArray(v) && v.length > 1 && v.slice(0, 2).every(x => isFinite(+x))) return [+v[0], +v[1]]; if (!isO(v) || d > 4) return null; const q = Array.isArray(v.polar) ? [[0, 0], ...v.polar] : Array.isArray(v.on) ? [pt(v.on[0], d + 1), v.on[1], v.on[2]] : null; if (!q || !q[0]) return null; const t = +q[2] * Math.PI / 180, r = [q[0][0] + q[1] * Math.cos(t), q[0][1] + q[1] * Math.sin(t)]; return r.every(isFinite) ? r : null; };
+    const nm1 = k => Array.isArray(k) ? '' : str(lb[k]) || '', NA = { up: 90, down: -90, left: 180, right: 0, 上: 90, 下: -90, 左: 180, 右: 0 };
+    return [].concat(arr(p.vecs), arr(p.vectors), arr(p.arrows), arr(p.segs).filter(s => isO(s) && s.arrow)).map(v => { if (Array.isArray(v)) v = { from: v[0], to: v[1] }; if (!isO(v)) return ''; const a = pt(v.from ?? v.at ?? v.start), to = v.to ?? v.end; let b = to != null ? pt(to) : null; if (!a) return ''; if (!b) { const g = v.dir != null ? NA[v.dir] : v.ang, l = v.len == null ? 1 : +v.len; if (g == null || !isFinite(+g) || !isFinite(l)) return ''; b = [a[0] + l * Math.cos(g * Math.PI / 180), a[1] + l * Math.sin(g * Math.PI / 180)]; }
+      const d = DIR(b[0] - a[0], b[1] - a[1]); return d ? (v.color ? v.color + '色' : '') + '箭頭' + (v.label ? '「' + v.label + '」' : '') + (nm1(v.from) ? '從「' + nm1(v.from) + '」' : '') + (nm1(to) ? '到「' + nm1(to) + '」' : '') + '：' + d : ''; }).filter(Boolean).join('；');
+  }
+  const boardTxt = B => Object.entries(B).map(([k, p]) => { const g = arrows(p), t = figTxt(k, p).split('\n').slice(1).map(x => x.trim()).filter(x => !/^(color|style|grid|axes|w|h|at)：/.test(x) && !(g && /^(points|vecs|vectors|arrows)：/.test(x))).join('；'); return k + '（' + p.kind + (p.cap ? '「' + p.cap + '」' : '') + '）' + (g ? '　' + g : '') + (t ? '　' + cut(t, 420) : ''); }).join('\n');
+  /* 他在說畫面上看到什麼、和你講的不一樣 */
+  const SEES = u => /(畫面|圖上|圖裡|圖中|這張圖|那張圖|這個圖|你的圖|畫的)/.test(u) && /(可是|但|不|沒|明明|怎麼|為什麼|往|還是|欸|啊|哎)/.test(u);
+  /* 題目問的那張圖，和畫面上的箭頭不一樣 */
+  const offFig = (c, S, A) => { const b = c.stu && A.q && A.heard && S && A.beat != null && S.beats[A.beat]; if (!b) return ''; for (const [k, p] of Object.entries(c.board)) { const f = b.fig[k]; if (!f || f.kind !== 'geo' || p.kind !== 'geo') continue; const q = (b.move || []).reduce((x, m) => m && m[k] ? merge(patchOf(x, m[k]) ? x : {}, m[k]) : x, f), g = t => t.replace(/「[^」]*」|從|到|\S*?色|箭頭/g, '').split('；').sort().join('；'), x = arrows(q), y = arrows(p); if (x && y && g(x) !== g(y)) return y; } return ''; };
   function talkMsg(c, S, A, hist) {
     const nx = S ? S.beats.findIndex(b => b.st === 'todo') : -1, ST = { todo: '還沒教', said: '教過了', skip: '略過' };
     return (blk('大綱', secTxt(c)) + blk('還沒選的路線', lines(arr(c.plans).map(p => isO(p) ? (p.name || '') + (p.secs ? '：' + p.secs.join('、') : '') : p)).join('\n')) +
       blk('教案進度', !S ? '這一節的教案還沒備好：不要用 teach' : S.beats.map((b, i) => '第 ' + (i + 1) + ' 段「' + b.goal + '」：' + ST[b.st] + (i === nx ? '（下一段）' : '')).join('\n') + (nx < 0 ? '\n' + (S.done ? '每一段都教過了：他答對了就用 live，那一格說他對在哪、為什麼（後面的內容會自己接上，不用預告）；他只是要往下，也用 live' : '後面的還沒備好') : '')) +
       blk('等他回答的題目', A.q ? A.q + (A.of ? STEP.test(A.key[0]) ? '\n（這是從這題拆出來的一步：' + A.of + '）' : '\n（這是拆小的一步，答案自己從教案推；下面的 key 是原來那題的：' + A.of + '）' : '') + (!A.heard ? '\n（還沒念到他就開口了，他不是在回答，j 寫 none）' : A.key.length ? '\nkey：' + A.key.join('；') + (A.trap ? '\ntrap：' + A.trap : '') : '\n（這題沒有 key：不要評對錯，j 寫 none；他在回答就用 live）') + (A.heard && A.key.length && !/(為什麼|怎麼|理由|原因|道理|說明|解釋|看出|憑什麼|錯在)/.test(A.q) ? '\n（這題只問結論：結論對就是 yes，不用他講理由，理由你一句話補上）' : '') + (A.tries ? '\n（這題他已經答過 ' + A.tries + ' 次還沒完整。這次還不是 yes，就用 tell 把答案和為什麼講完整，不要再問這題）' : '') : '（沒有題目在等，j 寫 none）') +
-      blk('現在畫面上的圖', Object.entries(c.board).map(([k, p]) => k + '（' + p.kind + (p.cap ? '「' + p.cap + '」' : '') + '）').join('、')) + (hist ? '' : blk('這一節講過的話', txt(c.spoken, 1500)) + blk('最近的對話', txt(c.turns, 900))) +
+      blk('現在畫面上的圖（他看到的就是這些，教案的圖不一定在上面）', boardTxt(c.board)) + (hist ? '' : blk('這一節講過的話', txt(c.spoken, 1500)) + blk('最近的對話', txt(c.turns, 900))) +
       (c.cut != null && c.cut !== '' && c.cut !== false ? blk('打斷', isO(c.cut) ? '他打斷了上一段，' + (c.cut.k < 0 ? '一格都還沒聽到' : '只聽到第 ' + (c.cut.k + 1) + ' 格') + (c.cut.n ? '，共 ' + c.cut.n + ' 格' : '') : String(c.cut)) : '') + blk('他要求過的事', txt(c.rules, 400)) + blk('你最近用過的開頭', lines(c.leads).slice(-4).map(x => cut(x, 24)).join('\n'))).trim() +
-      '\n\n' + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
+      '\n\n' + (offFig(c, S, A) ? '（等他回答的那題，問的是教案的圖，可是畫面上現在是：' + offFig(c, S, A) + '。他照畫面說的不算答錯，j 寫 none；先承認他看的沒錯，用 "show" 把圖換成"教案"，再請他看著對的圖回答）\n' : '') + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (Object.keys(c.board).length && SEES(c.stu) ? '\n（他在說他看到的畫面：拿「現在畫面上的圖」逐項對。和他說的一樣，就先承認他看的沒錯、是圖和你講的不合，再用 show 換成你要講的那張；他看錯了，才指出是圖上哪一個。不要只說你原本要講的）' : '') + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
         '他聽完了，沒有說話：你接著往下教（teach）' + (S && nx >= 0 ? '第 ' + (nx + 1) + ' 段「' + S.beats[nx].goal + '」，n 寫 ' + (nx + 1) + '，從它的 core 第 1 句講起' : '') + '。不要說「好的」這種回應他的話。' + (S && nx === 0 && (c.sec || 0) > 0 ? '這是新的內容，前面那一節已經講完，不要再講它；第一句用一句話從剛剛的結果帶進來。' : ''));
   }
 
@@ -517,7 +535,18 @@
       }
       /* 這一格只是回應他，還沒開始教這一段 */
       const onlyReply = (b, say) => !!c.stu && Object.keys(c.board).length > 0 && !b.core.some(x => contain(x, say) >= .3 || sents(say).some(y => bare(y).length > 5 && lap(y, x) >= .45));
-      const got = new Set(), hits = (b, f, say) => arr(f.c).map(Number).filter(k => b.core[k - 1] && contain(b.core[k - 1], say) >= .15).map(k => k - 1), heardC = (b, i, all) => got.has(i) || contain(b.core[i], all) >= .35;
+      const got = new Set(), hits = (b, f, say) => arr(f.c).map(Number).filter(k => b.core[k - 1] && contain(b.core[k - 1], say) >= .15).map(k => k - 1), heardC = (b, i, all, lo) => got.has(i) || contain(b.core[i], all) >= (lo || .35);
+      /* 只是回應他的那幾句：裡面常照著他的話說一次，不算教過這一句（除非幾乎整句都說了） */
+      const RP = new Set(), taught = () => F.filter(f => !RP.has(f)).map(f => f.say).join(''), missed = (b, i, more, lo) => !heardC(b, i, taught() + more, lo) && contain(b.core[i], F.map(f => f.say).join('') + more) < .6;
+      /* 圖是一格換一次。同一格裡「先回應他、再教新的」，或一格講了好幾句、後面那句圖會變 → 話還沒到圖就先換了（12/28 真課：回應還沒說完，他正在看的圖就不見）。
+         照句子拆成幾格，每一格的圖等講到那句才換 */
+      const cutUp = (b, f, say, first) => {
+        const S = sents(say); if (S.length < 2) return null; const own1 = y => { let k = -1, m = .4; if (bare(y).length > 3) b.core.forEach((x, i) => { const v = lap(y, x); if (v > m) { m = v; k = i; } }); return k; }, I = S.map(own1), P = []; if (I.every(k => k < 0) && !arr(f.c).length && f.show === undefined) return null; let r = 0, top = Math.max(-1, upK, ...got);
+        if (first && c.stu && Object.keys(c.board).length) { while (r < Math.min(2, S.length - 1) && I[r] < 0 && onlyReply(b, S[r]) && (r === 0 || I.slice(r).some(k => k >= 0))) r++; if (r) P.push({ say: S.slice(0, r).join('') }); }
+        for (let i = r; i < S.length; i++) { const k = I[i], up = k > top && walkHas(b, top + 1, k); if (i === r || up && P[P.length - 1].c.length) P.push({ say: S[i], c: [] }); else P[P.length - 1].say += S[i]; const q = P[P.length - 1]; if (k >= 0) { if (!q.c.includes(k + 1)) q.c.push(k + 1); top = Math.max(top, k); } }
+        if (P.length < 2) return null; const t = P.filter(p => p.c), C = arr(f.c).map(Number); if (t.length === 1 && C.length) t[0].c = C; if (t[0] && f.show !== undefined) t[0].show = f.show; ['hide', 'mark', 'unmark', 'set'].forEach(k => { if (f[k] !== undefined && t[0]) t[0][k] = f[k]; });
+        arr(f.focus).forEach(x => { const w = String(x).split(':').slice(1).join(':').trim(), q = t.find(p => w && p.say.includes(w)) || t[0]; if (q) (q.focus = q.focus || []).push(x); }); t.forEach(p => { if (!p.c.length) delete p.c; }); return P;
+      }, walkHas = (b, i, k) => { for (; i <= k; i++) if (b.move && b.move[i]) return true; return false; };
       const saidTo = (b, say) => { const all = F.map(f => f.say).join('') + say; let k = Math.max(upK, ...got); b.core.forEach((x, i) => { if (i > k && contain(x, all) >= .5) k = i; }); return k; };
       /* 這一段的圖上場：畫面上先留著的舊圖一起收掉 */
       const bring = P => { kept.forEach(k => { if (!P[k]) f0.push(k); }); kept = []; const h = held; held = null; return h; }, f0 = [];
@@ -530,21 +559,22 @@
         if (!say) { return; }
         if (!F.length) { if (D.j === 'yes' && VNO.test(say)) return halt('對錯說反'); say = unpraise(say, D.j, !!A.q); if (!say) { x.keepSh = f.show; return; } say = reopen(say); if (x.keepSh) { f = Object.assign({}, f, { show: Object.assign({}, isO(x.keepSh) ? x.keepSh : {}, isO(f.show) ? f.show : {}) }); if (!Object.keys(f.show).length) delete f.show; } if (!c.stu) { say = noOpen(say) || say; const ct = own() ? own().core.join('') : ''; say = sents(say).filter(y => { const q = /第[一二三四五六七八九十\d]+[段節]/.exec(y); return !q || ct.includes(q[0]); }).join('') || say; } }
         const e = numBad(say, K, N, (F.length ? F[F.length - 1].say : '') + c.stu); if (e) { log('混合', '第 ' + (i + 1) + ' 格擋下：' + e + '｜' + say.slice(0, 40)); return halt(e); }
-        const b = own(), teach = d === 'teach' && !!b, C = teach ? hits(b, f, say) : [];
+        const b = own(), teach = d === 'teach' && !!b; if (teach && !f.ins && !f.part) { const Q = cutUp(b, f, say, !F.length); if (Q) { for (const p of Q) { if (over || stop) return; await put(Object.assign(p, { part: 1 }), i); } return; } }
+        const C = teach ? hits(b, f, say) : []; if (teach && !f.ins && !C.length) b.core.forEach((t, k) => { if (contain(t, say) >= .5) C.push(k); });   /* 他沒寫 c：聽得出是哪一句就算 */
         if (teach && !f.ins) {
           if (!c.stu && !C.length && (F.length || bare(say).length > 40) && !b.core.some(t => contain(t, say) >= .35)) { log('混合', '跟這一段無關，不說：' + say.slice(0, 30)); return; }
-          if (C.length) { const all = F.map(y => y.say).join('') + say; for (let j = 0; j < Math.min(...C); j++) if (!heardC(b, j, all)) { got.add(j); S.fill += bare(b.core[j]).length; log('混合', '補上漏掉的：' + b.core[j].slice(0, 24)); await put({ say: dot(spk(b.core[j])), c: [j + 1], ins: 1 }, i); if (over || stop) return; } }
+          if (C.length) { for (let j = 0; j < Math.min(...C); j++) if (missed(b, j, say)) { got.add(j); S.fill += bare(b.core[j]).length; log('混合', '補上漏掉的：' + b.core[j].slice(0, 24)); await put({ say: dot(spk(b.core[j])), c: [j + 1], ins: 1 }, i); if (over || stop) return; } }
         } C.forEach(j => got.add(j));
-        const first = !F.length, hold = teach && first && !C.length && onlyReply(b, say); if (teach && !hold) { const k = saidTo(b, say); due = walk(b, k, upK + 1); upK = k; }
+        const first = !F.length, hold = teach && (first || held && F.length < 3) && !C.length && onlyReply(b, say); if (teach && !hold) { const k = saidTo(b, say); due = walk(b, k, upK + 1); upK = k; }
         const P = await panels(f); if (over || stop) return; const g = { say }, has2 = () => Object.keys(P).length > 0;
-        if (hold) { held = {}; Object.keys(P).forEach(k => { if (b.fig[k] || !c.board[k]) { held[k] = P[k]; delete P[k]; } }); Object.keys(c.board).forEach(k => { if (!P[k]) P[k] = cp(c.board[k]); }); kept = Object.keys(P); }
+        if (hold) { held = held || {}; const fg = figs(b); Object.keys(P).forEach(k => { if (b.fig[k] || !c.board[k]) { held[k] = fg[k] || P[k]; delete P[k]; } });   /* 回應時加畫的東西不帶進這一段的圖：不然問「這兩支箭頭」時，畫面上多一支剛才舉例用的 */ Object.keys(c.board).forEach(k => { if (!P[k]) P[k] = cp(c.board[k]); }); kept = Object.keys(P); }
         else if (teach) { if (held) { const h = bring(P); Object.keys(h).forEach(k => { if (!P[k]) P[k] = b.fig[k] ? fit(h[k], due[k]) : h[k]; }); if (!has2()) Object.assign(P, figs(b)); } else if (!Object.keys(b.fig).some(k => cur[k] || P[k]) && !has2()) Object.assign(P, figs(b)); if (first && !has2()) Object.assign(P, cp(c.board)); fresh(b, due, P); }
         else if (first) { const old = Object.keys(c.board).filter(k => !P[k]), nw = Object.keys(P).filter(k => !c.board[k]); if (!nw.length || old.length + Object.keys(P).length <= 2) old.reverse().forEach(k => { P[k] = cp(c.board[k]); }); }
         Object.keys(due).forEach(k => { if (cur[k] && !P[k] && !f0.includes(k)) P[k] = fit(cur[k], due[k]); }); due = {};
         const at = {}; arr(f.focus).map(String).forEach(t => { const k = t.split(':')[0], w = t.slice(k.length + 1).trim(); if (w && (P[k] || cur[k])) (at[k] = at[k] || []).push(w); }); Object.entries(at).forEach(([k, L]) => { const p = isO(f.show) && isO(f.show[k]) ? f.show[k] : {}, q = P[k] || cur[k]; if (p.hl === undefined && !f0.includes(k)) { const z = point(q, L); if (!deep(z, q)) P[k] = z; } });
         const hid = [...new Set((hold ? [] : arr(f.hide).map(String)).concat(f0.splice(0)))].filter(k => cur[k] && !P[k]); if (hid.length && !Object.keys(P).length && Object.keys(cur).every(k => hid.includes(k))) hid.length = 0;   /* 畫面不能變成空的 */ hid.forEach(k => { delete cur[k]; }); if (hid.length) g.hide = hid; const sh = {}; Object.entries(P).forEach(([k, p]) => { if (!deep(cur[k], p)) sh[k] = p; cur[k] = p; }); if (Object.keys(sh).length) g.show = sh;
         const fo = arr(f.focus).map(String).filter(t => cur[t.split(':')[0]]); if (fo.length) g.focus = fo; const mk = arr(f.mark).filter(m => isO(m) && (m.on == null || cur[m.on])); if (mk.length) g.mark = mk; if (f.unmark) g.unmark = f.unmark;
-        if (over || stop) return; F.push(g); S.hai += bare(say).length; emit();
+        if (over || stop) return; F.push(g); if (hold) RP.add(g); S.hai += bare(say).length; emit();
       }
       /* 題目：字和對錯依據都由程式給，Haiku 只能換句話說 */
       function question() {
@@ -558,8 +588,8 @@
       }
       function finish() {
         if (over) return; if (!D) return settle(null); if (D.do === 'live' || D.do === 'sec') return lead('', D.do === 'sec' ? '' : stop || endW); if (!F.length) return lead('', stop || '沒有內容');
-        if (!stop && !x.full && D.do === 'teach') stop = '沒寫完'; if (!stop && held) stop = '只有回應'; const all = F.map(f => f.say).join('');
-        if (D.do === 'teach') { const b = s.beats[D.beat], L = b.core.map((t, i) => [t, i]).filter(y => !heardC(b, y[1], all)); if (stop || L.length && (got.size || bare(all).length < bare(b.core.join('')).length * .4)) { for (let i = 0; i < L.length; i += 2) { const Y = L.slice(i, i + 2), g = { say: Y.map(y => dot(spk(y[0]))).join('') }, P = {}, k = Math.max(upK, Y[Y.length - 1][1]), u = walk(b, k, upK + 1); upK = k; if (held) bring(b.fig); const hid = f0.splice(0).filter(k => cur[k]); hid.forEach(k => { delete cur[k]; }); if (hid.length) g.hide = hid; Object.entries(figs(b)).forEach(([k, p]) => { if (!cur[k] || !i && c.board[k] && F.length === 1 && deep(cur[k], c.board[k])) P[k] = p; else if (u[k]) P[k] = fit(cur[k], u[k]); }); fresh(b, u, P); Object.entries(P).forEach(([k, p]) => { if (deep(cur[k], p)) delete P[k]; cur[k] = p; }); if (Object.keys(P).length) g.show = P; F.push(g); S.fill += bare(g.say).length; } if (L.length) emit(); } else if (L.length) { S.miss += L.length; log('混合', '沒講到：' + L[0][0].slice(0, 30)); } }
+        if (!stop && !x.full && D.do === 'teach') stop = '沒寫完'; if (!stop && held) stop = '只有回應'; const all = taught();
+        if (D.do === 'teach') { const b = s.beats[D.beat], L0 = b.core.map((t, i) => [t, i]).filter(y => missed(b, y[1], '')), full = stop || L0.length && (got.size || bare(all).length < bare(b.core.join('')).length * .4), L = full ? L0 : L0.filter(y => missed(b, y[1], '', .25)); /* 換了說法的不補（會變成講兩次），真的沒提到的才補 */ if (L0.length > L.length) { S.miss += L0.length - L.length; log('混合', '可能沒講到：' + L0.filter(y => !L.includes(y)).map(y => y[0].slice(0, 16)).join('｜')); } if (L.length && !stop) log('混合', '沒講到，補上：' + L.map(y => y[0].slice(0, 16)).join('｜')); if (stop || L.length) { for (let i = 0, w = 1; i < L.length; i += w) { w = L[i + 1] && !(b.move && b.move[L[i + 1][1]]) ? 2 : 1; const Y = L.slice(i, i + w), g = { say: Y.map(y => dot(spk(y[0]))).join('') }, P = {}, k = Math.max(upK, Y[Y.length - 1][1]), u = walk(b, k, upK + 1); upK = k; if (held) bring(b.fig); const hid = f0.splice(0).filter(k => cur[k]); hid.forEach(k => { delete cur[k]; }); if (hid.length) g.hide = hid; Object.entries(figs(b)).forEach(([k, p]) => { if (!cur[k] || !i && c.board[k] && F.length === 1 && deep(cur[k], c.board[k])) P[k] = p; else if (u[k]) P[k] = fit(cur[k], u[k]); }); fresh(b, u, P); Object.entries(P).forEach(([k, p]) => { if (deep(cur[k], p)) delete P[k]; cur[k] = p; }); if (Object.keys(P).length) g.show = P; F.push(g); S.fill += bare(g.say).length; } if (L.length) emit(); } }
         log('混合', '畫面上：' + (Object.entries(cur).map(([k, p]) => k + ' ' + p.kind).join('、') || '沒有圖'));
         const q = question(), t = emit(q); settle(R0({ cutBy: stop, text: t, ask: q }));
       }

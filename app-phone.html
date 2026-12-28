@@ -405,7 +405,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.0508）
+/* Note Things Beta：三段式語音轉接層（build 1228.0639）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1313,6 +1313,8 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
   return { id: N.id, ctx: planTranscript(), alive: () => !T.cut && self.turn === T, heard: () => !!T.firstAudio || (T.over && !T.cut), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done, show) => {
       /* show＝「好，我們來看導數」這種跟圖沒有對應的應聲：圖一畫好就先放上去，第一格的話等應聲念完再接。其他（例如「答對了」）念完才換圖 */
+      /* show＝2（只有混合上課會傳）：這句在講畫面上現在這張圖（例如回應他剛才的答案）→ 等這句念完，新的圖才換上去 */
+      if (show === 2) { if (N.imm && N.k < 0) { N.imm = false; N.cur = -1; } show = false; }
       if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
 
@@ -16388,7 +16390,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.57c3885d8c.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.9086c39000.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -16578,6 +16580,8 @@ const SBV=(()=>{
   let qLast='';
   window.__mixQ=(t,at)=>{try{t=String(t||'').trim();if(!t)return;if(!fr||!ov)mount();
     const fq={say:'',show:{ask:{kind:'ask',q:t}},focus:['ask']},tg=at||((A&&A.sent>0)?A:(E&&E.sent>0?E:null));
+    /* 被打斷了、題目還沒念到：不要再放題目。放題目會把畫面跳到最後一格，他沒聽到的圖就全出來了（12/28 向量那堂打斷後三次） */
+    if(MXF&&tg&&tg.cutK!=null&&tg.cutK<tg.frames.length&&Date.now()-tg.cutT<5000){log('MIX A','被打斷，題目還沒念到，不放：'+t.slice(0,20));return;}
     if(tg&&ov.style.display!=='none'){const last=tg.frames[tg.frames.length-1],lf=last&&(last.final||last.raw);
       if(lf&&lf.show&&lf.show.ask&&lf.show.ask.q===t)return;
       tg.frames.push({raw:fq,ask:1});tg.sent=tg.frames.length;const k=tg.frames.length-1;
@@ -16765,7 +16769,7 @@ const SBV=(()=>{
       if(!err)send(s);log('MIX A','Kinema 元件完成 '+((T()-t)/1000).toFixed(1)+' 秒');
     }catch(e){console.warn('[mixa] kin',e);if(!sent)kpost(key,{fail:String(e.message||e)});log('MIX A','Kinema 元件失敗：'+String(e.message||e).slice(0,40));}}
   /* 上一段最後留在畫面上的面板（id → 內容）：給下一段「keep」用（12/20 晚：前一張圖縮到角落保留，不用重畫） */
-  function endPanels(a){const cur={};try{(a&&a.frames||[]).forEach(x=>{const f=x.final||x.raw||{};[].concat(f.hide||[]).forEach(id=>{delete cur[String(id)];});Object.entries(f.show&&typeof f.show==='object'?f.show:{}).forEach(([id,p])=>{if(p&&typeof p==='object')cur[id]=Object.assign({},cur[id]&&cur[id].kind===p.kind?cur[id]:{},p);});});}catch(e){}return cur;}
+  function endPanels(a){const cur={};try{(a&&a.frames||[]).forEach(x=>{const f=x.final||x.raw||{};[].concat(f.hide||[]).forEach(id=>{delete cur[String(id)];});Object.entries(f.show&&typeof f.show==='object'?f.show:{}).forEach(([id,p])=>{if(p&&typeof p==='object'){const o=cur[id]&&cur[id].kind===p.kind?cur[id]:{};/* 混合版的每一格都已經補成完整的圖，畫板是整張換掉：這裡也整張換，不然記得的畫面會比真的多出舊東西 */cur[id]=MXF&&a.sv?Object.assign(o.cap?{cap:o.cap}:{},p):Object.assign({},o,p);}});});}catch(e){}return cur;}
   const keepIn=(f,a)=>{const ks=[].concat(f&&f.keep||[]).map(String);if(!ks.length||!a.keepFrom)return f;const sh=Object.assign({},f.show||{});let n=0;
     ks.forEach(k=>{const id=k.replace(/^k_/,''),p=a.keepFrom[id];if(p&&!sh['k_'+id]){sh['k_'+id]=Object.assign({},p,{pin:true});n++;}});return n?Object.assign({},f,{show:sh}):f;};
   const shown=a=>(a||A).frames.map(x=>keepIn(x.final||x.raw,a||A));
@@ -16785,7 +16789,7 @@ const SBV=(()=>{
   /* 正在念第 k 格時：後面還沒聽完的段落裡，大綱實際該停在第幾節、哪些段落根本還沒開始（resume.js 記「念到哪」用） */
   window.__mixHeard=(id,k)=>{try{const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return {};let c=OL.cur,m;all.slice(i).forEach((x,j)=>{if(!x.back||!(x.frames.length>(j?-1:k)+1))return;if(x.olBk)c--;if(x.matBk!=null&&m==null)m=x.matBk;});return {cur:OL.secs?Math.max(0,c):undefined,mat:MAT.on?m:undefined,un:all.slice(i+1).map(x=>x.q)};}catch(e){return {};}};
   window.__mixCutSegs=(id,k)=>{try{if(LSG('mixa_cutback')==='0')return;const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return;
-      const rem=[];let undone=false;all.slice(i).forEach((x,j)=>{const h=j?-1:k;x.cutK=h;if(x.mx)msCutSeg(x);x.frames.slice(h+1).forEach(f=>{const y=(f.final||f.raw||{}).say;if(y)rem.push(String(y));});if(x.frames.length>h+1||!x.done)undone=true;
+      const rem=[];let undone=false;all.slice(i).forEach((x,j)=>{const h=j?-1:k;x.cutK=h;x.cutT=Date.now();if(x.mx)msCutSeg(x);x.frames.slice(h+1).forEach(f=>{const y=(f.final||f.raw||{}).say;if(y)rem.push(String(y));});if(x.frames.length>h+1||!x.done)undone=true;
         COV.list=COV.list.map(c=>c.id===x.h.id?Object.assign({},c,{pts:c.pts.slice(0,h+1)}):c).filter(c=>c.pts.length);
         if(x.frames.length>h+1&&x.back){try{x.back();}catch(e){}x.back=null;}});
       const s=all[i],pq=(stuOf(s.q)||s.title||s.q.slice(0,60)).slice(0,80);CUT=undone&&sjOf(s)===subjNow()?{t:Date.now(),pq,k,n:s.frames.length,done:s.done,rem,seg:s}:null;if(CUT)log('MIX A','被打斷：聽到第 '+(k+1)+' 格，後面 '+rem.length+' 格記成還沒講');try{window.__mixResume&&window.__mixResume.unheard(all.slice(i).filter(x=>x.cutK<0).map(x=>x.q));}catch(e){}olDraw();}catch(e){}};
@@ -17151,7 +17155,9 @@ const SBV=(()=>{
     if(k===0){if(!a.go){a.go=true;push(a.my,a);}return;}if(!a.sent){a.cues.push(k);return;}if(E===a)gotoF(k);}   /* 畫面已經換到別段就不動，免得把新的那段往後跳 */
   /* 報告用：這段每格「念到」和「圖真的出現」差多少，和老師語速 */
   function lagLog(a){try{const d=(a.want||[]).map((w,k)=>w==null||k>=a.frames.length?null:a.cueAt[k]==null?-1:Math.max(0,a.cueAt[k]-w)/1000).filter(x=>x!=null);if(!d.length)return;const no=d.filter(x=>x<0).length,mx=Math.max(0,...d);let v='正常';try{const C=window.__playClk;if(C&&C.rate()!==1)v=C.rate()+' 倍';}catch(e){}
-    tlog('話圖',(no||mx>1.5?'沒對齊':'對齊')+'：'+d.length+' 格，圖最慢 '+mx.toFixed(1)+' 秒'+(no?'，'+no+' 格沒出現':'')+'，老師語速 '+v);}catch(e){}}
+    tlog('話圖',(no||mx>1.5?'沒對齊':'對齊')+'：'+d.length+' 格，圖最慢 '+mx.toFixed(1)+' 秒'+(no?'，'+no+' 格沒出現':'')+'，老師語速 '+v);
+    /* 上面只量「叫它換到真的換好」；這行寫每一格開口時換了什麼圖，對照話就看得出有沒有太早換 */
+    if(MXF&&a.want){const w0=a.want.find(w=>w!=null),L=a.frames.map((f,k)=>a.want[k]==null?'':((a.want[k]-w0)/1000).toFixed(1)+' 秒「'+String(a.said[k]||'').slice(0,10)+'」'+(Object.keys((f.raw||f).show||{}).join('、')?'換 '+Object.keys((f.raw||f).show).join('、'):'不換')).filter(Boolean);if(L.length)tlog('話圖',L.join('｜'));}}catch(e){}}
   const alive=a=>!!a&&(a===A||a===E);
   function onOv(r,my,a){if(!r||!r.ov||!alive(a)||a.my!==my)return;
     r.ov.forEach((list,k)=>{if(!list||!list.length||k===0)return;const f=a.frames[k];if(!f||f.redo||(a.fi??0)>=k)return;f.redo=1;redo(k,list,my,a);});}
@@ -17418,11 +17424,14 @@ const SBV=(()=>{
   /* 一次輪到只走一條路。回 {t}＝照教案講；{user}＝請 Sonnet 現寫；{user,race}＝Haiku 沒動靜，兩邊一起等；null＝跟正式版一樣；{dead}＝他又開口了，這次什麼都不算 */
   /* 要換成現寫、Haiku 又沒有話可以先說：先說一句，不要讓他乾等 */
   const FILL={no:['我換個方式講給你聽。','我們換一個角度看這裡。'],go:['好，我們往下看。','好，接著往前走。'],any:['我想一下怎麼講最清楚。','這個我畫給你看。','我整理一下，馬上講給你聽。']};
+  /* 先接的那句在講畫面上這張圖（回應他的答案）：圖還沒換上去的話就先留著，等這句念完再換。
+     12/28 真課：「就是第二行，第一行已經做完…」還在講上一段的程式，下一節的圖已經換上去了。畫面上本來沒有圖就照舊，圖好了先放 */
+  const msStay=(a,p)=>{if(a.sent||!p||!Object.keys(msBoard(p)).length)return true;a.go=false;return 2;};
   const msFill=k=>{const L=FILL[k];let t=L[MS.fill++%L.length];if(MS.leads.slice(-4).includes(t))t=L[MS.fill++%L.length];return t;};
   async function msGo(job,a,P0,prevA,h,ms0){if(!ML)return null;if(!msPlain(job,a,P0)){dfDrop();/* 說要從頭學：第一段要想五六秒，先應一句 */if(!(a.fr&&P0.stu&&!P0.img&&!a.rx&&!a.lead&&h.ack))return null;const L='好，我們從最基本的地方開始。';h.ack(L,true,true);a.mxL=L;msLead(L);tlog('先接一句',L);return {user:P0.user+'\n\n（老師剛剛已經先說了「'+L+'」。第 0 格直接進入內容，不要再說一次。）'};}
     const cut=ms0.cut,okRx=!!(a.rx&&a.rx.k==='ok'),said=()=>a.rx?'':a.mxL||'',live=l=>({user:msUser(a,P0,l==null?said():l)});
     const redo=()=>{CUT=cut;if(window.__hoDone)window.__hoDone.told=ms0.ho;P0=prep(job,a,prevA,h.ctx);};
-    const lead=say=>{if(!say)return;h.ack(say,true,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句',say);},fill=k=>{if(!a.mxL)lead(msFill(k));};
+    const lead=say=>{if(!say)return;h.ack(say,true,msStay(a,prevA));a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句',say);},fill=k=>{if(!a.mxL)lead(msFill(k));};
     try{if(a.rx)a.mxL=a.rx.t;const free=!a.rx&&a.jump==null&&!!P0.stu,rd=free?rdHit(P0.stu):null,rp=free&&!rd?rdPick(P0.stu):null;
       if(rd&&rdOf(OL.secs)!==rd&&!(OL.plans&&rdOf(OL.plans[0].secs)===rd)){dfDrop();return rdPlans(a,P0,rd);}
       if(rp){dfDrop();rdTake();}rdPut();let v=msView();if(!rp&&(a.lead||(a.rx&&!okRx&&a.jump==null&&!v.s)||(!P0.stu&&!msQuiet(job,a,P0))||msRef(P0.stu))){dfDrop();return live();}
@@ -17448,7 +17457,7 @@ const SBV=(()=>{
         const to=R.do==='sec'?R.n-1:-1,fwd=!n&&!q&&v.ex&&!v.fin&&R.next&&(to<0||to===OL.cur+1)&&(to>=0||yes||R.cutBy==='這一節教完了');
         if(fwd){if(!led)lead(say);if(!say)fill('go');const x=t.t2;next();if(!v.todo){if(x)msAbort(x.meta);if(v.fin)return msWrap(a,P0,prevA,h,v.st);const ok1=await near();if(gone())return {dead:1};if(!ok1)return live();more=told();continue;}t2=x&&x.R!==null?x:null;more='學生：'+P0.stu.slice(0,300)+'\n老師剛剛已經先說了：「'+said()+'」（不要再回應他，直接從新的一節講起）';continue;}
         if(t.t2)msAbort(t.t2.meta);
-        if(to>=0&&OL.secs&&to<OL.secs.length&&to!==OL.cur){a.goF=to;redo();if(a.rx){h.ack(a.rx.t,true);a.mxL=a.rx.t;}v=msView();if(!v.todo&&!n)await near(()=>fill('go'));if(gone())return {dead:1};if(!v.todo||n)return live();q=true;more='學生：'+P0.stu.slice(0,300)+'\n老師剛剛已經先說了：「'+(a.rx?a.rx.t:'')+'」';continue;}
+        if(to>=0&&OL.secs&&to<OL.secs.length&&to!==OL.cur){a.goF=to;redo();if(a.rx){const st=msStay(a,prevA);h.ack(a.rx.t,true,st===2?2:undefined);a.mxL=a.rx.t;}v=msView();if(!v.todo&&!n)await near(()=>fill('go'));if(gone())return {dead:1};if(!v.todo||n)return live();q=true;more='學生：'+P0.stu.slice(0,300)+'\n老師剛剛已經先說了：「'+(a.rx?a.rx.t:'')+'」';continue;}
         if(!led)lead(say);if(!say&&R.cutBy!=='安全')fill(/^(no|part)$/.test(R.j)?'no':R.next?'go':'any');return live();}
       return live();
     }catch(e){tlog('混合','混合層：'+String(e&&e.message||e).slice(0,80));a.mx=null;a.msW=null;return {user:P0.user};}}
@@ -17513,7 +17522,7 @@ const SBV=(()=>{
     const ms0=MIX2()?msSnap():null;if(ms0)a.snap={prevA,ms0};
     try{await waitReady();{const S=SDON();if(S&&stuOf(job.req)&&(SDASK.test(stuOf(job.req))||(S.get()||{}).ink))await S.ready(900);}if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
-      if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
+      if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);const st=MXF&&msStay(a,prevA);h.ack(a.rx.t,true,st===2?2:undefined);}
       else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true,true);}
       let user2=P0.user;const mx=ms0&&h?await msGo(job,a,P0,prevA,h,ms0):null;if(A!==a)return;if(mx&&mx.dead){msDead(a,prevA,ms0);return;}if(mx&&mx.user)user2=mx.user;if(ms0)user2=msAskAdd(user2);
       if(VAR()==='s'&&h&&h.ack&&!job.fine&&!img&&/^學生剛說：「/.test(A.q)&&!/接著教這個主題下一個/.test(A.q)){
