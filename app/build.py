@@ -35,7 +35,7 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 
 
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
-# 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
+# 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_dev_line=0 就整層不跑＝原本的介面。
 # 塗一塗擦掉（app/scratch.js），有專利疑慮，要能整個拿掉：這裡改成 SCRATCH = ''，或在做好的頁面刪掉 /*NT_RUB*/ 到 /*NT_RUB_END*/ 之間，功能和設定的開關就都沒有了
 OPS = R('app/opstyle.js') + '\n'   # 操作風格的名稱和小動畫（畫面上不寫別家 App 名稱），gest.js、move.js 共用
 SCRATCH = '/*NT_RUB*/\n' + R('app/scratch.js') + '\n/*NT_RUB_END*/\n'
@@ -452,8 +452,7 @@ sh = rep(sh, '<button data-m="Q">出題</button></div></div>',
          '<button class="ic" id="bSplit" aria-label="並排筆記">' + vg['icons']('@@split@@') + '</button>'
          '<button class="ic" id="bVer" aria-label="版本">' + vg['icons']('@@more@@') + '</button></div>'
          '<div id="vmenu"><div class="hd">正式版（MIX A）</div>'
-         '<button id="bAudio">老師聲音：<span id="audN"></span><small id="audS"></small></button>'
-         '<button data-go="v5.html">上一版介面<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>', 'app 左上按鈕')
+         '<button id="bAudio">老師聲音：<span id="audN"></span><small id="audS"></small></button></div>', 'app 左上按鈕')
 APPJS = '''
 /* 正式版：左上「並排」「版本」 */
 $('bSplit').onclick=e=>{e.stopPropagation();set('L',!split);};
@@ -473,7 +472,6 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
   const f=F.T;let fo=null;try{fo=f.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'});}catch(x){}
   setTimeout(()=>{f.addEventListener('load',()=>setTimeout(()=>{try{fo&&fo.cancel();f.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'});}catch(x){}},450),{once:true});
     try{f.contentWindow.location.reload();}catch(x){try{fo&&fo.cancel();}catch(y){}}},210);};
-document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 '''
 sh = rep(sh, "F.T.src='app-learn.html';", APPJS + "F.T.src='app-learn.html';", 'app 程式')
 # 介面 2（12/20 Richard：0.3 秒看懂、不識字也能用、少說明字、所有互動有動畫）：學習／筆記／出題加圖示、點擊光圈、「⋯」選單拿掉說明小字、加新版介面開關
@@ -499,8 +497,9 @@ UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;displ
           '#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}'
           '@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}\n</style>')
 sh = rep(sh, '#bSplit.on svg{color:var(--g2)}\n</style>', '#bSplit.on svg{color:var(--g2)}' + UI2CSS, 'app 介面 2 樣式')
-sh = rep(sh, '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>',
-         '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bLine">一條線介面：<span id="lineN"></span></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>', 'app 介面 2 開關')
+# 12/28 19:58 Richard：「不要手動調整上一版跟下一版，以後都不要有這個選項了」→ 畫面上不可以再放切換新舊介面的入口（⋯、設定都算）。
+# 起因：他的瀏覽器存了 nt_line=0，怎麼重新整理都是舊畫面。現在不再讀 nt_line、nt_ui2，存過「關」的裝置自動回到最新介面；
+# 測試要看原本介面用 nt_dev_line=0、nt_dev_ui2=0（畫面上沒有任何地方會寫入這兩格）。
 UI2JS = """
 function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
@@ -510,11 +509,8 @@ function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList
   const F=window.__ntFeel,t=g.style.transform,moved=segPos.t&&segPos.t!==t,own=F&&/^(chalk|paper)$/.test(F.kind());segPos.t=t;
   if(own)g.style.setProperty('transition','none','important');else g.style.removeProperty('transition');if(own&&moved)F.mark(g);}
 addEventListener('resize',()=>segPos());
-const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
-document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
-const lineOn=()=>{try{return localStorage.getItem('nt_line')!=='0';}catch(e){return true;}};$('lineN').textContent=lineOn()?'開':'關';
-$('bLine').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_line',lineOn()?'0':'1');}catch(x){}location.reload();};
-$('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
+const ui2On=()=>{try{return localStorage.getItem('nt_dev_ui2')!=='0';}catch(e){return true;}};
+document.documentElement.classList.toggle('noui2',!ui2On());
 """
 sh = rep(sh, "F.T.src='app-learn.html';", UI2JS + "F.T.src='app-learn.html';", 'app 介面 2 程式')
 # 風格（12/20 Richard 第二次）：所有風格只在筆記頁的設定（外觀）調，學習模式跟著同步；學習頁不再有自己的主題鍵。
@@ -611,7 +607,7 @@ sh = sh.replace('<head>', '<head>' + FIRST0 + GOLD('shell'), 1)
 # 左上工具列的樣子一開始就寫在外框裡（放 head 最後面，金色樣式再排到它後面）；關掉「一條線介面」時拿掉，和學習頁 line-ui.js 的 LOFF 同一個條件
 if sh.count('</head>') != 1:
     sys.exit('app/build.py: 外框 </head> 不是一個')
-sh = sh.replace('</head>', '<style id="ntBar">\n' + R('app/shell-bar.css') + """</style><script>(()=>{let off=false;try{off=localStorage.getItem('nt_line')==='0'||localStorage.getItem('nt_ui2')==='0';}catch(e){}
+sh = sh.replace('</head>', '<style id="ntBar">\n' + R('app/shell-bar.css') + """</style><script>(()=>{let off=false;try{off=localStorage.getItem('nt_dev_line')==='0'||localStorage.getItem('nt_dev_ui2')==='0';}catch(e){}
 if(off)document.getElementById('ntBar').remove();else if(window.__ntGold)__ntGold.add(document,'');})();</script></head>""", 1)
 sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n' + R('app/back.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')

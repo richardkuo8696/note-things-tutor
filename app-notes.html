@@ -3368,13 +3368,13 @@ document.addEventListener('click', function (e) {
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
    點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
    只用 Web Animations，不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
-   localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
+   localStorage nt_dev_ui2=0 或系統「減少動態效果」時不做。 */
 (() => {
   /* 12/21 他手機截圖：按＋之後，＋鍵上蓋一塊淡藍色菱形。根因：Android WebView 預設的點擊藍框（tap highlight）；
      全域只對 button 設了透明，但＋鍵等自訂鍵用 all:unset（id 優先權更高）把它還原成「繼承」→ 一路繼承到預設藍色，
      ＋又轉 45 度變×，藍框跟著轉成菱形。改在最上層 html 設透明，所有元素繼承到的都是透明（點擊回饋由下面的光圈負責） */
   try { document.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); } catch (e) {}
-  try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
+  try { if (localStorage.getItem('nt_dev_ui2') === '0') return; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
@@ -3524,7 +3524,7 @@ document.addEventListener('click', function (e) {
 })();
 
 </script>
-<script id="ntGold" charset="utf-8" src="mixa/v/notes8.d57731125f.js"></script><script id="ntFeel">
+<script id="ntGold" charset="utf-8" src="mixa/v/notes8.dab426e242.js"></script><script id="ntFeel">
 /* 每種外觀自己的手感（12/28 Richard：加強不同介面各自的交互方式）。
    根因：五種外觀以前只有顏色和邊框不同，按下去都是同一圈光、選取都是同一塊底滑過去，所以用起來像同一套介面換色。
    操作的位置、手勢都一樣，換外觀不用重學；變的是「按下去發生什麼」：
@@ -3599,7 +3599,7 @@ document.addEventListener('click', function (e) {
   };
 })();
 
-</script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.f52b198724.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes10.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes11.017357a39a.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes12.1a36d00cb0.js"></script><script>
+</script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.e6d88b3395.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes10.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes11.017357a39a.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes12.1a36d00cb0.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。

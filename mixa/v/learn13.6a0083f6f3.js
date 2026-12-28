@@ -8,19 +8,12 @@
    5. 點圖放大：鏡頭推到那張圖，下面兩個動作：「看不懂」「換個畫法」直接告訴老師。
    6. 上方大綱變成路線，點哪一站就請老師跳過去。
    只加一層，不改上課核心：讀 body 狀態、#sbOutline、分鏡引擎 iframe；送話一律走 __qsend。
-   由 app/build.py 寫進 app-learn.html、app-phone.html 的最後面；localStorage nt_line=0（設定或外框「⋯」的「一條線介面」）＝回到原本介面。說明見 app/line-ui.md。 */
+   由 app/build.py 寫進 app-learn.html、app-phone.html 的最後面；測試用 localStorage nt_dev_line=0＝原本介面，畫面上沒有開關。說明見 app/line-ui.md。 */
 (() => {
   'use strict';
   if (window.__ntLine) return;
-  /* 設定裡的開關（關掉時也要能開回來，所以放最前面） */
-  const LOFF = (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })();
-  setTimeout(() => {
-    const s = document.getElementById('settings'); if (!s || s.querySelector('#lnTog')) return;
-    const l = document.createElement('label'); l.id = 'lnTog'; l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px;cursor:pointer';
-    l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (LOFF ? '' : ' checked') + '><span style="flex:1">一條線介面（關掉＝原本的介面）</span>';
-    l.querySelector('input').onchange = e => { try { localStorage.setItem('nt_line', e.target.checked ? '1' : '0'); } catch (x) {} location.reload(); };
-    const u = s.querySelector('#u2Tog'), end = s.querySelector('#sclose'); if (u) u.before(l); else if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
-  }, 1500);
+  /* 只給測試用，畫面上沒有開關（12/28 Richard：不要再有切換新舊介面的選項） */
+  const LOFF = (() => { try { return localStorage.getItem('nt_dev_line') === '0' || localStorage.getItem('nt_dev_ui2') === '0'; } catch (e) { return false; } })();
   if (LOFF) return;
   const $ = id => document.getElementById(id), B = document.body, H = document.documentElement;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -839,7 +832,7 @@
    2. 旁邊的鍵靠 0.3 秒、0.5 秒輪詢才重排 → 先被膠囊壓住，再跳過去；首頁的線也要等 0.4 秒輪詢才開始動。
    3. 連線那段只有光圈在轉，要等連上才一次換完版面。
    做法：html.lnGo＝「按下去到結束」這整段。按下的當下就換版面，語音鍵用寬度過渡，旁邊的鍵每一格跟著它；換位置的鍵從舊位置滑到新位置。
-   只管外觀，不碰語音連線；連線失敗 0.9 秒內沒進入連線狀態就自己回到首頁。nt_line=0 時整支不跑。 */
+   只管外觀，不碰語音連線；連線失敗 0.9 秒內沒進入連線狀態就自己回到首頁。nt_dev_line=0 時整支不跑。 */
 (() => {
   const LN = window.__ntLine; if (!LN) return;
   const H = document.documentElement, B = document.body, $ = i => document.getElementById(i), RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -1073,10 +1066,10 @@
   document.head.append(css);
   const nav = document.createElement('div'); nav.id = 'lnSetNav'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', '設定分類'); let cur = 'teach';
   SEC.forEach(([k, n, , d]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); b.innerHTML = I(d) + '<span>' + n + '</span>'; b.onclick = e => { e.stopPropagation(); go(k, true); }; nav.append(b); });
-  /* 外框左上角原本的「⋯」（老師聲音走哪個音量、上一版介面）搬到這裡，左上就只剩切換；按的還是外框那幾顆 */
+  /* 外框左上角原本的「⋯」（老師聲音走哪個音量）搬到這裡，左上就只剩切換；按的還是外框那幾顆 */
   const outer = () => { let d = null; try { d = parent !== window && parent.document.getElementById('bAudio') && parent.document; } catch (e) {} const a = s.querySelector('#u2Adv'); if (!d || !a || a.querySelector('#lnOut')) return;
-    const w = document.createElement('div'); w.id = 'lnOut'; w.innerHTML = '<label><input type="checkbox"><span>老師聲音走媒體音量<small>像看影片一樣用一般音量；外放時老師被自己的聲音打斷，就關掉改走通話音量</small></span></label><button type="button">打開上一版介面</button>';
-    const on = () => { try { return localStorage.getItem('nt_media_audio') !== '0'; } catch (e) { return true; } }, i = w.querySelector('input'); i.checked = on(); i.onchange = () => d.getElementById('bAudio').click(); w.querySelector('button').onclick = () => { const b = d.querySelector('#vmenu [data-go]'); b && b.click(); }; a.querySelector('summary').after(w); };
+    const w = document.createElement('div'); w.id = 'lnOut'; w.innerHTML = '<label><input type="checkbox"><span>老師聲音走媒體音量<small>像看影片一樣用一般音量；外放時老師被自己的聲音打斷，就關掉改走通話音量</small></span></label>';
+    const on = () => { try { return localStorage.getItem('nt_media_audio') !== '0'; } catch (e) { return true; } }, i = w.querySelector('input'); i.checked = on(); i.onchange = () => d.getElementById('bAudio').click(); a.querySelector('summary').after(w); };
   /* 帳號：一眼看到是誰登入；「金鑰放在伺服器」這種話學生用不到，不顯示 */
   const who = () => { const a = s.querySelector('.ntSrvInfo'), t = a && a.querySelector(':scope > span'); if (!t || a.querySelector('.who')) return; const m = (t.textContent.match(/已登入：([^。]*)/) || [])[1]; if (m == null) return; const w = document.createElement('div'), i = document.createElement('i'), d = document.createElement('div'), b = document.createElement('b'), n = document.createElement('span'); w.className = 'who'; i.textContent = (m || 'N')[0]; b.textContent = m || '已登入'; n.textContent = m ? '已登入' : '這台裝置'; d.append(b, n); w.append(i, d); a.prepend(w); };
   /* 學習檔案還是空的（沒寫過、沒有科目、沒有 skill）：放一張圖一句話；想自己寫的按一下，原本的欄位全部出來 */

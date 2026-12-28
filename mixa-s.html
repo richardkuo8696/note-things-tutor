@@ -270,7 +270,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
       if (el > 4500) return reveal();
       var g = document.getElementById('ntGate');
       if (g && getComputedStyle(g).display !== 'none') return reveal();
-      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_ui2') === '0' || el > 3000);
+      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_dev_ui2') === '0' || el > 3000);
       if (ready && b.classList.contains('v15m') && !document.getElementById('agPlus') && el < 3500) ready = false;
       if (ready) {
         var s = sig();
@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.1158）
+/* Note Things Beta：三段式語音轉接層（build 1228.1206）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20374,25 +20374,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
    3. 左側欄圖示改黑白（功能色只留右側工具列）；右側工具列沒筆跡時收起橡皮擦和清除（有筆跡才滑出來）。
    4. 設定：說明小字收起來，點到那一項才展開；拿掉舊版本字樣；每一區塊依序浮上來。
    5. 換深色／淺色：從按的位置畫一個圓擴散過去（借 App 原本換主題的 View Transition）。
-   localStorage nt_ui2=0 關掉（回到原本外觀），設定最下面有開關。 */
+   localStorage nt_dev_ui2=0 關掉（回到原本外觀），只給測試用，畫面上沒有開關。 */
 (() => {
   const LS = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const off = LS.get('nt_ui2') === '0';
+  const off = LS.get('nt_dev_ui2') === '0';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const B = document.body;
-  /* 設定裡的開關（關掉時也要能開回來，所以先放） */
-  const addToggle = () => {
-    const s = document.getElementById('settings');
-    if (!s || s.querySelector('#u2Tog')) return;
-    const l = document.createElement('label');
-    l.id = 'u2Tog';
-    l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:14px;cursor:pointer';
-    l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (off ? '' : ' checked') + '><span style="flex:1">新版介面動畫</span>';
-    l.querySelector('input').onchange = e => { LS.set('nt_ui2', e.target.checked ? '1' : '0'); location.reload(); };
-    const end = s.querySelector('#sclose');
-    if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
-  };
-  setTimeout(addToggle, 1200);
   /* 關掉時深淺色還是要跟外框一致（不然外框是淺色、學習頁停在深色） */
   if (off) { window.__ntLook = P => { try { P && window.__ntTheme && window.__ntTheme(P.dark ? 'dark' : 'light'); } catch (e) {} }; try { const P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {} return; }
   B.classList.add('ui2');
@@ -20885,13 +20872,13 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
    點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
    只用 Web Animations，不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
-   localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
+   localStorage nt_dev_ui2=0 或系統「減少動態效果」時不做。 */
 (() => {
   /* 12/21 他手機截圖：按＋之後，＋鍵上蓋一塊淡藍色菱形。根因：Android WebView 預設的點擊藍框（tap highlight）；
      全域只對 button 設了透明，但＋鍵等自訂鍵用 all:unset（id 優先權更高）把它還原成「繼承」→ 一路繼承到預設藍色，
      ＋又轉 45 度變×，藍框跟著轉成菱形。改在最上層 html 設透明，所有元素繼承到的都是透明（點擊回饋由下面的光圈負責） */
   try { document.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); } catch (e) {}
-  try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
+  try { if (localStorage.getItem('nt_dev_ui2') === '0') return; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
