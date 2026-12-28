@@ -5,25 +5,12 @@
    3. 左側欄圖示改黑白（功能色只留右側工具列）；右側工具列沒筆跡時收起橡皮擦和清除（有筆跡才滑出來）。
    4. 設定：說明小字收起來，點到那一項才展開；拿掉舊版本字樣；每一區塊依序浮上來。
    5. 換深色／淺色：從按的位置畫一個圓擴散過去（借 App 原本換主題的 View Transition）。
-   localStorage nt_ui2=0 關掉（回到原本外觀），設定最下面有開關。 */
+   localStorage nt_dev_ui2=0 關掉（回到原本外觀），只給測試用，畫面上沒有開關。 */
 (() => {
   const LS = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const off = LS.get('nt_ui2') === '0';
+  const off = LS.get('nt_dev_ui2') === '0';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const B = document.body;
-  /* 設定裡的開關（關掉時也要能開回來，所以先放） */
-  const addToggle = () => {
-    const s = document.getElementById('settings');
-    if (!s || s.querySelector('#u2Tog')) return;
-    const l = document.createElement('label');
-    l.id = 'u2Tog';
-    l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:14px;cursor:pointer';
-    l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (off ? '' : ' checked') + '><span style="flex:1">新版介面動畫</span>';
-    l.querySelector('input').onchange = e => { LS.set('nt_ui2', e.target.checked ? '1' : '0'); location.reload(); };
-    const end = s.querySelector('#sclose');
-    if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
-  };
-  setTimeout(addToggle, 1200);
   /* 關掉時深淺色還是要跟外框一致（不然外框是淺色、學習頁停在深色） */
   if (off) { window.__ntLook = P => { try { P && window.__ntTheme && window.__ntTheme(P.dark ? 'dark' : 'light'); } catch (e) {} }; try { const P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {} return; }
   B.classList.add('ui2');

@@ -7,7 +7,7 @@
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
   'use strict';
-  if (window.__ntLineN || (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的筆記介面 */
+  if (window.__ntLineN || (() => { try { return localStorage.getItem('nt_dev_line') === '0' || localStorage.getItem('nt_dev_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的筆記介面 */
   const D = document, H = D.documentElement, el = (t, id, h) => { const e = D.createElement(t); if (id) e.id = id; if (h) e.innerHTML = h; return e; };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const NV = 'main > nav[aria-label="工具列"]', AN = ':is([data-side],:not([data-side]))', TB = NV + AN + AN, TT = NV + ':not([data-side=left]):not([data-side=right])', TV = NV + ':is([data-side=left],[data-side=right])';   /* TB 不管放哪邊、TT 放上方、TV 放左右側 */
@@ -30,7 +30,7 @@
   #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
   /* 12/28 Richard：像 Vision Pro、不要過於凸顯。最靠邊接得上底色，往內很快變淡，尾巴拉長到看不出在哪裡結束 */
   #lnEd::before,#lnEd::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(116px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(color-mix(in srgb,var(--e) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--e) 81.2%,transparent) 8.3%,color-mix(in srgb,var(--e) 64.6%,transparent) 16.7%,color-mix(in srgb,var(--e) 50.1%,transparent) 25.0%,color-mix(in srgb,var(--e) 37.8%,transparent) 33.3%,color-mix(in srgb,var(--e) 27.4%,transparent) 41.7%,color-mix(in srgb,var(--e) 18.9%,transparent) 50.0%,color-mix(in srgb,var(--e) 12.2%,transparent) 58.3%,color-mix(in srgb,var(--e) 7.2%,transparent) 66.7%,color-mix(in srgb,var(--e) 3.6%,transparent) 75.0%,color-mix(in srgb,var(--e) 1.4%,transparent) 83.3%,color-mix(in srgb,var(--e) 0.3%,transparent) 91.7%,transparent)}
-  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}
+  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}#lnEd.lnW::before{height:calc(84px + var(--lnS,0px))}#lnEd.lnW::after{height:66px}#lnEd.gl::before,#lnEd.gl::after{display:none}   /* 橫拿收小（12/28 18:27） */
   /* 內容自己化開的那一張由 app/edge-veil.js 畫；這裡只有位置。黑或白的漸層疊在上面，淡淡的 */
   #lnEd canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
@@ -249,6 +249,8 @@
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
   const edg = el('div', 'lnEd'); edg.setAttribute('aria-hidden', 'true');
+  /* 看整個 App 是不是橫的，不看這一頁：橫拿並排時這一頁是直的，但一樣矮 */
+  const wide = () => { let w = innerWidth, h = innerHeight; try { w = parent.innerWidth; h = parent.innerHeight; } catch (e) {} if (w && h) edg.classList.toggle('lnW', w > h); }; wide(); addEventListener('resize', wide); edg.__wide = wide;
   window.__lnEdge = edg;   /* app/edge-veil.js 往裡面放模糊的畫布 */
   const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
@@ -336,8 +338,9 @@
     if (dk && t !== 'ai') c = inkOn(c);   /* 深色介面上的黑筆：和寫在深色紙上一樣，顯示成淺色 */
     bead.style.setProperty('--bc', c); const m = MARK[t](w);
     bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
-    const d = bx === null ? 0 : Math.abs(x - bx); if (bx === null) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
-    bead.style.opacity = 1; bx = x; if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });
+    const d = bx === null ? 0 : Math.abs(x - bx), F = window.__ntFeel, draw = F && /^(chalk|paper)$/.test(F.kind());   /* 黑板、紙本：記號在新的筆上當場畫出來，不是滑過去 */
+    if (bx === null || draw) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
+    bead.style.opacity = 1; bx = x; if (d > 4 && draw) F.mark(bead); else if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });
   }
 
   /* ---------- 左下：更多、頁碼＝總覽 ---------- */
@@ -356,15 +359,15 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
-    let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
+  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } if (!edg.isConnected) { const m = D.querySelector('main'); m && m.prepend(edg); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} window.__ntPage && window.__ntPage.sync(e); const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.cameraChanged(); } catch (x) {}   /* 只重畫，不動視角 */  }
+    let p = '#fcfaf5'; try { p = window.__hnqUI && window.__ntPage.ink(e.doc.pages[e.pageIndex]) || p; } catch (x) {} let q = c0; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
   const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
   const fstEnd = () => { fd = true; try { localStorage.setItem('nt_np_wrote', '1'); } catch (e) {} fst.classList.remove('on'); setTimeout(() => fst.remove(), 500); };
   let saw = false; function first() {
     if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || P[0].background || (P[0].images && P[0].images.length) || (P[0].paper && ((P[0].paper.template && P[0].paper.template.blocks || []).length || P[0].paper.pdf || P[0].paper.image))) return fstEnd();
-    const busy = [...D.querySelectorAll('#ntFiles,#nqOnb,#nqWelcome.on,#nqFind.on,#nqMoreM,#nqRuler,#nqProt,main > aside,section[class*="_thread_"],[role=dialog]')].some(x => x.id !== 'nqSnap' && x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) || H.classList.contains('lnO') || innerHeight < 420; if (!fst.isConnected) sky.after(fst);   /* 放在紙的正上方、所有面板下面 */ fst.classList.toggle('dk', lum(P[0].paper && P[0].paper.color || '#ffffff') < 110); fst.classList.toggle('on', !busy && innerWidth > 0);
+    const busy = [...D.querySelectorAll('#ntFiles,#nqOnb,#nqWelcome.on,#nqFind.on,#nqMoreM,#nqRuler,#nqProt,main > aside,section[class*="_thread_"],[role=dialog]')].some(x => x.id !== 'nqSnap' && x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) || H.classList.contains('lnO') || innerHeight < 420; if (!fst.isConnected) sky.after(fst);   /* 放在紙的正上方、所有面板下面 */ fst.classList.toggle('dk', lum(window.__ntPage ? window.__ntPage.ink(P[0]) : '#ffffff') < 110); fst.classList.toggle('on', !busy && innerWidth > 0);
   }
   addEventListener('pointerdown', () => { fd = true; fst.classList.remove('on'); }, true);   /* 碰任何地方就退開，這次不再回來（還沒寫過字的話，下次打開再出現） */
 

@@ -8,7 +8,7 @@
 import re
 
 SPRING = 'cubic-bezier(.28,.4,.1,1)'
-SKIP = ('ntTap', 'ntWaterJs')                       # 自己有整套手感的
+SKIP = ('ntTap', 'ntWaterJs', 'ntFeel')                       # 自己有整套手感的
 KEEP = re.compile(r'(catIn|lbSwap|stIn|draw|stroke)\b')   # 上課的圖和字幕
 CB = re.compile(r'cubic-bezier\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,\s*([\d.-]+)\s*\)')
 T0 = re.compile(r'(?<![\w.-])(\d*\.?\d+)(ms|s)(\s+)$')   # 時間寫在曲線前面
