@@ -183,7 +183,7 @@
       const back = PK && /[?？]/.test(String(v)); if (back) { el('rect', { x: X + 6, y: Y + 6, width: cw - 18, height: ch - 12, rx: 4, fill: '#3f6fc0' }, g); el('path', { d: `M${X + 12},${Y + 14} L${X + cw - 18},${Y + ch - 14} M${X + cw - 18},${Y + 14} L${X + 12},${Y + ch - 14}`, stroke: '#fff', 'stroke-width': 2, opacity: .5, fill: 'none' }, g); }
       if (PK && !back && v) { const s9 = String(v).match(/[♠♥♦♣]/)[0], r9 = String(v).replace(/[♠♥♦♣\ufe0f\s]/g, ''), c9 = hlc[i] === 'dim' || used ? '#999' : /[♥♦]/.test(s9) ? '#d1353b' : INK; [[r9, Y + 36, 27], [s9 + '\ufe0e', Y + 70, 30]].forEach(([q, y, z]) => { if (!q) return; const t = el('text', { x: X + (cw - 6) / 2, y: r9 ? y : Y + ch / 2 + 11, 'text-anchor': 'middle', 'font-size': z, 'font-weight': 700, fill: c9 }, g); t.textContent = q; }); }
       else if (!back) { const t = el('text', { x: X + (cw - 6) / 2, y: Y + ch / 2 + 8, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': CT(v) ? 700 : null, fill: hlc[i] === 'dim' || used ? '#999' : CT(v) || INK }, g); t.textContent = v == null ? '' : v; }
-      if (used) g.insertBefore(el('path', { d: `M${X + 9},${Y + ch - 10} L${X + cw - 15},${Y + 10}`, stroke: '#eba9a3', 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none' }), g.querySelector('text'));   /* 斜線在字的後面：數字還讀得到 */   /* used＝用掉、劃掉 */
+      if (used) g.insertBefore(el('path', { d: `M${X + cw - 21},${Y + 7} l9,9 m0,-9 l-9,9`, stroke: '#d98880', 'stroke-width': 2.6, 'stroke-linecap': 'round', fill: 'none' }), g.querySelector('text'));   /* 斜線在字的後面：數字還讀得到 */   /* used＝用掉、劃掉 */
       if (p.index) { const lb = p.index === true ? i + base : p.index[i]; if (lb != null && lb !== '') { const ti = el('text', { x: X + (cw - 6) / 2, y: Y - 10, 'text-anchor': 'middle', 'font-size': 18, fill: '#888', 'data-label': 1, 'data-ax': X + (cw - 6) / 2, 'data-ay': Y - 4 }, sv); ti.textContent = lb; } }
     });
     (p.rowL || []).forEach((t, r) => { if (!t) return; const e = el('text', { x: -16, y: r * rh + ch / 2 + 7, 'text-anchor': 'end', 'font-size': 20, 'font-weight': 600, fill: INK, 'data-k': 'crl:' + r }, sv); e.textContent = t; });
@@ -599,9 +599,10 @@
     (p.arrows || []).forEach((a, j) => { const A = pos[a.from], B = pos[a.to]; if (!A || !B) { SB.issues.push({ kind: 'scene', panel: p.id, msg: '箭頭端點不存在：' + a.from + '→' + a.to }); return; }
       const col = CN[a.color] || a.color || '#444'; const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
       const back = (p.arrows || []).some(b => b.from === a.to && b.to === a.from);
+      /* 同一對東西有兩支以上同方向、或三支以上的箭頭：平行排開，不要繞成大 U 形 */ const mate = (p.arrows || []).filter(b => (b.from === a.from && b.to === a.to) || (b.from === a.to && b.to === a.from)), lane = !a.through && (mate.length > 2 || mate.length === 2 && !back) ? (mate.indexOf(a) - (mate.length - 1) / 2) * 34 * (a.from === mate[0].from ? 1 : -1) : null;
       let best = null;
-      for (const bend of a.through ? [0] : back ? [0, 26, 70, 120, 170] : [0, 70, -70, 120, -120, 170, -170, 230, -230]) {
-        const ea = edge(A, ux, uy), eb = edge(B, -ux, -uy), sh = back && !bend ? 15 : 0 /* 一來一回：分成兩條平行的直線 */; const x1 = A.x + ux * ea + nx * sh, y1 = A.y + uy * ea + ny * sh, x2 = B.x - ux * eb + nx * sh, y2 = B.y - uy * eb + ny * sh;
+      for (const bend of a.through || lane != null ? [0] : a.curve || a.bend ? (/down|下|-/.test(String(a.bend)) ? [-60, 60, -110, 110] : [60, -60, 110, -110]) : back ? [0, 26, 70, 120, 170] : [0, 70, -70, 120, -120, 170, -170, 230, -230]) {
+        const ea = edge(A, ux, uy), eb = edge(B, -ux, -uy), sh = lane != null ? lane : back && !bend ? 15 : 0 /* 一來一回：分成兩條平行的直線 */; const x1 = A.x + ux * ea + nx * sh, y1 = A.y + uy * ea + ny * sh, x2 = B.x - ux * eb + nx * sh, y2 = B.y - uy * eb + ny * sh;
         const cx = (x1 + x2) / 2 + nx * bend * 2, cy = (y1 + y2) / 2 + ny * bend * 2; const pts = [];
         for (let t = .04; t < .97; t += .04) pts.push([(1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2]);
         const clash = hits(pts, [a.from, a.to]) || used.some(q => pts.some(([px, py]) => q.some(([qx, qy]) => Math.hypot(px - qx, py - qy) < 10)));

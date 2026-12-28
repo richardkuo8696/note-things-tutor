@@ -313,7 +313,7 @@
       y += h + 12; });
     return sv; };
   const compareVersus = (p, C, pros) => compareCards(p, C, pros ? 'pros' : 'versus');
-  { const f0 = R.compare; R.compare = async p => { p = G.normP('compare', p || {}) || {}; const C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)); if (window.ICONS) await Promise.all(C.map(async (c, i) => { if (c && c.icon) try { const ic = await ICONS.find(String(c.icon)); if (ic) C[i] = { ...c, _ic: ic }; } catch (e) { } })); if (p._nar && C.length > 1 && C.length <= 5) return compareStack(p, C); const s = keep('compare', p, String((C[0] || {}).title || ''), () => pickCompare(p, C));
+  { const f0 = R.compare; R.compare = async p => { p = G.normP('compare', p || {}) || {}; const C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)); C.forEach(c => { if (c && typeof c === 'object') ['items', 'points', 'pros', 'cons', 'lines', 'rows'].forEach(k => { if (Array.isArray(c[k]) && c[k].some(z => typeof z === 'string' && !z.trim())) c[k] = c[k].filter(z => typeof z !== 'string' || z.trim()); }); }); if (window.ICONS) await Promise.all(C.map(async (c, i) => { if (c && c.icon) try { const ic = await ICONS.find(String(c.icon)); if (ic) C[i] = { ...c, _ic: ic }; } catch (e) { } })); if (p._nar && C.length > 1 && C.length <= 5) return compareStack(p, C); const s = keep('compare', p, String((C[0] || {}).title || ''), () => pickCompare(p, C));
       try { if (C.length === 2 && s === 'versus') return compareVersus(p, C, false); if (C.length === 2 && s === 'proscons') return compareVersus(p, C, true); if (auto() && C.length && C.length <= 5) return compareCards(p, C, ''); } catch (e) { console.warn('compare style', s, e); }
       return f0(p); }; }
 
@@ -428,7 +428,7 @@
       return d; }; }
 
   /* ================= pie：比例（甜甜圈以外再兩種：百格圖、百分比長條） ================= */
-  const pct = f => { const v = f * 100; return (v >= 10 ? Math.round(v) : v >= 1 ? +v.toFixed(1) : v > 0 ? +v.toPrecision(2) : 0) + '%'; };
+  const pct = f => { const v = f * 100; return (v < 100 && v > 99 ? +Math.min(99.99, v).toFixed(v > 99.9 ? 2 : 1) : v >= 10 ? Math.round(v) : v >= 1 ? +v.toFixed(1) : v > 0 ? +v.toPrecision(2) : 0) + '%'; };
   const pickPie = (p, L) => { const s = STY(p); if (/waffle|grid|百格/.test(s)) return 'waffle'; if (/bar|stack|條/.test(s)) return 'bar100'; if (/pie|donut|圓/.test(s)) return null;
     if (!auto() || L.length < 2 || L.length > 5 || p.center) return null; return pickBy(L.map(it => it.label).join('|'), [null, 'waffle', 'bar100']); };
   const pieWaffle = (p, L, vals, tot) => {
