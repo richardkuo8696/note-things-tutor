@@ -30,12 +30,13 @@
   };
   /* 省電（12/26）：人切到筆記頁時，上課畫面只是被外層設成看不見，圖裡的動作和計時還是一秒跑六十次。
      看不見就把所有圖停在原地、計時放慢（換格要跟著聲音走，不能全停）；同一格放很久也停，換格或回來再接著動。 */
-  const REST = { at: 0, hid: false, on: false, next: 0 };
+  const REST = { at: 0, hid: false, on: false, next: 0, woke: 0 };
+  SB.wake = () => { REST.woke = SB.time; };   /* 並排、轉向把圖重畫過：從現在重新算「放很久」。以前沿用舊的時間，新的圖一畫好就被停住，題目卡停在淡入的第一格（全透明），一直看不到（12/28） */
   SB.hidden = () => { const n = performance.now(); if (n - REST.at < 400) return REST.hid; REST.at = n; let h = document.hidden; try { for (let w = window; !h && w !== w.parent && w.frameElement; w = w.parent) { const c = w.parent.getComputedStyle(w.frameElement); h = c.visibility === 'hidden' || c.display === 'none'; } } catch (e) { /* 不同網域看不到外層：當成看得見 */ } return (REST.hid = h); };
   /* 這張圖自己的動作演到第幾秒為止；有一直循環的（電流、水波）就是 Infinity。等著被叫起來的示範不算 */
   const sec9 = v => { const m = /^\s*(\d*\.?\d+)(ms|s)?\s*$/.exec(v || ''); return m ? +m[1] / (m[2] === 'ms' ? 1000 : 1) : NaN; };
   const smilEnd = v => { let end = 0; for (const a of v.querySelectorAll('animate,animateMotion,animateTransform,set')) { const b = a.getAttribute('begin') || '0s'; if (b === 'indefinite') continue; const t = sec9(b.replace(/^-/, '')), n = a.getAttribute('repeatCount'), d = sec9(a.getAttribute('dur')) || 0; if (!isFinite(t) || n === 'indefinite') return Infinity; end = Math.max(end, t + d * (+n || 1)); } return end; };
-  function rest() { const F = SB.frames[SB.fi], st = document.getElementById('stage'); if (!st) return; const on = SB.hidden() || !!(F && F.__t0 != null && SB.time > F.__t0 + Math.max(isFinite(F.dur) ? F.dur : 0, 14) + 8); if (on !== REST.on) st.classList.toggle('rest', on); else if (SB.time < REST.next && SB.time > REST.next - 1) return; REST.on = on; REST.next = SB.time + .5;
+  function rest() { const F = SB.frames[SB.fi], st = document.getElementById('stage'); if (!st) return; const on = SB.hidden() || !!(F && F.__t0 != null && SB.time > Math.max(F.__t0, REST.woke > SB.time ? 0 : REST.woke) + Math.max(isFinite(F.dur) ? F.dur : 0, 14) + 8); if (on !== REST.on) st.classList.toggle('rest', on); else if (SB.time < REST.next && SB.time > REST.next - 1) return; REST.on = on; REST.next = SB.time + .5;
     for (const v of st.querySelectorAll('svg')) { if (v.ownerSVGElement || !v.pauseAnimations || !v.querySelector('animate,animateMotion,animateTransform,set')) continue; const off = v.animationsPaused();
       /* 動作都演完的圖也要停：瀏覽器不管有沒有東西在動，時間軸開著就一秒重算六十次 */ if (v.__end == null) v.__end = smilEnd(v); const stop = on || v.getCurrentTime() > v.__end + .3 && !(v.__demo > SB.time); if (stop && !off) v.pauseAnimations(); else if (!stop && off) v.unpauseAnimations(); } }
   function tick() {
