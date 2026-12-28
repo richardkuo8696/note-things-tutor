@@ -2,14 +2,14 @@
    根因：不管選哪種外觀，畫面上最大的一塊——筆記紙——永遠是同一張白紙，黑板、深夜藍只是白紙外面的一圈框。
    做法：只換「畫在螢幕上」的顏色，存檔的內容一個字都不改。換回白金就是原本的白紙。
    ・只換沒有特別選過顏色的紙（白、米白、淺灰）。自己挑了黃紙、黑紙的照舊；有 PDF、照片底圖的頁面照舊是白的。
-   ・深色紙上，太暗的墨水用引擎本來就有的規則（le）顯示成淺色；黑板上的筆跡用鉛筆那張顆粒紋路畫，就是粉筆。
+   ・深色紙上，太暗的墨水用引擎本來就有的規則（le）顯示成淺色。筆跡只換顏色，粗細、邊緣、壓力每種外觀都一樣；粉筆質感只用在標題、框線、按鍵，不可以加在寫的字上。
    ・匯出、給 AI 看、存進檔案的縮圖一律用原本的白紙（引擎 Gn、qn、Xn 畫圖時 raw＋1）。
    ・引擎的接點在 app/build.py「app 紙跟外觀」；要在引擎之前載入。
    外觀面板的「紙跟著外觀」可以關，每種外觀各記各的（nt_page）。黑金預設不換：深色很多人只是晚上用，紙要白的。 */
 (() => {
   'use strict';
   const SKIN = {
-    chalk: { color: '#294035', lineColor: '#eaf2e4', lineOpacity: .115, chalk: 1 },
+    chalk: { color: '#294035', lineColor: '#eaf2e4', lineOpacity: .115 },
     midnight: { color: '#0d1631', lineColor: '#7fcfff', lineOpacity: .17 },
     paper: { color: '#fbf4e2', lineColor: '#8a6632', lineOpacity: .2 },
     dark: { color: '#191815', lineColor: '#e6cf9c', lineOpacity: .13 }
@@ -19,6 +19,7 @@
 return SKIN[P.id] && P.id !== 'dark' ? P.id : P.id !== 'custom' && P.dark ? 'dark' : ''; };
   let k = '', S = null, n = 0; const memo = new WeakMap(), cm = new Map();
   const set = () => { const q = kind(), z = q && own()[q] ? q : ''; if (z === k) return false; k = z; S = SKIN[z] || null; n++; return true; };
+  const hex = c => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c || ''); return m && m.slice(1).map(h => parseInt(h, 16)); }, lum = v => { const [r, g, b] = v.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
   const plain = c => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return false; const v = m.slice(1).map(h => parseInt(h, 16)); return Math.min(...v) >= 232 && Math.max(...v) - Math.min(...v) <= 12; };
   /* 一張紙一個結果，同一張紙每一格都問，不要每次做新的 */
   function view(p) { if (!S || api.raw || !p || p.skin || !plain(p.color)) return p; let m = memo.get(p); if (!m || m.n !== n) memo.set(p, m = { n, v: { ...p, color: S.color, lineColor: S.lineColor, lineOpacity: Math.min(.4, S.lineOpacity * Math.max(.6, (p.lineOpacity ?? .26) / .26)), skin: k } }); return m.v; }
@@ -30,9 +31,8 @@ return SKIN[P.id] && P.id !== 'dark' ? P.id : P.id !== 'custom' && P.dark ? 'dar
   const api = window.__ntPage = {
     raw: 0, view, now: () => k,
     ink: g => g ? g.background ? g.paper.color : view(window.__nqPaperView ? window.__nqPaperView(g.paper) : g.paper).color : '#ffffff',   /* 這一頁的筆跡要當成寫在什麼顏色上 */
-    chalk: c => k === 'chalk' && c === SKIN.chalk.color,
-    /* 粉筆的顏色都帶一點白粉 */
-    col: (c, on) => { if (!api.chalk(on)) return c; let v = cm.get(c); if (!v) { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c); cm.set(c, v = m ? '#' + m.slice(1).map(h => Math.round(parseInt(h, 16) * .56 + 250 * .44).toString(16).padStart(2, '0')).join('') : c); } return v; },
+    /* 深色紙上顏色太暗的墨水調亮到剛好看得清楚（對比 4；再高紅色會變成粉紅），夠清楚的一點都不動。只改顏色：粗細、邊緣、壓力和白紙上完全一樣 */
+    col: (c, on) => { if (!S || on !== S.color || k === 'paper') return c; const id = c + on; let v = cm.get(id); if (!v) { const m = hex(c); v = c; if (m) { const b = lum(hex(on)); for (let t = 0; t <= 1; t += .04) { const q = m.map(x => Math.round(x + (255 - x) * t)); if ((lum(q) + .05) / (b + .05) >= 4) { v = t ? '#' + q.map(x => x.toString(16).padStart(2, '0')).join('') : c; break; } } } cm.set(id, v); } return v; },
     tex: (g, w, h, p) => { if (p && p.skin === 'chalk') { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(smear(), 0, 0, w, h); g.restore(); } },
     /* 貼在頁面上的圖（題目的附圖多半是透明底、黑線）：深色紙上先墊一塊原本的紙 */
     pad: (g, p, x, y, w, h) => { if (!p || !p.skin || p.skin === 'paper') return; g.save(); g.fillStyle = '#fcfaf5'; g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill(); g.restore(); },
