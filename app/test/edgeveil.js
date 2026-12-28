@@ -10,13 +10,15 @@ const { open, sleep } = require('./h');
   let r = await run(() => [__px(640, 6)[3], __px(640, 40)[3], __px(640, 400)[3], __px(640, 794)[3]]); ok('上下緣蓋滿、中間完全透明', r[0] > 240 && r[1] > 200 && r[2] === 0 && r[3] > 240, r);
   r = await run(() => { const n = __ntVeil.pills; return [n.length, ...n.map(p => __px(p[0] + p[2] / 2, p[1] + p[3] / 2 < innerHeight / 2 ? p[1] + p[3] + 6 : p[1] - 6)[3])]; }); ok('每顆浮著的按鍵外面都有一圈', r[0] >= 4 && r.slice(1).every(v => v > 40), r);
   r = await run(() => [...document.querySelectorAll('#lnEd, #lnEd *')].some(e => { const s = getComputedStyle(e); return (s.backdropFilter && s.backdropFilter !== 'none') || s.filter !== 'none'; })); ok('沒有即時模糊', r === false, r);
-  const op = () => run(() => +getComputedStyle(__ntVeil.cv).opacity), s0 = await run(() => __sum()), c0 = await run(() => __px(540, 30));
+  const gone = (y = 30) => run(y => __ntVeil.holes[y < 400 ? 0 : 1].v, y), al = (x, y) => run(([x, y]) => __px(x, y)[3], [x, y]), s0 = await run(() => __sum()), c0 = await run(() => __px(540, 30));
   /* 寫在中間：一點都不變，停 1.5 秒再寫也一樣 */
-  let v = []; for (const g of [250, 1500, 250]) { await line(400); v.push(await op()); await sleep(g); v.push(await op()); } ok('寫在中間：上下邊的漸層一直維持原樣', v.every(q => q === 1), v);
-  /* 寫在被蓋住的那一條：先退掉看得到字，中間停 1.5 秒不回來 */
-  v = []; for (const g of [400, 1500, 1500, 250]) { await line(28); await sleep(g); v.push(await op()); } ok('寫在邊上：模糊退掉看得到字，停 1.5 秒也不閃', v.every((q, i) => q < (i ? .01 : .2)), v);
-  await sleep(2500); ok('離開沒多久：還不回來', await op() < .01); await m.move(640, 400); await sleep(3000); const c1 = await run(() => __px(540, 30)); ok('之後慢慢回來，筆跡已經化進去', await op() === 1 && await run(() => __sum()) !== s0 && c0[0] - c1[0] > 8, [await op(), c0, c1]); const s1 = await run(() => __sum());
-  await m.move(640, 400); await m.wheel(0, 200); await sleep(700); ok('捲動之後跟著換', await run(() => __sum()) !== s1);
+  let v = []; for (const g of [250, 1500, 250]) { await line(400); v.push(await gone()); await sleep(g); v.push(await gone()); } ok('寫在中間：上下邊的漸層一直維持原樣', v.every(q => q === 0) && await run(() => __sum()) === s0, v);
+  /* 寫在被蓋住的那一條：附近讓開看得到字，遠處不動；中間停 1.5 秒不合起來 */
+  const far = await al(1000 - 760, 72); v = []; for (const g of [400, 1500, 1500, 250]) { await line(28); await sleep(g); v.push(await gone(), await al(540, 72)); } ok('寫在邊上：附近讓開看得到字，停 1.5 秒也不閃', v.every((q, i) => i % 2 ? q < 12 : q === 1), v); ok('離筆遠的地方不變', Math.abs(await al(240, 72) - far) < 3);
+  await sleep(2500); ok('離開沒多久：還不合起來', await gone() === 1); await m.move(640, 400); await sleep(3000); const c1 = await run(() => __px(540, 30)); ok('之後慢慢合起來，筆跡已經化進去', await gone() === 0 && await run(() => __sum()) !== s0 && c0[0] - c1[0] > 4, [await gone(), c0, c1]); const s1 = await run(() => __sum());
+  /* 從紙中間畫進來（引擎抓住筆，事件不落在畫布上）：畫到之前就讓開 */
+  for (const [y0, y1] of [[300, 20], [500, 780]]) { await m.move(560, y0); await m.down(); for (let i = 1; i <= 24; i++) { await m.move(560 + i % 3, y0 + (y1 - y0) * i / 24); await sleep(16); } await sleep(200); const q = [await gone(y1), await al(560, y1 < 400 ? 72 : 745)]; ok('筆從中間畫進' + (y1 < 400 ? '上' : '下') + '邊：不會被切斷', q[0] === 1 && q[1] < 12, q); await m.up(); }
+  await m.move(640, 400); await m.wheel(0, 200); await sleep(1300); ok('捲動之後跟著換，讓開的地方合起來', await gone() === 0 && await gone(700) === 0); ok('捲動之後跟著換', await run(() => __sum()) !== s1);
   /* 一層一層：從上往下，糊度要一路變小；疊影會在中途突然變銳利 */
   r = await run(() => { const v = []; for (let y = 4; y < 170; y += 2) v.push(__px(420, y)[3]); return [Math.max(...v.map((a, i) => i && v[i - 1] ? Math.abs(a - v[i - 1]) : 0)), v[0], v[v.length - 1]]; }); ok('往裡面慢慢消失，沒有邊界', r[0] < 80 && r[1] > 250 && r[2] === 0, r);
   /* 跳動：捲動的每一格，化開的畫面都是同一格畫的 */
