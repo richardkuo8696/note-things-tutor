@@ -597,6 +597,8 @@ const SBV=(()=>{
         else if((p==='}'||p===']')&&st[st.length-1]==='[')o+=',';
         st.push(c);o+=c;i++;continue;}
       if(c==='}'||c===']'){if(c==='}'&&st[st.length-1]!=='{'){i++;continue;}if(c===']'&&!st.includes('[')){i++;continue;}
+        /* 一項收尾以後還接著「,"欄位":」，不是多寫了 }，就是少寫了 ]（12/28 模擬：整份讀不了，"pick"、"key" 全丟，路線沒定、教案一直沒開始寫，圖每次都要現畫） */
+        if(c==='}'&&st[st.length-2]==='['){const m=/^\}\s*,?\s*"(\w+)"\s*:/.exec(t.slice(i,i+80));if(m){if(st.length===3&&/^(say|show|hide|focus|mark|unmark|set|c)$/.test(m[1])){i++;continue;}cutC();o+='}]';st.pop();st.pop();i++;continue;}}
         cutC();if(c===']')while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();o+=c;i++;if(!st.length)break;continue;}
       if(/[\s,:]/.test(c)){o+=c;i++;continue;}
       const w=/^[^,}\]\n"]+/.exec(t.slice(i));if(!w){o+=c;i++;continue;}let v=w[0];i+=v.length;if(i>=n){o+=v;continue;}
@@ -1424,6 +1426,10 @@ const SBV=(()=>{
   function msOver(st,P0,a,prevA,cut,h,live){const c=msCtx(st,P0.stu,prevA,cut);c.over=a.rx.t;const hk=c.hook=ML.hook(st);c.ask=null;c.cut=null;const meta={},room=MSCAP-20000;a.msO=meta;
     ML.talk(c,{system:sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),history:msHist(a,prevA,'',room),meta,onPlan:D=>D.do==='live'}).catch(()=>null).then(R=>{const say=String(R&&R.say||'').trim();if(!say||A!==a||!h.alive()||a.frames.length)return;h.ack(say,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句','（帶到這一節）'+say);});
     const u=live();u.user+='\n\n（你寫這段的同時，老師正拿剛才教過的例子，用兩三句話帶到這一節要弄清楚的問題，停在那個問題上'+(hk?'，大概是：「'+hk+'」':'')+'。所以第 0 格直接給新的內容，不要再回顧，也不要再說這一節要看什麼。）';return u;}
+  /* 開課：「好，我們來看…」說完到路線出來還要七、八秒。這段請 Haiku 說這件事哪裡會碰到、為什麼想知道 */
+  function msIntro(a,P0,prevA,h,u){const c=msCtx(null,P0.stu,prevA,null);c.intro=a.lead;c.ask=null;c.cut=null;const meta={};a.msO=meta;
+    ML.talk(c,{system:sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),history:msHist(a,prevA,'',MSCAP-20000),meta,onPlan:D=>D.do==='live'}).catch(()=>null).then(R=>{const say=String(R&&R.say||'').trim();if(!say||A!==a||!h.alive()||a.frames.length)return;h.ack(say,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句','（開場）'+say);});
+    u.user+='\n\n（你寫這段的同時，老師正用一兩句話說這件事生活裡哪裡會碰到。所以第 0 格直接說這幾條路線差在哪，不要再開場。）';return u;}
   /* 等到有一格可以念、或確定不用它；3 秒還沒有回 'mute' */
   function msAwait(t){return new Promise(z=>{let end=false;const f=x=>{if(end)return;end=true;clearInterval(iv);z(x);},iv=setInterval(()=>{if(T()-t.t0>3000)f('mute');},60);t.first.then(()=>f(t.text?'text':'done'));});}
   /* 一次輪到只走一條路。回 {t}＝照教案講；{user}＝請 Sonnet 現寫；{user,race}＝Haiku 沒動靜，兩邊一起等；null＝跟正式版一樣；{dead}＝他又開口了，這次什麼都不算 */
@@ -1439,7 +1445,7 @@ const SBV=(()=>{
     const lead=say=>{if(!say)return;h.ack(say,true,msStay(a,prevA));a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句',say);},fill=k=>{if(!a.mxL)lead(msFill(k));};
     try{if(a.rx)a.mxL=a.rx.t;const free=!a.rx&&a.jump==null&&!!P0.stu,rd=free?rdHit(P0.stu):null,rp=free&&!rd?rdPick(P0.stu):null,sh=free&&!rd&&!rp?shHit(P0.stu):null,sk=free&&!rd&&!rp&&!sh?shPick(P0.stu):null;shAt();
       if(rd&&rdOf(OL.secs)!==rd&&!(OL.plans&&rdOf(OL.plans[0].secs)===rd)){dfDrop();return rdPlans(a,P0,rd);}
-      if(sh){dfDrop();return shShow(a,P0,sh);}if(rp){dfDrop();rdTake();}else if(sk){dfDrop();shTake(sk);}rdPut();let v=msView();if(!rp&&!sk&&(a.lead||(a.rx&&!okRx&&a.jump==null&&!v.s)||(!P0.stu&&!msQuiet(job,a,P0))||msRef(P0.stu))){dfDrop();if(a.rx&&a.rx.k==='hint'){const p=msPend();if(msUp(p))p.tries=(p.tries||0)+1;}return live();}
+      if(sh){dfDrop();return shShow(a,P0,sh);}if(rp){dfDrop();rdTake();}else if(sk){dfDrop();shTake(sk);}rdPut();let v=msView();if(!rp&&!sk&&(a.lead||(a.rx&&!okRx&&a.jump==null&&!v.s)||(!P0.stu&&!msQuiet(job,a,P0))||msRef(P0.stu))){dfDrop();if(a.rx&&a.rx.k==='hint'){const p=msPend();if(msUp(p))p.tries=(p.tries||0)+1;}const u=live();return /^好，我們來看/.test(a.lead||'')&&P0.stu&&!OL.secs&&!OL.plans&&!prevA&&h.ack&&!msRef(P0.stu)?msIntro(a,P0,prevA,h,u):u;}
       let q=msQuiet(job,a,P0),more=a.rx?'老師剛剛已經先說了：「'+a.rx.t+'」，不要再說一次。':'',ok=okRx,t2=null,led=false;if(okRx){msAnsw(msPend(),'yes');msRight();MS.pend=null;}
             const gone=()=>a.dead||!h.alive()||A!==a;
       /* 自動往下、換節（long）：教案已經寫了 12 秒以上就等它，現寫本來也要十幾秒才有第一張圖。12/28 複變那堂：不等就現寫，現寫講了後面的，教案又從頭教一次，聽起來跳來跳去。
