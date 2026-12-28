@@ -5,7 +5,8 @@
    兩張（都在 #lnEd 裡，多了平板每格要多疊一次整個畫面）：
      b 上下緣，由 s、m、d 三種糊法疊成，越靠邊換越糊的。每一種都要很快變成全蓋住：半透明地疊在清楚的字上會變成兩個影子，不像化開。
      h 按鍵周圍那一圈，用同一份糊開的內容，形狀跟著按鍵走，和上下緣連成一片。
-   寫字：不重畫。b 降到四成五（靠邊的字好讀），h 和按鍵一起淡掉；由 app/focus.js 的 join 用同一條彈簧帶，只動 opacity。手拿開時才重畫一次。
+   寫字：按鍵和這兩張都維持原樣，不重畫、不變淡（12/28 10:11 Richard：「寫的時候上下左右工具列不要隱藏、也不要模糊化，上下邊一樣有那種模糊的漸層」）。
+   只有筆真的寫在被蓋住的那一條裡，兩張才先柔和退掉（只動 opacity），不然剛寫的字會被糊住；離開那一帶 4 秒才慢慢回來，重畫都在看不見的時候做，字不會突然變糊。黑或白的漸層一直都在。
    黑或白的漸層本身在 notes-ui.js #lnEd。關掉：localStorage nt_glass=0。測試 node app/test/edgeveil.js */
 (() => {
   'use strict';
@@ -13,7 +14,7 @@
   const TOP = 98, BOT = 80, MORE = 56, Q = 4, S = 8;   /* 上下各多高；多抓一段才糊得到邊；淺的縮 4 倍、深的縮 8 倍。畫布都用整個畫面的大小：太小瀏覽器會改用 CPU 畫，讀紙的畫布就會卡 */
   const cv = () => { const c = D.createElement('canvas'); return { c, x: c.getContext('2d') }; }, L = { b: cv(), h: cv() }, A = cv(), B = cv(), C = cv(), Z = cv(), T = cv(), M = { s: cv(), m: cv(), d: cv(), h: cv(), t: cv() };
   for (const k in L) { L[k].c.className = 'v' + k; L[k].c.dataset.nqGhost = L[k].c.dataset.moGhost = '1'; edg.appendChild(L[k].c); }
-  const ed = () => { try { return window.__hnqEditor(); } catch (e) { return null; } }, away = () => !!(window.__ntFocus && window.__ntFocus.away()), now = () => performance.now();
+  const ed = () => { try { return window.__hnqEditor(); } catch (e) { return null; } }, now = () => performance.now();
   let W = 0, V = 0, E = null, pills = [], aim = [], hT = 0, hB = 0, stale = true, penT = -1e9, tm = 0, mv = 0;
 
   const size = () => { const w = innerWidth, h = innerHeight; if (w === W && h === V) return false; W = w; V = h; const set = (o, k) => { o.c.width = Math.ceil(w / k); o.c.height = Math.ceil(h / k); }; [L.b, A, T, M.s].forEach(o => set(o, Q)); [L.h, B, C, Z, M.m, M.d, M.h, M.t].forEach(o => set(o, S)); return true; };
@@ -63,18 +64,20 @@
     if (force || n.length !== pills.length || matchMedia('(prefers-reduced-motion:reduce)').matches) { pills = n; halo(); paint(); return; }
     const a = pills, t0 = now(), go = () => { const t = Math.min(1, (now() - t0) / 320), k = 1 - (1 - t) ** 3; pills = a.map((p, i) => p.map((v, j) => v + (n[i][j] - v) * k)); halo(); paint(); if (t < 1) mv = requestAnimationFrame(go); }; mv = requestAnimationFrame(go);
   }
-  const busy = () => away() || now() - penT < 700, later = ms => { clearTimeout(tm); tm = setTimeout(() => { if (busy()) return later(400); if (stale) paint(); }, ms); };
+  const busy = () => now() - penT < 700, later = ms => { clearTimeout(tm); tm = setTimeout(() => { if (busy()) return later(400); if (stale) paint(); }, ms); };
   function hook() {
     const e = ed(); if (!e || e === E) return; E = e; if (e.__veil) return; e.__veil = 1; let cam = '', odd = false; const f = e.frame;
     /* 跟在引擎畫完的同一格後面：鏡頭動了就跟著畫（隔一格畫一次，糊的東西看不出來）；只是多了筆跡，等手停下來再畫 */
     e.frame = function (t) { const ink = this.dirty.paper || this.dirty.ink || this.pendingAppend, r = f.call(this, t), c = this.cam, k = c.x + ',' + c.y + ',' + c.scale; if (this !== E) return r; if (k !== cam) { cam = k; if (odd = !odd) paint(); stale = true; later(260); } else if (ink) { stale = true; later(260); } return r; };
     stale = true; later(60);
   }
-  let joined = false; const join = () => { const F = window.__ntFocus; if (joined || !F || !F.join) return; joined = true; const o = p => 1 - .55 * p; F.join(L.b.c, { opacity: o }); F.join(L.h.c, { opacity: p => 1 - p }); };
-  D.addEventListener('ntfocus', e => { if (e.detail && !e.detail.to) { penT = -1e9; if (stale) paint(); } });
+  /* 筆寫進被蓋住的那一條：先退掉，離開 4 秒再回來（中間提筆、在邊界來回寫都不會閃） */
+  let off = false, oT = 0; const veil = v => { off = v; for (const k in L) { const c = L[k].c.style; c.transition = `opacity ${v ? .24 : .7}s ease-in-out`; c.opacity = v ? '0' : ''; } };
+  const under = e => { if (e.pointerType === 'touch' || !e.target || e.target.localName !== 'canvas' || !(e.clientY < hT || e.clientY > V - hB)) return; if (!off) { if (!e.buttons) return; veil(true); } clearTimeout(oT); oT = setTimeout(() => { if (stale) paint(); veil(false); }, 4000); };
+  for (const k of ['pointerdown', 'pointermove']) addEventListener(k, under, { capture: true, passive: true });
   for (const k of ['pointerdown', 'pointerup']) addEventListener(k, e => { if (e.target && e.target.localName === 'canvas' && e.pointerType !== 'touch') { penT = now(); stale = true; later(720); } }, { capture: true, passive: true });
   const all = () => { if (size()) { edges(); shape(true); } };
-  let sf = -1, bg = ''; const tick = () => { if (D.hidden || !innerWidth) return; join(); hook(); all(); if (busy()) return; const s = safe(), b = getComputedStyle(H).getPropertyValue('--v5bg'); if (s !== sf) { sf = s; edges(); shape(true); } else shape(); if (b !== bg) { bg = b; stale = true; later(120); } };
+  let sf = -1, bg = ''; const tick = () => { if (D.hidden || !innerWidth) return; hook(); all(); if (busy()) return; const s = safe(), b = getComputedStyle(H).getPropertyValue('--v5bg'); if (s !== sf) { sf = s; edges(); shape(true); } else shape(); if (b !== bg) { bg = b; stale = true; later(120); } };
   addEventListener('resize', () => setTimeout(tick, 60)); setInterval(tick, 400); tick();
   window.__ntVeil = { paint, L, get pills() { return pills; } };
 })();

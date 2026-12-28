@@ -3,7 +3,7 @@
    2. 選到的工具上有一顆「玻璃珠」，換工具時滑過去；珠子底部是一小筆，用你手上那支筆的顏色和粗細。
    3. 左下只留本子名稱、頁碼、加頁；符合寬度、刪頁、匯出收進「更多」；點頁碼就是頁面總覽。
    4. 右邊捲動條是一條線加一個握把，旁邊寫第幾頁（拖曳在 page-slide.js）。
-   5. 筆在寫的時候，周圍的按鈕縮放模糊退開，手拿開就回來（app/focus.js）。
+   5. 筆在寫的時候，工具列和按鈕都留在原位、不變淡、不模糊（12/28 Richard 改的，取代前一晚的「縮放模糊退開」）；只擋手掌（最下面）。
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
   'use strict';
@@ -391,8 +391,14 @@
       const p = b.cloneNode(false); p.className = b.className + ' lnPut'; p.textContent = '放到筆記'; p.onclick = async () => { const s = r.text; if (/[$\\]/.test(s) && window.__nqPx) { p.disabled = true; try { await window.__nqPx.load(); } catch (e) {} p.disabled = false; } /* 數學式先載好排版，高度才量得準；紙上會畫成真正的式子 */ const c = D.querySelector('button[aria-label="隱藏 AI 對話"]'); if (c) c.click(); setTimeout(() => window.__nqTextBox(s.trim()), 260); }; b.before(p); requestAnimationFrame(() => p.scrollIntoView({ block: 'nearest' })); }); }
 
   H.style.setProperty('--lnAx', '640px');   /* 先建好那條規則，第一次點才不用當場加樣式表 */
+  /* 寫字時按鈕都在，手掌會靠到左下、右下那兩塊：筆還在寫、剛離開 0.25 秒內、或接觸面很大的觸控都不算。上面的工具列手掌碰不到，筆一離開就能按 */
+  { let pen = 0, lift = -1e9, eat = 0; const now = () => performance.now(), low = e => e.target.closest && e.target.closest('#nqAI,' + PB), stop = e => { e.preventDefault(); e.stopImmediatePropagation(); }, P = new Set();
+    addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') { if (e.target.tagName === 'CANVAS') pen = e.pointerId + 1; return; } eat = 0; if (low(e) && (pen || now() - lift < 250 || Math.max(e.width || 0, e.height || 0) > 45)) { P.add(e.pointerId); stop(e); } }, true);
+    for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (pen === e.pointerId + 1) { pen = 0; lift = now(); } if (P.delete(e.pointerId)) { eat = now(); stop(e); } }, true);
+    addEventListener('pointermove', e => { if (pen === e.pointerId + 1 && !e.buttons) { pen = 0; lift = now(); } }, { capture: true, passive: true });   /* 筆的「抬起」偶爾會被系統吃掉 */
+    addEventListener('click', e => { if (eat && now() - eat < 400 && low(e)) { eat = 0; stop(e); } }, true); }
   /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
-  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!(e.isTrusted || window.__ntTap === b) || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
+  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!e.isTrusted || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
     const r = b.getBoundingClientRect(), H = D.documentElement, on = (b.id === 'nqMore' || /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '')) && r.top < 140 && innerWidth > 460;
     H.classList.toggle('lnAx', on); H.classList.toggle('lnAxR', on && r.left > innerWidth / 2); if (on) H.style.setProperty('--lnAx', Math.round(Math.max(214, Math.min(innerWidth - 214, r.left + r.width / 2))) + 'px'); }, true);
 
