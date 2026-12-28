@@ -1024,11 +1024,13 @@ class TriLive extends EventTarget {
       /* 12/22 夜：插話那一句也要能提早想。以前打斷後要等下一次字有變才開始，短問句（字一次到齊）就只能等聽寫確認 */
       if (this.specOn() && !this.vc && !this.playing()) this.specArm(t); }
     else if (!this.heardNow() && this.turn && !this.turn.over) window.__triHint && window.__triHint('聽到了，等你講完', 1800); }
+  /* 12/28 真課：老師在等數字答案，他說「5」只有 192 毫秒，被當成雜音丟掉。混合版：老師問完了、沒在講話，這時一兩個字的答案本來就短，有一點人聲就算 */
+  shortAns(t) { const n = norm(t); return MIX2() && n.length > 0 && n.length <= 3 && !isFiller(t) && !this.playing() && !!((this.cont && this.cont.asked) || (this.turn && this.turn.narAsk)); }
   onCommit(t) { const okA = this.ansOK; this.ansOK = false; this.preN = 0; clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
     if (MICPAUSE()) { this.lat = {}; return; }
     /* 人聲偵測：這句話的這段時間裡，要真的有你的人聲（夠大聲、夠久）才算你說的；不然是背景的人聲或雜音被轉成字 */
     const svT0 = (this.lat.p0 || now()) - 2500;
-    if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
+    if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < (this.shortAns(t) ? 60 : SV.need())) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t) && !(this.intj(t) && !norm((this.turn || {}).spoken || '').replace(/[呢嗎啊]$/, '').endsWith(norm(t)))) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = nsg(t), b = T.spec.n;
         if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b) || sameGo(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */

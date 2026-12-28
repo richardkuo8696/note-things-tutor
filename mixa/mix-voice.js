@@ -510,7 +510,7 @@ const SBV=(()=>{
   let warmed=false;const warmEng=()=>{if(warmed||!ready||A||E||(ov&&ov.style.display!=='none'))return;warmed=true;const t0=T();
     engQ=engQ.then(()=>rpc('play',{title:'',cue:true,frames:[{say:'',show:{a:{kind:'card',title:'一',text:'1'}}}]})).then(()=>rpc('play',{title:'',cue:true,frames:[{say:''}]})).then(async()=>{   /* 讓收掉的動畫走完再停；以前馬上停，那張「一」留在畫板裡，第一堂課一打開先看到它。這時開始上課就不等 */
       for(let i=0;i<18&&!A;i++)await new Promise(k=>setTimeout(k,50));if(!A)await rpc('stop');}).then(()=>log('MIX A','引擎暖機 '+Math.round(T()-t0)+' 毫秒')).catch(()=>{});};
-  function remountIfNeeded(){if(!ov||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12||(A&&A.sent))return;
+  function remountIfNeeded(){if(!ov||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12||(A&&A.sent))return;if(MXF&&E&&E.sent){refit();return;}/* 上課中畫面上有圖：不拆掉重開（會空一兩秒），照新的長寬重新排版 */
     try{ov.remove();}catch(e){}ov=null;fr=null;ready=false;mount();}
   const pre=()=>{try{if(!ov)mount();}catch(e){}};
   setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,1)))(pre,{timeout:4000});},1500);
@@ -557,7 +557,7 @@ const SBV=(()=>{
       if(m.ev==='frame'){const z=E||A;if(z){z.fi=m.fi;if(z.cueAt&&z.cueAt[m.fi]==null)z.cueAt[m.fi]=Date.now();}}
       if(m.ev==='end'&&A&&!(A.sent<A.frames.length||!A.done))log('MIX A','播完（'+A.frames.length+' 格）');
       if(m.id&&pend.has(m.id)){const p=pend.get(m.id);pend.delete(m.id);m.error?p.rej(new Error(m.error)):p.res(m);}});}
-  const rpc=(cmd,spec)=>new Promise((res,rej)=>{const id=++rid;pend.set(id,{res,rej});fr.contentWindow.postMessage({cmd,spec,id},'*');});
+  const rpc=(cmd,spec)=>new Promise((res,rej)=>{const id=++rid;pend.set(id,{res,rej,t:Date.now()});fr.contentWindow.postMessage({cmd,spec,id},'*');});
   const waitReady=()=>new Promise(r=>{const t0=T();const f=()=>{if(ready||T()-t0>15000)r();else setTimeout(f,60);};f();});
   const engCmd=(cmd,spec)=>{if(cmd==='extend'){if(extPend){extPend.spec=spec;return extPend.p;}const o={spec};o.p=engQ.then(()=>{extPend=null;return rpc('extend',o.spec);});extPend=o;engQ=o.p.catch(()=>{});return o.p;}
     extPend=null;const p=engQ.then(()=>rpc(cmd,spec));engQ=p.catch(()=>{});return p;};
@@ -1386,7 +1386,7 @@ const SBV=(()=>{
   const msRef=u=>!!MAT.items.length&&/講義|考卷|檔案|原文|課文|第.{1,3}(頁|題)/.test(u||'');
   const msAbort=m=>{m.aborted=true;try{m.abort&&m.abort();}catch(e){}},msKill=t=>{if(!t)return;msAbort(t.meta);if(t.t2)msAbort(t.t2.meta);};
   /* 開一次口。字先收在 t.text，接手的人設 t.on 才往外送。D 一出來就看規則，不合的當場停掉改現寫 */
-  function msTalk(st,stu,a,prevA,cut,o){o=o||{};const p=stu?msPend():null,up=msUp(p),sys=sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),room=MSCAP-sys.reduce((n,x)=>n+msTok(x.text),0);if(room<0){tlog('混合','說明太長，照平常講');return null;}const c=msCtx(st,stu,prevA,cut),t={st,stu,p,up,meta:{},t0:T(),had:!!msView().todo,text:'',D:null,R:undefined,began:false,on:null,no:''},plans=!!c.plans;let go;t.first=new Promise(z=>{go=z;});
+  function msTalk(st,stu,a,prevA,cut,o){o=o||{};const p=stu?msPend():null,up=msUp(p),sys=sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),room=MSCAP-sys.reduce((n,x)=>n+msTok(x.text),0);if(room<0){tlog('混合','說明太長，照平常講');return null;}const c=msCtx(st,stu,prevA,cut);if(stu&&NOPIC(stu)&&Object.keys(c.board).length)c.nopic=MS.np&&T()-MS.np<90000?2:1;const t={st,stu,p,up,meta:{},t0:T(),had:!!msView().todo,text:'',D:null,R:undefined,began:false,on:null,no:''},plans=!!c.plans;let go;t.first=new Promise(z=>{go=z;});
     const title=prevA&&prevA.title||'',set=msSet(prevA);
     t.run=ML.talk(c,{system:sys,history:msHist(a,prevA,o.more,room),meta:t.meta,onStart:()=>{t.began=true;},
       onPlan:D=>{t.began=true;t.D=D;t.no=(plans||!OL.secs&&D.do==='teach')&&!/^(live|wait)$/.test(D.do)?'還沒選好路線':D.do==='teach'&&up&&D.j==='no'&&!D.next?'答錯了卻要往下':'';if(t.no)tlog('混合',t.no+'，改現寫');return !t.no;},
@@ -1413,7 +1413,7 @@ const SBV=(()=>{
   function msRestore(s){Object.assign(OL,s.ol);MS.pend=s.p?Object.assign(s.p,s.pv):null;MS.part=s.part;MS.ex=s.ex;MS.leads=s.leads;TC.q=s.q;s.q.forEach((x,i)=>{x.ok=s.ok[i];});TC.why=s.why;olDraw();}
   /* 答了還沒全對：記一次。R.drop＝他不要這題，R.close＝這題到此為止 */
   function msJudge(p,D,up){if(!p)return;if(up&&/^(part|no)$/.test(D.j))p.tries=(p.tries||0)+1;if(D.close&&D.j!=='yes'&&!D.drop)shMiss(p);if(D.drop||D.close)MS.pend=null;if(D.drop)tlog('題目','他不要這題，不再問');}
-  function msCommit(t,a,cut,ok){const D=t.D,p=t.p,yes=ok||D.j==='yes'&&(t.up||!!D.hit);a.meta=t.meta;a.mx={t,D,st:t.st,teach:D.do==='teach',i:D.beat,p,right:yes};if(yes&&p)msRight();if(yes||t.up)msAnsw(p,yes?'yes':D.j);msJudge(p,D,t.up);if(a.mx.teach||yes)MS.pend=null;
+  function msCommit(t,a,cut,ok){const D=t.D,p=t.p,yes=ok||D.j==='yes'&&(t.up||!!D.hit);if(NOPIC(t.stu))MS.np=T();a.meta=t.meta;a.mx={t,D,st:t.st,teach:D.do==='teach',i:D.beat,p,right:yes};if(yes&&p)msRight();if(yes||t.up)msAnsw(p,yes?'yes':D.j);msJudge(p,D,t.up);if(a.mx.teach||yes)MS.pend=null;
     tlog('混合',({teach:'照教案講第 '+(D.beat+1)+' 段',tell:'直接回答',wait:'先停'})[D.do]+'（'+((T()-t.t0)/1000).toFixed(1)+' 秒'+(D.j==='none'?'':'，'+({yes:'答對',part:'答對一部分',no:'答錯'})[D.j])+'）');}
   /* 等到有一格可以念、或確定不用它；3 秒還沒有回 'mute' */
   function msAwait(t){return new Promise(z=>{let end=false;const f=x=>{if(end)return;end=true;clearInterval(iv);z(x);},iv=setInterval(()=>{if(T()-t.t0>3000)f('mute');},60);t.first.then(()=>f(t.text?'text':'done'));});}
@@ -1424,7 +1424,7 @@ const SBV=(()=>{
      12/28 真課：「就是第二行，第一行已經做完…」還在講上一段的程式，下一節的圖已經換上去了。畫面上本來沒有圖就照舊，圖好了先放 */
   const msStay=(a,p)=>{if(a.sent||!p||!Object.keys(msBoard(p)).length)return true;a.go=false;return 2;};
   const msFill=k=>{const L=FILL[k];let t=L[MS.fill++%L.length];if(MS.leads.slice(-4).includes(t))t=L[MS.fill++%L.length];return t;};
-  async function msGo(job,a,P0,prevA,h,ms0){if(!ML)return null;if(!msPlain(job,a,P0)){dfDrop();/* 說要從頭學：第一段要想五六秒，先應一句 */if(!(a.fr&&P0.stu&&!P0.img&&!a.rx&&!a.lead&&h.ack))return null;const L='好，我們從最基本的地方開始。';h.ack(L,true,true);a.mxL=L;msLead(L);tlog('先接一句',L);return {user:P0.user+'\n\n（老師剛剛已經先說了「'+L+'」。第 0 格直接進入內容，不要再說一次。）'};}
+  async function msGo(job,a,P0,prevA,h,ms0){if(!ML)return null;if(!msPlain(job,a,P0)){dfDrop();/* 說要從頭學：第一段要想五六秒，先應一句 */if(!(a.fr&&P0.stu&&!P0.img&&!a.rx&&!a.lead&&h.ack))return null;const L='好，我們從最基本的地方開始。先不看式子，我拿一個生活裡會碰到的例子，帶你看它在說什麼。';h.ack(L,true,true);a.mxL=L;msLead(L);tlog('先接一句',L);return {user:P0.user+'\n\n（老師剛剛已經先說了「'+L+'」。第 0 格直接進入內容，不要再說一次。）'};}
     const cut=ms0.cut,okRx=!!(a.rx&&a.rx.k==='ok'),said=()=>a.rx?'':a.mxL||'',live=l=>({user:msUser(a,P0,l==null?said():l)});
     const redo=()=>{CUT=cut;if(window.__hoDone)window.__hoDone.told=ms0.ho;P0=prep(job,a,prevA,h.ctx);};
     const lead=say=>{if(!say)return;h.ack(say,true,msStay(a,prevA));a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句',say);},fill=k=>{if(!a.mxL)lead(msFill(k));};
@@ -1479,6 +1479,9 @@ const SBV=(()=>{
   const msClean=()=>{const a=A;if(!a)return;if(a.snap&&a.h&&!a.h.alive()&&(a.msW||!a.h.heard()))return msDead(a,a.snap.prevA,a.snap.ms0);if(a.mx&&!a.done)msAbort(a.mx.t.meta);if(a.msAdv&&!a.frames.length&&a.back){a.back();a.back=null;}};
   /* 被打斷：還在寫就停掉；這段的題目還沒念到，等著的退回原來那題（已經答對的不退） */
   function msCutSeg(x){const X=x.mx;if(x.msFin&&x.cutK<0)MS.closed=null;if(!x.done)msAbort(X.t.meta);if(X.teach&&(!x.done||x.frames.length>x.cutK+1))MS.pend=x.cutK<0&&!X.right&&!X.D.close&&!X.D.drop&&X.p||null;}
+  /* 他說看不到圖：先把現在這一格重新放上去，不用等 Sonnet；短時間又說一次才重畫 */
+  const NOPIC=u=>/(沒有?|沒看到|看不到|看不見|不見).{0,3}(畫面|圖|動畫)(?!.{0,4}(關|不))|(畫面|圖|動畫).{0,4}(不見|空白|空的|消失|沒了|沒有?(出來|出現|顯示|看到|了|$)|跑掉|看不到|沒出|呢[？?]?$)/.test(String(u||'').replace(/[。！，\s喔哦啊耶欸了]+$/,''));
+  function msNoPic(u){if(!NOPIC(u)||!E||!E.sent)return;const w=eyeBad(),two=MS.np&&T()-MS.np<90000;tlog('畫面','他說看不到圖；量到的：'+(w||'畫板上有東西')+'，'+(w||two?'重開畫板再放一次':'重新放上去'));eyeT=T();eyeShow(!!(w||two));}
   const msLead=t=>{t=String(t||'').slice(0,40);if(!t)return;MS.leads.push(t);if(MS.leads.length>8)MS.leads.shift();};
   /* 照教案講的那段的記帳（正式版的在 olTake）：教過、換節都由程式決定 */
   function msTake(sp,a){const X=a.mx,D=X.D,R=X.t.R,b0=a.back,bk=[];if(D.do==='wait'||a.msFin)a.wait=true;['sec_done','plans','pick','no_plan','right','stay'].forEach(k=>delete sp[k]);if(sjOf(a)!==subjNow()||!OLON())return;olSync();if(!X.st||X.st.secs!==OL.secs||a.cutK!=null)return;/* 還在寫就被打斷：不算教過 */
@@ -1519,7 +1522,7 @@ const SBV=(()=>{
     if(A&&A.h){WQ.push(A);while(WQ.length>5)WQ.shift();}
     A=HS[HS.length]={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;if(MXF)msHide(a);if(MXF&&prevA)prevA.snap=null;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
-    const ms0=MIX2()?msSnap():null;if(ms0)a.snap={prevA,ms0};
+    const ms0=MIX2()?msSnap():null;if(ms0)a.snap={prevA,ms0};if(ms0)try{msNoPic(stuOf(job.req));}catch(e){}
     try{await waitReady();{const S=SDON();if(S&&stuOf(job.req)&&(SDASK.test(stuOf(job.req))||(S.get()||{}).ink))await S.ready(900);}if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);const st=MXF&&msStay(a,prevA);h.ack(a.rx.t,true,st===2?2:undefined);}
@@ -1549,7 +1552,22 @@ const SBV=(()=>{
       covAdd(a);A.done=true;if(ms0&&ML)try{msAfter(a,a.msSp||{});}catch(e){tlog('混合','混合層：'+(e.message||e));}V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
     }finally{V15.busy--;void id;if(a&&a.h&&!a.done)try{a.h.end({ok:false,n:a.frames.length,text:a.said.join(' ')});}catch(e){}}}
   /* 畫板被清掉（回到首頁問候）時把分鏡畫面收起來 */
-  setInterval(()=>{try{if(!ov||ov.style.display==='none'||!A||T()-A.t0<4000)return;const i=document.getElementById('idle');if(i&&!i.classList.contains('off')){ov.style.display='none';engCmd('stop').catch(()=>{});}}catch(e){}},800);
+  setInterval(()=>{try{if(!ov||ov.style.display==='none'||!A||T()-A.t0<4000)return;const i=document.getElementById('idle');if(i&&!i.classList.contains('off')){if(eyeOn()){Idle.hide();if(!i.classList.contains('off'))i.classList.add('off');log('MIX A','上課中跳回首頁問候，收掉它，圖留著');return;}ov.style.display='none';engCmd('stop').catch(()=>{});}}catch(e){}},800);
+  /* 12/28 真課：紀錄寫「p plot 在畫面上」，他說沒有畫面。記錄只知道「叫它放了」，不知道他真的看不看得到。
+     混合版上課中每 1.2 秒真的量一次畫板：連續兩次看不到東西就把現在這一格重新放上去（不叫 AI），並記下原因 */
+  const eyeOn=()=>MXF&&!DRY&&!!E&&E.sent>0&&!E.dead&&document.body.classList.contains('live');
+  const eyeK=a=>{let k=typeof a.fi==='number'?a.fi:-1;(a.want||[]).forEach((w,i)=>{if(w!=null&&i<a.frames.length)k=Math.max(k,i);});return Math.max(0,Math.min(k,a.frames.length-1));};
+  function eyeBad(){const a=E;if(!a.frames.slice(0,eyeK(a)+1).some(x=>Object.keys(((x.final||x.raw)||{}).show||{}).length))return '';
+    if(!ov||!fr||!ov.isConnected)return '畫板不見了';const c=getComputedStyle(ov),r=ov.getBoundingClientRect();if(c.display==='none'||c.visibility==='hidden'||+c.opacity<.1)return '畫板被收起來';if(r.width<80||r.height<80||r.right<40||r.bottom<40||r.left>innerWidth-40||r.top>innerHeight-40)return '畫板跑到畫面外';
+    const now=Date.now();for(const p of pend.values())if(now-(p.t||now)>5000)return '畫圖引擎沒有回應';if(!ready)return '畫圖引擎還沒好';
+    const W=fr.contentWindow,st=W&&W.document&&W.document.getElementById('stage');if(!st)return '畫圖引擎還沒好';let n=0;
+    for(const p of st.querySelectorAll('.panel:not([data-dead])')){if(+W.getComputedStyle(p).opacity<.1)continue;for(const e of p.querySelectorAll('text,path,line,rect,circle,ellipse,polygon,polyline,image,img,canvas,td,.texl,.katex,span,div')){if(e.closest('defs,marker'))continue;const q=e.getBoundingClientRect();n+=Math.min(400,Math.max(q.width,1)*Math.max(q.height,1)*(q.width||q.height?1:0));if(n>900)return '';}}
+    return '畫板是空的';}
+  function eyeShow(hard){const a=E;if(!a||!a.sent)return;const k=eyeK(a);if(hard){pend.forEach(p=>{try{p.rej(new Error('重開'));}catch(e){}});pend.clear();engQ=Promise.resolve();extPend=null;try{ov&&ov.remove();}catch(e){}ov=null;fr=null;ready=false;mount();}
+    ov.style.display='block';place();try{Idle.hide();}catch(e){}waitReady().then(()=>{if(E!==a)return;engCmd('play',{title:a.title||'',frames:shown(a),cue:!!a.h}).catch(()=>{});for(let i=1;i<=k;i++)gotoF(i);});}
+  let eyeN=0,eyeT=0,eyeSeg=null,eyeC=0;
+  if(MXF)setInterval(()=>{try{if(!eyeOn()||document.hidden||T()-eyeT<2500){eyeN=0;return;}const w=eyeBad();if(!w){eyeN=0;return;}if(++eyeN<2)return;eyeN=0;eyeT=T();if(eyeSeg!==E){eyeSeg=E;eyeC=0;}if(++eyeC>3)return;const hard=eyeC>1||/引擎|不見/.test(w);tlog('畫面','看不到圖（'+w+'），'+(hard?'重開畫板再放一次':'重新放上去'));eyeShow(hard);}catch(e){}},1200);
+  window.__mixEye=()=>{try{return eyeOn()?eyeBad()||'ok':'off';}catch(e){return String(e);}};
   return {draw,cue};
 })();
 window.__sbv=SBV;window.__mixa=SBV;

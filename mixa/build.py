@@ -295,6 +295,15 @@ def report_fix(s):
     s = sub1(s, "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>80)a=a.slice(-80);save();},",
              "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>300)a=a.slice(-300);save();},", '報告：事件留 300 筆')
     s = sub1(s, "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-80)))", "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-300)))", '報告：事件存 300 筆')
+    # 12/28：自己取消的（他還在說、用不到了）不算逾時；開頭「你說了 2 句」是舊路線的計數，走語音橋時不寫
+    s = sub1(s, "l:lab(o),ok:ok?1:0,", "l:lab(o),ok:ok===2?2:ok?1:0,", '報告：取消另外記')
+    s = sub1(s, "e.l+(ok?' 成功 ':' 失敗 ')", "e.l+(ok===2?' 取消 ':ok?' 成功 ':' 失敗 ')", '報告：取消的字')
+    s = sub1(s, "const ok=L.filter(e=>e.ok),av=", "const ok=L.filter(e=>e.ok===1),cn=L.filter(e=>e.ok===2).length,av=", '報告：成功不含取消')
+    s = sub1(s, "+ok.length+' 次、成功的平均 '", "+ok.length+' 次、'+(cn?'不用了先取消 '+cn+' 次、':'')+'成功的平均 '", '報告：取消次數')
+    s = sub1(s, "+(e.ok?'成功':'失敗')+'｜'+e.s", "+(e.ok===2?'取消':e.ok?'成功':'失敗')+'｜'+e.s", '報告：清單的字')
+    s = sub1(s, "const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,true,r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,false,String(e&&e.message||e));throw e;}",
+             "const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,o.meta&&o.meta.aborted?2:true,o.meta&&o.meta.aborted?'他還在說，或用不到了':r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,o.meta&&o.meta.aborted?2:false,o.meta&&o.meta.aborted?'他還在說，或用不到了':String(e&&e.message||e));throw e;}", '報告：取消不寫逾時')
+    s = sub1(s, "return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", "if(window.__triReport&&/\\[學生\\]/.test(((window.__triLog||{}).lines||[]).join('\\n')))return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・說了幾句、等多久、被打斷幾次，看下面「語音橋」那一段';return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", '報告：開頭句數')
     s = sub1(s, "text(){return a.slice(-60).map(", "text(){return a.slice(-300).map(", '報告：事件顯示 300 筆')
     return s
 
