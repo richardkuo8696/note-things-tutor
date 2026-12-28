@@ -10,7 +10,9 @@
 (() => {
   'use strict';
   const D = document, H = D.documentElement, edg = window.__lnEdge; if (!edg) return; try { if (localStorage.getItem('nt_glass') === '0') return; } catch (e) {}
-  const TOP = 136, BOT = 108, MORE = 48, HALO = 30, N = 5, PN = 8;   /* 上下各多高；多抓一段才糊得到邊；按鍵外面多寬；縮幾級；最多幾顆按鍵 */
+  /* 橫拿的螢幕矮，同樣的高度看起來佔很多：範圍收到七成、糊度也低一點（12/28 18:27 Richard：橫版太明顯，直版還好）。黑或白的漸層同一個比例（notes-ui.js 的 lnW） */
+  let TOP = 136, BOT = 108, HALO = 30, GAIN = 1; const fit = () => { const w = edg.classList.contains('lnW'); [TOP, BOT, HALO, GAIN] = w ? [94, 76, 18, .7] : [136, 108, 30, 1]; return w; };
+  const MORE = 48, N = 5, PN = 8;   /* 上下各多高；多抓一段才糊得到邊；按鍵外面多寬；縮幾級；最多幾顆按鍵 */
   const cv = D.createElement('canvas'), src = D.createElement('canvas'), sx = src.getContext('2d'); cv.className = 'vb'; cv.dataset.nqGhost = cv.dataset.moGhost = '1';
   const ed = () => { try { return window.__hnqEditor(); } catch (e) { return null; } }, now = () => performance.now();
   let W = 0, V = 0, E = null, pills = [], aim = [], hT = 0, hB = 0, stale = true, penT = -1e9, tm = 0, mv = 0, G = null;
@@ -20,13 +22,13 @@
   /* 縮一半：先糊再縮（1331 的濾波，四次取樣就夠），細筆畫移動時亮度不會忽明忽暗 */
   const DOWN = P + 'uniform sampler2D s;uniform vec2 d;void main(){gl_FragColor=(texture2D(s,u+d)+texture2D(s,u-d)+texture2D(s,u+vec2(d.x,-d.y))+texture2D(s,u+vec2(-d.x,d.y)))*.25;}';
   /* 化開：每個點依糊度在相鄰兩級之間平滑取色。只算一半大小（本來就是糊的，看不出來，省四分之三），糊度本身放在透明度那一格 */
-  const MIX = P + `uniform sampler2D ${Array.from({ length: N }, (_, i) => 's' + (i + 1))};uniform vec2 v;uniform float a0,y0,sh,oh,eT,eB;uniform vec3 bg;uniform vec4 p[${PN}];uniform float r[${PN}];
+  const MIX = P + `uniform sampler2D ${Array.from({ length: N }, (_, i) => 's' + (i + 1))};uniform vec2 v;uniform float a0,y0,sh,oh,eT,eB,ha,ga;uniform vec3 bg;uniform vec4 p[${PN}];uniform float r[${PN}];
     vec4 cub(sampler2D s,vec2 t,vec2 n){vec2 q=t*n-.5,f=fract(q),i=q-f,g=1.-f,w0=g*g*g/6.,w1=2./3.-.5*f*f*(2.-f),w2=2./3.-.5*g*g*(2.-g),w3=f*f*f/6.,a=w0+w1,b=w2+w3;vec2 A=(i-.5+w1/a)/n,B=(i+1.5+w3/b)/n;return (texture2D(s,A)*a.x+texture2D(s,vec2(B.x,A.y))*b.x)*a.y+(texture2D(s,vec2(A.x,B.y))*a.x+texture2D(s,B)*b.x)*b.y;}
     float ease(float t){t=clamp(t,0.,1.);return t*t*(3.-2.*t);}
     void main(){vec2 c=vec2(u.x*v.x,y0+u.y*oh),t=vec2(u.x,(c.y-a0)/sh);
       float e=ease(max(1.-c.y/eT,1.-(v.y-c.y)/eB)),k=1.;
-      for(int i=0;i<${PN};i++){if(p[i].z<1.)break;vec2 h=p[i].zw*.5,q=abs(c-p[i].xy-h)-h+r[i];float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r[i];k*=1.-.5*ease(1.-max(d,0.)/${HALO}.);}
-      float f=1.-(1.-e)*k;if(f<.002){gl_FragColor=vec4(bg,0.);return;}
+      for(int i=0;i<${PN};i++){if(p[i].z<1.)break;vec2 h=p[i].zw*.5,q=abs(c-p[i].xy-h)-h+r[i];float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r[i];k*=1.-.5*ease(1.-max(d,0.)/ha);}
+      float f=(1.-(1.-e)*k)*ga;if(f<.002){gl_FragColor=vec4(bg,0.);return;}
       float l=max(1.,pow(f,.8)*${N}.);vec2 n=vec2(v.x,sh);vec4 o=vec4(0.);
       ${Array.from({ length: N }, (_, i) => `{float w=max(0.,1.-abs(l-${i + 1}.));if(w>0.)o+=w*cub(s${i + 1},t,floor(n/${2 ** (i + 1)}.+.5));}`).join('')}
       float m=o.a;vec3 col=o.rgb/max(m,.004);col=clamp(mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.+.22*f),0.,1.);
@@ -56,7 +58,7 @@
   function draw() {
     if (!G || !G.ok || G.g.isContextLost()) return; const { g, mix, out, c, h: half } = G, l = mix.l, sp = span(), bind = (k, t) => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, t); }, at = (u, i) => { const [a, , y, o] = sp[i]; g.uniform1f(u.a0, a); g.uniform1f(u.y0, y); g.uniform1f(u.sh, c[i][0].h); g.uniform1f(u.oh, o); };
     const P4 = new Float32Array(PN * 4), R = new Float32Array(PN); pills.slice(0, PN).forEach((p, i) => { P4.set(p.slice(0, 4), i * 4); R[i] = p[4]; });
-    g.activeTexture(g.TEXTURE0); g.useProgram(mix.o); g.uniform4fv(l.p, P4); g.uniform1fv(l.r, R); g.uniform2f(l.v, W, V); g.uniform1f(l.eT, TOP + safe()); g.uniform1f(l.eB, BOT); g.uniform3fv(l.bg, bgc);
+    g.activeTexture(g.TEXTURE0); g.useProgram(mix.o); g.uniform4fv(l.p, P4); g.uniform1fv(l.r, R); g.uniform2f(l.v, W, V); g.uniform1f(l.eT, TOP + safe()); g.uniform1f(l.eB, BOT); g.uniform1f(l.ha, HALO); g.uniform1f(l.ga, GAIN); g.uniform3fv(l.bg, bgc);
     sp.forEach(([, , , o], i) => { into(half[i], W / 2, o / 2); for (let k = 1; k <= N; k++) { bind(k, c[i][k].t); g.uniform1i(l['s' + k], k); } at(l, i); g.drawArrays(g.TRIANGLES, 0, 3); g.activeTexture(g.TEXTURE0); });
     g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, V); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.useProgram(out.o); g.uniform1i(out.l.s, 0); g.uniform1i(out.l.h, 1); g.uniform2f(out.l.pg, side[0], side[1]);
     sp.forEach(([, , y, o], i) => { bind(0, c[i][0].t); bind(1, half[i].t); g.viewport(0, V - y - o, W, o); at(out.l, i); g.drawArrays(g.TRIANGLES, 0, 3); }); g.activeTexture(g.TEXTURE0);
@@ -105,7 +107,7 @@
   for (const k of ['pointerdown', 'pointermove']) addEventListener(k, under, { capture: true, passive: true });
   for (const k of ['pointerdown', 'pointerup']) addEventListener(k, e => { if (e.target && e.target.localName === 'canvas' && e.pointerType !== 'touch') { penT = now(); stale = true; later(720); } }, { capture: true, passive: true });
   const size = () => { const w = innerWidth, h = innerHeight; if (w === W && h === V) return false; cv.width = W = w; cv.height = V = h; return true; }, all = () => { if (size()) shape(true); };
-  let sf = -1, bg = ''; const tick = () => { if (D.hidden || !innerWidth) return; hook(); all(); if (busy()) return; const s = safe(), b = getComputedStyle(H).getPropertyValue('--v5bg'); if (s !== sf) { sf = s; shape(true); } else shape(); if (b !== bg) { bg = b; bgc = rgb(); stale = true; later(120); } };
+  let sf = -1, bg = '', wd = fit(); const tick = () => { if (D.hidden || !innerWidth) return; hook(); edg.__wide && edg.__wide(); if (edg.classList.contains('lnW') !== wd) { wd = fit(); if (W) shape(true); } all(); if (busy()) return; const s = safe(), b = getComputedStyle(H).getPropertyValue('--v5bg'); if (s !== sf) { sf = s; shape(true); } else shape(); if (b !== bg) { bg = b; bgc = rgb(); stale = true; later(120); } };
   G = boot(); if (!G) return; edg.appendChild(cv);
   /* 平板省電時會把顯示卡的東西收走：先藏起來，還回來再重建 */
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.style.visibility = 'hidden'; }); cv.addEventListener('webglcontextrestored', () => { G = boot(); if (G) { paint(); cv.style.visibility = ''; } });
