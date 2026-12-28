@@ -717,8 +717,12 @@
     NT.forEach(v => { if (v.q) all.push(v.q); });
     (p.shadows || []).forEach(h => { const L0 = pt(h.light), O0 = pt(h.obj); if (L0 && O0) { const d = sub(O0, L0), u = unit(d), ln = num(h.len) || len(d); all.push(add(O0, mul(u, ln))); } });   /* 影子的範圍也要算進去（不然地球被裁掉） */
     if (!all.length) { SB.issues.push({ kind: 'geo', panel: p.id, msg: '沒有任何點' }); return sv; }
+    /* view:[x0,y0,x1,y1]：這張圖固定看這一塊範圍。沒寫時範圍跟著東西走，點一移動整張圖就放大縮小，球場、軌道看起來會跳（12/28） */
+    const VW = (v => { if (typeof v === 'string') v = v.split(/[\s,]+/); const q = Array.isArray(v) ? v.flat().map(num) : v && typeof v === 'object' ? [].concat(v.x, v.y).map(num) : []; const b = Array.isArray(v) ? (Array.isArray(v[0]) && v.length === 2 ? q : [q[0], q[1], q[2], q[3]]) : [q[0], q[2], q[1], q[3]]; return b.length === 4 && b.every(isFinite) && b[2] !== b[0] && b[3] !== b[1] ? [Math.min(b[0], b[2]), Math.min(b[1], b[3]), Math.max(b[0], b[2]), Math.max(b[1], b[3])] : null; })(p.view ?? p.range ?? p.window); if (p.view != null && !VW && SB.drop) SB.drop(p, 'view');
+    if (VW) all.push([VW[0], VW[1]], [VW[2], VW[3]]);
     const xs = all.map(q => q[0]), ys = all.map(q => q[1]); const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-6);
     const k = +p.size ? +p.size / span : AREA.w >= 900 ? Math.min(520 / Math.max(1e-6, Math.max(...xs) - Math.min(...xs)), 400 / Math.max(1e-6, Math.max(...ys) - Math.min(...ys))) : Math.min(520, AREA.w - 2 * PAD - 90) / span;   /* 橫式：高的圖以前畫太大，放進畫面時字跟著縮小 */   /* 手機窄舞台：圖跟著縮，字維持大小 */ const X = x => x * k, Y = y => -y * k;
+    if (VW) el('rect', { x: X(VW[0]), y: Y(VW[3]), width: (VW[2] - VW[0]) * k, height: (VW[3] - VW[1]) * k, fill: 'none', stroke: 'none', 'data-k': 'view' }, sv);
     const g0 = el('g', {}, sv); const col = c => CN[c] || c || INK; let mi = 0;
     const marker = c => { const id = 'gm' + (++uid) + '_' + (mi++); const mk = el('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, g0); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, mk); return `url(#${id})`; };
     const lab = (text, x, y, c, key) => { if (!text) return; const t = el('text', { x, y: y + 6, 'text-anchor': 'middle', 'font-size': 20, fill: c === INK ? '#222' : c, 'data-label': 1, 'data-ax': x, 'data-ay': y }, sv); t.textContent = text; if (key) t.setAttribute('data-k', key); return t; };
