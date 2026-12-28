@@ -285,7 +285,7 @@ n = rep(n, 'var t = whole.trim(), v, ok = false;', 'var t = whole.trim(), v, ok 
 # 12/22 整夜抓 bug 的筆記修正，每一項的根因寫在 app/notes-fix.py
 nf = {}; exec(compile(R('app/notes-fix.py'), 'app/notes-fix.py', 'exec'), nf); n = nf['fix'](n, rep)
 NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button[class*="_primary_"]:disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style>'
-         '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script><script>\n' + R('app/notes-math-page.js') + '\n</script>')
+         '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script><script>\n' + R('app/notes-math-page.js') + '\n</script><script>\n' + R('app/ask-route.js') + '\n</script>')
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
@@ -349,6 +349,13 @@ n = rep(n, 'xu({busy:!0,open:!0,error:null});let __sb', 'window.__nqRe=null;xu({
 # 筆記問 AI：以前送出後那句話還留在輸入列，要等回答才清掉，看起來像沒送出 → 一按就清；沒送成才放回去
 n = rep(n, 'd=async()=>{await zu(c)&&l(``)}', 'd=async()=>{let q=c;n||l(``);await zu(q)||n||l(e=>e||q)}', 'app 筆記 AI 送出就清空')
 n = rep(n, 'r&&(0,R.jsx)(`p`,{className:Ey.error,children:r})', 'r&&(0,R.jsxs)(`p`,{className:Ey.error,children:[(0,R.jsx)(`span`,{children:r}),window.__nqRe&&(0,R.jsx)(`button`,{type:`button`,className:`lnRe`,onClick:()=>window.__nqRe?.(),children:`再送一次`})]})', 'app 筆記 AI 再送一次')
+# 12/28 AI 筆只讓模型讀手寫、數值由 App 算；問問題簡單的走 Haiku、難的走 Sonnet，切換由程式判斷。說明在 app/ask-route.md
+n = rep(n, 'let e=await n(Fu(g,p),{images:u?[u.blob]:void 0,signal:o.signal,cache:!1,modelTier:`default`,tools:l||s?r.tools?[Ql(m)]:void 0:p?',
+        'let __k=u?.kind,__up=e=>Iu(f.id,{text:e}),__full=()=>n(Fu(g,p),{images:u?[u.blob]:void 0,signal:o.signal,cache:!1,modelTier:`default`,tools:__k===`region`||__k===`circle`?r.tools?[Ql(m)]:void 0:p?', 'app 筆記 AI 分流 1')
+n = rep(n, 'onText:({text:e})=>Iu(f.id,{text:e})});Iu(f.id,{text:e.text,cut:e.truncated}),c&&l',
+        'onText:({text:e})=>__up(e)}),e=await(window.__ntAsk?window.__ntAsk.run({sample:n,full:__full,msgs:e=>{let t=Fu(g,!1);return[{role:`user`,content:e},...t.slice(1)]},base:Su,kind:__k,img:u?.blob,q:d.text,solve:i,tools:r.tools,quiz:!!window.__hnqQ?.(),calcTool:Ql(m),calc:e=>wl(e,`rad`,jl()),vars:M.get().constants.map(e=>`${e.name}=${Tl(e.value)}${e.unit||``}`).join(`、`),signal:o.signal,show:__up}):__full());Iu(f.id,{text:e.text,cut:e.truncated}),c&&l', 'app 筆記 AI 分流 2')
+# 按「停止」會多送一題：停止和送出是同一顆 DOM 按鍵，點下去當場從 button 變成 submit，瀏覽器接著就把空的輸入列送出（解這一頁）→ 停止時擋掉預設動作
+n = rep(n, '"aria-label":`停止`,onClick:Bu,', '"aria-label":`停止`,onClick:e=>{e.preventDefault(),Bu()},', 'app 筆記 AI 停止不重送')
 # 編輯有數學式的文字方塊：框裡放看得懂的寫法（½、√、x²），存回去時沒改到的式子換回原本的（notes-ui.js 的 __lnTx）
 n = rep(n, 'done = true; const txt = ta.value.replace(/\\s+$/, "");', 'done = true; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
 # 輸入列只寫你要做的事，不寫模型名
