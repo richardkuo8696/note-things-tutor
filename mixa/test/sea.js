@@ -1,0 +1,5 @@
+/* 海上航線：15 個港口兩兩都要在 5 秒內算完（12/28：亞丁→亞歷山卓會跑不完，整個 App 卡死）。node mixa/test/sea.js */
+const pw=require('playwright');const R=require('path').join(__dirname,'../..'),A=['里斯本','威尼斯','亞歷山卓','亞丁','科欽','卡利卡特','廣州','長崎','麻六甲','馬林迪','好望角','紐約','雪梨','倫敦','利馬'];
+(async()=>{const b=await pw.chromium.launch();const p=await b.newPage();await p.route(u=>/^http/.test(u.protocol),r=>r.abort());await p.route(/\/mixa\/v\/geo\.[0-9a-f]{10}\.js/,r=>r.fulfill({contentType:'text/javascript; charset=utf-8',path:R+'/mixa/geo.js'}));await p.goto('file://'+R+'/mixa/engine.html?nosub=1');await p.waitForFunction(()=>window.SB&&SB.R&&SB.R.map);
+let mx=0,n=0,bad=[];for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const r=await Promise.race([p.evaluate(async([a,c])=>{const t=performance.now();await SB.R.map({kind:'map',places:[{name:a},{name:c}],routes:[{from:a,to:c,sea:true}]});return performance.now()-t;},[A[i],A[j]]),new Promise(k=>setTimeout(()=>k(-1),5000))]);n++;if(r<0){console.log('HANG',A[i],A[j]);process.exit(1);}if(r>400)bad.push([A[i],A[j],Math.round(r)]);mx=Math.max(mx,r);}
+console.log(n,'pairs, max',Math.round(mx),'ms',bad.slice(0,5));await b.close();})();
