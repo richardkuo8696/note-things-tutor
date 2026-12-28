@@ -135,6 +135,7 @@
   html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
   html.lnN ${PB} :is(._count_a0upv_23,._count_wqv0i_7) i{opacity:1!important;color:color-mix(in srgb,var(--lnI) 66%,transparent)!important}html.lnN:not(.gd) ${PB} :is(._count_a0upv_23,._count_wqv0i_7),html.lnN:not(.gd) ${PB} :is(._count_a0upv_23,._count_wqv0i_7) i{color:color-mix(in srgb,var(--lnI) 80%,transparent)!important}
   #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .55s cubic-bezier(.28,.4,.1,1)}html.lnO #lnMoN svg{rotate:90deg}
+  @media(max-width:430px){html.lnN main>:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5):has(>#lnMoN)>*{flex:none}html.lnN main>:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5):has(>#lnMoN)>._title_a0upv_8{flex:0 1 auto!important;min-width:0!important}html.lnN main>:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5)>#lnMoN{width:40px}}   /* 窄分割：筆記名縮短，「更多」不可以被切掉 */
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
   html.lnN #nqAI{background:#1b1b1d!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
   html.lnN:not(.gd) #nqAI{background:var(--v5g2)!important;color:var(--v5on)!important}   /* 紙本、深夜藍、黑板、自訂：跟著那個風格的強調色，不要一顆黑的 */
@@ -281,7 +282,7 @@
   let rk = ''; function row() {
     const p = pbar(); if (!p) return; const t = p.querySelector('._title_a0upv_8>span'), ai = H.classList.contains('nq-ai'), k0 = [innerWidth, ai, p.childElementCount, t && t.textContent, (p.querySelector(':is(._count_a0upv_23,._count_wqv0i_7)') || {}).textContent, H.classList.contains('lnLH')].join(); if (k0 === rk) return; rk = k0;
     const W = innerWidth, X = W < 560 ? 12 : 20, G = 10, was = H.classList.contains('lnBc'); if (t) t.style.setProperty('transition', 'none', 'important');
-    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.offsetWidth) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
+    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.getBoundingClientRect().width) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
     const L = H.classList.contains('lnLH'), box = pw => { const a = pw ? X + pw + G : X, b = X + 48 + G, w = Math.min(560, W - a - b), l = L ? b : a, r = W - (L ? a : b); return [Math.max(l + w / 2, Math.min(W / 2, r - w / 2)), w]; };
     let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
     H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');
@@ -655,7 +656,9 @@
   const tapes = () => { const E = ED(); return E ? E.doc.pages.flatMap(p => X().of(p).filter(b => b.kind === 'tape')) : []; };
   bar.draw = () => { if (!X() || !bar.isConnected) return; bar.querySelectorAll('.c').forEach((b, i) => { b.style.setProperty('--c', X().C[i]); b.setAttribute('aria-pressed', i === col('tape')); }); const T = tapes(), a = bar.querySelector('[data-a=all]'); a.hidden = !T.length; a.textContent = T.some(b => !X().open.has(b.nid)) ? '全部露出' : '全部蓋上'; };
   bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) return color('tape', b.dataset.c); if (b.dataset.a === 'ok') return tape(false); const T = tapes(), o = T.some(t => !X().open.has(t.nid)); T.forEach(t => o ? X().open.add(t.nid) : X().open.delete(t.nid)); X().touch(); bar.draw(); };
-  function tape(on = !arm) { if (on === arm) return; if (on) { if (H.classList.contains('nq-laser')) window.__nqLaserSet(false); ED()?.clearSelection(); } arm = on; H.classList.toggle('nt-tape', on); bar.draw(); window.__ntGest?.lit(); }
+  function tape(on = !arm) { if (on === arm) return; if (on) { if (H.classList.contains('nq-laser')) window.__nqLaserSet(false); ED()?.clearSelection(); } arm = on; H.classList.toggle('nt-tape', on); bar.draw(); window.__ntGest?.lit(); clearInterval(tape.t); if (on) { lift(); tape.t = setInterval(lift, 300); } }
+  /* AI 對話列開著：色盤往上移，不要疊在輸入框上 */
+  const lift = () => { const f = document.querySelector('main ._dock_l4mik_1 form'), d = f && f.offsetWidth && f.closest('._dock_l4mik_1'); let top = 1e9; if (d) for (const c of d.children) { const r = c.getBoundingClientRect(); if (r.height > 20 && getComputedStyle(c).visibility !== 'hidden') top = Math.min(top, r.top); } const v = top < innerHeight - 20 ? Math.round(innerHeight - top + 10) + 'px' : ''; if (bar.style.bottom !== v) bar.style.bottom = v; };
 
   /* 便利貼：放在畫面中間，錯開已經有的 */
   function note() {
@@ -1200,6 +1203,43 @@
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.style.visibility = 'hidden'; edg.classList.remove('gl'); }); cv.addEventListener('webglcontextrestored', () => { G = boot(); if (G) { paint(); cv.style.visibility = ''; } });
   addEventListener('resize', () => setTimeout(tick, 60)); setInterval(tick, 400); tick();
   window.__ntVeil = { paint, cv, px: (x, y) => { paint(); const d = new Uint8Array(4); G.g.readPixels(Math.round(x), V - 1 - Math.round(y), 1, 1, G.g.RGBA, G.g.UNSIGNED_BYTE, d); return [...d]; }, holes, get pills() { return pills; } };
+})();
+
+/* iPad：紙的畫布內容被系統弄丟時自己補畫（12/28）。
+   iPad 的畫布是另一支系統程式（GPU 行程）在畫，記憶體不夠、App 退到背景或機器太慢時它會重來，已經送出的塗色會整塊不見。
+   雲端模擬器第 31、33、44 次都遇到：引擎記得的桌面色是對的，紙也在，紙的四周卻是黑的；引擎以為已經畫好了，所以會一直黑到下一次捲動。
+   做法：畫完停下來後看幾個點，該有顏色的地方是全黑或全透明，就換一張新的底重畫；回到 App 時一律重畫一次。
+   只看一個點就要從顯示卡讀回來，所以先縮到自己的小畫布再讀，不直接讀紙的畫布（讀多了瀏覽器會把它改成慢的那種）。測試 app/test/heal.js。 */
+(() => {
+  if (!/NoteThingsIOS/.test(navigator.userAgent)) return;
+  const D = document, ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
+  const cv = D.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const at = (c, x, y) => { cx.clearRect(0, 0, 1, 1); cx.drawImage(c, Math.floor(x), Math.floor(y), 1, 1, 0, 0, 1, 1); return cx.getImageData(0, 0, 1, 1).data; };
+  const dark = h => { const m = /^#([0-9a-f]{6})/i.exec(h || ''); if (!m) return true; const n = parseInt(m[1], 16); return (n >> 16) + (n >> 8 & 255) + (n & 255) < 24; };   /* 本來就接近全黑的顏色看不出來，不判斷 */
+  const lost = d => d[3] < 8 || d[0] + d[1] + d[2] === 0;
+  function broken(e) {
+    const r = e.r, c = r.paper, k = r.dpr * e.cam.scale, pages = r.slots.map(s => [r.dpr * e.cam.x + s.x * k, r.dpr * e.cam.y + s.y * k, s.w * k, s.h * k, e.doc.pages[s.index]]), W = c.width, V = c.height; if (!W || !V) return false;
+    /* 紙的外面：左右中間、四個角，沒被紙蓋到的點，有一個不見就算 */
+    if (typeof e.desk === 'string' && e.desk !== 'transparent' && !dark(e.desk)) for (const [x, y] of [[2, V / 2], [W - 3, V / 2], [2, 2], [W - 3, 2], [2, V - 3], [W - 3, V - 3]]) if (!pages.some(p => x > p[0] - 4 && x < p[0] + p[2] + 4 && y > p[1] - 4 && y < p[1] + p[3] + 4) && lost(at(c, x, y))) return true;
+    /* 紙上：看得到的那一段取四點，全部不見才算（講義圖片裡可能真的有黑色） */
+    for (const [x, y, w, h, p] of pages) { const l = Math.max(0, x), t = Math.max(0, y), a = Math.min(W, x + w) - l, b = Math.min(V, y + h) - t; if (!p || a < 40 || b < 40 || dark(p.paper && p.paper.color)) continue; return [[.1, .1], [.9, .3], [.3, .9], [.7, .6]].every(([u, v]) => lost(at(c, l + a * u, t + b * v))); }
+    return false;
+  }
+  function redraw(e) {
+    const r = e.r; for (const c of [r.paper, r.ink, r.live]) c.width = c.width;   /* 換一張新的底，舊的可能已經不能用 */
+    e.fillDesk(); if (e.__pc) { for (const q of e.__pc.values()) q.cv && q.cv.remove(); e.__pc.clear(); } for (const k of ['paper', 'ink', 'live']) e.markDirty(k);
+  }
+  let tm = 0, n = 0, E = null; const stat = window.__ntHeal = { fixed: 0, check: () => look() };
+  const later = ms => { clearTimeout(tm); tm = setTimeout(look, ms); };
+  function look() {
+    const e = ed(); if (!e || D.hidden || !e.host.offsetWidth) return false; if (e.mode !== 'idle' || e.gestureCam || e.__glOn || e.raf) { later(700); return false; }
+    let bad = false; try { bad = broken(e); } catch (x) { return false; }
+    if (!bad) { n = 0; return false; } if (n >= 4) return true;   /* 補了四次還是不行就別再試，等下一次有變化 */
+    stat.fixed++; redraw(e); later(600 * 2 ** n++); return true;
+  }
+  setInterval(() => { const e = ed(); if (!e || e === E) return; E = e; const f = e.r.drawPaper; e.r.drawPaper = function (...a) { const v = f.apply(this, a); later(900); return v; }; later(900); }, 500);
+  const back = () => { if (D.hidden) return; const e = ed(); n = 0; if (e && e.mode === 'idle') redraw(e); later(900); };
+  D.addEventListener('visibilitychange', back); addEventListener('pageshow', e => { if (e.persisted) back(); });
 })();
 
 /* 並排上課：老師看得到旁邊的筆記頁，也能把題目寫上去（12/27 Richard：左邊開著老師、右邊自己寫或畫，想連貫地一來一往）
