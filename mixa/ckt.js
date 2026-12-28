@@ -122,10 +122,10 @@
   function lw(e) { return Math.max(W(dn(e.ref), 20), W(nice(e), 18)); }
 
   /* 共用畫布：導線記在全域座標，最後統一畫線、算 T 字接點 */
-  let FLOW = null;
+  let FLOW = null, VOLTS = false;
   function ctxNew() { const sv = el('svg', {}), wires = [], pts = new Map(), skip = new Set();
     const addPt = (x, y) => { const k = Math.round(x) + ',' + Math.round(y); pts.set(k, (pts.get(k) || 0) + 1); };
-    return { sv, wires, pts, skip, addPt, els: [], flow: FLOW, wire(x1, y1, x2, y2) { if (Math.abs(x1 - x2) < .5 && Math.abs(y1 - y2) < .5) return; wires.push([x1, y1, x2, y2]); addPt(x1, y1); addPt(x2, y2); } }; }
+    return { sv, wires, pts, skip, addPt, els: [], flow: FLOW, volts: VOLTS, wire(x1, y1, x2, y2) { if (Math.abs(x1 - x2) < .5 && Math.abs(y1 - y2) < .5) return; wires.push([x1, y1, x2, y2]); addPt(x1, y1); addPt(x2, y2); } }; }
 
   /* 電流流動（p.flow）：把畫出來的圖本身當電路解（每段導線＝極小電阻、元件照數值），
      每段導線、每個元件上的電流方向與大小都是算出來的 → 小點沿電流方向流，越大越快；平衡電橋的檢流計就不會流。 */
@@ -151,7 +151,7 @@
     for (let c = 0; c < M; c++) { let pv = c; for (let r = c + 1; r < M; r++) if (Math.abs(A[r][c]) > Math.abs(A[pv][c])) pv = r; if (Math.abs(A[pv][c]) < 1e-15) return null; [A[c], A[pv]] = [A[pv], A[c]];
       for (let r = 0; r < M; r++) if (r !== c) { const f = A[r][c] / A[c][c]; if (f) for (let q = c; q <= M; q++) A[r][q] -= f * A[c][q]; } }
     const X = A.map((r, i) => r[M] / r[i]), V = i => X[i];
-    const out = []; G.forEach(gg => out.push({ o: gg.o, w: gg.w, i: (V(gg.a) - V(gg.b)) * gg.g })); srcs.forEach((s, k) => out.push({ o: s.o, i: X[N + k] })); st.forEach(s => out.push({ o: s.o, i: s.I }));
+    const out = []; G.forEach(gg => out.push({ o: gg.o, w: gg.w, i: (V(gg.a) - V(gg.b)) * gg.g })); srcs.forEach((s, k) => out.push({ o: s.o, i: X[N + k] })); st.forEach(s => out.push({ o: s.o, i: s.I })); out.V = p => { const i = idx.get(key(p)); return i == null ? NaN : V(i); };
     return out;
   }
   function flowLayer(C, mode) {
@@ -170,13 +170,21 @@
       if (r.w) { let p1 = [r.w[0], r.w[1]], p2 = [r.w[2], r.w[3]]; if (fw) [p1, p2] = [p2, p1]; seg(p1, p2, m); return; }
       /* 元件：只在兩端的引線上流（本體符號保持乾淨） */
       let a = r.o.pa, b = r.o.pb; if (fw) [a, b] = [b, a]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, h = HALF[r.o.e.k] + 6, c = L / 2;
-      seg(a, [a[0] + ux * (c - h), a[1] + uy * (c - h)], m); seg([a[0] + ux * (c + h), a[1] + uy * (c + h)], b, m); });
+      seg(a, [a[0] + ux * (c - h), a[1] + uy * (c - h)], m); seg([a[0] + ux * (c + h), a[1] + uy * (c + h)], b, m);
+      /* 每個元件旁一個不動的箭頭：不用盯著小點也看得出往哪邊流 */
+      const t = c + h + Math.max(9, (L - c - h) / 2), x = a[0] + ux * t, y = a[1] + uy * t; if (L - c - h > 16) el('path', { d: `M${x + ux * 10},${y + uy * 10} L${x - ux * 8 - uy * 9},${y - uy * 8 + ux * 9} L${x - ux * 8 + uy * 9},${y - uy * 8 - ux * 9} Z`, fill: colr, stroke: '#fff', 'stroke-width': 1.5, 'data-nohost': 1 }, g); });
+  }
+  /* 節點電壓（p.volts）：把圖當電路解，寫在有名字的節點旁；參考點是接地，沒有接地就用電源負端 */
+  function voltLayer(C) {
+    const q = solve(C, new Set(), 0); if (!q) return; const at = n => { const o = C.els.find(o => o.e.a === n || o.e.b === n); return o ? q.V(o.e.a === n ? o.pa : o.pb) : NaN; }, s = C.els.find(o => o.e.k === 'V' || o.e.k === 'B'), v0 = C.els.some(o => o.e.a === '0' || o.e.b === '0') ? at('0') : s ? q.V(s.pb) : NaN;
+    [...C.sv.querySelectorAll('[data-k^="cn:"]')].forEach(t => { const v = at(t.getAttribute('data-k').slice(3)) - v0; if (isFinite(v)) t.textContent += ' = ' + (Math.abs(v) < 1e-6 ? 0 : +v.toPrecision(4)) + ' V'; });
   }
 
   function ctxEnd(C) {
     C.wires.forEach(([x1, y1, x2, y2]) => el('path', { d: `M${x1},${y1} L${x2},${y2}`, stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none', 'data-k': `cw:${Math.round(x1)},${Math.round(y1)},${Math.round(x2)},${Math.round(y2)}` }, C.sv));
     for (const [k, n] of C.pts) if (n >= 3 && !C.skip.has(k)) { const [px, py] = k.split(',').map(Number); el('circle', { cx: px, cy: py, r: 5, fill: INK, 'data-k': 'cd:' + k }, C.sv); }
     if (C.flow) try { flowLayer(C, C.flow); } catch (e) { console.warn('[ckt flow]', e); }
+    if (C.volts) try { voltLayer(C); } catch (e) { console.warn('[ckt volts]', e); }
     return C.sv; }
   function gndSym(C, gx, gy) { C.wire(gx, gy, gx, gy + 18); C.skip.add(Math.round(gx) + ',' + Math.round(gy));
     el('path', { d: `M${gx - 18},${gy + 18} H${gx + 18} M${gx - 11},${gy + 25} H${gx + 11} M${gx - 4},${gy + 32} H${gx + 4}`, stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none', 'data-k': 'cg:' + Math.round(gx) + ',' + Math.round(gy) }, C.sv); }
@@ -347,11 +355,13 @@
     const mids = [...nets].filter(n => n !== a && n !== g); const [b, c] = mids;
     const one = (x, y) => E.filter(e => e !== s && ((e.a === x && e.b === y) || (e.a === y && e.b === x)));
     const ab = one(a, b), ac = one(a, c), bg = one(b, g), cg = one(c, g), bc = one(b, c);
-    if ([ab, ac, bg, cg, bc].some(l => l.length !== 1) || E.length !== 6) return null;
+    /* 中間還沒接檢流計（只有兩條分壓支路）也用同一種排法：下一格把它接上去，其他元件都不會搬家（12/28 模型回饋） */
+    if ([ab, ac, bg, cg].some(l => l.length !== 1) || bc.length > 1 || E.length !== 5 + bc.length) return null;
+    if (!bc.length && [ab, ac, bg, cg].some(l => l[0].k !== 'R')) return null;
     const C = ctxNew(), H = 360, xs = 0, xl = 190, xr = xl + 300, ym = H / 2;
     vt(C, s, xs, 0, H, s.a === a); C.wire(xs, 0, xl, 0); C.wire(xl, 0, xr, 0); C.wire(xs, H, xl, H); C.wire(xl, H, xr, H);
     vt(C, ab[0], xl, 0, ym, ab[0].a === a); vt(C, bg[0], xl, ym, H, bg[0].a === b); vt(C, ac[0], xr, 0, ym, ac[0].a === a); vt(C, cg[0], xr, ym, H, cg[0].a === c);
-    const x1 = xl, x2 = xr; hz(C, bc[0], x1, x2, ym, bc[0].a === b);
+    if (bc.length) hz(C, bc[0], xl, xr, ym, bc[0].a === b);
     const nm = (n, x, y, anc) => { if (autoN(n)) return; const q = el('text', { x, y, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'text-anchor': anc, 'data-k': 'cn:' + n }, C.sv); q.textContent = niceN(n); };
     nm(b, xl - 12, ym + 6, 'end'); nm(c, xr + 12, ym - 12, 'start');
     if (nets.has('0')) gndSym(C, xs, H);
@@ -730,7 +740,7 @@
   /* 只列了零件（電池、電阻、燈泡…）沒有接線：預設串成一圈；寫了並聯就都跨在電源兩端。以前剩下「12V、4Ω」兩個圓點 */
   const compSrc = (p, NM) => { const C = (Array.isArray(p.components) ? p.components : Array.isArray(p.elements) ? p.elements : Array.isArray(p.parts) ? p.parts : Array.isArray(p.items) ? p.items : []).map(c => typeof c === 'string' ? { type: c } : c).filter(Boolean); if (!C.length || C.every(c => c.nodes || c.pins || c.from != null || c.a != null)) return null;   /* 有寫接點就照接點接，不可以自己猜成一圈 */ const L = c => { const t = String(c.type || c.kind || c.name || c.label || ''); return /ammeter|安培計|電流計/i.test(t) ? 'A' : /voltmeter|伏特計|電壓計/i.test(t) ? 'M' : /batt|volt.*sour|^v$|cell|電池|電源|電壓源/i.test(t) ? 'V' : /curr.*sour|^i$|電流源/i.test(t) ? 'I' : /cap|^c$|電容/i.test(t) ? 'C' : /induc|coil|^l$|電感|線圈/i.test(t) ? 'L' : /diod|led|^d$|二極/i.test(t) ? 'D' : /switch|^s$|開關/i.test(t) ? 'S' : /bulb|lamp|燈/i.test(t) ? 'X' : /resis|^r|電阻/i.test(t) ? 'R' : null; };
     const K = C.map(c => ({ k: L(c), n: c.name || c.ref || c.id || c.label, v: String(c.value ?? c.v ?? c.val ?? c.r ?? '').replace(/\s+/g, '').replace(/[ΩΩ]|ohms?/gi, '') })).filter(c => c.k); if (!K.length) return null; const src = K.find(c => c.k === 'V' || c.k === 'I') || { k: 'V', v: '' }, VM = K.filter(c => c.k === 'M'), O = K.filter(c => c !== src && c.k !== 'M'); if (!O.length) return null; const name = namer(NM), nm = c => name(c.k, c.n); const par = /para|並/.test(String(p.layout || p.type || p.connection || p.mode || '')); const out = [`${nm(src)} ${src.k === 'I' ? '0 1' : '1 0'} ${src.v}`]; O.forEach((c, i) => out.push(par ? `${nm(c)} 1 0 ${c.v}` : `${nm(c)} ${i + 1} ${i === O.length - 1 ? 0 : i + 2} ${c.v}`)); VM.forEach(c => out.push(`${nm(c)} ${par ? 1 : O.length} 0`));   /* 伏特計並聯在最後一個元件兩端，不能串進去 */ return out.join('\n'); };
-  const dcOnly = s => { const L = String(s || '').split('\n').map(l => l.trim()).filter(l => /^[A-Za-z]\w*\s+\S+\s+\S+/.test(l)); return L.length > 1 && L.length <= 12 && L.every(l => /^[VRSBA]/i.test(l)) && L.some(l => /^[VB]/i.test(l)) && L.filter(l => /^[VRB]/i.test(l)).every(l => /\s(dc\s*)?[\d.]+\s*[kKmM]?\s*[VvΩ]?$/i.test(l)); };
+  const dcOnly = s => { const L = String(s || '').split('\n').map(l => l.trim()).filter(l => /^[A-Za-z]\w*\s+\S+\s+\S+/.test(l)); return L.length > 1 && L.length <= 12 && L.every(l => /^[VRSBA]/i.test(l) || /^G\w*\s+\S+\s+\S+(\s+\S+)?$/i.test(l) /* 檢流計：接上去電流照樣流 */) && L.some(l => /^[VB]/i.test(l)) && L.filter(l => /^[VRB]/i.test(l)).every(l => /\s(dc\s*)?[\d.]+\s*[kKmM]?\s*[VvΩ]?$/i.test(l)); };
   /* 只寫了數值：{V:12, R:4}，或多顆電阻再加 series／parallel。沒說串聯還並聯就不猜 */
   const easySrc = p => { const val = v => { const m = String(v ?? '').trim().match(/^([\d.]+)\s*([kKmM]?)\s*(?:Ω|ohms?|[VΩ])?$/i); return m && +m[1] > 0 ? m[1] + (m[2] || '') : null; }, V = val(p.V ?? p.E ?? p.emf ?? p.voltage), L = (Array.isArray(p.R) ? p.R : Array.isArray(p.resistors) ? p.resistors : p.R != null ? [p.R] : ['R1', 'R2', 'R3', 'R4', 'R5'].map(k => p[k]).filter(v => v != null)).map(val), t = String([p.type, p.mode, p.connection, p.as, p.title].filter(Boolean).join(' ')).toLowerCase(), par = /parallel|並聯/.test(t), ser = /series|串聯/.test(t);
     if (!V || !L.length || L.length > 5 || L.some(v => !v) || (L.length > 1 && par === ser)) return null; return [`V1 1 0 ${V}`, ...L.map((v, i) => { const n = L.length > 1 ? 'R' + (i + 1) : 'R'; return par ? `${n} 1 0 ${v}` : `${n} ${i + 1} ${i === L.length - 1 ? 0 : i + 2} ${v}`; })].join('\n'); };
@@ -741,7 +751,7 @@
         const box = s => { const h = document.createElementNS(NS, 'svg'); h.style.cssText = 'position:absolute;left:-9999px;top:0'; document.body.appendChild(h); h.appendChild(s); const b = s.getBBox(); h.remove(); return b; };
         const sv = el('svg', {}), BX = S.map(box), HM = Math.max(...BX.map(b => b.height)); let x = 0; S.forEach((s, i) => { const b = BX[i], g = el('g', { 'data-k': 'pt' + i, transform: `translate(${x - b.x},${HM - b.height - b.y})` }, sv); [...s.childNodes].forEach(n => { const k = n.getAttribute && n.getAttribute('data-k'); if (k && i) n.setAttribute('data-k', i + k); g.appendChild(n); }); x += b.width + (NAR ? 60 : 90); });
         return sv; } catch (e) { console.warn('[ckt parts]', e); } } }
-    NAMES = NM; narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : p.flow == null && window.__mixMove !== false && dcOnly(p.src) ? 'conv' : null;   /* 沒寫 flow：純直流（電池、電阻、開關、電表）就讓電流自己動 */
+    NAMES = NM; narrow(); VOLTS = p.volts === true || p.voltages === true || p.volts === 'true'; FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : p.flow == null && window.__mixMove !== false && dcOnly(p.src) ? 'conv' : null;   /* 沒寫 flow：純直流（電池、電阻、開關、電表）就讓電流自己動 */
     const MP = mosPre(p.src); if (MP.mos.size) p = { ...p, src: MP.src };
     try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
       else { const s = opamp(null, p.src) || opamp2(p.src) || bjt(p.src) || bjt2(p.src) || cmos(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return mosPost(s, MP.mos); } }
