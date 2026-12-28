@@ -257,6 +257,7 @@
   function clash(x, N) {
     const c = clause(x), p = nkey(c.replace(LINK, '')); const k = [...new Set(N.map(e => e.key))].sort((a, b) => b.length - a.length).find(q => p.endsWith(q) && !(/^[A-Za-z]/.test(q) && /[A-Za-z\d]/.test(p[p.length - q.length - 1] || ''))); if (!k) return '';
     const L = N.filter(e => e.key === k && compat(e.x.dim, x.dim)); if (!L.length || has(x, L.map(e => e.x))) return '';
+    if (x.dim === '°' && [x].concat(L.map(e => e.x)).some(y => y.si === 360 || y.si === 180)) return '';   /* 一圈、半圈是在比較或換算，不是這個角的值（12/28 輻角 360 度和 53 度被當成互相矛盾，丟掉一段） */
     /* 會變的量（電容電壓、速度…）在不同時刻本來就不同值：這句有講時間或條件就不算衝突；元件的值不會變 */
     if (!L.some(e => e.el) && (VARY.test(k) || WHEN.test(p.slice(0, p.length - k.length)))) return ''; return '「' + k + '」一邊是 ' + L[0].x.txt + '，一邊是 ' + x.txt;
   }
