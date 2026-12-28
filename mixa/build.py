@@ -143,6 +143,14 @@ def mic_sv(s):
              "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};", '人聲偵測：閘門門檻')
     s = sub1(s, "if(r>thr){G.hot+=d;if(G.hot>=200)",
              "if(r>thr){if(svOn()){if(performance.now()-window.__sv.lastMine()>=300)return true;G.open=now+1200;Gate.pre=G.ring.slice(0);G.ring=[];G.hot=0;G.chk=null;try{Ev.add('麥克風開啟','人聲偵測：你在說話，直接停老師');}catch(e){}return false;}G.hot+=d;if(G.hot>=200)", '人聲偵測：閘門只認人聲')
+    # 12/28 Richard：「我太早說，他就沒有辨識到」。根因：老師停下的前 0.45 秒，麥克風的聲音整段丟掉（擋喇叭尾音），畫面卻已經是「換你說」→「負二減四 i」只剩「減四 i」。
+    # 混合測試版：這段先留著，人聲偵測確認是他在講就從他開口前 0.3 秒補送、馬上開閘；不是他的聲音才丟。正式版照舊。
+    s = sub1(s, "if(spk)G.lastSpk=now;else if(G.lastSpk&&now-G.lastSpk<450&&!(now<G.open)){return true;}",
+             "if(spk){G.lastSpk=now;G.tail=null;}else if(G.lastSpk&&(G.tail||now-G.lastSpk<450)&&!(now<G.open)){if(!tailOn())return true;const L=G.tail||(G.tail=[]),el=now-G.lastSpk,t0=G.lastSpk+40,M=t=>window.__sv.mineMs(t0,t),me=M(now+99);L.push([now,acc.slice()]);"
+             "if(me<96&&(el<450||el<650&&(me>0||r>base())))return true;const k=me>=96?Math.max(0,L.findIndex(x=>M(x[0])>0)-3):L.findIndex(x=>x[0]-G.lastSpk>=350),pre=L.slice(Math.max(0,k),-1).map(x=>x[1]);G.tail=null;G.lastSpk=0;if(pre.length)Gate.pre=pre;"
+             "if(me>=96)try{Ev.add('麥克風開啟','老師一停你就開口，前面 '+pre.length+' 小段補送');}catch(e){}}", '老師剛停就開口：先留著再補送')
+    s = sub1(s, "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};",
+             "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}},tailOn=()=>{try{return sessionStorage.getItem('mixa_mix2')==='1'&&svOn();}catch(e){return false;}};", '補送只在混合測試版')
     # 12/20 18:05 Richard：不要先壓低老師音量，偵測到他說話就直接停 → 人聲偵測開著時，超過回音門檻＋確認是人聲就直接開閘（不壓低、不做 0.5 秒回音檢查），轉接層收到聲音就停老師。
     # 12/20 19:00 Richard：「我一說話老師完全不停」。根因：上面那行原本寫成 r>thr 且「人聲偵測已確認」才累計，否則落到下一行的 else，
     # 那裡會把這一格的音量當成回音學起來（eco＝音量×1.5）。人聲偵測要約 0.1～0.3 秒才確認，你一開口的那幾格就被當回音，
@@ -394,18 +402,26 @@ def usage_fix(s):
     return s
 
 
+def haiku_think(s):
+    s = sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&(!window.__hkThink||task==='mxtalk')&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
+    # 混合上課開口那次被退（400）就改現寫；不要因此把整頁的 Haiku 都改成先想（開口會慢好幾秒）
+    return sub1(s, "if(/haiku/.test(m)){if(!window.__hkThink){", "if(/haiku/.test(m)){if(task!=='mxtalk'&&!window.__hkThink){", '混合開口的 400 不影響整頁')
+
+
 def page():
     s = mic_guard(sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
     s = v15b.kinema_beta(s)
+    # Haiku 上課測試版：講課、排階梯、備課、填圖要先想（adaptive），其他小工作照舊不想
+    s = haiku_think(s)
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things：MIX A 引擎</title>', '標題')
     hud = (ROOT / 'vcmp' / 'hud.js').read_text(encoding='utf8').replace('@@ENGINE@@', 'MIX A')
     br = vb.bridge_js('sb').replace("'語音對照 · '", "'MIX A · '").replace("'分鏡引擎＋'", "'MIX A＋'")
     # Beta 規則會把「後面的 Kinema 畫圖」改成 Sonnet；MIX A 的 kin 面板照計畫用 Haiku 填（Sonnet 已經在分鏡裡規劃好了），不要被改
-    br = sub1(br, "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
-              "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
+    br = sub1(br, "if (b && !HKON() && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
+              "if (b && !HKON() && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
     # 語音靈敏版（vlab.html 那套：0.25 秒人聲即停、搶先回答、專有名詞提示、不轉簡＋念法修正、即時顯示聽到的字）也開在 MIX A（Richard 12/19 10:38）
     br = learner_hooks(br)
     br = lesson_hooks(br)
@@ -527,6 +543,15 @@ def page():
                    ('（國名用英文 Natural Earth 名稱）', '（國名中英文都可；內建查不到的地名才給 lon、lat）')]:
         assert p['AP'].count(_o) == 1, '地圖說明錨點變了：' + _o
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
+    # Haiku 上課測試版的手冊（haiku.html 才載入）：圖的說明書 kinds.txt 塞進去，單獨一支檔案
+    import json as _jk
+    _kt = _jk.dumps((D / 'kinds.txt').read_text(encoding='utf8'), ensure_ascii=False).encode('utf8')
+    js = sub1(js, '@@HAIKU@@', versioned(D / 'haiku.js', 'haiku', lambda b: b.replace(b'__KINDS__', _kt, 1)), 'Haiku 手冊')
+    # 混合上課（mix.html 才載入）
+    js = sub1(js, '@@MIXER@@', versioned(D / 'mixer.js', 'mixer'), '混合層')
+    # 課前備好的教案：mixa/ready/主題.json 合成一支（混合上課才載入）
+    _rd = b','.join(json.dumps(json.loads(f.read_text(encoding='utf8')), ensure_ascii=False, separators=(',', ':')).encode('utf8') for f in sorted((D / 'ready').glob('*.json')))
+    js = sub1(js, '@@READY@@', versioned(D / 'ready.js', 'ready', lambda b: b.replace(b'__READY__', b'[' + _rd + b']', 1)), '備好的教案')
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
     js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
