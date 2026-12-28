@@ -85,9 +85,9 @@ PLOOK = R('app/phone-look.js').replace('/*PALETTE*/', _sh[_sh.index('const STY=[
 if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
-GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
+GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js')) + '<script id="ntFeel">\n%s\n</script>' % R('app/feel.js')   # 每種外觀自己的手感；時間是一種一種調的，spring.py 不動它
 NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/pen-width.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + SCRATCH + OPS + R('app/gest.js') + '\n' + R('app/page-slide.js') + '\n' + R('app/edge-veil.js') + '\n' + R('app/side.js'))   # stick.js：膠帶、便利貼、放大書寫； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
-if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
+if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 5:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
 WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:()=>LSG('mixa_wait')==='0',"
@@ -289,7 +289,31 @@ NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqF
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
-n = n.replace('</head>', NCSS + '<script id="ntView">\n' + R('app/view-keep.js') + '\n</script></head>', 1)   # 視角：要比筆記引擎先載入
+n = n.replace('</head>', NCSS + '<script id="ntView">\n' + R('app/view-keep.js') + '\n' + R('app/page-look.js') + '\n</script></head>', 1)   # 視角：要比筆記引擎先載入
+# 筆記的紙跟著外觀（黑板、深夜藍、紙本），只換畫在螢幕上的顏色，存檔、匯出、給 AI 看的都不變。說明在 app/page-look.js
+def page_look(n):
+    n = rep(n, 'window.__nqPaperView=__pv;', 'let __pv0=__pv;__pv=e=>window.__ntPage?__ntPage.view(__pv0(e)):__pv0(e);window.__nqPaperView=__pv;function __pk(e){return window.__ntPage?__ntPage.ink(e):e.paper.color}', 'app 紙跟外觀')
+    n = rep(n, 'if(!(n?r<.18:r>.75))return e;let i=se(e);return ce({...i,l:ne(1-i.l,.12,.92)})}', 'let q=window.__ntPage?.col||(e=>e);if(!(n?r<.18:r>.75))return q(e,t);let i=se(e);return q(ce({...i,l:ne(1-i.l,.12,.92)}),t)}', 'app 紙跟外觀 粉筆色')
+    n = rep(n, 'e.fillStyle=n===`pencil`?qt(e,r):r,n===`marker`', 'e.fillStyle=n===`pencil`||n!==`marker`&&window.__ntPage?.chalk(a)?qt(e,r):r,n===`marker`', 'app 紙跟外觀 粉筆')
+    n = rep(n, 'e.fillStyle=r.color,e.fillRect(0,0,t,n),e.restore();', 'e.fillStyle=r.color,e.fillRect(0,0,t,n),e.restore();window.__ntPage?.tex(e,t,n,r);', 'app 紙跟外觀 板面')
+    n = rep(n, 'Pn(e,t.width,t.height,t.paper,r),Un(e,t)}', 'Pn(e,t.width,t.height,t.background?t.paper:__pv(t.paper),r),Un(e,t)}', 'app 紙跟外觀 文字')
+    n = rep(n, 'let I=q.image;e.drawImage(I,', 'let I=q.image;window.__ntPage?.pad(e,r,a,l,u,d);e.drawImage(I,', 'app 紙跟外觀 圖墊底')
+    n = rep(n, '=re(t.paper.lineColor);e.save(),e.font=`500 12px', '=re((t.background?t.paper:__pv(t.paper)).lineColor);e.save(),e.font=`500 12px', 'app 紙跟外觀 頁碼')
+    # 匯出、縮圖、給 AI 的圖：照原本的紙畫。這三段從畫底到畫完筆跡中間沒有 await，所以一個開關就夠
+    for a, b, w in (('Wn(c,e,{x:0,y:0,w:e.width,h:e.height},i);for(let n of nqL(e))en(c,n,e.paper.color);return new', 'return new', '匯出'),
+                    ('Wn(i,e,{x:0,y:0,w:e.width,h:e.height},n);for(let n of nqL(e))en(i,n,e.paper.color);return r', 'return r', '縮圖'),
+                    ('Wn(u,e,{x:i,y:a,w:o,h:s},c);for(let r of n===e.strokes?nqL(e):nqO(n))en(u,r,e.paper.color);return new', 'return new', '給 AI')):
+        n = rep(n, a, '__ntPage.raw++;try{' + a[:-len(b)] + '}finally{__ntPage.raw--}' + b, 'app 紙跟外觀 ' + w)
+    for a in ('en(r,t,o.paper.color)', 'en(this.ictx,t,e.paper.color)', 'en(r,e,a.page.paper.color)', 'c=E.pg.paper.color', 'J.L.push([S,q,o.paper.color])', '?nqC[n.c]:e.paper.color}'):
+        assert a in n, a
+        n = n.replace(a, re.sub(r'([\w.]+)\.paper\.color', r'__pk(\1)', a))
+    # 頁面總覽的小圖、文字編輯框、雷射筆：看現在畫面上的紙
+    n = rep(n, 'g.fillStyle = pg.paper?.color || "#fff"; g.fillRect(0, 0, c.width, c.height); g.scale(k, k);', 'const pv = pg.background || !pg.paper ? pg.paper : window.__nqPaperView(pg.paper); g.fillStyle = pv?.color || "#fff"; g.fillRect(0, 0, c.width, c.height); g.scale(k, k);', 'app 紙跟外觀 總覽')
+    n = rep(n, 'const pp = pg.paper || {}, u = pp.spacing', 'const pp = pv || {}, u = pp.spacing', 'app 紙跟外觀 總覽格線')
+    n = rep(n, 'g.strokeStyle = sty.color || "#1d1d1f"; g.globalAlpha = st.kind', 'g.strokeStyle = window.__ntInk && pv?.skin ? window.__ntInk(sty.color || "#1d1d1f", pv.color) : sty.color || "#1d1d1f"; g.globalAlpha = st.kind', 'app 紙跟外觀 總覽筆跡')
+    n = rep(n, 'h = e.doc.pages[s ? s.index : 0].paper.color, n = parseInt', 'h = window.__ntPage.ink(e.doc.pages[s ? s.index : 0]), n = parseInt', 'app 紙跟外觀 雷射筆')
+    return rep(n, 'var xe=[`pen`,`highlighter`', 'window.__ntInk=le;var xe=[`pen`,`highlighter`', 'app 紙跟外觀 墨色')
+n = page_look(n)
 # 紙張周圍的桌面可以是透明的，露出後面那層流動的光（深夜藍、黑板、紙本，見 notes-ui.js 的 desk()）；其他外觀照舊塗滿
 n = rep(n, 'r.setTransform(1,0,0,1,0,0),r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height)', 'r.setTransform(1,0,0,1,0,0),n===`transparent`?r.clearRect(0,0,this.paper.width,this.paper.height):(r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height))', 'app 桌面透明')
 n = rep(n, 'P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height)', 'this.desk===`transparent`?P.clearRect(0,0,R.paper.width,R.paper.height):(P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height))', 'app 桌面透明 縮放中')
@@ -344,7 +368,7 @@ n = rep(n, 'function dd({label:e,value:t,min:n,max:r,step:i=1,format:a=e=>String
 n = rep(n, '(dd,{label:`粗細`,', '(dd,{w:u?d:`highlighter`,label:`粗細`,', 'app 粗細滑桿 筆')
 n = rep(n, '(dd,{label:`半徑`,', '(dd,{w:`eraser`,label:`半徑`,', 'app 粗細滑桿 橡皮擦')
 # 文字方塊打字時看不到字：字色跟著 App 深淺走，但紙不會跟著變深（深色 App＋白紙＝白字）。改成看這一頁的紙色，跟畫到紙上的規則一樣
-n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } const tx = fresh ? null : window.__lnTx?.(b.text); ta.value = fresh ? "" : tx ? tx.show : b.text;', 'app 文字方塊字色')
+n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec((pg.background ? pg.paper : window.__nqPaperView(pg.paper))?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } const tx = fresh ? null : window.__lnTx?.(b.text); ta.value = fresh ? "" : tx ? tx.show : b.text;', 'app 文字方塊字色')
 # 手寫轉文字：對話框一打開就看得到「把手寫的轉成文字」和進度，上面不用再跳一句（答案出來了還寫著「轉文字中」）
 n = rep(n, 'if (ok !== false) toast(sel.length ? "轉文字中：選取的筆跡" : "轉文字中：這一頁"); };', '};', 'app 轉文字提示')
 # 筆記 AI 出錯：不露出 upstream_error 這種技術字，寫發生什麼事；可以重送的給一顆「再送一次」，連當時附的圖一起重送（文字在 notes-ui.js 的 __nqErr）
@@ -481,8 +505,11 @@ UI2JS = """
 function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
   else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
-  bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
-addEventListener('resize',segPos);
+  bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));
+  /* 黑板、紙本：記號是在新的位置當場畫出來的，不是整塊滑過去 */
+  const F=window.__ntFeel,t=g.style.transform,moved=segPos.t&&segPos.t!==t,own=F&&/^(chalk|paper)$/.test(F.kind());segPos.t=t;
+  if(own)g.style.setProperty('transition','none','important');else g.style.removeProperty('transition');if(own&&moved)F.mark(g);}
+addEventListener('resize',()=>segPos());
 const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
 const lineOn=()=>{try{return localStorage.getItem('nt_line')!=='0';}catch(e){return true;}};$('lineN').textContent=lineOn()?'開':'關';
@@ -613,9 +640,19 @@ sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  la
 sh = rep(sh, "set.z=nz;['T','N']", "set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N']", 'app 換寬度先換版面')
 sh = rep(sh, "function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=",
          "function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=", 'app 滑塊先移')
+sh = rep(sh, '<div id="dn"><button id="dnT">', '<button id="pgT"><i></i>筆記紙跟著外觀</button><div id="dn"><button id="dnT">', 'app 紙跟外觀開關')
+sh = rep(sh, '#dn{display:flex;', '#pgT{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair);width:100%}#pgT[hidden]{display:none!important}#pgT:not([hidden])+#dn{margin-top:0;padding-top:0;border-top:0}#dn{display:flex;', 'app 紙跟外觀開關位置')
+for _a in ('#dnT{display:flex;align-items', '#dnT i{width', '#dnT i::after{content'):
+    sh = rep(sh, _a, _a.replace('{', ',' + _a.split('{')[0].replace('dnT', 'pgT') + '{', 1), 'app 紙跟外觀開關樣子')
+sh = rep(sh, '#set.dn #dnT i{background:var(--g2)}#set.dn #dnT i::after{', '#set.dn #dnT i,#set.pg #pgT i{background:var(--g2)}#set.dn #dnT i::after,#set.pg #pgT i::after{', 'app 紙跟外觀開關打開')
 sh = rep(sh, "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});",
          """let aftN=0;const aft=f=>{const n=++aftN;requestAnimationFrame(()=>setTimeout(()=>{if(n===aftN)f();}));};
 document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i);aft(()=>set(b.dataset.m==='N'?nMode():b.dataset.m,false));});   /* 並排時按「學習」或「筆記」＝那一頁變全畫面；以前只有標記移動，看起來像沒反應 */
+/* 紙跟著外觀（app/page-look.js）：每種外觀各記各的；白金的紙本來就是白的、自訂的紙色他自己挑過，都不出現這個開關 */
+const pgK=()=>!P?'':/^(chalk|midnight|paper)$/.test(P.id)?P.id:P.id!=='custom'&&P.dark?'dark':'',pgO=()=>{let o={};try{o=JSON.parse(localStorage.getItem('nt_page')||'{}')||{};}catch(e){}return Object.assign({chalk:1,midnight:1,paper:1,dark:0},o);};
+const pgDraw=()=>{const k=pgK();$('pgT').hidden=!k;$('set').classList.toggle('pg',!!(k&&pgO()[k]));$('pgT').setAttribute('aria-pressed',$('set').classList.contains('pg'));};
+{const f=drawSet;drawSet=()=>{f();pgDraw();};pgDraw();}
+$('pgT').onclick=()=>{const k=pgK(),o=pgO();if(!k)return;o[k]=o[k]?0:1;try{localStorage.setItem('nt_page',JSON.stringify(o));}catch(e){}pgDraw();try{const w=win('N');w.__ntPage&&w.__ntPage.sync(w.__hnqEditor());}catch(e){}};
 {const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||(f.shown()&&!split))return go();
   close();segPos(1,true);aft(()=>{if(mode!=='L')return go();now(true);f.show();$('bFolder').classList.add('on');requestAnimationFrame(()=>setTimeout(()=>set(nMode(),false,true)));});};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
