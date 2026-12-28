@@ -86,7 +86,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + SCRATCH + OPS + R('app/gest.js') + '\n' + R('app/page-slide.js') + '\n' + R('app/edge-veil.js') + '\n' + R('app/side.js'))   # stick.js：膠帶、便利貼、放大書寫； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/pen-width.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + SCRATCH + OPS + R('app/gest.js') + '\n' + R('app/page-slide.js') + '\n' + R('app/edge-veil.js') + '\n' + R('app/side.js'))   # stick.js：膠帶、便利貼、放大書寫； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
@@ -338,6 +338,11 @@ n = rep(n, "var S0 = SAMPLE[id], plan =", "var S0 = SAMPLE[id]; if (!S0) return 
 n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 # 筆的筆跡預覽：深色外觀時當成寫在深色紙上，底色跟著面板、黑墨水顯示成淺色（和寫在深色紙上的規則同一個 le）；以前墊一張白紙很突兀
 n = rep(n, 'function gd({style:e,kind:t,paper:n,widthScale:r=1,className:i}){let a=', 'function gd({style:e,kind:t,paper:n,widthScale:r=1,className:i}){window.__ntInk=le;document.documentElement.classList.contains(`lnDk`)&&(n=`#171718`);let a=', 'app 筆跡預覽跟著外觀')
+# 粗細滑桿：常用的細度以前全擠在最左邊，改成常用的五個平均排開、預設在正中間（對應表和說明在 app/pen-width.js）
+n = rep(n, 'function dd({label:e,value:t,min:n,max:r,step:i=1,format:a=e=>String(e),onChange:o}){let s=',
+        'function dd(P){let w=P.w&&window.__ntW?.(P.w);if(!w)return(0,R.jsx)(dd0,{...P});let{label:e,value:t,format:a=e=>String(e),onChange:o}=P,p=w.pos(t),k=e=>{let n={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];n&&(e.preventDefault(),o(w.fix(t+n*w.st)))};return(0,R.jsxs)(`div`,{className:`ntW`,children:[(0,R.jsxs)(`label`,{className:ud.slider,children:[(0,R.jsxs)(`span`,{className:ud.sliderHead,children:[(0,R.jsx)(`span`,{children:e}),(0,R.jsx)(`b`,{children:a(t)})]}),(0,R.jsx)(`input`,{type:`range`,min:0,max:1e3,step:1,value:Math.round(p*1e3),"aria-valuetext":a(t),style:{"--pct":p*100+`%`},onKeyDown:k,onChange:e=>o(w.val(Number(e.target.value)/1e3))})]}),(0,R.jsx)(`div`,{className:`ntWd`,children:w.picks.map((n,r)=>(0,R.jsx)(`button`,{type:`button`,"aria-label":e+` `+a(n.w),"aria-pressed":Math.abs(n.w-t)<.05,style:{left:n.at*100+`%`,"--d":[4,6,9,13,18][r]+`px`},onClick:()=>o(n.w),children:(0,R.jsx)(`i`,{})},r))})]})}function dd0({label:e,value:t,min:n,max:r,step:i=1,format:a=e=>String(e),onChange:o}){let s=', 'app 粗細滑桿')
+n = rep(n, '(dd,{label:`粗細`,', '(dd,{w:u?d:`highlighter`,label:`粗細`,', 'app 粗細滑桿 筆')
+n = rep(n, '(dd,{label:`半徑`,', '(dd,{w:`eraser`,label:`半徑`,', 'app 粗細滑桿 橡皮擦')
 # 文字方塊打字時看不到字：字色跟著 App 深淺走，但紙不會跟著變深（深色 App＋白紙＝白字）。改成看這一頁的紙色，跟畫到紙上的規則一樣
 n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } const tx = fresh ? null : window.__lnTx?.(b.text); ta.value = fresh ? "" : tx ? tx.show : b.text;', 'app 文字方塊字色')
 # 手寫轉文字：對話框一打開就看得到「把手寫的轉成文字」和進度，上面不用再跳一句（答案出來了還寫著「轉文字中」）
