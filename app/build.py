@@ -293,8 +293,8 @@ n = n.replace('</head>', NCSS + '<script id="ntView">\n' + R('app/view-keep.js')
 # 筆記的紙跟著外觀（黑板、深夜藍、紙本），只換畫在螢幕上的顏色，存檔、匯出、給 AI 看的都不變。說明在 app/page-look.js
 def page_look(n):
     n = rep(n, 'window.__nqPaperView=__pv;', 'let __pv0=__pv;__pv=e=>window.__ntPage?__ntPage.view(__pv0(e)):__pv0(e);window.__nqPaperView=__pv;function __pk(e){return window.__ntPage?__ntPage.ink(e):e.paper.color}', 'app 紙跟外觀')
-    n = rep(n, 'if(!(n?r<.18:r>.75))return e;let i=se(e);return ce({...i,l:ne(1-i.l,.12,.92)})}', 'let q=window.__ntPage?.col||(e=>e);if(!(n?r<.18:r>.75))return q(e,t);let i=se(e);return q(ce({...i,l:ne(1-i.l,.12,.92)}),t)}', 'app 紙跟外觀 粉筆色')
-    n = rep(n, 'e.fillStyle=n===`pencil`?qt(e,r):r,n===`marker`', 'e.fillStyle=n===`pencil`||n!==`marker`&&window.__ntPage?.chalk(a)?qt(e,r):r,n===`marker`', 'app 紙跟外觀 粉筆')
+    n = rep(n, 'if(!(n?r<.18:r>.75))return e;let i=se(e);return ce({...i,l:ne(1-i.l,.12,.92)})}', 'let q=window.__ntPage?.col||(e=>e);if(!(n?r<.18:r>.75))return q(e,t);let i=se(e);return q(ce({...i,l:ne(1-i.l,.12,.92)}),t)}', 'app 紙跟外觀 墨色看得清楚')
+    # 筆跡的粗細、邊緣、壓力每種外觀都一樣，只有顏色可以不同（12/28 20:26 Richard：不像平常的筆會變難用）。不要再把粉筆或其他質感加在他寫的字上
     n = rep(n, 'e.fillStyle=r.color,e.fillRect(0,0,t,n),e.restore();', 'e.fillStyle=r.color,e.fillRect(0,0,t,n),e.restore();window.__ntPage?.tex(e,t,n,r);', 'app 紙跟外觀 板面')
     n = rep(n, 'Pn(e,t.width,t.height,t.paper,r),Un(e,t)}', 'Pn(e,t.width,t.height,t.background?t.paper:__pv(t.paper),r),Un(e,t)}', 'app 紙跟外觀 文字')
     n = rep(n, 'let I=q.image;e.drawImage(I,', 'let I=q.image;window.__ntPage?.pad(e,r,a,l,u,d);e.drawImage(I,', 'app 紙跟外觀 圖墊底')
