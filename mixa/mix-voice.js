@@ -12,16 +12,16 @@ const SBV=(()=>{
   /* 通用圖（mixa/gen.js，任何科目都能用）＋「每格都要有圖」。Richard 12/20 手機截圖：開場只放一張小文字卡（說「畫板上是三個基本閘」卻沒畫閘）。
      根因＝開場規則寫「一個 scene 或 text」，而且除了 text 沒有通用的圖可選；現在開場一定要有圖，text 只能當配角。 */
   const GEN='\n\n更多通用的圖（任何科目都能用，引擎排版、算比例、補動畫）：\n'+
-    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。要指出差多少加 "diff":{"from":"售價","to":"材料","label":"賺 42 元"}，差幾倍改寫 "ratio":{"from":…,"to":…,"label":"×2"}；從一個數一路加減到結果用 "mode":"waterfall"，增減寫正負數。\n'+
+    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。要指出差多少加 "diff":{"from":"售價","to":"材料","label":"賺 42 元"}，差幾倍改寫 "ratio":{"from":…,"to":…,"label":"×2"}；要跟一條線比（原價、及格、平均）加 "ref":{"v":100,"label":"原價","gap":true}，gap 會標出每根差多少；從一個數一路加減到結果用 "mode":"waterfall"，增減寫正負數。\n'+
     '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」；欄可加 "icon":"貓"，標題上面會有圖。\n'+
     '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。並列的選項、不是做完一步算一步的，加 "done":false；會分岔、會合的流程改用 graph。\n'+
     '20. venn：集合、共同點與差異。{"kind":"venn","sets":[{"label":"貓","items":["會爬樹"]},{"label":"狗","items":["會看門"]}],"both":["哺乳類","寵物"]}（最多 3 個集合）\n'+
     '21. card：新名詞、定義、概念。{"kind":"card","term":"光合作用","en":"Photosynthesis","def":"植物用光把二氧化碳和水變成葡萄糖和氧氣","points":["在葉綠體進行"],"eg":"例：白天葉子冒出的氣泡是氧氣"}：比 text 大、清楚，介紹新名詞一律用 card。\n'+
     '22. pie：比例、組成（加起來是整體）。{"kind":"pie","items":[{"label":"氮","v":78},{"label":"氧","v":21},{"label":"其他","v":1}],"center":"空氣","hl":[1]}：百分比由引擎算。\n'+
-    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}，marks 可加 "color"。\n'+
+    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}，marks 可加 "color"；推測、不確定的 range 加 "dash":true。\n'+
     '24. timeline：歷史事件、發展順序、里程碑（不需真實比例時用它，比 numline 好看）。{"kind":"timeline","items":[{"t":"1914","label":"一戰爆發","note":"小字"}],"hl":0}：hl＝現在講的那一個。\n'+
     '25. cycle：循環、週期、反覆的過程（水循環、細胞週期、PDCA）。{"kind":"cycle","items":["蒸發","凝結",{"label":"逕流","note":"小字"}],"center":"水循環","hl":1}\n'+
-    '26. quad：2×2 分類、四象限（兩個維度高低）。{"kind":"quad","xlabel":"重要","ylabel":"緊急","names":["左下","右下","左上","右上"],"items":[{"label":"期末考","q":4}]}：q 1 左下、2 右下、3 左上、4 右上。\n'+
+    '26. quad：2×2 分類、四象限（兩個維度高低）。{"kind":"quad","xlabel":"重要","ylabel":"緊急","names":["左下","右下","左上","右上"],"items":[{"label":"期末考","q":4}],"hl":["期末考"]}：q 1 左下、2 右下、3 左上、4 右上。\n'+
     '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}（一點代表很多個時加 "per":1000,"unit":"人"）\n'+
     '28. gauge：數值落在哪個區段（pH、溫度、血壓、分數等級）。{"kind":"gauge","min":0,"max":14,"v":3,"label":"pH","zones":[{"to":7,"label":"酸性","color":"紅"},{"to":14,"label":"鹼性","color":"藍"}]}\n'+
     '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX；代完數字的答案加 "result":"3000"。\n'+
@@ -30,7 +30,7 @@ const SBV=(()=>{
     '32. pyramid：層級（需求層次、食物鏈、金字塔結構），由上到下。{"kind":"pyramid","items":["自我實現","尊重","愛與歸屬","安全","生理"],"hl":2}\n'+
     '33. balance：天平（等式兩邊、守恆、比重量）。{"kind":"balance","left":["2x","3"],"right":["11"],"label":"兩邊一樣重"}；要比輕重給 lw/rw 數字或每項 w。\n'+
     '34. fraction：分數長條或圓（等值分數、比大小、機率）。{"kind":"fraction","items":[{"n":1,"d":2},{"n":2,"d":4}]}；圓形加 "style":"circle"。\n'+
-    '35. check：條件清單 ✓✗（判斷條件、檢查步驟、性質是否成立）。{"kind":"check","items":[{"label":"連續","ok":true},{"label":"可微","ok":false},{"label":"有界"}],"result":"不可微"}\n'+
+    '35. check：條件清單 ✓✗（判斷條件、檢查步驟、性質是否成立）。{"kind":"check","items":[{"label":"連續","ok":true},{"label":"可微","ok":false},{"label":"有界"}],"hl":1,"result":"不可微"}（hl＝現在講第幾項）\n'+
     '36. sentence：句子拆解（文法、詞性、句型），每個字下面標角色。{"kind":"sentence","words":[{"t":"The cat","tag":"主詞"},{"t":"ate","tag":"動詞"},{"t":"the fish","tag":"受詞"}],"hl":1,"tr":"貓吃了魚"}\n'+
     '37. chat：對話泡泡（語言會話、角色對話、問答情境）。{"kind":"chat","msgs":[{"who":"A","t":"¿Cómo estás?","tr":"你好嗎？"},{"who":"B","t":"Muy bien.","tr":"很好。"}]}\n'+
     '38. derive：推導／計算過程，每步在 = 對齊、右邊寫這步做了什麼；下一格同一個 derive 多加一行，只會畫新的那行。{"kind":"derive","steps":[{"l":"V","r":"IR","note":"歐姆定律"},{"r":"2 \\\\times 5","note":"代入"},{"r":"10\\\\,\\\\text{V}"}],"hl":2}：l、r 是 LaTeX；只寫 r 就是接著上一行的「= …」；op 可換成 ≈、<、⇒。\n'+
@@ -44,7 +44,7 @@ const SBV=(()=>{
     '46. timing：數位時序圖（時脈、正反器、計數器、匯流排）。{"kind":"timing","signals":[{"name":"CLK","wave":"pppppppp"},{"name":"D","wave":"0.1..0.1"},{"name":"Q","wave":"x0.1..0."}],"marks":[{"at":2,"label":"t1"}]}：wave 每個字元是一個週期：0／1 低高、p 時脈、. 延續前一格、x 未知、z 高阻抗、= 資料段（字放 data 陣列，例如 "wave":"x=.=x","data":["A0","A1"]）；marks 在第幾個週期畫一條直線標時間點。\n'+
     '47. fsm：狀態圖（有限狀態機、Moore／Mealy、序列偵測器、自動機）。{"kind":"fsm","states":["S0","S1",{"id":"S2","out":"1"}],"start":"S0","accept":["S2"],"transitions":[["S0","S1","1"],["S0","S0","0"],["S1","S2","1/0"]],"current":"S1","hot":["S0>S1"]}：transitions 每條 [從, 到, 輸入或 輸入/輸出]，自己到自己也可以；out＝Moore 狀態輸出；current＝目前狀態（下一格換掉就會亮到下一個，用來一步一步走輸入序列）；hot＝剛走過的那條。\n'+
     '48. optics：透鏡／面鏡成像光路圖。{"kind":"optics","type":"convex","f":10,"d":25,"h":4}：type＝convex（凸透鏡）｜concave（凹透鏡）｜concave mirror（凹面鏡）｜convex mirror（凸面鏡）；f 焦距、d 物距、h 物高（只給數字，像的位置、三條主光線、實像／虛像、正倒、放大率程式自己算，不要自己算）。下一格改 d 就會看到物體移動、像跟著變。\n'+
-    '49. network：圖論的圖（最短路徑、BFS／DFS、最小生成樹、網路拓撲、人際關係）。{"kind":"network","edges":[["A","B",4],["A","C",2],["B","C",1]],"nodes":[{"id":"A","v":0},"B","C"],"path":["A","C","B"],"current":"B","visited":["A","C"],"directed":false}：edges 每條 [起點, 終點, 權重]（可省權重）；v＝節點旁的小數字（距離、順序）；path／tree 走過的邊加粗上色；位置程式自己排。\n'+
+    '49. network：圖論的圖（最短路徑、BFS／DFS、最小生成樹、網路拓撲、人際關係）。{"kind":"network","edges":[["A","B",4],["A","C",2],["B","C",1]],"nodes":[{"id":"A","v":0},"B","C"],"path":["A","C","B"],"current":"B","visited":["A","C"],"directed":false}：edges 每條 [起點, 終點, 權重]（可省權重）；v＝節點旁的小數字（距離、順序）；path／tree 走過的邊加粗上色；邊寫成 {"from":"A","to":"B","cut":true}＝斷了、被佔、不能走（畫紅叉）；位置程式自己排。\n'+
     '50. wave：會動的波。{"kind":"wave","type":"travel"}（行進波，自動標 λ、A、v）｜{"kind":"wave","type":"standing","n":3}（駐波，第 n 諧音，自動標節點 N、腹點 A）｜{"kind":"wave","type":"longitudinal"}（縱波／聲波，疏密＋壓力曲線）；可加 note。\n'+
     '51. levels：能階圖／半導體能帶。{"kind":"levels","levels":[{"label":"n=1","E":-13.6},{"label":"n=2","E":-3.4},{"label":"n=3","E":-1.51}],"transitions":[["n=3","n=2","656 nm"]],"unit":"eV"}（能階照能量比例放，往下的躍遷自動畫放出的光子）｜{"kind":"levels","type":"n-type","Eg":1.12}（能帶：intrinsic／n-type／p-type，自動畫 Ec、Ev、EF、電子電洞、施體受體能階）。\n'+
     '52. profile：反應能量圖（活化能、放熱吸熱、催化劑、多步反應）。{"kind":"profile","reactants":{"label":"A + B","E":50},"products":{"label":"C","E":10},"Ea":60,"catalyst":true}：只給能量數字，曲線、Ea 與 ΔH 箭頭程式畫；多步反應用 "peaks":[60,75],"intermediates":[40]。\n'+
@@ -198,7 +198,7 @@ const SBV=(()=>{
       '陣營上色 {"kind":"map","groups":[{"label":"同盟國","names":["美國","英國","蘇聯","法國"]},{"label":"軸心國","names":["德國","日本","義大利"]}]}｜單純亮國家 {"highlight":["日本","韓國"]}｜量兩地距離 routes 寫 {"from":"多佛","to":"加萊","dist":true}（虛線沒箭頭，公里數引擎算）。'+
       'region 可寫：世界、亞洲、東亞、中國、中國古代、江南、臺灣、日本、朝鮮半島、東南亞、南亞、中東、中亞、歐洲、西歐、東歐、地中海、非洲、北美、美國、南美、大洋洲、絲路、太平洋、大西洋、印度洋；不寫就依地點自動取景。'+
       'path 依序列出經過的地點，引擎畫大圓弧路線、一段一段畫出來並編號；海路加 "sea":true。海洋名稱、比例尺、指北、中國範圍的長江黃河由引擎自動加。\n'+
-      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}。講經緯度、時區、晝夜、地球是圓的時用。\n'],
+      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}；地軸要歪著畫加 "tilt":23.5（換格改數字，地軸會跟著歪）。講經緯度、時區、晝夜、地球是圓的時用。\n'],
     astro:[/太陽系|行星|恆星|衛星|月相|月亮|月球|盈虧|上弦|下弦|日食|月食|日蝕|月蝕|季節|四季|夏至|冬至|春分|秋分|晝夜|晝長|太陽高度|正午|日出方位|地軸|自轉|公轉|銀河|宇宙|太空|天文|地科|地球科學|赫羅|HR ?圖|星系|超新星|黑洞|白矮星|中子星|紅巨星|主序星|光度|地球內部|地殼|地函|地核|內核|外核|地震波|P ?波|S ?波|影區|planet|solar ?system|moon ?phase|eclipse|season|stellar|galaxy|supernova|black hole/i,
       '• solar：太陽系（行星照真實週期比例公轉、小行星帶、類地／類木行星；highlight 的行星列出距離、週期、大小）。{"kind":"solar","highlight":["地球","木星"]}｜只看內行星（距離真實比例）{"inner":true}。\n'+
       '• seasons：四季成因（地軸傾斜 23.5° 方向固定、二分二至位置、直射緯度；右邊算出某地正午太陽高度角與晝長）。{"kind":"seasons","lat":"臺北","highlight":"夏至"}（lat 可寫城市或緯度數字）。\n'+
@@ -261,7 +261,7 @@ const SBV=(()=>{
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
       '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
     board:[/棋|桌遊|桌上遊戲|board ?game|卡坦|catan|大富翁|跳棋|圍棋|迷宮|maze|六角|蜂[巢窩]|hexagon|座位|棋盤|格子|方格|像素|pixel|生命遊戲|game of life|細胞自動機|掃雷|踩地雷|數獨|戰艦|拼圖|鋪磚|地圖格/i,
-      '• board：格盤（棋類、桌遊、迷宮、座位、蜂巢、像素圖都用它）。方格 {"kind":"board","map":["#####","#S..#","##.E#"],"legend":{"#":{"color":"灰","solid":true},".":{},"S":{"t":"起","color":"綠"},"E":{"t":"終","color":"紅"}},"path":[[1,1],[1,2],[2,2],[2,3]]}；六角格 {"kind":"board","shape":"hex","rows":[3,4,5,4,3],"cells":{"0,0":{"t":"木","n":11,"color":"綠"}},"pieces":[{"id":"r","at":[2,2],"t":"盜","color":"黑"},{"id":"v1","at":[0,0],"v":2,"color":"紅"}],"edges":[{"at":[0,0],"e":1,"color":"紅"}],"hl":["0,0"]}。位置一律 [列,欄]，從 0 起；v＝放在那格的第幾個角、e＝第幾條邊（從最上面的角順時針）；棋盤深淺格加 "check":true；圍棋、五子棋下在線的交叉點加 "on":"cross"，pieces 的 color 寫黑／白；不能下的位置 "no":[[3,3]]、還沒下的 "ghost":true。下一格同一個 id 換 at，棋子會走過去。\n'],
+      '• board：格盤（棋類、桌遊、迷宮、座位、蜂巢、像素圖都用它）。方格 {"kind":"board","map":["#####","#S..#","##.E#"],"legend":{"#":{"color":"灰","solid":true},".":{},"S":{"t":"起","color":"綠"},"E":{"t":"終","color":"紅"}},"path":[[1,1],[1,2],[2,2],[2,3]]}；六角格 {"kind":"board","shape":"hex","rows":[3,4,5,4,3],"cells":{"0,0":{"t":"木","n":11,"color":"綠"}},"pieces":[{"id":"r","at":[2,2],"t":"盜","color":"黑"},{"id":"v1","at":[0,0],"v":2,"color":"紅"}],"edges":[{"at":[0,0],"e":1,"color":"紅"}],"hl":["0,0"]}。位置一律 [列,欄]，從 0 起；v＝放在那格的第幾個角、e＝第幾條邊（從最上面的角順時針）；棋盤深淺格加 "check":true；圍棋、五子棋下在線的交叉點加 "on":"cross"，pieces 的 color 寫黑／白；不能下的位置 "no":[[3,3]]、可以下的位置 pieces 加 "ghost":true。講到 d4、a1 這種格名就加 "coords":true（a–h、1–8，a1 在左下）；好幾條路線用 "paths":[{"pts":[[4,3],[2,3],[2,2]],"color":"紅"},…]，path 只有一條。下一格同一個 id 換 at，棋子會走過去。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
@@ -282,7 +282,7 @@ const SBV=(()=>{
     /* 12/27 模型回饋：考生常想要、其實元件做得到但說明沒寫的用法 */
     .replace('"index":true}\n7.','"index":true}：字多會自動換列，也可指定 "cols":每列幾個；"start":1 讓編號從 1 起；hl 的 used＝用過、劃掉。好幾排上下對照寫 "rows":[{"label":"七天","cells":[…],"hl":[2]}]；格子寫 7♥、K♠ 就是撲克牌，? 是蓋著的牌；跳著數、繞回開頭寫 "jumps":[{"from":5,"step":3,"label":"+3"}]。\n7.')
     .replace('（國名中英文都可；','；places 加 "note":"小字說明"；往某方向走 {"from":"臺灣","dir":"東","km":800}；只看一帶加 "view":["長安","赤壁"]（或 [西,南,東,北]）（國名中英文都可；')
-    .replace('"dash":true,"label":"軌道"}]','"dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）、"count":10,"gone":4（十個走了四個）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
+    .replace('"dash":true,"label":"軌道"}]','"color":"藍","fill":"藍","dash":true,"label":"軌道","dir":"ccw|cw"}]').replace('"label":"聲音","color":"藍","dash":false}]}','"label":"聲音","color":"藍","dash":false}]}；箭頭加 "stop":true＝被擋住（⊣）、"both":true＝雙向、"through":true＝直直穿過中間的東西。items 可加 "size":1.5（大小）、"tilt":15（傾斜幾度）、"flip":true（左右翻）、"count":10,"gone":4（十個走了四個）；同一個人出現在別塊面板時寫 "same":"名字"，長相會一樣。')
     .replace('大寫單字母的點自動標名字，','要比大小、比位置的東西放同一塊 geo，不要拆兩塊（各自縮放就比不出來）；點寫 "r"＋"color" 不寫 label 就只畫圓不寫字，segs 可加 "width":8；點寫 "icon":"house" 就放小插圖（腳踩在那一點）。大寫單字母的點自動標名字，')
     .replace('   要讓曲線移動（','   沒有式子、只有幾筆資料的曲線，f 換成 "pts":[[x,y],…]，引擎平滑連起來。把 x 軸分成幾段（階段、安全／危險）寫 "zones":[{"from":0,"to":3,"label":"安全","color":"綠"}]。\n   要讓曲線移動（')
     .replace('自己畫 SVG 內容（不含外層 <svg>），','自己畫 SVG：{"kind":"svg","src":"<circle id=\'a\' cx=\'50\' cy=\'50\' r=\'20\' fill=\'red\'/>"}（不含外層 <svg>，屬性用單引號），').replace('要動的東西給 id，下一格改它的屬性，引擎會補動畫。','要動的東西給 id，下一格不用重寫整張，只寫 "set":{"那個id":{"fill":"red","x":40,"text":"新字"}}，引擎會補動畫（null＝拿掉）。要逐格加東西就寫 "viewBox":[0,0,320,180] 固定畫布，框才不會跳。')+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
@@ -546,7 +546,7 @@ const SBV=(()=>{
     /* 這個引號是字串結尾嗎：後面要接 : , } ]，而且逗號後面要像是下一個值或下一個欄位 */
     const last=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;return k?o[k-1]:'';},cutC=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;if(o[k-1]===',')o=o.slice(0,k-1)+o.slice(k);};
     const isEnd=(j,q)=>{let k=j+1;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;const c=t[k];if(c===':'||c==='}'||c===']')return true;if(c==='/'&&t[k+1]==='/')return true;if(c==='"'&&st[st.length-1]==='{'&&/^"\w{1,20}"\s*:/.test(t.slice(k,k+30)))return true;/* 兩個欄位中間少逗號 */if(c!==',')return false;
-      k++;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;if(st[st.length-1]==='{')return /^(["'“}]|\{\s*"|\/\/)/.test(t.slice(k,k+8))&&(!/["'“]/.test(t[k])||/^["'“][\w\u4e00-\u9fff -]*(["'”]\s*(:|$)|$)/.test(t.slice(k,k+40)));return /^(["'“\]{[]|-?[\d.]|true|false|null|\/\/)/i.test(t.slice(k,k+6));};
+      k++;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;if(st[st.length-1]==='{')return /^(["'“}]|\{\s*"|\/\/)/.test(t.slice(k,k+8))&&(!/["'“]/.test(t[k])||/^["'“](?:[\w\u4e00-\u9fff -]*$|[^"'“”:,{}\[\]\n]{0,34}["'”]\s*(?::|$))/.test(t.slice(k,k+40)));return /^(["'“\]{[]|-?[\d.]|true|false|null|\/\/)/i.test(t.slice(k,k+6));};
     while(i<n){const c=t[i];
       if(c==='"'||c==='“'||(c==="'"&&/[:,[{]/.test(last()))){const q=c==='“'?'”':c;if(/[^:,[{]/.test(last()))o+=',';o+='"';i++;let shut=false;
         while(i<n){const d=t[i];
@@ -598,18 +598,23 @@ const SBV=(()=>{
   const svObj=v=>v&&typeof v==='object'&&!Array.isArray(v),svCp=v=>JSON.parse(JSON.stringify(v));
   const SVC=['cols','items','rows','cells','steps','src','curves','points','nodes','root','parts','frames','places','map'],SVS=/^(kind|hl|cap|state|marks|on|note)$/;   /* 只寫 hl 之類的小改：其他照舊（以前 compare 只給 hl，整張變空白） */
   const SVL=/^(items|nodes|parts|pieces|curves|bodies)$/;
+  /* 用清單重寫、同一個 id 卻沒寫名字：是「只改這一項」，名字、圖示、顏色照舊；整份都是這種寫法時，沒提到的也留著（12/28 考試：擺設只剩 rice、drink，棋子變成空白圓點） */
+  const SVI=['label','title','t','icon','dot','count','size','at','color'],svName=x=>x.label??x.title??x.t??x.icon??x.dot;
+  function svList(old,v){if(!Array.isArray(old)||!v.length||!v.every(x=>svObj(x)&&x.id!=null))return v;const M=new Map(old.filter(x=>svObj(x)&&x.id!=null).map(x=>[String(x.id),x]));let part=0;
+    const n=v.map(x=>{const q=M.get(String(x.id));if(!q||svName(x)!=null||svName(q)==null)return x;part++;const o={};SVI.forEach(k=>{if(q[k]!==undefined)o[k]=q[k];});return Object.assign(o,x);});
+    if(!part||part<v.length||n.length>=old.length)return n;const W=new Map(n.map(x=>[String(x.id),x]));return old.map(x=>svObj(x)&&W.get(String(x.id))||x);}
   function svMerge(b,p){const o=svCp(b||{});
     /* 單排改多排：給了 rows 就不要再留著舊的 cells（以前 rows 被默默忽略，整段數字都沒出現） */
     if(b&&o.kind==='cells'&&p.rows&&!p.cells)delete o.cells;if(b&&o.kind==='cells'&&p.cells&&!p.rows)delete o.rows;Object.entries(p).forEach(([k0,v])=>{const add=k0[0]==='+',k=add?k0.slice(1):k0;if(!k)return;
       if(v===null){delete o[k];return;}
-      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels')){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
+      if(svObj(v)&&svObj(o[k])&&(add||k==='points'||k==='labels'||Object.values(v).some(x=>x===null))){o[k]=Object.assign({},o[k]);Object.entries(v).forEach(([n,x])=>{if(x===null)delete o[k][n];else o[k][n]=x;});return;}
       /* 用 id 直接改清單裡的一項："g":{"ram":{"state":"hot"}}＝items（nodes、parts…）裡 id 是 ram 的那個只換 state；svg 的 set 也是一項一項累加 */
       if(svObj(v)&&o[k]===undefined){for(const f of ['items','nodes','parts','pieces','curves','bodies']){const L=o[f],i=Array.isArray(L)?L.findIndex(y=>svObj(y)&&y.id!=null&&String(y.id)===k):-1;if(i>=0){o[f]=L.slice();o[f][i]=Object.assign({},L[i],v);return;}}}
       /* 照上面的寫法多包一層也收："items":{"ram":{"state":"hot"}}；沒有舊清單時就當成整份清單 */
       if(svObj(v)&&SVL.test(k)&&(Array.isArray(o[k])||o[k]===undefined)&&Object.values(v).every(x=>x===null||svObj(x))){let L=(o[k]||[]).slice();Object.entries(v).forEach(([n,x])=>{const i=L.findIndex(y=>svObj(y)&&String(y.id)===n);if(x===null){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=Object.assign({},L[i],x);else L.push(Object.assign({id:n},x));});o[k]=L;return;}
       if(k==='set'&&svObj(v)&&svObj(o.set)){o.set=Object.assign({},o.set);Object.entries(v).forEach(([n,x])=>{o.set[n]=svObj(x)&&svObj(o.set[n])?Object.assign({},o.set[n],x):x;});return;}
-      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=x;else L.push(x);});o[k]=L;return;}
-      o[k]=v;});
+      if(add&&o[k]!=null){const L=[].concat(o[k]);[].concat(v).forEach(x=>{const i=svObj(x)&&x.id!=null?L.findIndex(y=>svObj(y)&&y.id===x.id):-1;if(i>=0)L[i]=svObj(x)&&svName(x)==null&&svName(L[i])!=null?Object.assign({},L[i],x):x;else L.push(x);});o[k]=L;return;}
+      o[k]=b&&SVL.test(k)&&Array.isArray(v)?svList(o[k],v):v;});
     /* 點拿掉了，名稱也一起拿掉 */
     if(svObj(p.points)&&svObj(o.labels))Object.entries(p.points).forEach(([n,x])=>{if(x===null&&!(svObj(p.labels)&&p.labels[n]!=null))delete o.labels[n];});return svCp(o);}
   function svAxes(p){const A0=p.axes;if(p.kind!=='geo'||!svObj(A0))return p;const o=svCp(p);delete o.axes;

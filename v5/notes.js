@@ -41,7 +41,7 @@
 /* 外框傳來的整個 App 配色 */
 window.__v5Pal = function (P) {
   var r = document.documentElement.style, set = function (k, v) { r.setProperty(k, v); };
-  set('--v5bg', P.bg); set('--v5s1', P.s1); set('--v5s2', P.s2); set('--v5ink', P.ink); set('--v5mut', P.mut); set('--v5dim', P.dim);
+  set('--v5bg', P.bg); set('--v5bd', P.bg); set('--v5s1', P.s1); set('--v5s2', P.s2); set('--v5ink', P.ink); set('--v5mut', P.mut); set('--v5dim', P.dim);
   set('--v5hair', P.hair); set('--v5g1', P.g1); set('--v5g2', P.g2); set('--v5on', P.on); set('--v5sh', P.sh);
   var f = document.getElementById('ntFiles'); if (!f) return;
   var V = { '--bg': P.bg, '--pane': P.s1, '--ink': P.ink, '--mut': P.mut, '--line': P.hair, '--fill': P.dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.05)',

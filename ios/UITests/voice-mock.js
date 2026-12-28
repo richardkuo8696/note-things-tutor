@@ -39,6 +39,7 @@
   };
 
   /* ---------- 千問聽寫、念稿 ---------- */
+  const BEEP = Int16Array.from({ length: 36000 }, (_, k) => Math.round(Math.sin(k / 3.5) * 800)).buffer;
   class FakeSocket extends EventTarget {
     constructor(url) { super(); Object.assign(this, { url, readyState: 0, binaryType: 'blob', bufferedAmount: 0, protocol: '', extensions: '' }); setTimeout(() => { this.readyState = 1; this.fire('open', new Event('open')); }, 20); }
     fire(n, e) { this.dispatchEvent(e); const h = this['on' + n]; if (h) h.call(this, e); }
@@ -47,10 +48,12 @@
     send(m) {
       if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
       if (h.action === 'run-task') { this.task = j.payload.task; if (this.task === 'asr') asr = { ws: this, id: h.task_id }; setTimeout(() => this.event('task-started', h.task_id), 5); }
-      else if (h.action === 'continue-task' && this.task === 'tts') this.speak(String(((j.payload || {}).input || {}).text || ''));
-      else if (h.action === 'finish-task') setTimeout(() => this.event('task-finished', h.task_id), this.task === 'tts' ? 400 : 50);
+      else if (h.action === 'continue-task' && this.task === 'tts') this.saying = (this.saying || Promise.resolve()).then(() => this.speak(String(((j.payload || {}).input || {}).text || '')));
+      else if (h.action === 'finish-task') Promise.resolve(this.saying).then(() => setTimeout(() => this.event('task-finished', h.task_id), this.task === 'tts' ? 400 : 50));   // 聲音送完才能說念完了，不然後半段會被丟掉
     }
-    async speak(t) { if (!t) return; W.__tts++; for (let i = 0, n = Math.max(1, Math.round(t.length * 5)); i < n; i++) { this.say(Int16Array.from({ length: 2400 }, (_, k) => Math.round(Math.sin(k / 3.5) * 800)).buffer); await wait(15); } }   // 每個字 0.5 秒，比真的慢：雲端機器一來一回要幾秒，念太快會測到一半就講完
+    /* 每個字 1.5 秒，整段一分多鐘：雲端機器從「看到老師在講」到「真的點下去」可能隔二十幾秒，念太快會點在講完之後，App 就當成「說暫停」。
+       聲音只算一次、每塊 1.5 秒，不要讓慢的機器忙著做假聲音 */
+    async speak(t) { if (!t) return; W.__tts++; for (let i = 0; i < t.length; i++) { this.say(BEEP.slice(0)); await wait(15); } }
     close() { if (this.readyState > 1) return; this.readyState = 3; setTimeout(() => this.fire('close', new CloseEvent('close', { code: 1000 })), 0); }
   }
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach((k, v) => { FakeSocket[k] = FakeSocket.prototype[k] = v; });

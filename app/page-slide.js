@@ -28,7 +28,7 @@
     if (x > WIDE || e.button || !paper(e.target) || !bar.classList.contains('on') || getComputedStyle(bar).visibility === 'hidden' || !ed()) return;
     const r = th.getBoundingClientRect(), more = touch ? TALL : 4, on = e.clientY >= r.top - more && e.clientY <= r.bottom + more;
     if (touch ? !on || !e.isPrimary || Math.max(e.width || 0, e.height || 0) > PALM || now() - penT < PEN : x > 20 || (!on && e.pointerType !== 'mouse')) return;
-    kill(e); window.__nqCamStop && window.__nqCamStop(); if (window.__ntFocus) window.__ntFocus.back(); try { bar.setPointerCapture(e.pointerId); } catch (q) {}
+    kill(e); window.__nqCamStop && window.__nqCamStop(); try { bar.setPointerCapture(e.pointerId); } catch (q) {}
     d = { id: e.pointerId, touch, y: e.clientY, grab: on ? e.clientY - r.top : r.height / 2, page: ed().pageIndex, log: [], moved: false }; bar.classList.add('drag'); if (!on) { d.moved = true; go(e.clientY); }
   }, true);
   addEventListener('pointermove', e => {

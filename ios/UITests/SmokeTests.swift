@@ -24,7 +24,7 @@ final class SmokeTests: XCTestCase {
     func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png")) }
 
     /// 開 App、執行 js、等結果；回傳 JSON
-    func run(_ name: String, _ side: UIDeviceOrientation, js: String, after: Int = 15, update: String? = nil, wait: Double = 170) throws -> [String: Any] {
+    func run(_ name: String, _ side: UIDeviceOrientation, js: String, after: Int = 15, update: String? = nil, wait: Double = 300) throws -> [String: Any] {
         XCUIDevice.shared.orientation = side
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
@@ -57,14 +57,19 @@ final class SmokeTests: XCTestCase {
         try Data("x".utf8).write(to: URL(fileURLWithPath: move + "/不要.txt"))
         let r = try run("move", .landscapeLeft, js: """
         const b = window.__v5Bridge(window); b.go('notes'); await new Promise(r => setTimeout(r, 12000));
-        const N = document.getElementById('fN').contentWindow, o = {};
-        o.list = JSON.parse(await N.NTMove.list()).map(f => f.path).sort();
-        o.outside = await N.fetch('/__move/file?id=' + encodeURIComponent('../move.json')).then(r => r.status);
+        const N = document.getElementById('fN').contentWindow, o = {}, t0 = Date.now(), at = k => { o.step = k + ' ' + (Date.now() - t0) + 'ms'; };
+        const work = (async () => {
+        at('load'); while (!(N.__ntMove && N.NTMove && N.__hnqLib)) await new Promise(r => setTimeout(r, 300));
+        at('list'); o.list = JSON.parse(await N.NTMove.list()).map(f => f.path).sort();
+        at('outside'); o.outside = await N.fetch('/__move/file?id=' + encodeURIComponent('../move.json')).then(r => r.status);
         const s = { k: 'native', app: 'gn', name: 'move' }, n = r => r && [r.neu, r.upd, r.same, r.bad.length];
-        o.first = n(await N.__ntMove._sync(s, true)); o.second = n(await N.__ntMove._sync(s, true));
-        o.books = N.__hnqLib().get().index.notebooks.map(x => x.title);
+        at('first'); o.first = n(await N.__ntMove._sync(s, true)); at('second'); o.second = n(await N.__ntMove._sync(s, true));
+        o.books = N.__hnqLib().get().index.notebooks.map(x => x.title); at('done');
+        })();
+        // 雲端機器冷的時候整段要兩分多鐘；真的卡住時也回報停在哪一步
+        await Promise.race([work, new Promise(r => setTimeout(r, 240000))]);
         return JSON.stringify(o);
-        """)
+        """, wait: 420)
         XCTAssertEqual((r["list"] as? [String])?.count, 2, "清單不對")
         XCTAssertEqual(r["outside"] as? Int, 404, "讀得到資料夾外面的檔案")
         XCTAssertEqual(r["first"] as? [Int], [2, 0, 0, 0], "沒有全部搬進來")
@@ -122,14 +127,26 @@ final class SmokeTests: XCTestCase {
         const f = (t, i, b) => c.dispatchEvent(new N.PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 7, isPrimary: true, clientX: x + i * 8, clientY: y + Math.sin(i / 2) * 12, pressure: 0, buttons: b }));
         f('pointerdown', 0, 1); for (let i = 1; i < 20; i++) { f('pointermove', i, 1); await new Promise(r => setTimeout(r, 12)); } f('pointerup', 20, 0);
         await new Promise(r => setTimeout(r, 300));
-        const s = N.__hnqEditor().doc.pages.flatMap(p => p.strokes).pop(); o.points = s ? s.points.length : 0; o.p = s ? s.points[Math.floor(s.points.length / 2)].p : null;
+        const s = N.__hnqEditor().doc.pages.flatMap(p => p.strokes).pop(); o.points = s ? s.points.length : 0; o.p = s ? s.points[Math.floor(s.points.length / 2)].p : null; o.ends = s ? [s.points[0].p, s.points[s.points.length - 1].p] : [];
         window.__ntPencil('tap', { pref: 'switchEraser' }); o.tap = N.__hnqUI.get().tool; window.__ntPencil('tap', { pref: 'switchEraser' });
         window.__ntPencil('squeeze', { pref: 'showContextualPalette', x: innerWidth / 2, y: innerHeight / 2 });
         for (let i = 0; i < 20 && !o.palette; i++) { await new Promise(r => setTimeout(r, 300)); const q = N.document.getElementById('ntPcl'), b = q && q.getBoundingClientRect(); o.palette = !!b && b.width > 300 && b.left >= 0 && b.right <= N.innerWidth; }
         return JSON.stringify(o);
         """)
+        // 第 31 次紙的四周全黑、第 33 次整張空白，各出現一次，原因還不知道：過幾秒再拍一張，並讀畫布真正的顏色，分得出是畫布黑了還是還沒送上螢幕
+        Thread.sleep(forTimeInterval: 6)
+        shot("pencil-landscape-later")
+        let look = try more("pencil-landscape", js: """
+        const E = document.getElementById('fN').contentWindow.__hnqEditor(), R = E.r, c = R.paper, px = (x, y) => [...R.pctx.getImageData(x, y, 1, 1).data].slice(0, 3);
+        return JSON.stringify({ desk: String(E.desk), side: px(2, c.height >> 1), mid: px(c.width >> 1, c.height >> 1), canvas: c.width + 'x' + c.height, view: R.w + 'x' + R.h, fast: E.__glOn || 0, layer: E.__gl ? E.__gl.style.display : null });
+        """)
+        XCTAssertGreaterThan((look["side"] as? [Int] ?? []).reduce(0, +), 300, "紙的四周是黑的：\(look)")
         XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")
-        XCTAssertEqual(r["p"] as? Double ?? 0, 0.5, accuracy: 0.01, "沒有壓力的筆應該用固定粗細")
+        // 沒有壓力的筆：粗細由速度算（.34～.62），頭尾漸細
+        let mid = r["p"] as? Double ?? 0, ends = r["ends"] as? [Double] ?? []
+        XCTAssertTrue((0.33...0.63).contains(mid), "沒有壓力的筆，中間的粗細不對：\(mid)")
+        XCTAssertEqual(ends.count, 2)
+        XCTAssertTrue(ends.allSatisfy { $0 < mid - 0.05 }, "沒有壓力的筆，頭尾沒有漸細：\(ends)，中間 \(mid)")
         XCTAssertEqual(r["tap"] as? String, "eraser")
         XCTAssertEqual(r["palette"] as? Bool, true, "工具盤沒有完整顯示")
     }
@@ -184,7 +201,7 @@ final class SmokeTests: XCTestCase {
     }
 
     /// 送一段 js 給已經開著的 App，等結果
-    func more(_ name: String, js: String, wait: Double = 60) throws -> [String: Any] {
+    func more(_ name: String, js: String, wait: Double = 150) throws -> [String: Any] {
         let file = "\(out)/\(name).json"
         try FileManager.default.removeItem(atPath: file)
         try js.write(toFile: file + ".next", atomically: true, encoding: .utf8)
@@ -279,7 +296,7 @@ final class SmokeTests: XCTestCase {
         const s = T.__ntVoice.st(), t = T.__triLive, o = { held: s.held, frozen: !!(t && t.held), ux: T.document.body.dataset.ux, live: T.document.body.classList.contains('live'), said: T.__said, tts: T.__tts, gum: T.__gum, mic: !T.__micPaused(), sel: String(T.getSelection()), ev: T.__ev.splice(0) };
         o.word = o.ev.some(e => /^click:lnK/.test(e)); return JSON.stringify(o);
         """
-        let speaking = T + "for (let i = 0; i < 80 && !(T.document.body.dataset.ux === 'speak' && T.__ntVoice.st().hit); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 800));"
+        let speaking = T + "for (let i = 0; i < 240 && !(T.document.body.dataset.ux === 'speak' && T.__ntVoice.st().hit); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 800));"
 
         let a = try run(n, .portrait, js: """
         window.__v5Bridge(window).go('tutor');   // 上一個測試可能停在檔案頁
@@ -296,7 +313,7 @@ final class SmokeTests: XCTestCase {
         const t0 = performance.now(); while (!mic() && performance.now() - t0 < 200000) await new Promise(r => setTimeout(r, 500));   // 雲端機器剛開機時很慢，等語音鍵真的看得到
         if (!mic()) return JSON.stringify({ stuck: T.document.readyState + ' ' + T.document.documentElement.className + ' ' + !!T.__ntVoice });
         const ready = Math.round(performance.now() - t0); await new Promise(r => setTimeout(r, 5000));
-        T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => T.__ev.push(t + ':' + (e.target.id || e.target.tagName) + '@' + T.document.body.dataset.ux), true);
+        T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => { const L = T.__triLive; T.__ev.push(t + ':' + (e.target.id || e.target.tagName) + '@' + T.document.body.dataset.ux + (t === 'pointerup' && L ? ' 還有聲音 ' + Math.round(L.playEnd - T.performance.now()) + 'ms，這段' + (L.turn && !L.turn.over ? '還沒完' : '完了') + '，時鐘' + !!(T.__playClk && T.__playClk.ok()) : '')); }, true);   // 停不住時看得出當下有沒有聲音
         T.__said = []; let last = ''; T.setInterval(() => { const s = T.document.getElementById('cap').textContent; if (s !== last) { last = s; T.__said.push(s.slice(0, 24)); } }, 60);
         const r = T.document.getElementById('vbtn').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2, top, ready });
         """, wait: 330)
@@ -306,9 +323,12 @@ final class SmokeTests: XCTestCase {
         let x = try XCTUnwrap(a["x"] as? Double), y = try XCTUnwrap(a["y"] as? Double) + top
         func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
         play([[[0, x, y], [0.08, x, y]]])
-        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });", wait: 170)
+        // 聽寫的連線還沒接上時，說的話沒有人聽到：說到有人聽到為止
+        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); for (let i = 0; i < 240 && !T.__say('我想學導數'); i++) await new Promise(r => setTimeout(r, 250)); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY, free: (() => { const Y = T.__ntLine.st().LY, on = x => (T.document.elementFromPoint(x, Y) || {}).id === 'lnHit'; for (let x = 40; x < T.innerWidth - 40; x += 4) if ([-28, -14, 0, 14, 28].every(d => on(x + d))) return x; return -1; })() });", wait: 170)
         XCTAssertEqual(b["live"] as? Bool, true, "按語音鍵沒有開始上課")
-        let ly = try XCTUnwrap(b["y"] as? Double) + top, tap = [[0, 48, ly], [0.08, 48, ly]]
+        let ly = try XCTUnwrap(b["y"] as? Double) + top, lx = try XCTUnwrap(b["free"] as? Double)   // 線上沒有按鍵的地方：按鍵的位置會跟著版面改
+        XCTAssertGreaterThan(lx, 0, "線上找不到可以點的地方")
+        let tap = [[0, lx, ly], [0.08, lx, ly]]
 
         play([tap])
         let c = try more(n, js: state)
@@ -331,15 +351,21 @@ final class SmokeTests: XCTestCase {
         play([swipe(100)])
         let f = try more(n, js: state)
         XCTAssertEqual((f["said"] as? [String])?.contains { $0.contains("跳過") }, true, "右滑沒有往下")
-        // 前一段可能快講完了：再問一句，等老師重新開口才按住
+        // 前一段可能快講完了：再問一句，等老師重新開口才按
         _ = try more(n, js: T + "T.__say('那下一段呢'); for (let i = 0; i < 40 && T.document.body.dataset.ux === 'speak'; i++) await new Promise(r => setTimeout(r, 100)); " + speaking.replacingOccurrences(of: T, with: "") + "return '{}';")
-        play([[[0, 48, ly], [1.2, 48, ly]]])
+        // 手掌靠在線上（按很久）不算點；語音鍵按多久都算點一下
+        play([[[0, lx, ly], [1.6, lx, ly]]])
+        let palm = try more(n, js: state)
+        XCTAssertEqual(palm["held"] as? Bool, false, "手掌靠在線上，老師停了")
+        XCTAssertEqual(palm["mic"] as? Bool, true, "手掌靠在線上，麥克風關了")
+        XCTAssertEqual(palm["sel"] as? String, "", "按住變成選字")
+        play([[[0, x, y], [0.9, x, y]]])
         let g = try more(n, js: state)
-        XCTAssertEqual(g["held"] as? Bool, true, "按住沒有停")
-        XCTAssertEqual(g["mic"] as? Bool, true, "按住時麥克風沒有開")
+        XCTAssertEqual(g["held"] as? Bool, true, "按久一點語音鍵，老師沒有停")
+        XCTAssertEqual(g["mic"] as? Bool, false, "停住時麥克風還開著")
         XCTAssertEqual(g["sel"] as? String, "", "按住變成選字")
         XCTAssertEqual(g["gum"] as? Int, 1, "上課中又重新要了麥克風")
-        shot("voice-held")
+        shot("voice-stopped-long")
         // 停久了只剩小顆「繼續」：點一下要接著講，補的那下 click 不可以又停住
         let i = try more(n, js: T + "for (let i = 0; i < 80 && !T.document.documentElement.classList.contains('lnS'); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1500)); const h = T.document.elementFromPoint(\(x), \(y - top)); return JSON.stringify({ small: !!(h && h.closest('#lnGoB')) });")
         XCTAssertEqual(i["small"] as? Bool, true, "停久了沒有剩下小顆繼續")
