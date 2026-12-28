@@ -1,13 +1,13 @@
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
    點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
    只用 Web Animations，不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
-   localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
+   localStorage nt_dev_ui2=0 或系統「減少動態效果」時不做。 */
 (() => {
   /* 12/21 他手機截圖：按＋之後，＋鍵上蓋一塊淡藍色菱形。根因：Android WebView 預設的點擊藍框（tap highlight）；
      全域只對 button 設了透明，但＋鍵等自訂鍵用 all:unset（id 優先權更高）把它還原成「繼承」→ 一路繼承到預設藍色，
      ＋又轉 45 度變×，藍框跟著轉成菱形。改在最上層 html 設透明，所有元素繼承到的都是透明（點擊回饋由下面的光圈負責） */
   try { document.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); } catch (e) {}
-  try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
+  try { if (localStorage.getItem('nt_dev_ui2') === '0') return; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
