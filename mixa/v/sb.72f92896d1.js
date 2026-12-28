@@ -540,8 +540,8 @@
     /* 一排車、「前車」排在最左邊：車頭要朝左，不然前車反而在後面（r12） */
     { const V = items.filter(it => /車|car|truck|bus|scooter|motor|bike/i.test((it.icon || '') + (it.label || ''))); if (V.length > 1 && !items.some(it => it.flip != null || it.at && it.at[1]) && /^(row|)$/.test(p.layout || '') && /前車|前面|帶頭|第一[台輛]|最前/.test(V[0].label || '') && !/前車|前面|帶頭|第一[台輛]|最前/.test(V[V.length - 1].label || '')) V.forEach(it => { it.flip = true; }); }
     const lay = p.layout || (n >= 5 && !ARW.length && !items.some(it => it.at) && !(p.groups || []).length ? 'two' : 'row');   /* 五個以上又沒有箭頭：排兩列，一長排會縮得很小、上下全空 */
-    /* 排成三列以上：圖示小一點、列距跟著縮，字才不會跟著整張縮小（以前太高就整張推近，下面幾列被裁掉） */ const RWS = items.some(it => Array.isArray(it.at)) ? [...new Set(items.map(it => (it.at || [0, 0])[1]))].sort((a, b) => a - b) : [], ICR = RWS.length >= 4 ? 78 : RWS.length === 3 ? 94 : 0;
-    const IC = +p.ic || ICR || (n <= 3 || (n === 4 && !ARW.length) ? 132 : 104), CW = 210, CH = 96 + IC + Math.max(0, Math.min(160, +p.vgap || 0)), PR = +p.per || (AREA.w < 700 ? 2 : Math.ceil(n / 2));   /* vgap：列與列之間加高（上下兩列之間有箭頭＋說明字時才放得下） */ const pos = {};
+    /* 排成三列以上：圖示小一點、列距跟著縮，字才不會跟著整張縮小（以前太高就整張推近，下面幾列被裁掉） */ const RWS = items.some(it => Array.isArray(it.at)) ? [...new Set(items.map(it => (it.at || [0, 0])[1]))].sort((a, b) => a - b) : [], ICR = RWS.length >= 4 ? 78 : RWS.length === 3 ? 94 : lay === 'column' && !RWS.length && n > 2 && AREA.w > AREA.h * 1.15 ? (n > 3 ? 84 : 108) : 0;
+    const IC = +p.ic || ICR || (n <= 3 || (n === 4 && !ARW.length) ? 132 : 104), CW = 210, CH = 96 + IC + Math.max(0, Math.min(160, +p.vgap || 0)), CSD = lay === 'column' && n > 2 && !items.some(it => Array.isArray(it.at)) && AREA.w > AREA.h * 1.15 /* 寬畫面排成一直行：名字寫在圖的右邊，不然整排又高又小、上下被裁（12/28 模型回饋） */, CHC = IC + (ARW.some(a => a.label) ? 72 : ARW.length ? 58 : 26), PR = +p.per || (AREA.w < 700 ? 2 : Math.ceil(n / 2));   /* vgap：列與列之間加高（上下兩列之間有箭頭＋說明字時才放得下） */ const pos = {};
     const anyAt = items.some(it => Array.isArray(it.at));
     const tw0 = t => [...String(t || '')].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
     const hwE = it => Math.max(IC * (+it.size || 1) * (+it.count > 1 ? 1.3 : 1) / 2, tw0(it.label) * 11, tw0(it.note) * 9) + 8;
@@ -553,7 +553,7 @@
     items.forEach((it, i) => { let cx, cy;
       if (anyAt) { const [c, r] = it.at || [i, 0]; cx = colX[c]; cy = rowY[r]; }
       else if (lay === 'cycle' && n > 2) { const R0 = Math.max(130, n * 46), a = -Math.PI / 2 + i * 2 * Math.PI / n; cx = R0 * Math.cos(a) * 1.15; cy = R0 * Math.sin(a); }
-      else if (lay === 'column') { cx = 0; cy = i * CH; }
+      else if (lay === 'column') { cx = 0; cy = i * (CSD ? CHC : CH); }
       else if (lay === 'grid') { const cols = Math.ceil(Math.sqrt(n)); cx = colX[i % cols]; cy = Math.floor(i / cols) * CH; }
       else if (lay === 'two') { const r = Math.floor(i / PR), m = Math.min(PR, n - r * PR); cx = colX[i % PR] + (m < PR ? (colX[PR - 1] - colX[m - 1]) / 2 : 0); cy = Math.floor(i / PR) * CH; }
       else { cx = colX[i]; cy = 0; }
@@ -578,12 +578,13 @@
         else { const bw = cnt === 1 ? Math.max(sz, tw0(it.label || it.id) * 20 + 24) : sz; el('rect', { x: x + ox - bw / 2, y: y + oy - sz * .32, width: bw, height: sz * .64, rx: 12, fill: hotC && !hotR ? '#fde0cf' : col === INK ? '#e8effb' : col, 'fill-opacity': hotC && !hotR || col === INK ? 1 : .16, stroke: hotC && !hotR ? ACC : 'none', 'stroke-width': 3 }, g); } } }
       const hgt = Math.max(inBox ? sz * .8 : cnt === 1 ? sz : sz * 1.05 * Math.ceil(cnt / per), hotR * 2 + 10);   /* 強調的圓底比圖示大：標籤放在圓底外面 */
       if (!ic && !isDot && cnt === 1) { const t = el('text', { x, y: y + 7, 'text-anchor': 'middle', 'font-size': 20, fill: col }, g); t.textContent = it.label || it.id; }
+      else if (CSD && it.label) { const t = el('text', { x: x + Math.max(hgt, IC) / 2 + 16, y: y + (it.note ? -4 : 8), 'text-anchor': 'start', 'font-size': 24, fill: col === INK ? INK : col, 'font-weight': 600 }, g); t.textContent = it.label; }
       else if (it.label) { const t = el('text', { x, y: y + hgt / 2 + 28, 'text-anchor': 'middle', 'font-size': 21, fill: col === INK ? INK : col, 'font-weight': 600 }, g); t.textContent = it.label; }
-      const card = !ic && !isDot && cnt === 1; if (it.note) { const t = el('text', { x, y: card ? y + sz * .32 + 26 : y + hgt / 2 + 54, 'text-anchor': 'middle', 'font-size': 18, fill: '#555' }, g); t.textContent = it.note; }   /* 卡片（沒圖示）的小字緊貼卡片下面 */
+      const card = !ic && !isDot && cnt === 1, cbw = card ? Math.max(sz, tw0(it.label || it.id) * 20 + 24) : 0; if (it.note && CSD) { const t = el('text', { x: x + (card ? cbw / 2 : Math.max(hgt, IC) / 2) + 16, y: y + (card ? 7 : 26), 'text-anchor': 'start', 'font-size': 20, fill: '#555' }, g); t.textContent = it.note; } else if (it.note) { const t = el('text', { x, y: card ? y + sz * .32 + 26 : y + hgt / 2 + 54, 'text-anchor': 'middle', 'font-size': 18, fill: '#555' }, g); t.textContent = it.note; }   /* 卡片（沒圖示）的小字緊貼卡片下面 */
       const tw = t => [...String(t || '')].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
       const hw = Math.max(sz * (cnt === 1 || inBox ? 1 : Math.ceil(Math.sqrt(cnt)) * 1.05) / 2, tw(it.label) * 11, tw(it.note) * 9) + 8;
-      const bot = card ? sz * .32 + (it.note ? 34 : 0) : hgt / 2 + (it.note ? 60 : it.label ? 34 : 4);
-      Object.assign(pos[it.id], { x0: x - hw, x1: x + hw, y0: y - hgt / 2 - 6, y1: y + bot + 4 }); }
+      const bot = CSD ? (card ? sz * .32 : hgt / 2) : card ? sz * .32 + (it.note ? 34 : 0) : hgt / 2 + (it.note ? 60 : it.label ? 34 : 4), hwL = CSD ? (card ? cbw / 2 : sz / 2) + 6 : hw, hwR = CSD ? (card ? cbw / 2 : Math.max(hgt, IC) / 2) + 16 + Math.max(card ? 0 : tw(it.label) * 24, tw(it.note) * 20) + 4 : hw;
+      Object.assign(pos[it.id], { x0: x - hwL, x1: x + hwR, y0: y - hgt / 2 - 6, y1: y + bot + 4 }); }
     // 群組：把幾個東西框在一起（CPU 裡有快取、葉綠體裡有類囊體），框也能當箭頭端點
     (p.groups || []).forEach((gp, gi) => { const mem = (gp.items || []).map(id => pos[id]).filter(Boolean); if (!mem.length) { SB.issues.push({ kind: 'scene', panel: p.id, msg: '群組 ' + (gp.id || gi) + ' 沒有成員' }); return; }
       const pad = 22, x0 = Math.min(...mem.map(m => m.x0)) - pad, x1 = Math.max(...mem.map(m => m.x1)) + pad, y0 = Math.min(...mem.map(m => m.y0)) - pad - 30, y1 = Math.max(...mem.map(m => m.y1)) + pad; const c = CN[gp.color] || gp.color || '#7a8aa0';
