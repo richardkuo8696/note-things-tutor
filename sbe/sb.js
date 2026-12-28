@@ -914,8 +914,7 @@
      文字類元件和標籤不動（表格的 "3.0" 要照原樣） */
   const NTXT = /^(text|list|bullets|note|steps|table|card|compare|cells|array|matrix|derive|formula|tex|stat|stats|fraction|graph|flowchart|mermaid|code|check|checklist|timeline|quad|cycle|chat|sentence|venn|tree|scene|music|svg|kin|circuit|lab|keys|qa)$/, NKEY = /^(wave|label|title|name|term|t|text|note|cap|src|f|fn|expr|fns|functions|unit|id|k|kind|def|color|c|style|type|mode|items|rows|head|cells|words|labels|ticks|src|on|on2|under|lower|of|formula|smiles|sym|el|element|from|to|bits|bin|code|key|message|value2)$/, NARR = /^(x|y|z|xr|yr|xlim|ylim|xrange|yrange|domain|range|at|a|b|u|v|vec|center)$/, NRE = /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i;
   /* 位元、編號不是數量：「0011」轉成數字會變 11，時序圖前面的 0 全不見，波形整條畫錯（12/23 監督抓到）。
-     0 開頭的整數（0011、007）一律保留原字；數位邏輯類的圖，只有 0 和 1 的字串（101、1100）也保留；
-     波形 wave 一律保留：「0101.010」被當成小數，開頭的 0 不見、整條錯一格（12/28） */
+     0 開頭的整數（0011、007）一律保留原字；數位邏輯類的圖，只有 0 和 1 的字串（101、1100）也保留 */
   let BITK = false; const BITR = /timing|wave|logic|gate|^bin|binary|twos|ones_c|complement|kmap|karnaugh|truth|shift|register|fsm|state|automat|dfa|nfa|moore|mealy|encod|decod|huffman|crc|parity|hamming|checksum|gray|hex|convers|base_|adder|subtract|flip|latch|counter|mux|bit|ieee|float|uart|spi|i2c|serial|xor|bcd/i, keep0 = v => /^\s*0\d+\s*$/.test(v) || (BITK && /^\s*[01]{2,}\s*$/.test(v));
   const nstr = v => { if (typeof v !== 'string' || v.length > 24 || keep0(v)) return v; const t = v.replace(/[０-９．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/−/g, '-'); return NRE.test(t) ? +t : v; };
   /* 全形數字（「５」「３．５」「２０％」）：所有元件、所有文字一律先轉半形；以前 67 種元件會把它當成 0 或漏掉 */

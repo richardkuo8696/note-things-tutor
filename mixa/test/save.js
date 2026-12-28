@@ -1,7 +1,7 @@
 /* 省錢測試版：省著寫的圖補回來要跟完整寫的一模一樣（純程式，不開瀏覽器）。node save.js [真 AI 輸出.json …] */
 const fs=require('fs'),src=fs.readFileSync(__dirname+'/../mix-voice.js','utf8');
 const i=src.indexOf('const svObj='),j=src.indexOf('/* 只有圖、沒有 say 的一格：',i),logs=[];
-const {svFull,svMerge,svAxes,cplxFix}=new Function('SAVE','log','logs','HKL',src.slice(i,j)+'\nreturn {svFull,svMerge,svAxes,cplxFix};')(()=>true,(a,b)=>logs.push(b),logs,null);
+const {svFull,svMerge,svAxes,cplxFix}=new Function('SAVE','log','logs',src.slice(i,j)+'\nreturn {svFull,svMerge,svAxes,cplxFix};')(()=>true,(a,b)=>logs.push(b),logs);
 let bad=0;const S=x=>JSON.stringify(x),srt=x=>x&&typeof x==='object'?Array.isArray(x)?x.map(srt):Object.fromEntries(Object.keys(x).sort().map(k=>[k,srt(x[k])])):x,ok=(n,a,b)=>{const y=S(srt(a))===S(srt(b));if(!y)bad++;console.log(y?'過':'錯',n,y?'':'\n  得到 '+S(a)+'\n  應該 '+S(b));};
 const a={},run=(f,A=a)=>svFull(f,A).show;
 const g0={kind:'geo',cap:'圖',points:{O:[0,0],A:[3,0]},labels:{O:'0',A:'3'},segs:[['O','A']]};
