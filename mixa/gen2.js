@@ -547,7 +547,7 @@
     const n = 60, grid = []; for (let j = 0; j <= n; j++) { grid.push([]); for (let i = 0; i <= n; i++) grid[j].push(ev(xr[0] + (xr[1] - xr[0]) * i / n, yr[0] + (yr[1] - yr[0]) * j / n)); }
     const vals = grid.flat().filter(isFinite), lo = Math.min(...vals), hi = Math.max(...vals), lv = p.levels ? arr(p.levels).map(num) : niceTicks(lo, hi, 9).filter(v => v > lo && v < hi);
     lv.forEach((L, li) => { let d = ''; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const c = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]], P0 = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], seg = [];
-        for (let e = 0; e < 4; e++) { const a = c[e], b = c[(e + 1) % 4]; if ((a - L) * (b - L) < 0) { const t = (L - a) / (b - a), pa = P0[e], pb = P0[(e + 1) % 4]; seg.push([pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t]); } }
+        for (let e = 0; e < 4; e++) { const a = c[e], b = c[(e + 1) % 4]; if (a >= L !== b >= L && isFinite(a) && isFinite(b)) /* 剛好等於 L 的格點以前兩邊都不算，圓圈缺一塊一塊 */ { const t = (L - a) / (b - a), pa = P0[e], pb = P0[(e + 1) % 4]; seg.push([pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t]); } }
         for (let q = 0; q + 1 < seg.length; q += 2) { const [s1, s2] = [seg[q], seg[q + 1]].map(([i2, j2]) => [A.X(xr[0] + (xr[1] - xr[0]) * i2 / n), A.Y(yr[0] + (yr[1] - yr[0]) * j2 / n)]); d += `M${s1[0].toFixed(1)},${s1[1].toFixed(1)}L${s2[0].toFixed(1)},${s2[1].toFixed(1)}`; } }
       const t = lv.length > 1 ? li / (lv.length - 1) : .5, pa = el('path', { d, fill: 'none', stroke: mixC('#2f6fd6', '#d1453b', t), 'stroke-width': 2, 'data-k': 'ct:l' + li }, sv); fadeIn(pa, .2 + li * .12); });
     /* 梯度箭頭 */
@@ -1672,6 +1672,7 @@
     const lo = x => Math.min(g1(x), g2(x)), hi = x => Math.max(g1(x), g2(x)), n = 80, m = 60, pr = q => String(q).replace(/\^\(?(-?\d+)\)?/g, (_, e) => sup(e)).replace(/\*/g, '·').replace(/sqrt/g, '√'); let I = 0, Ar = 0;
     let xm = a, dm = -1; for (let i = 0; i <= 60; i++) { const x = a + (b - a) * (.15 + .7 * i / 60), d = hi(x) - lo(x); if (d > dm) { dm = d; xm = x; } }
     for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + .5) / n, y0 = lo(x), y1 = hi(x), dx = (b - a) / n, dy = (y1 - y0) / m; Ar += (y1 - y0) * dx; for (let j = 0; j < m; j++) I += F(x, y0 + (j + .5) * dy) * dx * dy; }
+    if (p.f != null && !/^[\d.\s]*$/.test(fs) && window.__SF && [g1, g2].every(g => Math.abs(g(a) - g(b)) + Math.abs(g(a) - g((a * 2 + b) / 3)) < 1e-12) && hi(a) > lo(a)) { let n = null; try { n = await window.__SF.boxInt(p, fs, [a, b], [lo(a), hi(a)], I); } catch (e) { console.warn('[doubleint]', e); } if (n) return n; }   /* 長方形範圍：立體的柱子 */
     const xsN = Array.from({ length: 121 }, (_, i) => a + (b - a) * i / 120), yl = Math.min(...xsN.map(lo)), yh = Math.max(...xsN.map(hi)), px = (b - a) * .15, py = (yh - yl) * .15 || .5;
     const gw = small ? 280 : 340, gh = 260, gx = 60, gy = 30, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [a - px, b + px], yr: [Math.min(0, yl - py), yh + py], k: 'di', zero: true, xticks: niceTicks(a - px, b + px, 5), yticks: niceTicks(Math.min(0, yl - py), yh + py, 4), xl: 'x', yl: 'y' });
     const reg = el('path', { d: pathD(xsN.map(x => [A.X(x), A.Y(hi(x))]).concat(xsN.slice().reverse().map(x => [A.X(x), A.Y(lo(x))]))) + 'Z', fill: soft(BLUE, .78), stroke: 'none', 'data-k': 'di:R' }, sv); fadeIn(reg, .9);
