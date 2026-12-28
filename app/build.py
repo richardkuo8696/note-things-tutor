@@ -86,7 +86,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js')) + '<script id="ntFeel">\n%s\n</script>' % R('app/feel.js')   # 每種外觀自己的手感；時間是一種一種調的，spring.py 不動它
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/pen-width.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + SCRATCH + OPS + R('app/gest.js') + '\n' + R('app/page-slide.js') + '\n' + R('app/edge-veil.js') + '\n' + R('app/side.js'))   # stick.js：膠帶、便利貼、放大書寫； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/pen-width.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + SCRATCH + OPS + R('app/gest.js') + '\n' + R('app/page-slide.js') + '\n' + R('app/edge-veil.js') + '\n' + R('app/heal.js') + '\n' + R('app/side.js'))   # stick.js：膠帶、便利貼、放大書寫； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 5:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
@@ -386,7 +386,7 @@ n = rep(n, 'onText:({text:e})=>Iu(f.id,{text:e})});Iu(f.id,{text:e.text,cut:e.tr
 # 按「停止」會多送一題：停止和送出是同一顆 DOM 按鍵，點下去當場從 button 變成 submit，瀏覽器接著就把空的輸入列送出（解這一頁）→ 停止時擋掉預設動作
 n = rep(n, '"aria-label":`停止`,onClick:Bu,', '"aria-label":`停止`,onClick:e=>{e.preventDefault(),Bu()},', 'app 筆記 AI 停止不重送')
 # 編輯有數學式的文字方塊：框裡放看得懂的寫法（½、√、x²），存回去時沒改到的式子換回原本的（notes-ui.js 的 __lnTx）
-n = rep(n, 'done = true; const txt = ta.value.replace(/\\s+$/, "");', 'done = true; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
+n = rep(n, 'const txt = ta.value.replace(/\\s+$/, "");', 'const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
 # 輸入列只寫你要做的事，不寫模型名
 n = rep(n, '`問 Claude（直接送出：解圈選的題目）`:`問 Claude（直接送出：解這一頁）`:`問 Claude`', '`問圈起來的這題`:`問這一頁`:`問老師`', 'app 筆記輸入列')
 n = rep(n, 'name:`sparkle`,size:18}),`Claude`]', 'name:`sparkle`,size:18}),`老師`]', 'app 筆記對話標題')

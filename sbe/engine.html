@@ -69,7 +69,7 @@ const handle=(async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>p
     if(m.cmd==='play'){ stop(); SB.cueT=[]; await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='extend'||m.cmd==='resize'){ const rs=m.cmd==='resize'; if(rs){ const z=m.spec||m; if(!await SB.resize(z.w,z.h)||!SB._spec||!SB.frames.length){ reply({ok:1}); return; } }   /* 轉向：用新的寬高重新排版 */
       await SB.load(rs?SB._spec:m.spec,!rs); if(SB.kept){ if(!playing) loopKeep(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); return; }
-      const t=SB._t0||0; stop(); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); lastFi=SB.fi; if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
+      const t=SB._t0||0; stop(); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); if(SB.wake) SB.wake(); lastFi=SB.fi; if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='inspect'){ reply(await inspect(m.spec)); }
     else if(m.cmd==='describe'){ stop(); await SB.load(m.spec); const k=SB.frames.length-1; const end=SB.frames[k]._end; while(SB.time<end-.15&&!SB.done) SB.advance(.1); await new Promise(r=>setTimeout(r,30));
       const c=SB.check(), d=SB.describe?SB.describe():{}; const icons=[...stage().querySelectorAll('.panel:not([data-dead]) [data-icon]')].map(x=>x.getAttribute('data-icon'));

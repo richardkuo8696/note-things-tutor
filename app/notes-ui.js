@@ -134,6 +134,7 @@
   html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
   html.lnN ${PB} [class*="_count_"] i{opacity:1!important;color:color-mix(in srgb,var(--lnI) 66%,transparent)!important}html.lnN:not(.gd) ${PB} [class*="_count_"],html.lnN:not(.gd) ${PB} [class*="_count_"] i{color:color-mix(in srgb,var(--lnI) 80%,transparent)!important}
   #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
+  @media(max-width:430px){html.lnN main>[class*="_bar_"]:has(>#lnMoN)>*{flex:none}html.lnN main>[class*="_bar_"]:has(>#lnMoN)>[class*="_title_"]{flex:0 1 auto!important;min-width:0!important}html.lnN main>[class*="_bar_"]>#lnMoN{width:40px}}   /* 窄分割：筆記名縮短，「更多」不可以被切掉 */
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
   html.lnN #nqAI{background:#1b1b1d!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
   html.lnN:not(.gd) #nqAI{background:var(--v5g2)!important;color:var(--v5on)!important}   /* 紙本、深夜藍、黑板、自訂：跟著那個風格的強調色，不要一顆黑的 */
@@ -280,7 +281,7 @@
   let rk = ''; function row() {
     const p = pbar(); if (!p) return; const t = p.querySelector('[class*="_title_"]>span'), ai = H.classList.contains('nq-ai'), k0 = [innerWidth, ai, p.childElementCount, t && t.textContent, (p.querySelector('[class*="_count_"]') || {}).textContent, H.classList.contains('lnLH')].join(); if (k0 === rk) return; rk = k0;
     const W = innerWidth, X = W < 560 ? 12 : 20, G = 10, was = H.classList.contains('lnBc'); if (t) t.style.setProperty('transition', 'none', 'important');
-    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.offsetWidth) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
+    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.getBoundingClientRect().width) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
     const L = H.classList.contains('lnLH'), box = pw => { const a = pw ? X + pw + G : X, b = X + 48 + G, w = Math.min(560, W - a - b), l = L ? b : a, r = W - (L ? a : b); return [Math.max(l + w / 2, Math.min(W / 2, r - w / 2)), w]; };
     let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
     H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');

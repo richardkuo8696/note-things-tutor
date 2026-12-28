@@ -954,12 +954,13 @@ ${ans}`;
       tap = null; }, true); }
   /* 套索圈到題目文字或圖片：放開筆就選取它，可以拖曳移動、拉角落縮放 */
   const inPoly = (P, x, y) => { let c = false; for (let a = 0, b2 = P.length - 1; a < P.length; b2 = a++) { const A = P[a], B = P[b2]; if ((A.y > y) !== (B.y > y) && x < ((B.x - A.x) * (y - A.y)) / (B.y - A.y) + A.x) c = !c; } return c; };
-  addEventListener("pointerup", (e) => { if (!ed || ed.mode !== "lasso" || !ed.scene?.lasso || ed.scene.lasso.length < 3) return; const P = ed.scene.lasso.slice(); let hit2 = null;
+  addEventListener("pointerup", (e) => { if (!ed || ed.mode !== "lasso" || !ed.scene?.lasso || ed.scene.lasso.length < 3) return; const P = ed.scene.lasso.slice(), all = []; let hit2 = null;
     for (const sl of ed.r.slots) { const pg = ed.doc.page(sl.id); if (!pg) continue; const bl = blocksOf(pg);
-      for (let k = bl.length - 1; k >= 0 && !hit2; k--) { const b = bl[k]; if (!EDK.has(b.kind) || b.shut) continue; const W = pg.width, Hh = pg.height; let inside = 0;
+      for (let k = bl.length - 1; k >= 0; k--) { const b = bl[k]; if (!EDK.has(b.kind) || b.shut) continue; const W = pg.width, Hh = pg.height; let inside = 0;
         for (const [u, v] of [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]]) if (inPoly(P, sl.x + (b.x + b.w * u) * W, sl.y + (b.y + b.h * v) * Hh)) inside++;
-        if (inside >= 4) hit2 = [sl.id, k]; } if (hit2) break; }
-    if (hit2) setTimeout(() => { if (!root.classList.contains("nq-imgedit")) imgEditMode(true); selectImg(hit2[0], hit2[1]); }, 60); }, true);
+        if (inside >= 4) { hit2 = hit2 || [sl.id, k]; all.push({ pid: sl.id, b }); } } }
+    /* 同時圈到筆跡：合成一個選取，不要兩種選取框疊在一起（以前按刪除只刪掉方塊） */
+    if (hit2) setTimeout(() => { if (ed.selectedStrokes.length) { ed.__mixSet(all); return; } if (!root.classList.contains("nq-imgedit")) imgEditMode(true); selectImg(hit2[0], hit2[1]); }, 60); }, true);
   function selectImg(pid, idx) { if (IE) { commitImg(); } if (pid != null && blocksOf(ed.doc.page(pid))[idx]?.shut) window.__nqStick?.shut(pid, idx, false); IE = null; imgBox.classList.remove("on", "crop"); imgBar.classList.remove("on"); $("nqImgBar").querySelector('[data-a="crop"]').textContent = "裁切"; if (pid == null) { hints(root.classList.contains("nq-imgedit")); return; }
     const pg = ed.doc.page(pid), b = blocksOf(pg)[idx]; if (!b) return; IE = { pid, idx, blk: { ...b }, key: "nqimg" + Date.now(), crop: false, live: false };
     const isT = b.kind === "text", isS = isShp(b); if (isPst(b)) ed.clearSelection?.(); for (const x of [imgBox, imgBar]) { x.classList.toggle("pst", isPst(b)); x.classList.toggle("nte", b.kind === "note"); } imgBox.classList.toggle("text", isT); imgBar.classList.toggle("text", isT); imgBox.classList.toggle("shp", isS); imgBar.classList.toggle("shp", isS); imgBar.classList.toggle("tbl", b.kind === "table"); imgBar.classList.toggle("axs", b.kind === "axes");
@@ -1004,6 +1005,14 @@ ${ans}`;
       if (hd.includes("w")) L = clamp(L + dx, fx, R - mw); if (hd.includes("e")) R = clamp(R + dx, L + mw, fx + fw); if (hd.includes("n")) T = clamp(T + dy, fy, B - mh); if (hd.includes("s")) B = clamp(B + dy, T + mh, fy + fh);
       b.x = L; b.y = T; b.w = R - L; b.h = B - T; b.cx = (L - fx) / fw; b.cy = (T - fy) / fh; b.cw = b.w / fw; b.ch = b.h / fh; }
     IE.blk = b; placeImgBox(); });
+  /* 選取圖片時蓋著一層，兩指手勢傳不到紙上：第二指碰到就取消拖曳，改成縮放、移動整張紙 */
+  { const F = new Map(); let P = null; const mid = () => { const [a, b] = [...F.values()], h = ed.host.getBoundingClientRect(); return [{ x: (a.x + b.x) / 2 - h.left, y: (a.y + b.y) / 2 - h.top }, Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))]; };
+    const on = (e) => e.pointerType === "touch" && root.classList.contains("nq-imgedit") && e.target.closest?.("#nqImgBox,#nqImgLayer");
+    const end = (e) => { if (!F.delete(e.pointerId)) return; if (P && F.size < 2) { P = null; ed.input.h.gestureEnd(); } if (e.type === "pointerup" && end.p) { e.stopPropagation(); } if (!F.size) end.p = 0; };
+    addEventListener("pointerdown", (e) => { if (!on(e)) return; F.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (F.size !== 2 || !ed) { if (F.size > 2) e.stopPropagation(); return; } e.stopPropagation(); end.p = 1;
+      if (ig) { IE.blk = { ...ig.b0 }; ig = null; commitImg(); placeImgBox(); hints(true); } const [m, d] = mid(); P = { m, d }; ed.input.h.gestureStart(); }, true);
+    addEventListener("pointermove", (e) => { if (!F.has(e.pointerId)) return; F.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!P) return; e.stopPropagation(); const [m, d] = mid(); ed.input.h.gesture({ ratio: d / P.d, mid: m, startMid: P.m }); }, true);
+    addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true); }
   const igEnd = (e) => { if (!ig || e.pointerId !== ig.id) return; const mv = ig.quick; ig = null; commitImg(); if (mv) { imgEditMode(false); imgBar.classList.remove("out"); root.classList.remove("nq-pstmv"); } else hints(true); };
   /* 便利貼上緣直接拖：跳過選取，放開就好 */
   window.__nqImg = { geo, curPid, blocksOf, setBlocks, clamp, toast, grab: (pid, idx, e) => { root.classList.add("nq-imgedit", "nq-pstmv"); selectImg(pid, idx); hints(false); const G = geo(pid); if (!IE || !G) return; ig = { id: e.pointerId, hd: "move", x: e.x, y: e.y, b0: { ...IE.blk }, G, quick: true }; try { imgBox.setPointerCapture(e.pointerId); } catch (_) {} liveStart(); },
@@ -1038,10 +1047,13 @@ ${ans}`;
     const bl = blocksOf(pg).slice(); bl.splice(idx, 1); setBlocks(pg, bl, key);
     const ta = document.createElement("textarea"); ta.id = "nqTxEd"; { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec((pg.background ? pg.paper : window.__nqPaperView(pg.paper))?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } const tx = fresh ? null : window.__lnTx?.(b.text); ta.value = fresh ? "" : tx ? tx.show : b.text; ta.placeholder = "輸入文字…"; Object.assign(ta.style, { left: X - 10 + "px", top: Y - 6 + "px", width: Math.max(80, b.w * W * G.s) + 20 + "px", fontSize: fs + "px", padding: "6px 10px", boxSizing: "border-box" });
     const bt = document.createElement("button"); bt.id = "nqTxDone"; bt.textContent = "完成"; document.body.append(ta, bt);
-    const fit = () => { ta.style.height = "auto"; ta.style.height = Math.max(fs * 1.7 + 12, ta.scrollHeight) + "px"; const r = { top: ta.offsetTop, right: ta.offsetLeft + ta.offsetWidth, bottom: ta.offsetTop + ta.offsetHeight }; bt.style.left = clamp(r.right - 80, 8, innerWidth - 90) + "px"; bt.style.top = (r.top - 44 > 8 ? r.top - 44 : r.bottom + 8) + "px"; };
-    fit(); ta.addEventListener("input", fit); ["pointerdown", "pointermove", "pointerup", "touchstart", "touchmove"].forEach((t) => { ta.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); bt.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); });
-    let done = false; const finish = () => { if (done) return; done = true; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\s+$/, ""); pg = ed.doc.page(pid);
-      if (txt) { const nb = { ...b, text: txt.slice(0, 3000), h: Math.min(1 - b.y, estTxtH(txt, b.size || 15, b.w * W) / Hh) }; const bl2 = blocksOf(pg).slice(); bl2.splice(Math.min(idx, bl2.length), 0, nb); setBlocks(pg, bl2, key); }
+    let fz = fs; const fit = () => { ta.style.height = "auto"; ta.style.height = Math.max(fz * 1.7 + 12, ta.scrollHeight) + "px"; const r = { top: ta.offsetTop, right: ta.offsetLeft + ta.offsetWidth, bottom: ta.offsetTop + ta.offsetHeight }; const up = r.top - 44 > 8, dn = !up && r.bottom + 50 < innerHeight, side = !up && !dn && r.right + 90 < innerWidth; /* 上下都放不下（鍵盤開著、打了很多行）：放到右邊，再不行就疊在右上角，不要掉到鍵盤下面 */
+      bt.style.left = (side ? r.right + 8 : clamp(r.right - 80, 8, innerWidth - 90)) + "px"; bt.style.top = (up ? r.top - 44 : dn ? r.bottom + 8 : side ? innerHeight - 46 : 72) + "px"; };
+    fit(); /* 紙縮放、捲動時輸入框跟著走 */ const stick = window.__nqTxPlace = () => { if (done) return; const g = geo(pid); if (!g) return; const [x, y] = g.toS(b.x * W, b.y * Hh); fz = (b.size || 15) * g.s; Object.assign(ta.style, { left: x - 10 + "px", top: y - 6 + "px", width: Math.max(80, b.w * W * g.s) + 20 + "px", fontSize: fz + "px" }); fit(); };
+    const camOff = ed.events?.on?.("camera", stick); ta.addEventListener("input", () => { fit(); window.__ntView?.caret?.(ed); }); ["pointerdown", "pointermove", "pointerup", "touchstart", "touchmove"].forEach((t) => { ta.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); bt.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); });
+    const away = (e) => { if (!ta.contains(e.target) && !bt.contains(e.target) && e.target.closest?.("button,[role=button]")) finish(); }; addEventListener("pointerdown", away, true);
+    let done = false; const finish = () => { if (done) return; done = true; removeEventListener("pointerdown", away, true); camOff?.(); window.__nqTxPlace = null; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\s+$/, ""); pg = ed.doc.page(pid);
+      if (txt) { const nb = { ...b, text: txt.slice(0, 3000), h: Math.min(1 - b.y, estTxtH(txt, b.size || 15, b.w * W) / Hh) }; const bl2 = blocksOf(pg).slice(), sm = JSON.stringify(b), old = bl2.findIndex((x) => JSON.stringify(x) === sm); /* 打字中按了復原，原本那塊已經回到紙上：換掉它，不要多放一塊 */ bl2.splice(old >= 0 ? old : Math.min(idx, bl2.length), old >= 0 ? 1 : 0, nb); setBlocks(pg, bl2, key); }
       else if (!fresh) toast("已刪除空白方塊");
       if (!RM && ta.animate) { [ta, bt].forEach((n) => { n.style.pointerEvents = "none"; n.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.96)" }], { duration: 170, easing: "ease-in", fill: "forwards" }).onfinish = () => n.remove(); setTimeout(() => n.remove(), 450); }); } else { ta.remove(); bt.remove(); } };
     bt.onclick = finish; ta.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== ta) finish(); }, 150)); setTimeout(() => ta.focus(), 30); }
