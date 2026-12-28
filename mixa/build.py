@@ -143,6 +143,14 @@ def mic_sv(s):
              "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};", '人聲偵測：閘門門檻')
     s = sub1(s, "if(r>thr){G.hot+=d;if(G.hot>=200)",
              "if(r>thr){if(svOn()){if(performance.now()-window.__sv.lastMine()>=300)return true;G.open=now+1200;Gate.pre=G.ring.slice(0);G.ring=[];G.hot=0;G.chk=null;try{Ev.add('麥克風開啟','人聲偵測：你在說話，直接停老師');}catch(e){}return false;}G.hot+=d;if(G.hot>=200)", '人聲偵測：閘門只認人聲')
+    # 12/28 Richard：「我太早說，他就沒有辨識到」。根因：老師停下的前 0.45 秒，麥克風的聲音整段丟掉（擋喇叭尾音），畫面卻已經是「換你說」→「負二減四 i」只剩「減四 i」。
+    # 混合測試版：這段先留著，人聲偵測確認是他在講就從他開口前 0.3 秒補送、馬上開閘；不是他的聲音才丟。正式版照舊。
+    s = sub1(s, "if(spk)G.lastSpk=now;else if(G.lastSpk&&now-G.lastSpk<450&&!(now<G.open)){return true;}",
+             "if(spk){G.lastSpk=now;G.tail=null;}else if(G.lastSpk&&(G.tail||now-G.lastSpk<450)&&!(now<G.open)){if(!tailOn())return true;const L=G.tail||(G.tail=[]),el=now-G.lastSpk,t0=G.lastSpk+40,M=t=>window.__sv.mineMs(t0,t),me=M(now+99);L.push([now,acc.slice()]);"
+             "if(me<96&&(el<450||el<650&&(me>0||r>base())))return true;const k=me>=96?Math.max(0,L.findIndex(x=>M(x[0])>0)-3):L.findIndex(x=>x[0]-G.lastSpk>=350),pre=L.slice(Math.max(0,k),-1).map(x=>x[1]);G.tail=null;G.lastSpk=0;if(pre.length)Gate.pre=pre;"
+             "if(me>=96)try{Ev.add('麥克風開啟','老師一停你就開口，前面 '+pre.length+' 小段補送');}catch(e){}}", '老師剛停就開口：先留著再補送')
+    s = sub1(s, "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};",
+             "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}},tailOn=()=>{try{return sessionStorage.getItem('mixa_mix2')==='1'&&svOn();}catch(e){return false;}};", '補送只在混合測試版')
     # 12/20 18:05 Richard：不要先壓低老師音量，偵測到他說話就直接停 → 人聲偵測開著時，超過回音門檻＋確認是人聲就直接開閘（不壓低、不做 0.5 秒回音檢查），轉接層收到聲音就停老師。
     # 12/20 19:00 Richard：「我一說話老師完全不停」。根因：上面那行原本寫成 r>thr 且「人聲偵測已確認」才累計，否則落到下一行的 else，
     # 那裡會把這一格的音量當成回音學起來（eco＝音量×1.5）。人聲偵測要約 0.1～0.3 秒才確認，你一開口的那幾格就被當回音，

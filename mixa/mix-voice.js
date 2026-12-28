@@ -1270,8 +1270,8 @@ const SBV=(()=>{
   const msDup=(x,r)=>/不|別|少|沒/.test(x)===/不|別|少|沒/.test(r)&&/快/.test(x)===/快/.test(r)&&/慢/.test(x)===/慢/.test(r)&&askSame(x,r);
   /* 跳到別節：那一節已經備好的留著用；正在寫、用不到的停掉；往回重聽的那節重寫 */
   function msJump(go,fwd){if(!MXF||DRY||!ML)return;const st=msStamp();MS.pend=null;MS.part=null;MS.ex=null;if(!st)return;try{if(go!==st.sec){const s=ML.sheet(st);if(!s||!s.done)ML.drop('跳到別節',st);const n=msNext(st);if(n&&go!==n.sec&&!(ML.sheet(n)||{}).done)ML.drop('跳到別節',n);}if(!fwd&&go<=st.sec)ML.drop('重聽這一節',Object.assign({},st,{sec:go}));}catch(e){}}
-  /* 還沒念到就被打斷的新題目不算數：等著的還是原來那題 */
-  const msPend=()=>{let p=MS.pend;while(p&&p.prev&&!msUp(p)&&p.seg.cutK!=null)p=MS.pend=p.prev;return p&&p.secs===OL.secs&&p.sec===OL.cur?p:null;},msUp=p=>!!(p&&p.seg&&(p.seg.qUp||p.up));
+  /* 還沒念到就被打斷的新題目不算數：等著的還是原來那題。同一題重問過（re）就算念過：每次都搶在念完前回答，也是在回答 */
+  const msPend=()=>{let p=MS.pend;while(p&&p.prev&&!msUp(p)&&p.seg.cutK!=null)p=MS.pend=p.prev;return p&&p.secs===OL.secs&&p.sec===OL.cur?p:null;},msUp=p=>!!(p&&p.seg&&(p.seg.qUp||p.up||p.re>0||p.near));
   /* 科目常在第一段講完後才自動改名，大綱還是同一份 → 科目記大綱剛定下來時的 */
   function msStamp(fin){if(!OLON()||!OL.secs||OL.plans||MAT.on||OL.cur>=OL.secs.length&&!fin)return null;if(!MS.sj.has(OL.secs))MS.sj.set(OL.secs,subjNow());return {secs:OL.secs,sec:Math.min(OL.cur,OL.secs.length-1),sj:MS.sj.get(OL.secs),epoch:MS.ep};}
   const msNext=st=>st&&st.sec+1<st.secs.length?Object.assign({},st,{sec:st.sec+1}):null;
@@ -1287,7 +1287,7 @@ const SBV=(()=>{
   function msCutTxt(cut){const st=msStamp();if(cut&&Date.now()-cut.t<=180000){const s=cut.seg,X=s&&s.mx;if(X&&X.teach&&st&&X.st.secs===st.secs&&X.st.epoch===st.epoch)MS.part={sec:X.st.sec,i:X.i,t:(cut.k<0?'':s.said.slice(0,cut.k+1).join('')).slice(-240)};else if(!X||!X.teach)return {k:cut.k,n:cut.n};}
     const m=MS.part;return m&&st&&m.sec===st.sec&&m.t?'第 '+(m.i+1)+' 段講到一半他就開口了，他只聽到：「'+m.t+'」。之後 teach 第 '+(m.i+1)+' 段時，從沒聽到的地方接下去，不要從頭重講':null;}
   const NOKEY='（這題沒有寫標準答案：用教案的內容判斷他對不對；教案推不出來就用 live，不要猜）';
-  function msCtx(st,stu,prevA,cut){const p=stu?msPend():null;return {outline:OL.secs?OL.secs.slice():null,sec:st?st.sec:0,stamp:st,ask:p?{q:p.q,key:!p.key.length&&st&&MS.closed!==OL.secs&&ML.sheet(st)?[NOKEY]:p.key,trap:p.trap,beat:p.beat,heard:msUp(p),tries:p.tries,re:p.re||0,of:p.of}:null,board:msBoard(prevA),spoken:msSaid(),cut:msCutTxt(cut),rules:msRules(),turns:msTurns(3,500),leads:MS.leads.slice(-4),stu,plans:OL.plans?OL.plans.map(x=>({name:x.name,secs:x.secs})):null};}
+  function msCtx(st,stu,prevA,cut){const p=stu?msPend():null;return {outline:OL.secs?OL.secs.slice():null,sec:st?st.sec:0,stamp:st,ask:p?{q:p.q,key:!p.key.length&&st&&MS.closed!==OL.secs&&ML.sheet(st)?[NOKEY]:p.key,trap:p.trap,beat:p.beat,heard:msUp(p),tries:p.tries,re:p.re||0,near:p.near,of:p.of}:null,board:msBoard(prevA),spoken:msSaid(),cut:msCutTxt(cut),rules:msRules(),turns:msTurns(3,500),leads:MS.leads.slice(-4),stu,plans:OL.plans?OL.plans.map(x=>({name:x.name,secs:x.secs})):null};}
   /* 跟 Sonnet 現寫看到的是同一串對話：講完的在快取裡，最近一段另外放 */
   /* 太長會變貴（超過十萬 token 價錢跳五倍）：估到快八萬就從最舊的對話開始收，一次收掉三成（每次只收一點，快取每次都要重寫） */
   const msTok=t=>{t=String(t);const c=(t.match(/[\u3000-\u9fff\uff00-\uffef]/g)||[]).length;return (c+(t.length-c)/4)*1.6;},MSCAP=78000;
@@ -1328,7 +1328,7 @@ const SBV=(()=>{
   function msRestore(s){Object.assign(OL,s.ol);MS.pend=s.p?Object.assign(s.p,s.pv):null;MS.part=s.part;MS.ex=s.ex;MS.leads=s.leads;TC.q=s.q;s.q.forEach((x,i)=>{x.ok=s.ok[i];});TC.why=s.why;olDraw();}
   /* 答了還沒全對：記一次。R.drop＝他不要這題，R.close＝這題到此為止 */
   function msJudge(p,D,up){if(!p)return;if(up&&/^(part|no)$/.test(D.j))p.tries=(p.tries||0)+1;if(D.drop||D.close)MS.pend=null;if(D.drop)tlog('題目','他不要這題，不再問');}
-  function msCommit(t,a,cut,ok){const D=t.D,p=t.p,yes=ok||D.j==='yes'&&t.up;a.meta=t.meta;a.mx={t,D,st:t.st,teach:D.do==='teach',i:D.beat,p,right:yes};if(yes&&p)msRight();msJudge(p,D,t.up);if(a.mx.teach||yes)MS.pend=null;
+  function msCommit(t,a,cut,ok){const D=t.D,p=t.p,yes=ok||D.j==='yes'&&(t.up||!!D.hit);a.meta=t.meta;a.mx={t,D,st:t.st,teach:D.do==='teach',i:D.beat,p,right:yes};if(yes&&p)msRight();msJudge(p,D,t.up);if(a.mx.teach||yes)MS.pend=null;
     tlog('混合',({teach:'照教案講第 '+(D.beat+1)+' 段',tell:'直接回答',wait:'先停'})[D.do]+'（'+((T()-t.t0)/1000).toFixed(1)+' 秒'+(D.j==='none'?'':'，'+({yes:'答對',part:'答對一部分',no:'答錯'})[D.j])+'）');}
   /* 等到有一格可以念、或確定不用它；3 秒還沒有回 'mute' */
   function msAwait(t){return new Promise(z=>{let end=false;const f=x=>{if(end)return;end=true;clearInterval(iv);z(x);},iv=setInterval(()=>{if(T()-t.t0>3000)f('mute');},60);t.first.then(()=>f(t.text?'text':'done'));});}
@@ -1396,7 +1396,7 @@ const SBV=(()=>{
   function msAfter(a,sp){if(!a.frames.length){if(a.msAdv&&a.back){a.back();a.back=null;}return;}a.mxS=OL.secs;a.mxK=OL.cur;const X=a.mx,p0=msPend(),L=x=>[].concat(x||[]).map(String).filter(Boolean),it=(q,o)=>{if(o&&o.prev&&msUp(o.prev))o.prev.prev=null;return Object.assign({q,key:[],trap:'',beat:null,tries:0,re:0,of:'',prev:null,seg:a,secs:OL.secs,sec:OL.cur},o);};
     if(X&&a.cutK!=null)return;
     if(X){const R=X.t.R,q=R&&R.ask;if(a.said[0])msLead(a.said[0]);if(R&&R.keep&&!ruleOf(X.t.stu))a.msKeep=R.keep;
-      if(a.msFin)MS.pend=null;else if(q&&a.askSaid){if(q.kind==='again'&&X.p){X.p.up=msUp(X.p);X.p.seg=a;X.p.re=(X.p.re||0)+1;MS.pend=X.p;}else MS.pend=it(q.q,{key:L(q.key),trap:q.trap||'',beat:q.beat==null?null:q.beat,of:q.of||'',tries:q.kind==='own'&&X.p?X.p.tries||0:0,prev:X.teach||X.right?null:X.p});}else if(X.teach||X.right)MS.pend=null;}
+      if(a.msFin)MS.pend=null;else if(q&&a.askSaid){if(q.kind==='again'&&X.p){X.p.up=msUp(X.p);X.p.seg=a;if(q.near)X.p.near=1;else X.p.re=(X.p.re||0)+1;MS.pend=X.p;}else MS.pend=it(q.q,{key:L(q.key),trap:q.trap||'',beat:q.beat==null?null:q.beat,of:q.of||'',tries:q.kind==='own'&&X.p?X.p.tries||0:0,prev:X.teach||X.right?null:X.p});}else if(X.teach||X.right)MS.pend=null;}
     else if(OL.secs&&!OL.plans){const q=String(a.askSaid||'').trim(),same=p0&&q&&askSame(p0.q,q);
       if(same)MS.pend=Object.assign(p0,{seg:a,up:msUp(p0)},L(sp.key).length?{key:L(sp.key),trap:String(sp.trap||'')}:{});else MS.pend=q?it(q,{key:L(sp.key),trap:String(sp.trap||''),prev:p0}):null;msSeen();}
     else MS.pend=null;

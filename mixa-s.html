@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.0301）
+/* Note Things Beta：三段式語音轉接層（build 1228.0322）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -673,10 +673,18 @@ const speakable = (t, cx) => { t = preZH(texSay(preTex(bitSay(String(t), cx))));
   t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
   return (window.__vlab ? LS.get('vlab_simp', '0') : LS.get('tri_simp', '1')) === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
+/* 12/28 根因（混合測試版）：norm 會把正負號拿掉，「-2-4i」「2+4i」都變成「24i」→ 他答對的「負二減四 i」被當成老師剛講的「二加四 i」的回音丟掉。
+   比對兩句話是不是同一句時改用 nsg：正負號留著，中文數字和阿拉伯數字當成一樣。mathSig 是句子裡的數字、字母和正負號，不同就一定不是同一句。 */
+const MIX2 = () => { try { return sessionStorage.getItem('mixa_mix2') === '1'; } catch (e) { return false; } };
+const CND = { 零: '0', 〇: '0', 一: '1', 二: '2', 兩: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9' };
+const nsg = t => !MIX2() ? norm(t) : norm(String(t).replace(/[-−–－](?=\s*[\d一二兩三四五六七八九A-Za-z(（])/g, '負').replace(/[+＋]/g, '加').replace(/減(?=\s*[\d一二兩三四五六七八九A-Za-z(（])/g, '負').replace(/[零〇一二兩三四五六七八九]/g, c => CND[c]));
+const mathSig = t => nsg(t).replace(/[^0-9a-zA-Z負加]/g, '').toLowerCase(), sameSig = (a, b) => !MIX2() || mathSig(a) === mathSig(b);
+/* 整句就是一個算式或數字：「負二減四 i」「是 -2-4i」 */
+const MATHSAY = /^(?:嗯|呃|啊|那|就|是|應該|答案|等於|得|到|我覺得|加上|再)*[0-9a-zA-Z負加]*[0-9][0-9a-zA-Z負加]*(?:吧|啊|呀|喔|嗎|對吧)*$/, mathSay = t => MIX2() && MATHSAY.test(nsg(t));
 /* 12/21：推回原意只收「改了錯字」的句子。以前只看長度，Haiku 把追問「他們有沒有比較快速的方法」補成前一句「我想學前序走訪」也收下。
    現在：推回的句子長度要跟原句差不多，而且原句的字至少六成還在（同音字改掉的只是少數字）。 */
 const fixOK = (o, f) => { const a = Array.from(norm(o)), b = Array.from(norm(f)); if (!a.length || !b.length) return false; if (b.length > a.length * 1.3 + 6 || b.length < a.length * 0.6) return false;
-  const m = new Map(); b.forEach(c => m.set(c, (m.get(c) || 0) + 1)); let k = 0; a.forEach(c => { const v = m.get(c); if (v) { k++; m.set(c, v - 1); } }); return k >= a.length * 0.6; };
+  const m = new Map(); b.forEach(c => m.set(c, (m.get(c) || 0) + 1)); if (!sameSig(o, f)) return false; let k = 0; a.forEach(c => { const v = m.get(c); if (v) { k++; m.set(c, v - 1); } }); return k >= a.length * 0.6; };
 const HOLD_RE = /[0-9A-Za-z.,^_{}\\$()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 /* 聽寫確認時只改了一個同音字（連鎖率→連鎖律）不用整題重想：8 字以上、一樣長、只差一個字，而且那個字不是數字、單位、英文或「不沒正負」這種會改變意思的字 */
@@ -1306,7 +1314,7 @@ class TriLive extends EventTarget {
   heardNow() { return now() < this.playEnd + 150 && !!((this.turn && this.turn.firstAudio) || this.playEnd); }
   /* 回音：學生麥克風收到老師自己的聲音。聽寫的字可能跟老師原文差一兩個同音字，
      所以除了整串出現在老師講過的話裡，4 字以上時雙字組有六成以上對得上也算回音（常用字的短句不會被誤判） */
-  isEcho(t) { const n = norm(t); if (!n) return true; const ref = norm((this.turn ? this.turn.spoken : '') + this.lastSpoken); if (!ref) return false;
+  isEcho(t) { const n = nsg(t); if (!n) return true; const ref = nsg((this.turn ? this.turn.spoken : '') + this.lastSpoken); if (!ref) return false;
     if (n.length >= 2 && ref.includes(n)) return true;
     if (n.length >= 4) { let hit = 0, tot = 0; for (let i = 0; i + 1 < n.length; i++) { tot++; if (ref.includes(n.substr(i, 2))) hit++; } if (tot && hit / tot >= 0.6) return true; }
     return false; }
@@ -1325,7 +1333,7 @@ class TriLive extends EventTarget {
     /* 上一句還沒開口就又在講：不搶先，等聽寫確認後跟上一句合成同一句（onCommit） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt) return; }
     const h0 = histAt(), img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
-    this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n, h0, img, text: t } });
+    this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n: nsg(t), h0, img, text: t } });
     const T = this.turn, t0 = now();
     /* 12/26 Richard「有時候會產生沒有意義的圖，之後又再產生其他的」。根因：聽寫 2.5 秒沒出新字就當他講完，其實他還在講（聽寫慢了）→ 半句話就先畫，整句到了再重畫，付兩次。
        現在：還聽得到他的聲音就先不放出來（最多等 6 秒），先寫好的收著 */
@@ -1344,7 +1352,7 @@ class TriLive extends EventTarget {
     S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }
   /* 12/25 根因：聽寫 2.5 秒沒確認就先開口，之後確認的句子就算一字不差（只多一個句號），也會被當成新的一句 → 老師的話切掉、整段重想重畫、錢付兩次。
      現在：已經開口的那一句後來才確認，意思一樣（只多句尾的語助詞、「什麼」，或差一個同音字）就沿用，只把紀錄改成確認後的字。mixa_same=0 關。 */
-  sameSay(T, t) { if (!T || !T.unconf || T.cut || LS.get('mixa_same', '1') === '0') return false; const a = norm(t), b = T.unN || ''; if (!a || !b) return false;
+  sameSay(T, t) { if (!T || !T.unconf || T.cut || LS.get('mixa_same', '1') === '0') return false; const a = nsg(t), b = T.unN || ''; if (!a || !b) return false;
     if (a === b || near1(a, b) || sameGo(a, b)) return true; if (b.length >= 4 && a.startsWith(b)) return /^(是?什麼|了|呢|啊|吧|喔|呀|的|老師|謝謝)+$/.test(a.slice(b.length)); return b.startsWith(a) && b.length - a.length <= 1; }
   sameOk(T, t) { T.unconf = false; const old = T.utt; T.utt = t; for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i], b = m.role === 'user' && Array.isArray(m.content) && m.content.find(c => c.type === 'text' && c.text.includes(old)); if (b) { b.text = b.text.replace(old, () => t); break; } }
     this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); Log.add('搶先', '確認的字一樣，沿用已經開口的這段'); if (T.over) this.autoTopic(T); }
@@ -1390,7 +1398,8 @@ class TriLive extends EventTarget {
   /* 回音（嚴格版）：整句都在老師最後約 120 字裡出現才算 */
   /* 12/20：老師剛講完（或剛被打斷）的這段時間，回音的字可能晚到、而且被聽成同音字：整串在老師最後約 120 字裡，或雙字組七成對得上，就當回音 */
   echoTail() { return now() < (this.echoUntil || 0); }
-  recentEcho(t) { const n = norm(t); if (!n) return true; const ref = norm(((this.turn ? this.turn.spoken : '') + this.lastSpoken)).slice(-120); if (!ref) return false;
+  recentEcho(t) { const n = nsg(t); if (!n) return true; const ref = nsg(((this.turn ? this.turn.spoken : '') + this.lastSpoken)).slice(-120); if (!ref) return false;
+    if (mathSay(t) && ((this.cont && (this.cont.pending || this.cont.asked)) || (this.turn && this.turn.narAsk)) && !ref.endsWith(n)) return false;   /* 老師剛問完，他回一個算式：就是在回答 */
     /* 短回答常常就是重複老師的選項（「RC」「相移」）：太短的不當回音；老師在等回答時要更長、更像才算 */
     const wait = !!(this.cont && this.cont.pending); if (n.length < (wait ? 6 : 4)) return false;
     if (ref.includes(n)) return true;
@@ -1398,9 +1407,9 @@ class TriLive extends EventTarget {
     return false; }
   /* 12/22 夜：老師的問題還沒念完你就先回答，答案又剛好是老師說過的詞（「比較快還是比較慢？」「比較慢」），以前整句當回音丟掉、什麼反應都沒有。
      真的回音會把前後的字一起收進來；只有一個短答案的，先記著，等問題念完、你沒再說別的，就當成你的回答。 */
-  holdAns(t) { const T = this.turn, n = norm(t); if (!T || T.cut || !n || n.length > 8 || LS.get('mixa_holdans', '1') === '0') return false;
+  holdAns(t) { const T = this.turn, n = nsg(t), ms = mathSay(t); if (!T || T.cut || !n || n.length > 8 || LS.get('mixa_holdans', '1') === '0') return false;
     const sp = String(T.spoken || '').trim(), q = (sp.match(/[^。！!；;]*[？?]\s*$/) || [''])[0]; if (!q && !T.narAsk) return false; if (this.playEnd - now() > 9000) return false;
-    const qn = norm(q || sp.slice(-60)); if (n.length > qn.length * 0.6) return false; const yn = /^(對|不對|是|不是|有|沒有|會|不會|可以|不可以|要|不要|能|不能)$/.test(n); if (!yn && (isFiller(t) || !qn.includes(n))) return false;
+    const qn = nsg(q || sp.slice(-60)); if (!ms && n.length > qn.length * 0.6) return false; const yn = /^(對|不對|是|不是|有|沒有|會|不會|可以|不可以|要|不要|能|不能)$/.test(n); if (!yn && !ms && (isFiller(t) || !qn.includes(n))) return false;
     const h = this.heldAns = { T, t }, t0 = now(); Log.add('聽寫', '先記著（問題還沒念完你就回答了）：' + t); try { window.__triHint && window.__triHint('聽到「' + t.replace(/[。，！？,.!?]+$/, '') + '」', 1800); } catch (e) {}
     const chk = () => { if (this.heldAns !== h || this.turn !== T || T.cut || this.readyState !== 1) return; if (now() - t0 > 15000) { this.heldAns = null; return; }
       if (now() < this.playEnd + 350 || this.vc || (!T.over && now() < this.playEnd + 3000)) { setTimeout(chk, 120); return; }
@@ -1408,7 +1417,7 @@ class TriLive extends EventTarget {
     setTimeout(chk, 120); return true; }
   /* 是非題快念完時的「不對」「不是」是答案，照舊先記著；其他時候都是插話 */
   intj(t) { const n = norm(t); if (LS.get('mixa_intj', '1') === '0' || !INTJ_RE.test(n)) return false; if (!YN_RE.test(n)) return true; const T = this.turn; return !(T && T.narAsk && /嗎|對不對|是不是|會不會|有沒有|可不可以|能不能|要不要/.test(T.askTxt || '') && this.playEnd - now() < 4000); }
-  tailEcho(t) { const n = norm(t); if (!n) return true; const ref = norm(((this.turn ? this.turn.spoken : '') + this.lastSpoken).slice(-160)); return n.length >= 2 && ref.slice(-120).includes(n); }
+  tailEcho(t) { const n = nsg(t); if (!n) return true; const ref = nsg(((this.turn ? this.turn.spoken : '') + this.lastSpoken).slice(-160)); return n.length >= 2 && ref.slice(-120).includes(n); }
   /* 本機人聲偵測：瀏覽器已做回音消除，再用「老師出聲時的殘餘音量」當底，超過 3 倍且累積 0.25 秒＝你開口 */
   vad(b64) { let bin; try { bin = atob(b64); } catch (e) { return; } const n = bin.length >> 1; if (!n) return;
     let s = 0; for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; s += v * v; }
@@ -1469,7 +1478,7 @@ class TriLive extends EventTarget {
     this.heardAt = now(); this.stopSaid = false; try { window.__mixCacheWarm && window.__mixCacheWarm('你開口'); } catch (e) {}   /* 12/20：你一開口就先把分鏡快取熱好，你講完時第一格不用重新預填 */
     if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
     if (this.sameSay(this.turn, t)) return;
-    if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (norm(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
+    if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (nsg(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
     if (this.vc && this.intj(t)) this.vc.until = now() + 2600;   /* 像是「為什麼」：先別急著接著講，等這句講完 */
     if ((this.held || this.playing()) && volPart(t)) return;   /* 可能是「大聲一點」：等講完再決定，不要先把老師的話丟掉 */
     if (this.vc && !this.tailEcho(t) && !isFiller(t)) { clearTimeout(this.vc.timer); this.vc = null; this.falseT = []; Log.add('聽寫', '聽到你說話：' + t.slice(0, 30)); if (this.held) this.interrupt('開口'); }
@@ -1483,7 +1492,7 @@ class TriLive extends EventTarget {
     const svT0 = (this.lat.p0 || now()) - 2500;
     if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t) && !(this.intj(t) && !norm((this.turn || {}).spoken || '').replace(/[呢嗎啊]$/, '').endsWith(norm(t)))) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
-    { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
+    { const T = this.turn; if (T && !T.over && T.spec) { const a = nsg(t), b = T.spec.n;
         if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b) || sameGo(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
           T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; return; }
         this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
@@ -16254,7 +16263,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.17041420c2.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.1c31f69d62.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -17199,8 +17208,8 @@ const SBV=(()=>{
   const msDup=(x,r)=>/不|別|少|沒/.test(x)===/不|別|少|沒/.test(r)&&/快/.test(x)===/快/.test(r)&&/慢/.test(x)===/慢/.test(r)&&askSame(x,r);
   /* 跳到別節：那一節已經備好的留著用；正在寫、用不到的停掉；往回重聽的那節重寫 */
   function msJump(go,fwd){if(!MXF||DRY||!ML)return;const st=msStamp();MS.pend=null;MS.part=null;MS.ex=null;if(!st)return;try{if(go!==st.sec){const s=ML.sheet(st);if(!s||!s.done)ML.drop('跳到別節',st);const n=msNext(st);if(n&&go!==n.sec&&!(ML.sheet(n)||{}).done)ML.drop('跳到別節',n);}if(!fwd&&go<=st.sec)ML.drop('重聽這一節',Object.assign({},st,{sec:go}));}catch(e){}}
-  /* 還沒念到就被打斷的新題目不算數：等著的還是原來那題 */
-  const msPend=()=>{let p=MS.pend;while(p&&p.prev&&!msUp(p)&&p.seg.cutK!=null)p=MS.pend=p.prev;return p&&p.secs===OL.secs&&p.sec===OL.cur?p:null;},msUp=p=>!!(p&&p.seg&&(p.seg.qUp||p.up));
+  /* 還沒念到就被打斷的新題目不算數：等著的還是原來那題。同一題重問過（re）就算念過：每次都搶在念完前回答，也是在回答 */
+  const msPend=()=>{let p=MS.pend;while(p&&p.prev&&!msUp(p)&&p.seg.cutK!=null)p=MS.pend=p.prev;return p&&p.secs===OL.secs&&p.sec===OL.cur?p:null;},msUp=p=>!!(p&&p.seg&&(p.seg.qUp||p.up||p.re>0||p.near));
   /* 科目常在第一段講完後才自動改名，大綱還是同一份 → 科目記大綱剛定下來時的 */
   function msStamp(fin){if(!OLON()||!OL.secs||OL.plans||MAT.on||OL.cur>=OL.secs.length&&!fin)return null;if(!MS.sj.has(OL.secs))MS.sj.set(OL.secs,subjNow());return {secs:OL.secs,sec:Math.min(OL.cur,OL.secs.length-1),sj:MS.sj.get(OL.secs),epoch:MS.ep};}
   const msNext=st=>st&&st.sec+1<st.secs.length?Object.assign({},st,{sec:st.sec+1}):null;
@@ -17216,7 +17225,7 @@ const SBV=(()=>{
   function msCutTxt(cut){const st=msStamp();if(cut&&Date.now()-cut.t<=180000){const s=cut.seg,X=s&&s.mx;if(X&&X.teach&&st&&X.st.secs===st.secs&&X.st.epoch===st.epoch)MS.part={sec:X.st.sec,i:X.i,t:(cut.k<0?'':s.said.slice(0,cut.k+1).join('')).slice(-240)};else if(!X||!X.teach)return {k:cut.k,n:cut.n};}
     const m=MS.part;return m&&st&&m.sec===st.sec&&m.t?'第 '+(m.i+1)+' 段講到一半他就開口了，他只聽到：「'+m.t+'」。之後 teach 第 '+(m.i+1)+' 段時，從沒聽到的地方接下去，不要從頭重講':null;}
   const NOKEY='（這題沒有寫標準答案：用教案的內容判斷他對不對；教案推不出來就用 live，不要猜）';
-  function msCtx(st,stu,prevA,cut){const p=stu?msPend():null;return {outline:OL.secs?OL.secs.slice():null,sec:st?st.sec:0,stamp:st,ask:p?{q:p.q,key:!p.key.length&&st&&MS.closed!==OL.secs&&ML.sheet(st)?[NOKEY]:p.key,trap:p.trap,beat:p.beat,heard:msUp(p),tries:p.tries,re:p.re||0,of:p.of}:null,board:msBoard(prevA),spoken:msSaid(),cut:msCutTxt(cut),rules:msRules(),turns:msTurns(3,500),leads:MS.leads.slice(-4),stu,plans:OL.plans?OL.plans.map(x=>({name:x.name,secs:x.secs})):null};}
+  function msCtx(st,stu,prevA,cut){const p=stu?msPend():null;return {outline:OL.secs?OL.secs.slice():null,sec:st?st.sec:0,stamp:st,ask:p?{q:p.q,key:!p.key.length&&st&&MS.closed!==OL.secs&&ML.sheet(st)?[NOKEY]:p.key,trap:p.trap,beat:p.beat,heard:msUp(p),tries:p.tries,re:p.re||0,near:p.near,of:p.of}:null,board:msBoard(prevA),spoken:msSaid(),cut:msCutTxt(cut),rules:msRules(),turns:msTurns(3,500),leads:MS.leads.slice(-4),stu,plans:OL.plans?OL.plans.map(x=>({name:x.name,secs:x.secs})):null};}
   /* 跟 Sonnet 現寫看到的是同一串對話：講完的在快取裡，最近一段另外放 */
   /* 太長會變貴（超過十萬 token 價錢跳五倍）：估到快八萬就從最舊的對話開始收，一次收掉三成（每次只收一點，快取每次都要重寫） */
   const msTok=t=>{t=String(t);const c=(t.match(/[\u3000-\u9fff\uff00-\uffef]/g)||[]).length;return (c+(t.length-c)/4)*1.6;},MSCAP=78000;
@@ -17257,7 +17266,7 @@ const SBV=(()=>{
   function msRestore(s){Object.assign(OL,s.ol);MS.pend=s.p?Object.assign(s.p,s.pv):null;MS.part=s.part;MS.ex=s.ex;MS.leads=s.leads;TC.q=s.q;s.q.forEach((x,i)=>{x.ok=s.ok[i];});TC.why=s.why;olDraw();}
   /* 答了還沒全對：記一次。R.drop＝他不要這題，R.close＝這題到此為止 */
   function msJudge(p,D,up){if(!p)return;if(up&&/^(part|no)$/.test(D.j))p.tries=(p.tries||0)+1;if(D.drop||D.close)MS.pend=null;if(D.drop)tlog('題目','他不要這題，不再問');}
-  function msCommit(t,a,cut,ok){const D=t.D,p=t.p,yes=ok||D.j==='yes'&&t.up;a.meta=t.meta;a.mx={t,D,st:t.st,teach:D.do==='teach',i:D.beat,p,right:yes};if(yes&&p)msRight();msJudge(p,D,t.up);if(a.mx.teach||yes)MS.pend=null;
+  function msCommit(t,a,cut,ok){const D=t.D,p=t.p,yes=ok||D.j==='yes'&&(t.up||!!D.hit);a.meta=t.meta;a.mx={t,D,st:t.st,teach:D.do==='teach',i:D.beat,p,right:yes};if(yes&&p)msRight();msJudge(p,D,t.up);if(a.mx.teach||yes)MS.pend=null;
     tlog('混合',({teach:'照教案講第 '+(D.beat+1)+' 段',tell:'直接回答',wait:'先停'})[D.do]+'（'+((T()-t.t0)/1000).toFixed(1)+' 秒'+(D.j==='none'?'':'，'+({yes:'答對',part:'答對一部分',no:'答錯'})[D.j])+'）');}
   /* 等到有一格可以念、或確定不用它；3 秒還沒有回 'mute' */
   function msAwait(t){return new Promise(z=>{let end=false;const f=x=>{if(end)return;end=true;clearInterval(iv);z(x);},iv=setInterval(()=>{if(T()-t.t0>3000)f('mute');},60);t.first.then(()=>f(t.text?'text':'done'));});}
@@ -17325,7 +17334,7 @@ const SBV=(()=>{
   function msAfter(a,sp){if(!a.frames.length){if(a.msAdv&&a.back){a.back();a.back=null;}return;}a.mxS=OL.secs;a.mxK=OL.cur;const X=a.mx,p0=msPend(),L=x=>[].concat(x||[]).map(String).filter(Boolean),it=(q,o)=>{if(o&&o.prev&&msUp(o.prev))o.prev.prev=null;return Object.assign({q,key:[],trap:'',beat:null,tries:0,re:0,of:'',prev:null,seg:a,secs:OL.secs,sec:OL.cur},o);};
     if(X&&a.cutK!=null)return;
     if(X){const R=X.t.R,q=R&&R.ask;if(a.said[0])msLead(a.said[0]);if(R&&R.keep&&!ruleOf(X.t.stu))a.msKeep=R.keep;
-      if(a.msFin)MS.pend=null;else if(q&&a.askSaid){if(q.kind==='again'&&X.p){X.p.up=msUp(X.p);X.p.seg=a;X.p.re=(X.p.re||0)+1;MS.pend=X.p;}else MS.pend=it(q.q,{key:L(q.key),trap:q.trap||'',beat:q.beat==null?null:q.beat,of:q.of||'',tries:q.kind==='own'&&X.p?X.p.tries||0:0,prev:X.teach||X.right?null:X.p});}else if(X.teach||X.right)MS.pend=null;}
+      if(a.msFin)MS.pend=null;else if(q&&a.askSaid){if(q.kind==='again'&&X.p){X.p.up=msUp(X.p);X.p.seg=a;if(q.near)X.p.near=1;else X.p.re=(X.p.re||0)+1;MS.pend=X.p;}else MS.pend=it(q.q,{key:L(q.key),trap:q.trap||'',beat:q.beat==null?null:q.beat,of:q.of||'',tries:q.kind==='own'&&X.p?X.p.tries||0:0,prev:X.teach||X.right?null:X.p});}else if(X.teach||X.right)MS.pend=null;}
     else if(OL.secs&&!OL.plans){const q=String(a.askSaid||'').trim(),same=p0&&q&&askSame(p0.q,q);
       if(same)MS.pend=Object.assign(p0,{seg:a,up:msUp(p0)},L(sp.key).length?{key:L(sp.key),trap:String(sp.trap||'')}:{});else MS.pend=q?it(q,{key:L(sp.key),trap:String(sp.trap||''),prev:p0}):null;msSeen();}
     else MS.pend=null;
@@ -17683,10 +17692,10 @@ if(V15.beta&&LSG('v15_cont')!=='0')try{const C={arm:0,n:0,hold:false,busyT:0,mic
    改成和手機版一樣：先把老師音量壓低（原本就會壓），再看 0.2 秒——麥克風跟著變小＝是回音，不打斷，並記住這個音量當門檻；仍然大聲＝真的在說話，才送出。 */
 if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spkT:0,hot:0,ring:[],chk:null,open:0,eco:0};
   const rms=a=>{let q=0;for(let i=0;i<a.length;i++)q+=a[i]*a[i];return Math.sqrt(q/Math.max(1,a.length));};
-  const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};
+  const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}},tailOn=()=>{try{return sessionStorage.getItem('mixa_mix2')==='1'&&svOn();}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};
   Gate.feed=function(acc,raw,ms){try{window.__sv&&window.__sv.feed(acc instanceof Float32Array?acc:Float32Array.from(acc));}catch(e){}if(window.__micPaused&&window.__micPaused())return true;const now=performance.now(),r=rms(raw),d=ms||100;const spk=V15.__spk!=null?V15.__spk:((typeof aiOn!=='undefined'&&aiOn)||Player.busy());
     /* 第 4 輪：老師被打斷或剛講完的那一瞬間，喇叭的尾音還在麥克風裡，被當成學生說的話（「收到你的卡諾圖題目了…」）→ 停播後 0.45 秒內照樣當回音擋掉（他正在插話時不擋） */
-    if(spk)G.lastSpk=now;else if(G.lastSpk&&now-G.lastSpk<450&&!(now<G.open)){return true;}
+    if(spk){G.lastSpk=now;G.tail=null;}else if(G.lastSpk&&(G.tail||now-G.lastSpk<450)&&!(now<G.open)){if(!tailOn())return true;const L=G.tail||(G.tail=[]),el=now-G.lastSpk,t0=G.lastSpk+40,M=t=>window.__sv.mineMs(t0,t),me=M(now+99);L.push([now,acc.slice()]);if(me<96&&(el<450||el<650&&(me>0||r>base())))return true;const k=me>=96?Math.max(0,L.findIndex(x=>M(x[0])>0)-3):L.findIndex(x=>x[0]-G.lastSpk>=350),pre=L.slice(Math.max(0,k),-1).map(x=>x[1]);G.tail=null;G.lastSpk=0;if(pre.length)Gate.pre=pre;if(me>=96)try{Ev.add('麥克風開啟','老師一停你就開口，前面 '+pre.length+' 小段補送');}catch(e){}}
     if(!spk){G.spkT=0;G.chk=null;G.hot=0;G.ring=[];G.open=0;G.eco*=0.98;return f0(acc,raw,ms);}
     G.ring.push(acc.slice());if(G.ring.length>5)G.ring.shift();if(!G.spkT)G.spkT=now;
     const thr=Math.max(base(),G.eco);
@@ -20131,6 +20140,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       if (c.contains('v15conn')) return 'conn';
       const L = window.__triLive, T = L && L.turn;
       if (c.contains('ai')) return 'speak';
+      try { if (L && L.netDown && c.contains('live') && sessionStorage.getItem('mixa_mix2') === '1') return 'conn'; } catch (e) {}   /* 12/28：聽寫斷線、還沒接回來時不要亮「換你說」 */
       if (T && !T.over && !T.cut && !T.firstAudio) return 'think';
       if (c.contains('live')) return 'listen';
       return 'idle'; };

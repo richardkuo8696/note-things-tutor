@@ -317,6 +317,17 @@
   const sheetTxt = S => '【教案】第 ' + ((S.stamp.sec || 0) + 1) + ' 節「' + S.name + '」' + (S.facts.length ? '\n事實和數字：\n' + factTxt(S.facts) : '') + S.beats.map((b, i) => '\n\n第 ' + (i + 1) + ' 段「' + b.goal + '」\ncore：\n' + b.core.map((x, k) => (k + 1) + '. ' + x + (b.move && b.move[k] ? '（圖會變：' + Object.entries(b.move[k]).map(([id, d]) => d.kind && !b.fig[id] ? '多一張圖 ' + id + '（' + d.kind + (d.cap ? '「' + d.cap + '」' : '') + '）' : id + ' 的 ' + flat(d)).join('、') + '）' : '')).join('\n') + Object.entries(b.fig).map(([k, p]) => '\n' + figTxt(k, p)).join('') + (b.calc.length ? '\n算法：' + b.calc.map(x => x.join(' → ')).join('；') : '') + (b.ask ? '\nask：' + b.ask : '') + (b.key.length ? '\nkey：' + b.key.join('；') : '') + (b.trap ? '\ntrap：' + b.trap : '')).join('');
   /* 「會…嗎？」只回「不會」是在回答，不是說他不懂 */
   const YN = /^(?:嗯|呃|啊|我覺得|應該|好像)*((?:不|沒)?(?:會|是|對|有|可以|能|行|用|要|變|同|一樣))(?:變|啊|吧|的|了|喔|呀|耶|欸)*$/, ynAns = (u, q) => { const m = YN.exec(bare(u)); if (!m || !q) return ''; const k = m[1].replace(/^[不沒]/, ''), Q = String(q); return /(嗎|還是|不|沒)/.test(Q) && (Q.includes(k) || /^(是|對)$/.test(k) && /嗎/.test(Q)) ? bare(u) : ''; }, STEP = /^這一步的答案：/;
+  /* 12/28 根因：他答對「負二減四 i」還是被重問。算式答案對不對由程式比，不靠 Haiku 判斷，也不看題目念完了沒：
+     same＝和 key 一樣（中文、阿拉伯數字都算，順序不同也算）；near＝只差正負號或少了開頭，多半是聽寫漏字 → 先把聽到的念給他確認一次，不判錯 */
+  const DG = '零一二三四五六七八九', TERM = '(?:\\d+(?:\\.\\d+)?[a-z]?|[a-z])', EXP = new RegExp('(?<![a-z\\d.])[-+]?' + TERM + '(?:[-+]' + TERM + ')*(?![a-z\\d])', 'g');
+  const plain = t => /[十百千萬]/.test(t) ? '' : String(t).toLowerCase().replace(/[−–－]/g, '-').replace(/＋/g, '+').replace(/兩/g, '2').replace(/〇/g, '0').replace(/[零一二三四五六七八九]/g, x => DG.indexOf(x)).replace(/點(?=\d)/g, '.').replace(/[\s*]/g, '').replace(/負|減(?=[\da-z])/g, '-').replace(/加(?=[\da-z])|正(?=\d)/g, '+');
+  const terms = e => (e.match(new RegExp('[-+]?' + TERM, 'g')) || []).map(x => /^[-+]/.test(x) ? x : '+' + x), sig = L => L.slice().sort().join(' ');
+  function mathAns(stu, A) {
+    const get = t => (plain(t).match(EXP) || []).map(terms), qs = get(A.q + '，' + (A.of || '')).map(sig), K = [...new Map(get(A.key.join('，')).filter(L => L.length > 1 && !qs.includes(sig(L))).map(L => [sig(L), L])).values()]; if (K.length !== 1) return null;
+    const k = K[0], t = plain(stu), all = t.match(EXP) || [], e = all[all.length - 1]; if (!e || /不|嗎.*嗎|為什麼|怎麼|如果|哪/.test(stu) || t.replace(e, '').replace(/[，。！？,.!?、]/g, '').length > 12) return null;
+    const L = terms(e), n = L.map(x => x.slice(1)), kn = k.map(x => x.slice(1)); if (sig(L) === sig(k)) return { k: 'same', e }; if (all.length > 1) return null;
+    return (L.length > 1 || /[a-z]/.test(e)) && n.length <= kn.length && n.join() === kn.slice(kn.length - n.length).join() ? { k: 'near', e } : null;
+  }
   function talkMsg(c, S, A, hist) {
     const nx = S ? S.beats.findIndex(b => b.st === 'todo') : -1, ST = { todo: '還沒教', said: '教過了', skip: '略過' };
     return (blk('大綱', secTxt(c)) + blk('還沒選的路線', lines(arr(c.plans).map(p => isO(p) ? (p.name || '') + (p.secs ? '：' + p.secs.join('、') : '') : p)).join('\n')) +
@@ -324,7 +335,7 @@
       blk('等他回答的題目', A.q ? A.q + (A.of ? STEP.test(A.key[0]) ? '\n（這是從這題拆出來的一步：' + A.of + '）' : '\n（這是拆小的一步，答案自己從教案推；下面的 key 是原來那題的：' + A.of + '）' : '') + (!A.heard ? '\n（還沒念到他就開口了，他不是在回答，j 寫 none）' : A.key.length ? '\nkey：' + A.key.join('；') + (A.trap ? '\ntrap：' + A.trap : '') : '\n（這題沒有 key：不要評對錯，j 寫 none；他在回答就用 live）') + (A.heard && A.key.length && !/(為什麼|怎麼|理由|原因|道理|說明|解釋|看出|憑什麼|錯在)/.test(A.q) ? '\n（這題只問結論：結論對就是 yes，不用他講理由，理由你一句話補上）' : '') + (A.tries ? '\n（這題他已經答過 ' + A.tries + ' 次還沒完整。這次還不是 yes，就用 tell 把答案和為什麼講完整，不要再問這題）' : '') : '（沒有題目在等，j 寫 none）') +
       blk('現在畫面上的圖', Object.entries(c.board).map(([k, p]) => k + '（' + p.kind + (p.cap ? '「' + p.cap + '」' : '') + '）').join('、')) + (hist ? '' : blk('這一節講過的話', txt(c.spoken, 1500)) + blk('最近的對話', txt(c.turns, 900))) +
       (c.cut != null && c.cut !== '' && c.cut !== false ? blk('打斷', isO(c.cut) ? '他打斷了上一段，' + (c.cut.k < 0 ? '一格都還沒聽到' : '只聽到第 ' + (c.cut.k + 1) + ' 格') + (c.cut.n ? '，共 ' + c.cut.n + ' 格' : '') : String(c.cut)) : '') + blk('他要求過的事', txt(c.rules, 400)) + blk('你最近用過的開頭', lines(c.leads).slice(-4).map(x => cut(x, 24)).join('\n'))).trim() +
-      '\n\n' + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') :
+      '\n\n' + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
         '他聽完了，沒有說話：你接著往下教（teach）' + (S && nx >= 0 ? '第 ' + (nx + 1) + ' 段「' + S.beats[nx].goal + '」，n 寫 ' + (nx + 1) + '，從它的 core 第 1 句講起' : '') + '。不要說「好的」這種回應他的話。' + (S && nx === 0 && (c.sec || 0) > 0 ? '這是新的內容，前面那一節已經講完，不要再講它；第一句用一句話從剛剛的結果帶進來。' : ''));
   }
 
@@ -450,7 +461,7 @@
     const isYes = v => v === true || v === 1 || /^(true|yes|是)$/i.test(str(v));
     function plan(x, c, s, A) {
       const D = { hear: cut(str(x.hear), 60), j: JS.test(x.j) ? x.j : 'none', do: DOS.test(x.do) ? x.do : 'live', n: x.n == null || x.n === '' ? undefined : +x.n, beat: null, keep: cut(str(x.keep), 60), req: cut(str(x.req), 60), drop: isYes(x.drop) }, live = w => { D.do = 'live'; D.n = undefined; D.why = w; return D; };
-      if (!c.stu || !A.q || !A.heard || !A.key.length) D.j = 'none'; if (!A.q || !c.stu) D.drop = false;
+      if (!c.stu || !A.q || !A.heard || !A.key.length) D.j = 'none'; if (c.hit && D.j !== 'yes') { log('混合', '他說的和答案一樣：算答對'); D.j = 'yes'; } if (c.hit) D.hit = 1; if (!A.q || !c.stu) D.drop = false;
       /* 往下走只有三種：答對而且沒有別的要求、他自己說要往下、他聽完了沒說話 */
       D.next = !c.stu || isYes(x.go) || D.j === 'yes' && !D.req; D.close = !!A.q && (D.j === 'yes' || D.drop || (D.j === 'part' || D.j === 'no') && A.tries >= 1); if (!DOS.test(x.do)) return live('讀不懂');
       if (!c.stu && D.do !== 'teach') { D.do = 'teach'; D.n = undefined; }
@@ -469,7 +480,10 @@
       const R0 = (more) => Object.assign({ hear: D.hear, j: D.j, do: D.do, n: D.n, beat: D.beat, keep: cut(str(x.keep), 60) || D.keep || '', next: D.next, req: D.req, drop: D.drop, close: D.close, say: F.map(f => f.say).join(''), cutBy: '', text: '', ask: null }, more), lead = (t, w) => { D.do = D.do === 'sec' && !w ? 'sec' : 'live'; if (D.do === 'live') { D.beat = null; D.n = undefined; } settle(R0({ say: t, cutBy: w || '' })); };
       const halt = w => { stop = stop || w; stopCall(meta); };
       const doPlan = y => { if (D || over) return !!D; D = plan(y, c, s, A); const w = D.why || ''; delete D.why; S.t1.push(now() - t0); if (S.t1.length > 400) S.t1.shift(); log('混合', '聽到：' + D.hear + ' → ' + D.do + (D.n ? ' ' + D.n : '') + (D.j !== 'none' ? '（' + D.j + '）' : '') + (w ? '，' + w : '')); let ok = true; try { ok = !o.onPlan || o.onPlan(Object.assign({}, D)) !== false; } catch (e) { log('混合', 'onPlan 出錯：' + String(e && e.message || e).slice(0, 40)); } if (!ok) { quit('ab'); stopCall(meta); return false; } if (w && D.do === 'live') { if (w === '這一節教完了' && c.stu && D.j === 'yes') { endW = w; return true; } lead('', w); stopCall(meta); return false; } return true; };
+      const m0 = c.stu && A.q && A.key.length ? mathAns(c.stu, A) : null; if (m0 && m0.k === 'same') { c.hit = 1; A.heard = true; }
       if (RISK.test(c.stu) || META.test(c.stu)) { if (doPlan({ hear: '', do: 'live' })) lead('', '安全'); return out; }
+      if (m0 && m0.k === 'near' && !a.near) { if (!doPlan({ hear: c.stu, j: 'none', do: 'tell' })) return out; try { if (o.onStart) o.onStart(); } catch (e) { } log('混合', '可能聽錯正負號或漏了開頭，先確認：' + m0.e);
+        const g = { say: '我聽到的是「' + m0.e + '」，怕我沒聽完整。' }; if (Object.keys(c.board).length) g.show = cp(c.board); F.push(g); const q = { q: '你再說一次完整的答案好嗎？', qt: '', pt: '', key: A.key, trap: A.trap, beat: A.beat, kind: 'again', near: 1, of: A.of || undefined }; settle(R0({ cutBy: '', text: emit(q), ask: q })); return out; }
 
       /* 看得懂的數：教案、圖、講過的話、學生這句 */
       const K = (s ? s.K : []).concat(nums([txt(c.spoken, 6000), txt(c.turns, 3000), hist.slice(-6).map(m => typeof m.content === 'string' ? m.content : arr(m.content).map(y => y.text || '').join('\n')).join('\n').slice(-6000), c.stu, A.q, A.of, A.key.join('；'), A.trap].join('\n'))), N = (s ? s.N : []).filter(e => e.el || e.fact || !VARY.test(e.key)); const BV = [].concat(...Object.values(c.board).map(p => panelVals(p).L)); K.push(...BV); K.core = (s ? s.K : []).concat(BV); K.facts = s ? s.facts : []; K.txt = [s ? sheetTxt(s) + '\n' + JSON.stringify(s.beats.map(b => [b.fig, b.move])) : '', txt(c.spoken, 6000), txt(c.turns, 3000), hist.slice(-6).map(m => typeof m.content === 'string' ? m.content : arr(m.content).map(y => y.text || '').join('\n')).join('\n'), c.stu, JSON.stringify(c.board)].join('\n');
@@ -528,6 +542,7 @@
       function question() {
         const qx = calcIn(clean(x.ask).replace(/^["「]|["」]$/g, '')), q = qx.bad ? '' : qx.t, quiet = !q && NOASK.test(txt(c.rules, 600) + str(x.keep) + D.keep + c.stu);
         if (D.do === 'teach') { const b = s.beats[D.beat]; if (!b.ask || quiet || D.drop && same(b.ask, A.q)) return null; const Q = nums(q), ok = !stop && q && lap(q, b.ask) >= .5 && nums(b.ask).filter(y => y.dim || !y.cn).every(y => has(y, Q)) && !numBad(q, core(K), N, ''); if (!ok && q) log('混合', '題目改回教案的'); return { q: ok ? q : b.ask, qt: b.qt, pt: b.pt, key: b.key, trap: b.trap, beat: D.beat, kind: 'beat' }; }
+        if (D.hit && D.do === 'tell') { if (q) log('混合', '他已經答對了，不再問：' + q.slice(0, 24)); return null; }   /* 換個說法問同一題，就是鬼打牆 */
         if (D.do !== 'tell' || quiet) return null; const w = bare(A.q), re = +(A.re ?? RE.get(w)) || 0; if (D.close && D.j !== 'yes' && !D.drop) return null;   /* 兩次了：這次已經講完整，不問第三次 */
         const again = () => { if (!A.q || D.drop || re >= 1) return null; RE.set(w, re + 1); while (RE.size > 40) RE.delete(RE.keys().next().value); return { q: A.q, qt: '', pt: '', key: A.key, trap: A.trap, beat: A.beat, kind: 'again', of: A.of || undefined }; }, back = () => D.j === 'no' || D.j === 'part' ? again() : null; if (!q || stop) return back(); if (A.q && same(q, A.q)) return D.j === 'yes' ? null : again();
         if (obvious(q, N.concat(s ? s.N : []))) { log('混合', '答案圖上就有，不問：' + q.slice(0, 24)); return back(); } const e = claims(q, true).some(y => y.hyp) ? '' : numBad(q, core(K), N, F.map(f => f.say).join('')); if (e) { log('混合', '拆小的題不問：' + e); return back(); } if (/^(懂|了解|明白|清楚|可以)(了)?嗎/.test(q)) return back();
@@ -558,6 +573,6 @@
     }
     return { notes, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
   }
-  lib._t = { read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK };
+  lib._t = { read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK, mathAns };
   root.__mixLib = lib; if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 })(typeof window !== 'undefined' ? window : globalThis);
