@@ -8,6 +8,7 @@ is('包在 ``` 裡、前面有字', T.read('好的：\n```json\n{"do":"next","sa
 is('字串裡直接換行、LaTeX 單反斜線、\\u', T.read('{"a":"第一行\n第二行 \\frac{1}{2} \\theta \\nu \\u4e00 \\Omega"}'), { a: '第一行\n第二行 \\frac{1}{2} \\theta \\nu 一 \\Omega' });
 is('真的換行還是換行', T.read('{"src":"R1 in a 10\\nL1 a out 10mH"}').src, 'R1 in a 10\nL1 a out 10mH');
 is('引號沒跳脫', T.read('{"say":"他說"好了"就走","b":1}'), { say: '他說"好了"就走', b: 1 });
+{ const D = { d: { kind: 'derive', steps: [{ l: 'g(x+1)', r: '2(x+1) + 1' }] }, t: { kind: 'table', rows: [['莫耳', 2, 1]] } }, F = T.fullFrames([{ show: D }, { show: { d: { '+steps': [{ r: '2(x+1)+1' }, { r: '2x + 3' }] }, t: { '+rows': [['莫耳', 2, 1], ['克', 46, 71]] } } }]); is('同一步、同一列不加兩次', [F[1].show.d.steps.length, F[1].show.t.rows.length], [2, 2]); }
 is('多一個 }', T.read('{"frames":[{"say":"一","show":{"p":{"kind":"a"}}}},{"say":"二"}],"ask":"問"}'), { frames: [{ say: '一', show: { p: { kind: 'a' } } }, { say: '二' }], ask: '問' });
 is('少一個 }', T.read('{"frames":[{"say":"一","show":{"p":{"kind":"a"}},{"say":"二"}],"ask":"問"}'), { frames: [{ say: '一', show: { p: { kind: 'a' } } }, { say: '二' }], ask: '問' });
 is('少一個 ]', T.read('{"a":{"key":["x","y"},"b":2}'), { a: { key: ['x', 'y'] }, b: 2 });
