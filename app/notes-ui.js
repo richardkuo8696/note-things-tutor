@@ -76,6 +76,8 @@
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_preview_"]){background:var(--gc)!important;border-radius:14px!important}
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"]):is([aria-pressed=true],[class*="_on_"],[class*="_active_"]){background:var(--gdA)!important;box-shadow:var(--gdAs)!important;border-color:transparent!important}
   html.lnN.lnDk .pbd i{outline:1.5px solid rgba(255,240,210,.45);outline-offset:0}
+  /* 選到的那顆外圈用亮的字色：原本用筆自己的顏色，黑筆在深色工具列上等於沒有圈，看不出選了哪一支（12/28） */
+  html.lnN.lnDk .pbd.on i{outline-color:transparent;box-shadow:0 0 0 2px var(--gdPanF,#1c1c1d),0 0 0 4px var(--lnI)!important}html.lnN.lnDk .pbd.on[style*="#1d1d1f"] i{outline-color:rgba(255,240,210,.45)}
   html.lnN.lnR2{--lnH:calc(126px + var(--lnS));--lnT:calc(68px + var(--lnS))}
   /* 工具列 */
   html.lnN ${TB}{${GL}}
