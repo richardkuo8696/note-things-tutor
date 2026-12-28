@@ -9,7 +9,7 @@ const go=()=>{if(!on)return;on=false;const L=q;q=[];for(const[,f,a]of L)try{f(..
 document.addEventListener('DOMContentLoaded',()=>st.call(window,go,0));st.call(window,go,4000)})();</script><script id="ntCutJs">(()=>{const Z=/^@media[^{]*(?:width|height|orientation|aspect)/;
 const cut=window.__ntCut=css=>{const out=[];let a=0,d=0,b=-1;for(const m of css.matchAll(/\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|[{}]|@media[^{;]*/g)){const t=m[0],i=m.index;if(t[0]==='@'){if(!d&&Z.test(t)){out.push(css.slice(a,i));a=b=i}}else if(t==='{')d++;else if(t==='}'&&!--d&&b>=0){out.push(css.slice(a,i+1));a=i+1;b=-1}}out.push(css.slice(a));return d?[css]:out.filter(x=>x.trim())};
 const ID=new Set(['ntLineCss','ntGoldCss','ntFilesUi','lnMenuCss','lnSetCss','lnTypeCss']);
-new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@keyframes mxVb{50%{opacity:.25}}@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes v15spin{to{transform:rotate(360deg)}}@keyframes v15flow{to{stroke-dashoffset:-52}}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes planSpin{to{transform:rotate(360deg)}}@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxSpin{to{--uxA:360deg}}@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}@keyframes skT{from{opacity:.25}to{opacity:1}}@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}@keyframes nttLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes nttIn{from{opacity:0;translate:0 -6px}}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}@keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}@keyframes osGone{0%,42%{stroke-dashoffset:0}58%,84%{stroke-dashoffset:-1.050}85%{stroke-dashoffset:1.050}100%{stroke-dashoffset:0}}@keyframes osTap1{0%,20%{transform:scale(1.500)}30%,36%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osTap2{0%,12%{transform:scale(1.500)}19%{transform:scale(.82)}27%{transform:scale(1.500)}35%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osSwipe{0%,18%{transform:none}46%,70%{transform:translateX(-24px)}90%,100%{transform:none}}@keyframes osRun{0%{transform:translate(-11px,0)}42%{transform:translate(-11px,0)}58%,80%{transform:translate(23px,0)}100%{transform:none}}@keyframes osRing{0%{transform:scale(.2)}40%,80%{transform:scale(1.250)}100%{transform:scale(1)}}@keyframes osRub{0%{stroke-dashoffset:1.050}40%{stroke-dashoffset:0}58%,99%{stroke-dashoffset:-1.050}100%{stroke-dashoffset:0}}@keyframes ntGeIn{from{outline-color:transparent}to{outline-color:transparent}}</style><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['se',['settings.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['tt',['triThink.on']],['ne',['nttEnd']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
+new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@keyframes mxVb{50%{opacity:.25}}@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes v15spin{to{transform:rotate(360deg)}}@keyframes v15flow{to{stroke-dashoffset:-52}}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes planSpin{to{transform:rotate(360deg)}}@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxSpin{to{--uxA:360deg}}@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}@keyframes skT{from{opacity:.25}to{opacity:1}}@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}@keyframes nttP{to{opacity:.35}}@keyframes nttLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes nttIn{from{opacity:0;translate:0 -6px}}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}@keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}@keyframes osGone{0%,42%{stroke-dashoffset:0}58%,84%{stroke-dashoffset:-1.050}85%{stroke-dashoffset:1.050}100%{stroke-dashoffset:0}}@keyframes osTap1{0%,20%{transform:scale(1.500)}30%,36%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osTap2{0%,12%{transform:scale(1.500)}19%{transform:scale(.82)}27%{transform:scale(1.500)}35%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osSwipe{0%,18%{transform:none}46%,70%{transform:translateX(-24px)}90%,100%{transform:none}}@keyframes osRun{0%{transform:translate(-11px,0)}42%{transform:translate(-11px,0)}58%,80%{transform:translate(23px,0)}100%{transform:none}}@keyframes osRing{0%{transform:scale(.2)}40%,80%{transform:scale(1.250)}100%{transform:scale(1)}}@keyframes osRub{0%{stroke-dashoffset:1.050}40%{stroke-dashoffset:0}58%,99%{stroke-dashoffset:-1.050}100%{stroke-dashoffset:0}}@keyframes ntGeIn{from{outline-color:transparent}to{outline-color:transparent}}</style><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['se',['settings.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['tt',['triThink.on']],['ne',['nttEnd']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
 const put=w=>{const on=w[1].some(i=>{const e=E[i.id];return e&&e.isConnected&&(i.c?e.classList.contains(i.c):!i.x||e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
 const see=()=>{const N=[];for(const w of W)for(const i of w[1]){const e=document.getElementById(i.id);if(e&&e!==E[i.id]){E[i.id]=e;N.push(i)}}
 for(const i of N)new MutationObserver(()=>{for(const w of W)if(w[1].some(j=>j.id===i.id))put(w)}).observe(E[i.id],i.x?{childList:true}:{attributes:true,attributeFilter:['class']});
@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.1111）
+/* Note Things Beta：三段式語音轉接層（build 1228.1147）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -5240,16 +5240,42 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* 有空的時間 avail：{ 1:{t:'20:00',min:40}, … }，鍵是星期（0＝日） */
   const okAvail = a => { const o = {}; Object.keys(a || {}).forEach(k => { const x = a[k] || {}, m = /^(\d{1,2}):(\d{2})$/.exec(x.t || ''); if (/^[0-6]$/.test(k) && m && +m[1] < 24 && +m[2] < 60) o[k] = { t: pad(+m[1]) + ':' + m[2], min: Math.max(15, Math.min(120, Math.round(+x.min) || 40)) }; }); return o; };
 
-  /* 今天起到考試前一天，所有可以上課的時段。今天的時段就算過了幾小時也還算（同一天補上）；今天已經上過就不再排今天。 */
-  function slots(P, now) {
-    const today = day0(ymd(now)), end = day0(P.exam), A = okAvail(P.avail), off = new Set(P.off || []), used = new Set(P.days || []), out = [];
+  /* 舊資料只有一場考試（放在最外層）→ 整理成 exams 清單，每堂課記得自己是哪一場的（e）。lessons 的 id 是行事曆上搬動時認人用的 */
+  let seq = 0; const uid = c => c + Date.now().toString(36) + (seq++).toString(36);
+  function upgrade(P) {
+    if (!Array.isArray(P.exams)) P.exams = P.exam && P.subject ? [{ id: uid('e'), exam: P.exam, noExam: P.noExam || 0, subject: P.subject, scope: P.scope || '', level: P.level || '' }] : [];
+    if (!Array.isArray(P.lessons)) P.lessons = [];
+    P.lessons.forEach(x => { if (!x.id) x.id = uid('l'); if (x.e === undefined) x.e = P.exams[0] ? P.exams[0].id : ''; }); return P;
+  }
+  const examOf = (P, x) => P.exams.find(e => e.id === x.e) || null;
+  const limit = (P, x) => { const e = examOf(P, x); return e ? day0(e.exam) : Infinity; };   /* 沒有掛在考試底下的課，哪天都可以 */
+  /* 最近一場還沒到的考試；都過了就給最後一場 */
+  const nearest = (P, now) => { const t = day0(ymd(now)), a = P.exams.slice().sort((x, y) => day0(x.exam) - day0(y.exam)); return a.find(e => day0(e.exam) >= t) || a[a.length - 1] || null; };
+
+  /* 考完的那一科：還沒上的課收進那場考試裡（rest），不再佔時段、也不算排不下；考試日往後改就放回來 */
+  function retire(P, now) {
+    const today = day0(ymd(now));
+    P.exams.forEach(e => { if (day0(e.exam) > today) { if (e.rest) { P.lessons = P.lessons.concat(e.rest); delete e.rest; } return; }
+      const out = P.lessons.filter(x => x.e === e.id && !x.done); if (out.length) { out.forEach(x => { x.at = 0; x.pin = 0; }); e.rest = (e.rest || []).concat(out); P.lessons = P.lessons.filter(x => !out.includes(x)); } });
+  }
+  /* AI 沒回應時也排得出來：照學生說的範圍切開，每段一堂 */
+  function plain(e, max) {
+    let a = String(e.scope || e.subject).split(/[、，,；;。\n]+|以及|還有|(?<=.{2})到(?=.{2})/).map(x => x.trim()).filter(x => x.length > 1); const s = (a[0] || e.subject).slice(0, 14);
+    if (a.length < 2) a = [s + '：觀念', s + '：例題', s + '：練習']; if (a.length > max) a = a.slice(0, max - 1).concat(a.slice(max - 1).join('、'));
+    return a.map(t => ({ t: t.slice(0, 24), secs: STEPS.slice(), sec: 0, done: 0, at: 0, min: 0 }));
+  }
+
+  /* 今天起到（最後一場）考試前一天，所有可以上課的時段。今天的時段就算過了幾小時也還算（同一天補上）；今天已經上過就不再排今天。 */
+  function slots(P, now, until) {
+    const today = day0(ymd(now)), end = until ? day0(until) : Math.max(0, ...P.exams.map(e => day0(e.exam) || 0)), A = okAvail(P.avail), off = new Set(P.off || []), used = new Set(P.days || []), out = [];
     if (!(end > today)) return out;
     for (let d = today, n = 0; d < end && n < 370; d = addDays(d, 1), n++) {
       const a = A[new Date(d).getDay()], k = ymd(d); if (!a || off.has(k) || used.has(k)) continue;
-      const q = a.t.split(':'), t = new Date(d); t.setHours(+q[0], +q[1], 0, 0); out.push({ at: t.getTime(), min: a.min });
+      out.push({ at: at(d, a.t), min: a.min });
     }
     return out;
   }
+  const at = (d, t) => { const q = String(t).split(':'), x = new Date(d); x.setHours(+q[0] || 0, +q[1] || 0, 0, 0); return x.getTime(); };
 
   /* 額度：每月、每日上限各留兩成不排進去。沒有上限就全部能排。rate＝每小時幾點 */
   const KEEP = 0.2;
@@ -5267,15 +5293,77 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* n 個時段最多排幾堂：留約 15% 的時段補課（至少 1 次），三堂以上最後一次做總複習 */
   function shape(n) { const review = n >= 3 ? 1 : 0, spare = n >= 4 ? Math.max(1, Math.round(n * 0.15)) : 0; return { max: Math.min(24, Math.max(n ? 1 : 0, n - review - spare)), review, spare }; }
 
-  /* 把還沒上完的堂依序放進時段：新內容從最早的開始，總複習放最後一個。放不下的 at＝0。漏上的堂會自動往後移，用掉預留的時段。 */
+  /* 重新排：沒釘住的課全部重放。釘住（pin＝使用者自己搬過的）留在原地，過期或超過考試日才放開。
+     每場考試的總複習先佔住考前最後一個時段；其他時段輪流給「剩下的課 ÷ 剩下的時段」最急的那一科，所以幾科會穿插著上。
+     放不下的 at＝0。漏上的課在清單裡排前面，自動往後移並用掉預留的時段。 */
+  function fill(G, S, fair) {
+    const q = G.map(g => ({ g, n: 0 })), put = [];
+    S.forEach((s, i) => { let best = null, top = -1; q.forEach(z => { const left = z.g.con.length - z.n; if (!left || s.at >= z.g.end) return; let room = 0; for (let j = i; j < S.length && S[j].at < z.g.end; j++) room++; const v = fair ? left / room : 1e9 - z.g.end / DAY; if (v > top + 1e-9) { top = v; best = z; } }); if (best) put.push([best.g.con[best.n++], s]); });
+    return { put, miss: q.reduce((a, z) => a + z.g.con.length - z.n, 0) };
+  }
+  function arrange(P, now, list) {
+    const today = day0(ymd(now)), L = P.lessons.filter(x => !x.done); L.forEach(x => { if (x.pin && !(x.at >= today && x.at < limit(P, x))) x.pin = 0; if (!x.pin) x.at = 0; });
+    const held = new Set(L.filter(x => x.pin).map(x => ymd(x.at))), loose = L.filter(x => !x.pin), keys = [...new Set(loose.map(x => x.e))];
+    let S = list.filter(s => !held.has(ymd(s.at))), miss = 0;
+    const G = keys.map(k => { const a = loose.filter(x => x.e === k); return { end: limit(P, a[0]), con: a.filter(x => !x.review), rev: a.filter(x => x.review) }; }).sort((a, b) => a.end - b.end);
+    G.forEach((g, i) => { const need = G.slice(0, i + 1).reduce((a, y) => a + y.con.length, 0); g.rev.forEach(x => { const before = S.filter(s => s.at < g.end); if (before.length > need) { const s = before[before.length - 1]; x.at = s.at; x.min = s.min; S = S.filter(y => y !== s); } else miss++; }); });
+    let r = fill(G, S, true); if (r.miss && G.length > 1) { const z = fill(G, S, false); if (z.miss < r.miss) r = z; }
+    r.put.forEach(([x, s]) => { x.at = s.at; x.min = s.min; }); order(P); return { miss: miss + r.miss, spare: Math.max(0, S.length - r.put.length) };
+  }
+  /* 清單順序＝上課順序：上完的在前，再照日期，排不下的最後 */
+  const order = P => { P.lessons = P.lessons.map((x, i) => [x, i]).sort(([a, i], [b, j]) => a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : (a.at || Infinity) - (b.at || Infinity) || i - j).map(x => x[0]); };
+  /* 目前的安排都還成立就一堂都不動；有課過期、時段沒了才重新排。所以平常打開行事曆，東西不會自己跑掉 */
+  function settled(P, now, list) {
+    const today = day0(ymd(now)), S = new Map(list.map(s => [s.at, s])), seen = new Set(), L = P.lessons.filter(x => !x.done);
+    if (!L.every(x => { if (!x.at) return true; if (x.at < today || x.at >= limit(P, x)) return false; if (x.pin) return true; const s = S.get(x.at); if (!s || seen.has(x.at)) return false; seen.add(x.at); x.min = s.min; return true; })) return false;
+    const busy = new Set(L.filter(x => x.at).map(x => ymd(x.at)));   /* 排不下的：只要還有空的時段放得進去，就重新排 */
+    return L.every(x => x.at || !list.some(s => s.at < limit(P, x) && !busy.has(ymd(s.at))));
+  }
   function assign(P, now, list) {
-    const L = P.lessons.filter(x => !x.done), rev = L.filter(x => x.review), con = L.filter(x => !x.review);
-    P.lessons.forEach(x => { if (!x.done) { x.at = 0; } });
-    const S = list.slice(); let miss = 0;
-    const last = rev.length && S.length > con.length ? S.pop() : null;
-    con.forEach((x, i) => { if (S[i]) { x.at = S[i].at; x.min = S[i].min; } else miss++; });
-    rev.forEach(x => { if (last) { x.at = last.at; x.min = last.min; } else miss++; });
-    return { miss, spare: Math.max(0, S.length - con.length) };
+    if (!settled(P, now, list)) return arrange(P, now, list);
+    order(P); const busy = new Set(P.lessons.filter(x => !x.done).map(x => ymd(x.at))); return { miss: P.lessons.filter(x => !x.done && !x.at).length, spare: list.filter(s => !busy.has(ymd(s.at))).length };
+  }
+  /* 這場考試還能排幾堂（別科已經排好的不能被擠掉） */
+  function room(P, now, list, eid, keep) {
+    const base = JSON.parse(JSON.stringify(P)); base.lessons = base.lessons.filter(x => !x.done && (x.e !== eid || (keep || []).includes(x.id))); const m0 = arrange(JSON.parse(JSON.stringify(base)), now, list).miss;
+    let n = 0; for (; n < 60; n++) { const c = JSON.parse(JSON.stringify(base)); for (let i = 0; i <= n; i++) c.lessons.push({ id: 'z' + i, e: eid, t: '', secs: [], done: 0, at: 0, min: 0 }); if (arrange(c, now, list).miss > m0) break; } return n;
+  }
+
+  /* 使用者把一堂課搬到某一天。那天已經有課就兩堂對調；對調過去會超過那堂的考試日，就排在同一天的後面。 */
+  function canMove(P, now, x, k) { const d = day0(k); return d >= day0(ymd(now)) && d < limit(P, x); }
+  function move(P, now, id, k) {
+    const x = P.lessons.find(y => y.id === id), d = day0(k); if (!x || x.done || !canMove(P, now, x, k)) return false;
+    if (x.at && ymd(x.at) === k) return false;
+    const A = okAvail(P.avail), a = A[new Date(d).getDay()], y = P.lessons.filter(z => !z.done && z.at && ymd(z.at) === k).sort((p, q) => p.at - q.at)[0], old = x.at;
+    if (y && old && canMove(P, now, y, ymd(old))) { x.at = at(d, hm(y.at)); y.at = old; y.pin = 1; }
+    else x.at = after(P, d, a ? a.t : old ? hm(old) : usual(P));
+    if (!x.min) x.min = a ? a.min : 40; x.pin = 1; order(P); return true;
+  }
+  const usual = P => { const a = Object.values(okAvail(P.avail))[0]; return a ? a.t : '20:00'; };
+  /* 那天的 t 開始；已經有課就接在最後一堂之後十分鐘 */
+  const after = (P, d, t) => { const k = ymd(d), E = P.lessons.filter(z => !z.done && z.at && ymd(z.at) === k).map(z => z.at + (z.min || 40) * 6e4 + 6e5), v = Math.max(at(d, t), ...E); return ymd(v) === k ? v : at(d, '23:50'); };
+  /* 自己加一堂：不叫 AI，節用通用的四步，老師上課時照主題講 */
+  const STEPS = ['先看它在說什麼', '為什麼會這樣', '帶一個例子', '自己做一題'];
+  function add(P, now, k, t, eid) {
+    const d = day0(k), a = okAvail(P.avail)[new Date(d).getDay()], x = { id: uid('l'), e: eid || '', t: String(t).replace(/\s+/g, ' ').trim().slice(0, 24), secs: STEPS.slice(), sec: 0, done: 0, at: 0, min: a ? a.min : 40, pin: 1 };
+    if (!x.t || !canMove(P, now, x, k)) return null; x.at = after(P, d, a ? a.t : usual(P)); P.lessons.push(x); order(P); return x;
+  }
+
+  /* 簡單的話直接聽懂，不用叫 AI。聽不懂回 null */
+  const CN = { 零: 0, 〇: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  const num = s => { if (/^\d+$/.test(s)) return +s; const m = /^([一二兩三四五]?)(十?)([一二兩三四五六七八九]?)$/.exec(s); if (!m || !s) return NaN; return m[2] ? (m[1] ? CN[m[1]] : 1) * 10 + (m[3] ? CN[m[3]] : 0) : s.length === 1 ? CN[s] : NaN; };
+  const N = '(\\d{1,2}|[一二兩三四五六七八九十]{1,3})';
+  function date(s, now) { const m = new RegExp('^' + N + '(?:月|/)' + N + '[日號号]?').exec(s); if (!m) return null; const mo = num(m[1]), d = num(m[2]), y = new Date(now).getFullYear(); for (const q of [y, y + 1]) { const t = day0(q + '-' + mo + '-' + d); if (t > day0(ymd(now))) return { k: ymd(t), rest: s.slice(m[0].length) }; } return null; }
+  const cut = s => { const m = /^([^，,、。：:\s]{2,8})[，,、：:\s]+(.{2,300})$/.exec(s.trim()); return m ? { subject: m[1], scope: m[2].trim() } : null; };
+  const wdays = s => { if (/^每天/.test(s)) return [[0, 1, 2, 3, 4, 5, 6], s.slice(2)]; if (/^平日/.test(s)) return [[1, 2, 3, 4, 5], s.slice(2)]; if (/^週末|^周末/.test(s)) return [[6, 0], s.slice(2)]; const m = /^(?:每?(?:週|周|星期|禮拜))([一二三四五六日天](?:[、和跟到]?(?:週|周|星期|禮拜)?[一二三四五六日天])*)/.exec(s); if (!m || /到/.test(m[1])) return null; return [[...new Set(m[1].replace(/天/g, '日').split('').map(c => WK.indexOf(c)).filter(i => i >= 0))], s.slice(m[0].length)]; };
+  function hear(kind, text, now) {
+    let s = String(text || '').replace(/^(我|我們|那|就)+/, '').replace(/[。！!？?]+$/, '').trim(); if (!s) return null;
+    if (kind === 'exam') { if (/^(沒有|沒|不用|不)(要)?考(試)?$/.test(s)) return { no_exam: true }; const d = date(s, now); if (!d) return null; const r = d.rest.replace(/^(要)?(考試?|期末考?|期中考?)/, '').replace(/^[，,\s]+/, ''); if (!r) return { exam: d.k }; const c = cut(r); return c ? Object.assign({ exam: d.k }, c) : /^[^，,、\s]{2,6}$/.test(r) ? { exam: d.k, subject: r } : null; }
+    if (kind === 'scope') return cut(s.replace(/^(要)?考/, ''));
+    if (kind === 'level') return { level: s.slice(0, 80) };
+    if (kind === 'avail') { const w = wdays(s); if (!w) return null; const m = new RegExp('^(?:的)?(早上|上午|中午|下午|傍晚|晚上)?' + N + '(?:點|:)(半|\\d\\d)?(?:左右)?(?:[，,\\s]*(?:一次|每次|上)?(\\d{2,3})分鐘?)?$').exec(w[1]); if (!m) return null; let h = num(m[2]); if (/下午|傍晚|晚上/.test(m[1] || '') && h < 12) h += 12; if (!(h < 24)) return null; return { avail: w[0].map(d => ({ d, t: pad(h) + ':' + (m[3] === '半' ? '30' : m[3] || '00'), min: +m[4] || 40 })) }; }
+    if (kind === 'change') { const no = /^(不行|不可以|沒空|不能|有事|不能上課?|不上課?)$/; const d = date(s, now); if (d && no.test(d.rest)) return { off: [d.k] }; const w = wdays(s); if (w && no.test(w[1])) return { drop: w[0] }; }
+    return null;
   }
   const points = (P, rate) => Math.round(P.lessons.filter(x => !x.done && x.at).reduce((a, x) => a + x.min / 60 * rate, 0));
 
@@ -5285,14 +5373,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const a = (j && Array.isArray(j.lessons) ? j.lessons : []).map(x => ({ t: s(x && x.t, 24), secs: (Array.isArray(x && x.secs) ? x.secs : []).map(y => s(y, 24)).filter(Boolean).slice(0, 6), sec: 0, done: 0, at: 0, min: 0 })).filter(x => x.t && x.secs.length >= 2);
     return a.length && a.length <= max ? a : null;
   }
-  const review = P => ({ t: '考前總複習', secs: ['把整份範圍串成一條線', '最容易錯的地方', '綜合題練一遍'], sec: 0, done: 0, at: 0, min: 0, review: 1 });
-  const next = P => P.lessons.filter(x => !x.done).sort((a, b) => (a.review || 0) - (b.review || 0))[0] || null;
+  const review = () => ({ t: '考前總複習', secs: ['把整份範圍串成一條線', '最容易錯的地方', '綜合題練一遍'], sec: 0, done: 0, at: 0, min: 0, review: 1 });
+  const next = P => P.lessons.filter(x => !x.done).sort((a, b) => (a.at || Infinity) - (b.at || Infinity) || (a.review || 0) - (b.review || 0))[0] || null;
 
-  const api = { DAY, ymd, day0, addDays, label, hm, WK, okAvail, slots, afford, shape, assign, points, lessons, review, next };
+  const api = { DAY, STEPS, retire, plain, ymd, day0, addDays, at, label, hm, WK, uid, upgrade, examOf, limit, nearest, okAvail, slots, afford, shape, arrange, settled, assign, order, room, canMove, move, add, hear, points, lessons, review, next };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.a509308148.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.ef03a7b3ee.js"></script><script id="ntFeel">
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.e3b05b5cc5.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.9c52472399.js"></script><script id="ntFeel">
 /* 每種外觀自己的手感（12/28 Richard：加強不同介面各自的交互方式）。
    根因：五種外觀以前只有顏色和邊框不同，按下去都是同一圈光、選取都是同一塊底滑過去，所以用起來像同一套介面換色。
    操作的位置、手勢都一樣，換外觀不用重學；變的是「按下去發生什麼」：
@@ -5367,7 +5455,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   };
 })();
 
-</script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.07848d3ba8.js"></script><script id="ntMergeL">
+</script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.3b3033abb7.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };

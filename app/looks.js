@@ -89,7 +89,7 @@
   ${S('paper')} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(190,68,44,.4)!important}${S('paper')} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:#be442c!important}
   ${S('chalk')} body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn{outline:2px dashed rgba(255,246,240,.5);outline-offset:4px}
   ${S('chalk')} body.ux.ui2[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{opacity:0!important}
-  ${S('chalk')} #lnHome h1{-webkit-mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px;mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px}`;   /* 大標題是用粉筆寫的：字裡面有沒塗滿的顆粒 */
+  ${S('chalk')} #lnHome h1{-webkit-mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px,linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4));mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px,linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4))}@media(max-width:700px){${S('chalk')} #lnHome h1{-webkit-mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px,linear-gradient(rgba(0,0,0,.66),rgba(0,0,0,.66));mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px,linear-gradient(rgba(0,0,0,.66),rgba(0,0,0,.66))}}`;   /* 大標題是用粉筆寫的：字裡面有沒塗滿的顆粒 */
 
   let flowOn = true; try { flowOn = localStorage.getItem('nt_flow') !== '0'; } catch (e) {}
   /* 流動的光。原本三團各佔一整層，畫面靜止時也要一直疊三層滿版半透明，筆記頁用電多一倍以上；

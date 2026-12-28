@@ -54,7 +54,7 @@ new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,a
   };
 })();
 
-</script><script id="ntMerge" charset="utf-8" src="mixa/v/notes0.937f8c91be.js"></script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv" charset="utf-8" src="mixa/v/notes1.30b80f46ce.js"></script><script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>
+</script><script id="ntMerge" charset="utf-8" src="mixa/v/notes0.71a84fe93e.js"></script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv" charset="utf-8" src="mixa/v/notes1.30b80f46ce.js"></script><script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>
 
 <meta name="theme-color" content="#12346e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -389,7 +389,7 @@ return SKIN[P.id] && P.id !== 'dark' ? P.id : P.id !== 'custom' && P.dark ? 'dar
     ink: g => g ? g.background ? g.paper.color : view(window.__nqPaperView ? window.__nqPaperView(g.paper) : g.paper).color : '#ffffff',   /* 這一頁的筆跡要當成寫在什麼顏色上 */
     chalk: c => k === 'chalk' && c === SKIN.chalk.color,
     /* 粉筆的顏色都帶一點白粉 */
-    col: (c, on) => { if (!api.chalk(on)) return c; let v = cm.get(c); if (!v) { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c); cm.set(c, v = m ? '#' + m.slice(1).map(h => Math.round(parseInt(h, 16) * .66 + 250 * .34).toString(16).padStart(2, '0')).join('') : c); } return v; },
+    col: (c, on) => { if (!api.chalk(on)) return c; let v = cm.get(c); if (!v) { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c); cm.set(c, v = m ? '#' + m.slice(1).map(h => Math.round(parseInt(h, 16) * .56 + 250 * .44).toString(16).padStart(2, '0')).join('') : c); } return v; },
     tex: (g, w, h, p) => { if (p && p.skin === 'chalk') { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(smear(), 0, 0, w, h); g.restore(); } },
     /* 貼在頁面上的圖（題目的附圖多半是透明底、黑線）：深色紙上先墊一塊原本的紙 */
     pad: (g, p, x, y, w, h) => { if (!p || !p.skin || p.skin === 'paper') return; g.save(); g.fillStyle = '#fcfaf5'; g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill(); g.restore(); },
@@ -3524,7 +3524,7 @@ document.addEventListener('click', function (e) {
 })();
 
 </script>
-<script id="ntGold" charset="utf-8" src="mixa/v/notes8.de850168f5.js"></script><script id="ntFeel">
+<script id="ntGold" charset="utf-8" src="mixa/v/notes8.d57731125f.js"></script><script id="ntFeel">
 /* 每種外觀自己的手感（12/28 Richard：加強不同介面各自的交互方式）。
    根因：五種外觀以前只有顏色和邊框不同，按下去都是同一圈光、選取都是同一塊底滑過去，所以用起來像同一套介面換色。
    操作的位置、手勢都一樣，換外觀不用重學；變的是「按下去發生什麼」：
@@ -3599,7 +3599,7 @@ document.addEventListener('click', function (e) {
   };
 })();
 
-</script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.4fbcae75da.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes10.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes11.017357a39a.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes12.1a36d00cb0.js"></script><script>
+</script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.f52b198724.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes10.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes11.017357a39a.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes12.1a36d00cb0.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。

@@ -32,7 +32,7 @@ return SKIN[P.id] && P.id !== 'dark' ? P.id : P.id !== 'custom' && P.dark ? 'dar
     ink: g => g ? g.background ? g.paper.color : view(window.__nqPaperView ? window.__nqPaperView(g.paper) : g.paper).color : '#ffffff',   /* 這一頁的筆跡要當成寫在什麼顏色上 */
     chalk: c => k === 'chalk' && c === SKIN.chalk.color,
     /* 粉筆的顏色都帶一點白粉 */
-    col: (c, on) => { if (!api.chalk(on)) return c; let v = cm.get(c); if (!v) { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c); cm.set(c, v = m ? '#' + m.slice(1).map(h => Math.round(parseInt(h, 16) * .66 + 250 * .34).toString(16).padStart(2, '0')).join('') : c); } return v; },
+    col: (c, on) => { if (!api.chalk(on)) return c; let v = cm.get(c); if (!v) { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c); cm.set(c, v = m ? '#' + m.slice(1).map(h => Math.round(parseInt(h, 16) * .56 + 250 * .44).toString(16).padStart(2, '0')).join('') : c); } return v; },
     tex: (g, w, h, p) => { if (p && p.skin === 'chalk') { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(smear(), 0, 0, w, h); g.restore(); } },
     /* 貼在頁面上的圖（題目的附圖多半是透明底、黑線）：深色紙上先墊一塊原本的紙 */
     pad: (g, p, x, y, w, h) => { if (!p || !p.skin || p.skin === 'paper') return; g.save(); g.fillStyle = '#fcfaf5'; g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill(); g.restore(); },

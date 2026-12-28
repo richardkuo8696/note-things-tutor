@@ -195,8 +195,8 @@
   /* 選到的那一列自己有樣子，底下不要再墊一塊灰、也不要再畫分隔線 */
   css.push(`${up('html.gd', '#ntFiles #nfSel')}{background:none!important}\n${up('html.gd', '#ntFiles #nfList .nfItem.cur', '::after')}{display:none!important}`);
   css.push(`${up('html.gd', '#ntAgentPanel .row button.x')}{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}\n${up('html.gd[data-lk]', '#nqPg')}{--nqA:var(--gdLn)}${up('html.gd[data-lk]', '#nqPg .sq .ix')}{background:var(--gdF)!important;color:var(--gdLn)!important}\n${up('html.gd[data-lk]', '#nqPg .tc.cur .im')}{box-shadow:0 0 0 2.5px var(--gdLn)!important}`);
-  /* 設定底部那排鍵是黏住的，底色要蓋到最底，不然往下捲時最後 9px 會露出後面的字（12/28）。面板底邊的裝飾線由 --ktB 補回來，左右各讓 18px 給圓角和角框 */
-  css.push(`${up('html.gd', '#settings.lnSec>.row:has(#sclose),#ntHo .hoMini .hoTiny')}{background:var(--ktB,linear-gradient(transparent,transparent) 0 0/0 0),linear-gradient(180deg,transparent,var(--gdPanF) 34%) 50% 0/calc(100% - 36px) calc(100% - 1.5px) no-repeat!important}`);
+  /* 設定底部那排鍵是黏住的，底色要蓋到最底，不然往下捲時最後 9px 會露出後面的字（12/28）。面板底邊的裝飾線由 --ktB 補回來，最底下左右各讓 26px 給圓角和角框 */
+  css.push(`${up('html.gd', '#settings.lnSec>.row:has(#sclose),#ntHo .hoMini .hoTiny')}{background:var(--ktB,linear-gradient(transparent,transparent) 0 0/0 0),linear-gradient(180deg,transparent,var(--gdPanF) 34%) 50% 0/calc(100% - 52px) calc(100% - 1.5px) no-repeat,linear-gradient(180deg,transparent,var(--gdPanF) 34%) 50% 0/calc(100% - 36px) calc(100% - 9px) no-repeat!important}`);
 
   css.push(`${up(L('paper'), '#ntFiles #nfList .nfItem.cur')}{background-size:calc(100% - 4px) 96%!important}`);   /* 兩行字都要在螢光筆裡面 */
   /* 黑板的檔案列：選到的那列左邊一道粉筆、底下抹開一層粉，不要一條線壓在下一排卡片上 */
