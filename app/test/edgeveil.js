@@ -22,6 +22,8 @@ const { open, sleep } = require('./h');
   /* 跳動：捲動的每一格，化開的畫面都是同一格畫的 */
   r = await run(async () => { const e = __hnqEditor(), raw = WebGLRenderingContext.prototype.clear; let n = 0, f = 0, cam = ''; WebGLRenderingContext.prototype.clear = function (...q) { if (this.canvas === __ntVeil.cv) n++; return raw.apply(this, q); }; const fr = e.frame; e.frame = function (t) { const b = n, z = fr.call(this, t), c = this.cam.x + ',' + this.cam.y; if (c !== cam) { if (cam) f += n > b ? 1 : 100; cam = c; } return z; }; window.__fin = () => { e.frame = fr; WebGLRenderingContext.prototype.clear = raw; return f; }; });
   for (let i = 0; i < 12; i++) { await m.wheel(0, i < 6 ? -14 : 14); await sleep(40); } await sleep(300); r = await run(() => __fin()); ok('捲動的每一格都跟著畫，不慢一格', r > 3 && r < 100, r);
+  /* 橫拿矮：範圍小、糊得少；轉成直拿恢復原本大小，轉回來再收小 */
+  const len = () => run(() => { for (let y = 170; y > 60; y--) if (__px(420, y)[3] > 2) return y; return 0; }), d = []; d.push(await len()); for (const [w, h] of [[800, 1280], [1280, 800]]) { await pg.setViewportSize({ width: w, height: h }); await sleep(1500); await run(() => { const e = __hnqEditor(); e.cam.y = -300; }); d.push(await len()); } ok('橫拿收小、直拿照舊，轉方向會跟著換', d[0] < 100 && d[1] > 115 && d[2] === d[0], d);
   ok('沒有錯誤', !a.errs.length, a.errs);
   console.log(bad ? bad + ' 項不過' : '全部通過'); process.exit(bad ? 1 : 0);
 })();

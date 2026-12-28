@@ -30,7 +30,7 @@
   #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
   /* 12/28 Richard：像 Vision Pro、不要過於凸顯。最靠邊接得上底色，往內很快變淡，尾巴拉長到看不出在哪裡結束 */
   #lnEd::before,#lnEd::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(116px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(color-mix(in srgb,var(--e) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--e) 81.2%,transparent) 8.3%,color-mix(in srgb,var(--e) 64.6%,transparent) 16.7%,color-mix(in srgb,var(--e) 50.1%,transparent) 25.0%,color-mix(in srgb,var(--e) 37.8%,transparent) 33.3%,color-mix(in srgb,var(--e) 27.4%,transparent) 41.7%,color-mix(in srgb,var(--e) 18.9%,transparent) 50.0%,color-mix(in srgb,var(--e) 12.2%,transparent) 58.3%,color-mix(in srgb,var(--e) 7.2%,transparent) 66.7%,color-mix(in srgb,var(--e) 3.6%,transparent) 75.0%,color-mix(in srgb,var(--e) 1.4%,transparent) 83.3%,color-mix(in srgb,var(--e) 0.3%,transparent) 91.7%,transparent)}
-  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}
+  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}#lnEd.lnW::before{height:calc(84px + var(--lnS,0px))}#lnEd.lnW::after{height:66px}   /* 橫拿收小（12/28 18:27） */
   /* 內容自己化開的那一張由 app/edge-veil.js 畫；這裡只有位置。黑或白的漸層疊在上面，淡淡的 */
   #lnEd canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
@@ -249,6 +249,8 @@
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
   const edg = el('div', 'lnEd'); edg.setAttribute('aria-hidden', 'true');
+  /* 看整個 App 是不是橫的，不看這一頁：橫拿並排時這一頁是直的，但一樣矮 */
+  const wide = () => { let w = innerWidth, h = innerHeight; try { w = parent.innerWidth; h = parent.innerHeight; } catch (e) {} if (w && h) edg.classList.toggle('lnW', w > h); }; wide(); addEventListener('resize', wide); edg.__wide = wide;
   window.__lnEdge = edg;   /* app/edge-veil.js 往裡面放模糊的畫布 */
   const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
