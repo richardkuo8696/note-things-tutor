@@ -257,6 +257,7 @@
   function clash(x, N) {
     const c = clause(x), p = nkey(c.replace(LINK, '')); const k = [...new Set(N.map(e => e.key))].sort((a, b) => b.length - a.length).find(q => p.endsWith(q) && !(/^[A-Za-z]/.test(q) && /[A-Za-z\d]/.test(p[p.length - q.length - 1] || ''))); if (!k) return '';
     const L = N.filter(e => e.key === k && compat(e.x.dim, x.dim)); if (!L.length || has(x, L.map(e => e.x))) return '';
+    if (x.dim === '°' && /(落後|領先|超前|相差|夾角|比.{1,6}[慢快晚早])/.test(c)) return '';   /* 「電壓落後電流 90 度」是兩個量差多少，不是電流的角度 */
     if (x.dim === '°' && [x].concat(L.map(e => e.x)).some(y => y.si === 360 || y.si === 180)) return '';   /* 一圈、半圈是在比較或換算，不是這個角的值（12/28 輻角 360 度和 53 度被當成互相矛盾，丟掉一段） */
     /* 會變的量（電容電壓、速度…）在不同時刻本來就不同值：這句有講時間或條件就不算衝突；元件的值不會變 */
     if (!L.some(e => e.el) && (VARY.test(k) || WHEN.test(p.slice(0, p.length - k.length)))) return ''; return '「' + k + '」一邊是 ' + L[0].x.txt + '，一邊是 ' + x.txt;
@@ -424,7 +425,7 @@
       for (const r of arr(b.calc)) {
         let ex, rs; if (Array.isArray(r)) [ex, rs] = r; else if (isO(r)) { ex = r.e ?? r.expr; rs = r.v ?? r.r; } else { const k = str(r).lastIndexOf('='); ex = str(r).slice(0, k); rs = str(r).slice(k + 1); } if (ex == null || rs == null || rs === '') continue; ex = String(ex); calc.push([cut(ex, 120), String(rs)]);
         const R = nums(String(rs).replace(/^\s*[-−]/, ''))[0], vs = []; if (!R) continue; CA.push(R); for (const t of exprs(ex)) for (const o of [{}, { log10: 1 }, { deg: 1 }]) try { vs.push(calcEval(t, o).v); } catch (e) { } if (!vs.length) continue;
-        const fits = v => !R.raw && Math.abs(v) < 1e-9 || sameVal(R, val(v)) || [1e3, 1e-3, 1e6, 1e-6, 1e9, 1e-9, 1e12, 100].some(m => sameVal(R, val(v * m)) || R.raw && Math.abs(Math.abs(v * m) / R.raw - 1) < .01) || Math.abs(Math.abs(v) - R.raw) <= .01 * Math.abs(v);
+        const fits = v => !R.raw && Math.abs(v) < 1e-5 /* 算式的角度只寫到小數六位，抵消後會剩一點點 */ || sameVal(R, val(v)) || [1e3, 1e-3, 1e6, 1e-6, 1e9, 1e-9, 1e12, 100].some(m => sameVal(R, val(v * m)) || R.raw && Math.abs(Math.abs(v * m) / R.raw - 1) < .01) || Math.abs(Math.abs(v) - R.raw) <= .01 * Math.abs(v);
         if (!vs.some(fits)) { s.wrong.push(R); return no('算錯：' + cut(ex, 40) + ' 是 ' + +vs[0].toPrecision(5) + '，寫成 ' + rs); }
       }
       const CL = [].concat(...said.map(t => claims(t))); if (s.wrong.length && CL.some(x => has(x, s.wrong) && !has(x, V.concat(CA)))) return no('用到前面算錯的數'); const FN_ = factNames(s.facts).concat(...s.facts.map(f => pairsIn(f.v)));
@@ -451,6 +452,12 @@
       const h = find(st); if (h) return h.run || Promise.resolve(true); if (!st || !room() || busyN() > 1) return Promise.resolve(false); c = Object.assign({}, c); if (c.sec == null) c.sec = st.sec; if (!c.outline) c.outline = st.secs;
       const s = { stamp: st, name: secNm(c, c.sec), facts: [], beats: [], K: [], N: [], last: {}, wrong: [], board: isO(c.board) ? c.board : {}, done: false, dead: false }; SH.push(s); while (SH.length > 5) kill(SH.shift());
       return s.run = write(s, c, o || {}).catch(e => { log('教案', '出錯：' + String(e && e.message || e).slice(0, 60)); return false; }).then(ok => { s.run = null; if (s.dead) return false; s.done = true; if (!ok) { SH = SH.filter(x => x !== s); fail.push({ st, t: now() }); while (fail.length > 6) fail.shift(); } return ok; });
+    }
+    /* 課前備好的一節（早就核對過、看過圖）：直接放進來，不叫 Sonnet。已經有就不動 */
+    function put(st, d, name) {
+      if (!st || find(st) || !d || !arr(d.beats).length) return false; const bs = cp(d.beats), fs = facts(d.facts || []), s = { stamp: st, name: name || '', facts: fs, beats: bs, K: factVals(fs), N: factNames(fs).concat(...fs.map(f => pairsIn(f.v))), last: {}, wrong: [], board: {}, done: true, dead: false, run: null, ready: true };
+      bs.forEach(b => { b.st = 'todo'; const see = (id, p) => { const o = s.last[id], q = s.last[id] = merge(patchOf(o, p) ? o : {}, p), v = panelVals(q); s.K.push(...v.L); s.N.push(...v.N); }; Object.entries(b.fig || {}).forEach(e => see(...e)); (b.move || []).forEach(m => Object.entries(m || {}).forEach(e => see(...e))); }); s.K.push(...nums(JSON.stringify(bs)));
+      SH.push(s); while (SH.length > 5) kill(SH.shift()); return true;
     }
     const want = st => !!st && !find(st) && room() && busyN() < 2 && !fail.some(f => eq(f.st, st) && now() - f.t < 60000), usable = st => { const s = st && find(st); return s && s.beats.length ? s : null; };
     const sheet = st => { const s = usable(st); return s ? { facts: s.facts, beats: s.beats, n: s.beats.length, done: s.done } : null; };
@@ -572,7 +579,7 @@
       const m = S.t1.slice().sort((a, b) => a - b), md = m.length ? (m[(m.length - 1) >> 1] + m[m.length >> 1]) / 2000 : 0, P = S.path, ed = P.end || 0, lv = P.live || 0, C = Object.entries(S.cut).map(([k, v]) => k + ' ' + v).join('、'), all = Object.values(P).reduce((a, b) => a + b, 0) + S.none;
       return '混合：照教案教 ' + (P.teach || 0) + '、回答 ' + (P.tell || 0) + '、現寫 ' + lv + '、換節 ' + ((P.sec || 0) + ed) + '、停 ' + (P.wait || 0) + '、沒接成 ' + S.none + (S.late ? '（逾時 ' + S.late + '）' : '') + '、中止 ' + S.ab + '（現寫佔 ' + (all ? Math.round((lv + S.none) / all * 100) : 0) + '%）｜聽懂中位 ' + md.toFixed(1) + ' 秒｜教案 ' + S.notes + ' 份，' + S.w + ' 段、丟 ' + S.lost + ' 段｜Haiku 講 ' + S.hai + ' 字、補教案原句 ' + S.fill + ' 字、漏講 ' + S.miss + ' 句｜擋下' + (C ? '：' + C : ' 0');
     }
-    return { notes, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
+    return { notes, put, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
   }
   lib._t = { read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK, mathAns };
   root.__mixLib = lib; if (typeof module !== 'undefined' && module.exports) module.exports = lib;

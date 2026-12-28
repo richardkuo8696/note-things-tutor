@@ -3657,7 +3657,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.fe188ea2f2.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.57c3885d8c.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -4581,7 +4581,7 @@ const SBV=(()=>{
      talk 放行的字跟現寫的分鏡同一種格式，走同一條念稿、畫圖的路。
      MS.pend＝正在等他回答的題目（連同對錯依據、答錯幾次）；MS.ep 換主題、改大綱、改教法要求就加一，舊教案自動不能用；
      MS.ex＝教案作廢前就已經整節教完的那一節；MS.part＝講到一半被打斷的那一段 ── */
-  const MS={ep:0,pend:null,ex:null,part:null,leads:[],df:null,sj:new WeakMap(),fill:0,hx:new WeakSet(),nw:[],closed:null};
+  const MS={ep:0,pend:null,ex:null,part:null,leads:[],df:null,sj:new WeakMap(),fill:0,hx:new WeakSet(),nw:[],closed:null,rdx:new WeakSet()};
   const msX=()=>({call:o=>Claude.call(o),log:tlog,now:()=>Date.now(),same:(x,y)=>askSame(x,y),figErr:msFigErr,figText:msFigTxt});
   window.__mixMS=()=>{const v=ML?msView():{},s=v.s,n=v.st&&msNext(v.st),p=msPend();return {fin:!!v.fin,ep:MS.ep,pend:p&&{q:p.q,key:p.key,tries:p.tries,of:p.of||'',sec:p.sec,up:msUp(p)},st:s?s.beats.map(b=>b.st):null,done:!!(s&&s.done),ex:!!v.ex,next:!!(n&&ML.has(n)),ready:!!(s&&s.done),cuts:HS.slice(-6).map(x=>x.cutK),board:A?Object.keys(endPanels(A)):[],busy:!!(ML&&ML.busy())};};
   window.__mixStats=()=>{try{return ML&&ML.stats?ML.stats():'';}catch(e){return '';}};
@@ -4608,6 +4608,23 @@ const SBV=(()=>{
   function msStamp(fin){if(!OLON()||!OL.secs||OL.plans||MAT.on||OL.cur>=OL.secs.length&&!fin)return null;if(!MS.sj.has(OL.secs))MS.sj.set(OL.secs,subjNow());return {secs:OL.secs,sec:Math.min(OL.cur,OL.secs.length-1),sj:MS.sj.get(OL.secs),epoch:MS.ep};}
   const msNext=st=>st&&st.sec+1<st.secs.length?Object.assign({},st,{sec:st.sec+1}):null;
   /* ex＝這一節的每一段都教過了；fin＝整份大綱都教完了（用最後一節的教案回答他） */
+  /* 課前備好的教案（mixa/ready/）：常見主題 Sonnet 先寫好、看過圖改好，上課直接拿來用，不用等它現寫。
+     他只說要學這個主題（沒有別的要求）才用；要求學法、問小問題、選別條路線，都照舊現寫。localStorage mixa_ready=0 關 */
+  const RD=()=>LSG('mixa_ready')==='0'?[]:window.__mixReady||[],rdT=x=>String(x||'').replace(/[，。！？,.!?、\s]/g,'');
+  const rdSecs=d=>d.secs.map(olT),rdOf=L=>(L&&RD().find(d=>rdSecs(d).join('|')===L.join('|')))||null;
+  const RDW='老師|你好|哈囉|嗨|嗯|好|那|今天|現在|開始|接下來|換成|換|改成|改|我們|可不可以|可以|能不能|麻煩|幫我|請|你|我|想要|想|要|來|先|去|複習|學習|認識|了解|介紹|教|學|上課|上|講解|講|看|一下|一點|關於|會|這個|的|內容|部分|單元|觀念|概念|課|主題|電路學|電子學|數位邏輯|微積分|數學|經濟學|吧|嗎|啊|喔|了|謝謝|不好';
+  function rdHit(u){u=rdT(u);if(!u||u.length>30||!(/教|學|複習|認識|了解|介紹|上|講|看|換/.test(u)||!OL.secs&&!OL.plans&&!msPend()))return null;return RD().find(d=>{const L=u.match(new RegExp('(?:'+d.re+')','g'));return !!L&&L.some(m=>new RegExp('^(?:'+RDW+')*$').test(u.replace(m,'')));})||null;}
+  if(MXF)window.__mixRdHit=rdHit;
+  /* 選第一條（備好的那條）：聽得很清楚才算，其他的照舊交給 Sonnet 聽 */
+  function rdPick(u){const P=OL.plans,d=P&&P.length===2&&rdOf(P[0].secs);u=rdT(u);if(!d||!u||u.length>16||/[二三四2-4]|後面|最後|不|別|換|另|為什麼|什麼|怎麼|哪|快|慢|簡單|考|題|跳|差/.test(u))return null;const hit=p=>plHit(u,p);return /^(老師|好|嗯|那|就|我|想|要|選|先|走)*(第(一|1)(條|個|種)?|(一|1)(條|號)?|前面(那)?(條|個)?|你(來|幫我)*(決定|選|挑)|都(可以|行|好)|隨便|隨你)(路線|好了|吧|的|就好|謝謝)*$/.test(u)||hit(P[0])&&!hit(P[1])?d:null;}
+  /* 這份大綱是備好的：幾節的教案一次放進去。同一份大綱只放一次，之後他要重聽、改教法，照舊由 Sonnet 重寫 */
+  function rdPut(){const st=msStamp();if(!st||!ML.put||MS.rdx.has(OL.secs))return;const d=rdOf(OL.secs);if(!d)return;MS.rdx.add(OL.secs);let n=0;d.sheets.forEach((x,i)=>{if(i>=st.sec&&ML.put(Object.assign({},st,{sec:i}),x,d.secs[i]))n++;});if(n)tlog('教案','「'+d.topic+'」課前備好了，直接用（'+n+' 節）');}
+  /* 給路線也不用叫 AI：一格對照、問他走哪條 */
+  function rdPlans(a,P0,d){msDrop('給備好的路線');const L=[{name:olT(d.name),secs:rdSecs(d)},{name:olT(d.alt.name),secs:d.alt.secs.map(olT)}];OL.plT=Date.now();OL.plans=L;OL.secs=null;OL.name='';OL.cur=0;OL.skip=false;olDraw();tlog('大綱','「'+d.topic+'」課前備好了，給 2 條路線');
+    const D={do:'tell',j:'none'},R={do:'tell',j:'none',cutBy:'',ask:null},t={st:null,stu:P0.stu,p:null,up:false,meta:{},t0:T(),D,R,on:null,run:Promise.resolve(R)};
+    t.text=JSON.stringify({title:d.topic,frames:[{say:(a.lead?'':'好，我們來看'+d.topic+'。')+'有兩條路可以走：第一條「'+L[0].name+'」，第二條「'+L[1].name+'」。',show:{rd:{kind:'compare',cols:L.map((p,i)=>({title:(i+1)+'. '+p.name,color:i?'橘':'藍',items:p.secs}))}}}],ask:'你想走哪一條？'});
+    a.meta=t.meta;a.mx={t,D,st:null,teach:false,p:null,right:false};return {t,user:P0.user};}
+  function rdTake(){const p=OL.plans[0];msDrop('選了路線');OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}log('MIX A','大綱：選了「'+p.name+'」（'+OL.secs.length+' 節）');olDraw();}
   function msView(){const st=msStamp(1),s=st&&ML?ML.sheet(st):null,fin=!!st&&OL.cur>=OL.secs.length;return {st,s,fin,todo:s&&!fin?s.beats.filter(b=>b.st==='todo').length:0,ex:!!st&&(fin||!!(s&&s.done&&s.beats.every(b=>b.st!=='todo'))||!!(MS.ex&&MS.ex.secs===OL.secs&&MS.ex.sec===OL.cur))};}
   const msHeard=x=>(x.mxL||'')+(x.cutK!=null?x.said.slice(0,x.cutK+1):x.said).join('')+(x.cutK==null&&x.askSaid?' '+x.askSaid:'');
   const msSaid=()=>HS.slice(HS0).filter(x=>x.mxS===OL.secs&&x.mxK===OL.cur&&x.said.length).map(msHeard).join('\n').slice(-2500);
@@ -4642,7 +4659,7 @@ const SBV=(()=>{
   function dfDrop(){const d=MS.df;MS.df=null;if(d)msKill(d.t);}
   const msKey=(job,prevA)=>{const p=msPend();return [prevA,prevA&&prevA.cutK,p,msUp(p),MS.ep,subjNow(),OL.secs,OL.cur,OL.plans];};
   /* 提早想：他字停住就先問，字先收著，什麼都不改 */
-  function dfStart(job,a,P0,hctx){if(!ML||!msPlain(job,a,P0)||a.lead||a.rx||a.jump!=null||msRef(P0.stu)||msQuiet(job,a,P0)&&!msView().todo)return;const q=msQuiet(job,a,P0),t=msOpen(q?'':P0.stu,a,A,CUT);if(!t)return;MS.df={req:job.req,k:msKey(job,A),q,t};tlog('提早想','字停住了，先想怎麼接');}
+  function dfStart(job,a,P0,hctx){if(!ML||!msPlain(job,a,P0)||a.lead||a.rx||a.jump!=null||msRef(P0.stu)||P0.stu&&(rdHit(P0.stu)||rdPick(P0.stu))||msQuiet(job,a,P0)&&!msView().todo)return;const q=msQuiet(job,a,P0),t=msOpen(q?'':P0.stu,a,A,CUT);if(!t)return;MS.df={req:job.req,k:msKey(job,A),q,t};tlog('提早想','字停住了，先想怎麼接');}
   /* 這一節都教完了、他正在回答最後一題：下一節的第一段也先請好，答對就直接接上，中間不用等 */
   const FINT='（大綱每一節都教完了，現在是他在複習、追問。答對或問得到答案的，用 tell 具體回應他；真的要新內容、練習題、換主題才用 live。）';
   function msOpen(stu,a,prevA,cut,more){const v=msView(),t=msTalk(v.st,stu,a,prevA,cut,{more:[v.fin&&stu?FINT:'',more].filter(Boolean).join('\n')});if(t&&stu&&v.ex&&!v.fin){const n=msNext(v.st);if(n&&(ML.sheet(n)||{}).done)t.t2=msTalk(n,'',a,prevA,null,{more:'學生：'+stu.slice(0,300)+'\n老師已經用一句話回應他了。你不要再回應，直接從新的一節講起。'});}return t;}
@@ -4672,12 +4689,15 @@ const SBV=(()=>{
     const cut=ms0.cut,okRx=!!(a.rx&&a.rx.k==='ok'),said=()=>a.rx?'':a.mxL||'',live=l=>({user:msUser(a,P0,l==null?said():l)});
     const redo=()=>{CUT=cut;if(window.__hoDone)window.__hoDone.told=ms0.ho;P0=prep(job,a,prevA,h.ctx);};
     const lead=say=>{if(!say)return;h.ack(say,true,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句',say);},fill=k=>{if(!a.mxL)lead(msFill(k));};
-    try{if(a.rx)a.mxL=a.rx.t;let v=msView();if(a.lead||(a.rx&&!okRx&&a.jump==null&&!v.s)||(!P0.stu&&!msQuiet(job,a,P0))||msRef(P0.stu)){dfDrop();return live();}
+    try{if(a.rx)a.mxL=a.rx.t;const free=!a.rx&&a.jump==null&&!!P0.stu,rd=free?rdHit(P0.stu):null,rp=free&&!rd?rdPick(P0.stu):null;
+      if(rd&&rdOf(OL.secs)!==rd&&!(OL.plans&&rdOf(OL.plans[0].secs)===rd)){dfDrop();return rdPlans(a,P0,rd);}
+      if(rp){dfDrop();rdTake();}rdPut();let v=msView();if(!rp&&(a.lead||(a.rx&&!okRx&&a.jump==null&&!v.s)||(!P0.stu&&!msQuiet(job,a,P0))||msRef(P0.stu))){dfDrop();return live();}
       let q=msQuiet(job,a,P0),more=a.rx?'老師剛剛已經先說了：「'+a.rx.t+'」，不要再說一次。':'',ok=okRx,t2=null,led=false;if(okRx){msRight();MS.pend=null;}
-      const gone=()=>a.dead||!h.alive()||A!==a;
+            const gone=()=>a.dead||!h.alive()||A!==a;
       /* 教案快寫好了：先說一句，再等最多 1.2 秒；有一段可以教就照教案，不叫 Sonnet 重寫同樣的東西 */
       const near=async f=>{const st=v.st,w=st&&!v.fin&&MS.nw.find(x=>!x.end&&x.st.secs===st.secs&&x.st.sec===st.sec&&x.st.epoch===st.epoch);if(!w||T()-w.t<4000)return false;if(f)f();a.msW={meta:{}};for(const t1=T();T()-t1<1200&&!gone();){await new Promise(z=>setTimeout(z,50));v=msView();if(v.todo||w.end)break;}if(gone())return false;a.msW=null;if(v.todo)tlog('混合','教案剛好寫完，用它');return v.todo>0;};
       const told=()=>'學生：'+(P0.stu||'（沒說話）').slice(0,300)+'\n老師剛剛已經先說了：「'+said()+'」（不要再回應他一次，直接接著講）';
+      if(rp){lead('好，就走這條。');a.noJ=1;redo();q=true;more=told();}
       const next=()=>{msAdv(a);a.noJ=1;redo();v=msView();q=true;};
       if(q&&a.jump==null&&v.ex&&!v.fin)next();
       if(q&&v.fin&&(!P0.stu||MS.closed!==OL.secs)){dfDrop();return msWrap(a,P0,prevA,h,v.st);}
