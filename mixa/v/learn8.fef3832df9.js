@@ -3674,7 +3674,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.201096a3cd.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.bd0c39f88d.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -4753,9 +4753,9 @@ const SBV=(()=>{
     tlog('混合',({teach:'照教案講第 '+(D.beat+1)+' 段',tell:'直接回答',wait:'先停'})[D.do]+'（'+((T()-t.t0)/1000).toFixed(1)+' 秒'+(D.j==='none'?'':'，'+({yes:'答對',part:'答對一部分',no:'答錯'})[D.j])+'）');}
   /* 他說要跳到別節、那一節還沒備好：Sonnet 馬上開始現寫（不用等），同時請 Haiku 拿剛才教過的帶到這一節的問題，把中間八、九秒講滿。
      兩邊各寫各的，所以分工寫死：Haiku 只講學過的、停在問題上；Sonnet 第 0 格直接從新內容開始 */
-  function msOver(st,P0,a,prevA,cut,h,live){const c=msCtx(st,P0.stu,prevA,cut);c.over=a.rx.t;c.ask=null;c.cut=null;const meta={},room=MSCAP-20000;a.msO=meta;
+  function msOver(st,P0,a,prevA,cut,h,live){const c=msCtx(st,P0.stu,prevA,cut);c.over=a.rx.t;const hk=c.hook=ML.hook(st);c.ask=null;c.cut=null;const meta={},room=MSCAP-20000;a.msO=meta;
     ML.talk(c,{system:sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),history:msHist(a,prevA,'',room),meta,onPlan:D=>D.do==='live'}).catch(()=>null).then(R=>{const say=String(R&&R.say||'').trim();if(!say||A!==a||!h.alive()||a.frames.length)return;h.ack(say,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句','（帶到這一節）'+say);});
-    const u=live();u.user+='\n\n（你寫這段的同時，老師正拿剛才教過的例子，用兩三句話帶到這一節要弄清楚的問題，停在那個問題上。所以第 0 格直接給新的內容，不要再回顧，也不要再說這一節要看什麼。）';return u;}
+    const u=live();u.user+='\n\n（你寫這段的同時，老師正拿剛才教過的例子，用兩三句話帶到這一節要弄清楚的問題，停在那個問題上'+(hk?'，大概是：「'+hk+'」':'')+'。所以第 0 格直接給新的內容，不要再回顧，也不要再說這一節要看什麼。）';return u;}
   /* 等到有一格可以念、或確定不用它；3 秒還沒有回 'mute' */
   function msAwait(t){return new Promise(z=>{let end=false;const f=x=>{if(end)return;end=true;clearInterval(iv);z(x);},iv=setInterval(()=>{if(T()-t.t0>3000)f('mute');},60);t.first.then(()=>f(t.text?'text':'done'));});}
   /* 一次輪到只走一條路。回 {t}＝照教案講；{user}＝請 Sonnet 現寫；{user,race}＝Haiku 沒動靜，兩邊一起等；null＝跟正式版一樣；{dead}＝他又開口了，這次什麼都不算 */

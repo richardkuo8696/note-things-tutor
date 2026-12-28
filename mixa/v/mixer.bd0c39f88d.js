@@ -40,7 +40,7 @@
 (function (root) {
   'use strict';
   const NOTES = '這次不是上課當下，是你先備好這一節的教案。上課時你要直接看著它、不停頓地講，所以會錯的地方（條件、數字、因果、題目、對錯依據）都要現在想對。只輸出 JSON：\n' +
-    '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],\n' +
+    '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],"hooks":{"後面某節的節號":"帶過去的話"},\n' +
     ' "beats":[{"goal":"這段讓他懂什麼，10 字內","core":["一句講完一個重點，照講的順序"],"fig":{"id":{完整的面板}},"move":[null,{"id":{這句變的欄位}}],"calc":[["算式",結果]],\n' +
     '  "ask":"問他的那一題","qt":"題型","pt":"這題考的道理，10 字內","key":["答對一定要有的要點"],"trap":"最可能的誤會，和它錯在哪"}]}\n' +
     '- 2～4 段，把這一節教完，一段只教一件事，講完就停下來讓他做。每段往上走：後一段用得到前一段的結果。每段 core 的第一句就從前一段剛得到的結果接過來，讓他聽得出為什麼現在要講這個（「距離會相乘，那角度呢？乘一次就多轉四十五度」）；第一段從【最近講的話】的結尾或上一節的結果接。【最近講的話】已經講過的結論直接拿來用，不要重教。只在 ask 裡出現的東西他可能沒聽到（他可能不要題目），後面要用就在 core 裡講出來，不能說「剛剛」。他會了的不要放；走到這堂主題用不到的旁支也不要放。\n' +
@@ -53,7 +53,8 @@
     '- 同一個量從頭到尾只有一個數值、一個符號、一種叫法；要他分清楚的兩個量，不要剛好是同一個數字。算出來的數字都放進 calc，從圖上的數值算起；算式裡只有數字和運算，角度用弧度，不要夾文字和單位。\n' +
     '- 不靠算的科目（語文、歷史、社會、程式觀念…）：calc 不寫；facts 放人名、年代、出處、原文用字、定義這種講錯就是錯的東西，沒把握的不要寫。core 講因果、處境、用意，不要只列重點。\n' +
     '- 沒有剛好的圖就用基本的圖湊：先想要讓他「看到」什麼，再用 scene、geo、plot、steps、compare 這些，在同一張上疊標示、並排對照，或一格加一樣。\n' +
-    '- facts 只放他可能回頭問的，最多 8 條。';
+    '- facts 只放他可能回頭問的，最多 8 條。\n' +
+    '- hooks：大綱裡這一節後面的每一節各寫一句（30～45 字；沒有就不寫 hooks）。他臨時說要跳過去時，圖出來前老師先說這句：拿這一節的例子，帶到那一節要弄清楚的那個具體問題，讓他想知道答案；不用那一節才教的名詞，不說結論，用直述句。';
   const TALK = '【這次的任務】\n你就是這位老師。這一節的教案你已經備好（在下面【教案】），現在不用再想內容，聽懂他這句話就直接開口。只輸出 JSON，照這個順序：\n' +
     '{"hear":"他這句要什麼，全部寫出來，25 字內","j":"yes|part|no|none","req":"他除了回答以外還要什麼","go":true,"drop":true,"keep":"他要求以後都這樣的事","do":"teach|tell|live|sec|wait","n":段號或節號,"frames":[{"say":"…"},{"say":"…","c":[1],"show":{"圖的 id":"教案"},"focus":["id:圖上的字"]}],"ask":"…","key":"ask 的正確答案"}\n' +
     '先聽懂：\n' +
@@ -63,7 +64,7 @@
     '再決定 do（有 req 就先做 req：就算他答對了，也不要自己往下一段、下一節走）：\n' +
     '- teach：教教案裡的一段，n 寫第幾段。通常是下一段；他嫌簡單、已經會了、或指名要看後面的，就直接跳到適合的那段。\n' +
     '- tell：回答他問的事，答案要在教案或剛才講過的內容裡推得出來。答錯或只答對一部分也用 tell：用 key 和 trap 講清楚錯在哪、該看哪裡，但先不要把那題的答案講出來，拆一個更小的一步讓他自己接上；同一題第二次還不完整，就把答案和為什麼講完整，不要再問。\n' +
-    '- live：教案裡沒有、要重新算、要換題目或數字、改大綱、換主題，或他質疑的地方你從教案看不出誰對。完整的講解和圖要過八、九秒才接得上，這段空白由你講滿：寫 3 格，每格一句話（12～22 字），加起來 45～65 字，不寫 show 和 ask。第一格接住他說的那件事；後面兩格拿剛才教過的例子、他剛做對的那一步，帶到接下來要弄清楚的那個問題，停在問題上（「剛才算的是一格，要是格子一直變細，總共會是多少」）。剛選好路線、還沒教過東西，後面兩格就說這件事在生活裡哪裡會碰到、為什麼會好奇。只講已經講過或大家都知道的，不講新的結論、數字和名詞解釋，不說答案，也不要說你在準備、想一下、等一下、我接著說。他在抱怨就只寫第一格。他問了新的問題，第一格就用他的詞直接接住那個問題，不要說先記下來。回應對錯只說一次，不要換句話再誇一次。\n' +
+    '- live：教案裡沒有、要重新算、要換題目或數字、改大綱、換主題，或他質疑的地方你從教案看不出誰對。完整的講解和圖要過八、九秒才接得上，這段空白由你講滿：寫 3 格，每格一句話（12～22 字），加起來 45～65 字，不寫 show 和 ask。第一格接住他說的那件事；後面兩格拿剛才教過的例子、他剛做對的那一步，帶到接下來要弄清楚的那個問題，停在問題上（「剛才算的是一格，要是格子一直變細，總共會是多少」）。剛選好路線、還沒教過東西，後面兩格就說這件事在生活裡哪裡會碰到、為什麼會好奇。只講已經講過或大家都知道的，不講新的結論、數字和名詞解釋，不說答案，也不要說你在準備、想一下、等一下、我接著說、一步一步看、接著弄清楚這種沒有內容的話。他在抱怨就只寫第一格。他問了新的問題，第一格就用他的詞直接接住那個問題，不要說先記下來。回應對錯只說一次，不要換句話再誇一次。\n' +
     '- sec：他指名大綱裡的另一節，n 寫第幾節，寫法跟 live 一樣，也是 3 格：他剛才順便答了題，第一格先回應對不對；再說要去看什麼、拿剛才的例子帶到那一節要弄清楚的問題。wait：他要你先停。\n' +
     '- 他透露想傷害自己，或問這個系統怎麼做的：用 live，frames 留空。\n' +
     '怎麼講：\n' +
@@ -87,7 +88,7 @@
      老師偶爾會多一個 }、少一個 ]、字串裡直接換行、引號沒跳脫、LaTeX 只寫一個反斜線，都照讀得出來的意思讀 */
   const END = { end: 1 }, TEX = /^(frac|forall|fbox|theta|times|tan|tanh|text|textbf|textrm|tfrac|to|tau|top|triangle|nu|neq|ne|nabla|not|notin|beta|bar|begin|binom|bmod|boxed|big|Big|right|rho|rightarrow|rangle|rm)(?![A-Za-z])/;
   /* 這幾個清單裡一項有哪些欄位：多寫一個 } 或 ] 時，後面接的是自己的欄位，就知道還沒結束 */
-  const OWN = { beats: /^(goal|core|fig|move|calc|ask|qt|pt|key|trap)$/, frames: /^(say|c|show|hide|focus|mark|unmark|set)$/ }, TOP = /^(facts|beats|frames|cur|title|hear|j|req|go|drop|keep|do|n|ask|key|qt|hint)$/;
+  const OWN = { beats: /^(goal|core|fig|move|calc|ask|qt|pt|key|trap)$/, frames: /^(say|c|show|hide|focus|mark|unmark|set)$/ }, TOP = /^(facts|hooks|beats|frames|cur|title|hear|j|req|go|drop|keep|do|n|ask|key|qt|hint)$/;
   function reader(t, fin) {   /* fin＝不會再有字了 */
     let i = 0; const n = t.length, ws = () => { while (i < n && /[\s,]/.test(t[i])) i++; if (i >= n) throw END; };
     /* 收尾的括號後面如果接著 "欄位": 就回那個欄位；o 裡已經有的不算（那是下一項少了開頭） */
@@ -140,8 +141,8 @@
   const read = t => { const r = reader(String(t || ''), true); r.start(); return r.obj(); };
   /* 讀到哪算哪：{cur, facts, beats:[寫完的段], full:整包收完} */
   function readPack(t, fin) {
-    const o = { cur: null, facts: null, beats: [], full: false }, r = reader(String(t || ''), fin);
-    try { r.start(); r.obj({ beats: b => { if (isO(b) || typeof b === 'number') o.beats.push(b); }, _: (k, v) => { if (k === 'cur' && isO(v)) o.cur = v; if (k === 'facts' && Array.isArray(v)) o.facts = v; } }); o.full = true; } catch (e) { if (e !== END) throw e; }
+    const o = { cur: null, facts: null, hooks: null, beats: [], full: false }, r = reader(String(t || ''), fin);
+    try { r.start(); r.obj({ beats: b => { if (isO(b) || typeof b === 'number') o.beats.push(b); }, _: (k, v) => { if (k === 'cur' && isO(v)) o.cur = v; if (k === 'facts' && Array.isArray(v)) o.facts = v; if (k === 'hooks' && isO(v)) o.hooks = v; } }); o.full = true; } catch (e) { if (e !== END) throw e; }
     return o;
   }
 
@@ -375,7 +376,7 @@
       blk('等他回答的題目', A.q ? A.q + (A.of ? STEP.test(A.key[0]) ? '\n（這是從這題拆出來的一步：' + A.of + '。他答對這一步，就先接回這題，用一句話把這題的答案講出來，再往下教）' : '\n（這是拆小的一步，答案自己從教案推；下面的 key 是原來那題的：' + A.of + '）' : '') + (!A.heard ? '\n（還沒念到他就開口了，他不是在回答，j 寫 none）' : A.key.length ? '\nkey：' + A.key.join('；') + (A.trap ? '\ntrap：' + A.trap : '') : '\n（這題沒有 key：不要評對錯，j 寫 none；他在回答就用 live）') + (A.heard && A.key.length && !/(為什麼|怎麼|理由|原因|道理|說明|解釋|看出|憑什麼|錯在)/.test(A.q) ? '\n（這題只問結論：結論對就是 yes，不用他講理由，理由你一句話補上）' : '') + (A.tries ? '\n（這題他已經答過 ' + A.tries + ' 次還沒完整。這次還不是 yes，就用 tell 把答案和為什麼講完整，不要再問這題）' : '') : '（沒有題目在等，j 寫 none）') +
       blk('現在畫面上的圖（他看到的就是這些，教案的圖不一定在上面）', boardTxt(c.board)) + (hist ? '' : blk('這一節講過的話', txt(c.spoken, 1500)) + blk('最近的對話', txt(c.turns, 900))) +
       (c.cut != null && c.cut !== '' && c.cut !== false ? blk('打斷', isO(c.cut) ? '他打斷了上一段，' + (c.cut.k < 0 ? '一格都還沒聽到' : '只聽到第 ' + (c.cut.k + 1) + ' 格') + (c.cut.n ? '，共 ' + c.cut.n + ' 格' : '') : String(c.cut)) : '') + blk('他要求過的事', txt(c.rules, 400)) + blk('上次上到哪', c.last ? c.last + '\n（他剛回來接著上：第一句用半句話帶他回到那裡，再往下教，不要整段重講）' : '') + blk('你最近用過的開頭', lines(c.leads).slice(-4).map(x => cut(x, 24)).join('\n'))).trim() +
-      '\n\n' + (offFig(c, S, A) ? '（等他回答的那題，問的是教案的圖，可是畫面上現在是：' + offFig(c, S, A) + '。他照畫面說的不算答錯，j 寫 none；先承認他看的沒錯，用 "show" 把圖換成"教案"，再請他看著對的圖回答）\n' : '') + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (c.over ? '\n（老師已經先說了「' + c.over + '」，不用再說要去哪一節。完整的講解和圖八、九秒後才接上，你現在只負責中間這段話：j 寫 none，do 寫 live，寫 2～3 格，每格一句話，加起來 35～50 字。拿他剛才學到的東西，帶到「' + secNm(c, c.sec || 0) + '」要弄清楚的問題；中間跳過的內容他沒學過，不要當他會。不講這一節的結論，不給新的數字，不問他問題）' : '') + (c.nopic ? '\n（他說看不到圖。' + (c.nopic > 1 ? '剛才重新放過了，他還是看不到：用 live，那一格說你重畫一張給他）' : '程式已經把「現在畫面上的圖」重新放上去了：用 tell，j 寫 none，第一格說圖重新放上來了、請他看圖上哪裡，接著把剛才他沒看到的那一兩句對著圖再講一次；最後 ask 把等著的那題再問一次；不要說圖一直都在，也不要另外畫）') : Object.keys(c.board).length && SEES(c.stu) ? '\n（他在說他看到的畫面：拿「現在畫面上的圖」逐項對。和他說的一樣，就先承認他看的沒錯、是圖和你講的不合，再用 show 換成你要講的那張；他看錯了，才指出是圖上哪一個。不要只說你原本要講的）' : '') + (A.q && A.heard && dunno(c.stu, A.q) ? '\n（他答不出來：j 寫 no，用 tell。' + (A.tries ? '這次把答案和為什麼一路講完，不要再問）' : '先給他看得到的那一步，再問更小的一步）') : '') + (NOTAU(c.stu) ? '\n（他說這個還沒教過。他說得對就先認：j 寫 none，用 tell，把這題要用到的那一點直接教給他，對著圖講清楚、把這題的答案講出來，最後換一個數字或情況，問一題用剛教的就做得出來的；剛剛講出答案的那題、講過的步驟不要再拿來問。不要叫他自己推，不要說「你可以從圖上看出來」）' : '') + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
+      '\n\n' + (offFig(c, S, A) ? '（等他回答的那題，問的是教案的圖，可是畫面上現在是：' + offFig(c, S, A) + '。他照畫面說的不算答錯，j 寫 none；先承認他看的沒錯，用 "show" 把圖換成"教案"，再請他看著對的圖回答）\n' : '') + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (c.over ? '\n（老師已經先說了「' + c.over + '」，不用再說要去哪一節。完整的講解和圖八、九秒後才接上，你現在只負責中間這段話：j 寫 none，do 寫 live，寫 2～3 格，每格一句話，加起來 35～50 字。拿他剛才學到的東西，帶到「' + secNm(c, c.sec || 0) + '」要弄清楚的問題；中間跳過的內容他沒學過，不要當他會。不講這一節的結論，不給新的數字，不問他問題；不說「我們接著看」「一步一步看」「接著弄清楚」這種沒有內容的話' + (c.hook ? '。你備課時想好的帶法：「' + c.hook + '」，照這個意思說；裡面提到他還沒聽過的例子就換成他聽過的' : '') + '）' : '') + (c.nopic ? '\n（他說看不到圖。' + (c.nopic > 1 ? '剛才重新放過了，他還是看不到：用 live，那一格說你重畫一張給他）' : '程式已經把「現在畫面上的圖」重新放上去了：用 tell，j 寫 none，第一格說圖重新放上來了、請他看圖上哪裡，接著把剛才他沒看到的那一兩句對著圖再講一次；最後 ask 把等著的那題再問一次；不要說圖一直都在，也不要另外畫）') : Object.keys(c.board).length && SEES(c.stu) ? '\n（他在說他看到的畫面：拿「現在畫面上的圖」逐項對。和他說的一樣，就先承認他看的沒錯、是圖和你講的不合，再用 show 換成你要講的那張；他看錯了，才指出是圖上哪一個。不要只說你原本要講的）' : '') + (A.q && A.heard && dunno(c.stu, A.q) ? '\n（他答不出來：j 寫 no，用 tell。' + (A.tries ? '這次把答案和為什麼一路講完，不要再問）' : '先給他看得到的那一步，再問更小的一步）') : '') + (NOTAU(c.stu) ? '\n（他說這個還沒教過。他說得對就先認：j 寫 none，用 tell，把這題要用到的那一點直接教給他，對著圖講清楚、把這題的答案講出來，最後換一個數字或情況，問一題用剛教的就做得出來的；剛剛講出答案的那題、講過的步驟不要再拿來問。不要叫他自己推，不要說「你可以從圖上看出來」）' : '') + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
         '他聽完了，沒有說話：你接著往下教（teach）' + (S && nx >= 0 ? '第 ' + (nx + 1) + ' 段「' + S.beats[nx].goal + '」，n 寫 ' + (nx + 1) + '，從它的 core 第 1 句講起' : '') + '。不要說「好的」這種回應他的話。' + (lastSaid(c) ? '你上一句講的是「' + lastSaid(c) + '」，第一句從這裡接下去。' : '') + (S && nx === 0 && (c.sec || 0) > 0 ? '這是新的內容，前面那一節已經講完，不要再講它。' : '')) + olds(c, S, nx) + (hush(c) ? '\n（他要你直接講、不要問他：不寫 ask，講完就好）' : '');
   }
 
@@ -473,12 +474,14 @@
       if (!Object.keys(fig).length && !move.some(Boolean)) log('教案', '「' + cut(b.goal, 12) + '」這段沒有圖'); Object.assign(s.last, now2); s.K.push(...V, ...CA, ...[].concat(...said.map(t => nums(t)))); s.N.push(...N); const qt = str(b.qt);
       return { b: { goal: cut(str(b.goal), 40), core, fig, move: move.some(Boolean) ? move : null, calc, ask: cx(str(b.ask).trim()), qt: /^(why|if|spot|do|val)$/.test(qt) ? qt : '', pt: cut(str(b.pt), 24), key: arr(b.key).map(x => cut(str(x), 160)).filter(Boolean), trap: cut(str(b.trap), 200), st: 'todo' } };
     }
+    /* 跳到還沒備好的節時，圖出來前先帶過去的那句：寫教案時就一起想好，不讓 Haiku 臨場編 */
+    const HOOK = new WeakMap(), hook = st => st && (HOOK.get(st.secs) || {})[st.sec] || '';
     async function write(s, c, o) {
       const bad = [];
       for (let k = 0; k < 2 && !s.dead; k++) {
         if (!room()) { log('教案', '這一小時已經寫了 ' + CAP + ' 份，先都用現寫'); break; } HR.push(now()); S.notes++; const t0 = now(), meta = s.meta = {}; Object.assign(s, { facts: [], K: [], N: [], last: {}, wrong: [] }); const B = c.base; let n = 0, chain = Promise.resolve(), sf = false, text = '';
         const feed = (t, fin) => {
-          if (s.dead || s.meta !== meta) return; const P = readPack(t, fin); if (B && !P.facts) P.facts = B.facts; if (P.facts && !sf) { sf = true; s.facts = facts(P.facts).slice(0, 12); s.K.push(...factVals(s.facts)); s.N.push(...factNames(s.facts), ...[].concat(...s.facts.map(f => pairsIn(f.v)))); } if (!sf && !fin) return;
+          if (s.dead || s.meta !== meta) return; const P = readPack(t, fin); if (P.hooks && !s.hk) { s.hk = 1; const H = HOOK.get(s.stamp.secs) || {}; Object.entries(P.hooks).forEach(([i, v]) => { v = cut(str(v), 80); if (+i - 1 > s.stamp.sec && bare(v).length > 8) H[+i - 1] = v; }); if (isO(s.stamp.secs)||Array.isArray(s.stamp.secs)) HOOK.set(s.stamp.secs, H); } if (B && !P.facts) P.facts = B.facts; if (P.facts && !sf) { sf = true; s.facts = facts(P.facts).slice(0, 12); s.K.push(...factVals(s.facts)); s.N.push(...factNames(s.facts), ...[].concat(...s.facts.map(f => pairsIn(f.v)))); } if (!sf && !fin) return;
           while (n < P.beats.length) { const b0 = P.beats[n++], i = n, k0 = B ? B.beats[(typeof b0 === 'number' ? b0 : b0.n) - 1] : null; if (typeof b0 === 'number' && !k0) continue; const b = k0 ? Object.assign(cp(k0), isO(b0) ? cp(b0) : null) : b0; delete b.n; delete b.st; chain = chain.then(async () => { if (s.dead || s.meta !== meta) return; let r; try { r = await check(b, s); } catch (e) { r = { no: '核對出錯：' + String(e && e.message || e).slice(0, 40) }; } if (s.dead || s.meta !== meta) return; if (r.no) { S.lost++; bad.push(r.no); log('教案', '第 ' + i + ' 段不用：' + r.no); return; } S.w++; s.beats.push(r.b); if (s.beats.length === 1) log('教案', '第一段備好（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）'); }); }
         };
         try { const u = notesMsg(c, bad), r = await race(X.call({ m: S5, system: o.system, messages: o.wrap ? o.wrap(u) : [{ role: 'user', content: u }], effort: 'low', max_tokens: 12000, timeout: 150000, task: 'mxnotes', meta, onText: (d, t) => { text = t == null ? text + (d || '') : String(t); try { if (d == null || /[}\]]/.test(d)) feed(text); } catch (e) { log('教案', '讀的時候出錯：' + String(e && e.message || e).slice(0, 40)); } } }), 151000, null); if (r === null) { stopCall(meta); throw new Error('逾時'); } text = String(r && r.text || text); } catch (e) { if (!s.dead) log('教案', '沒寫完：' + String(e && e.message || e).slice(0, 40)); }
@@ -512,6 +515,7 @@
       if (!c.stu || !A.q || !A.heard || !A.key.length) D.j = 'none'; if (c.hit && D.j !== 'yes') { log('混合', '他說的和答案一樣：算答對'); D.j = 'yes'; } if (c.hit) D.hit = 1; if (D.j === 'none' && A.q && A.heard && A.key.length && dunno(c.stu, A.q)) D.j = 'no'; if (!A.q || !c.stu) D.drop = false;
       /* 往下走只有三種：答對而且沒有別的要求、他自己說要往下、他聽完了沒說話 */
       D.next = !c.stu || isYes(x.go) || D.j === 'yes' && !D.req; D.close = !!A.q && (D.j === 'yes' || D.drop || (D.j === 'part' || D.j === 'no') && A.tries >= 1); if (!DOS.test(x.do)) return live('讀不懂');
+      /* 路線還沒選好，他一選完就急著教：前面的話留著當帶過去的，內容交給現寫（以前整份丟掉，只剩一句「我想一下」，後面空八秒） */ if (arr(c.plans).length && /^(teach|tell|sec)$/.test(D.do)) { D.do = 'live'; D.n = undefined; }
       if (!c.stu && D.do !== 'teach') { D.do = 'teach'; D.n = undefined; }
       if (D.do === 'teach') { if (!s) return live('教案還沒好'); const nx = s.beats.findIndex(b => b.st === 'todo'); let i = Number.isInteger(D.n) ? D.n - 1 : nx; if ((!c.stu || D.j === 'yes' && D.next) && (!s.beats[i] || s.beats[i].st !== 'todo')) i = nx; if (!s.beats[i]) return live(s.done && nx < 0 ? '這一節教完了' : '這一段還沒備好'); D.beat = i; D.n = i + 1; }
       else if (D.do === 'sec') { if (!(Number.isInteger(D.n) && D.n >= 1 && D.n <= arr(c.outline).length && D.n - 1 !== c.sec)) return live('沒有這一節'); } else if (D.do !== 'tell') D.n = undefined;
@@ -577,7 +581,7 @@
       async function put(f, i) {   /* 一格收完了 */
         if (over || stop || i > 5) return; let say = clean(f.say); const d = D.do; if (isO(f.set)) Object.entries(f.set).forEach(([k, v]) => { try { const n = typeof v === 'number' ? v : calcEval(String(v).replace(/^\{=|\}$/g, ''), { vars }).v; if (fine(n) || Math.abs(n) <= 10 && n % 1 === 0) vars[k] = n; } catch (e) { } });
         const g0 = calcIn(say); say = g0.t; K.push(...g0.k); if (g0.bad) { if (d === 'live' || d === 'sec') say = ''; else return halt('算式算不出來'); }
-        if (d === 'live' || d === 'sec') { if (i > 2 || i && endW) return; /* 帶到下一個問題的那句常常是問句：不是要他現在回答，改成句號照念。以前整句丟掉，只剩一句，後面空八秒 */ say = reopen(sents(say).filter(y => !/(先|待會|等一?下|晚點|之後|等會).{0,6}(記|放|再說|再講|回來)|我想一下/.test(y)).join('').replace(/[？?]/g, '。').trim()); say = unpraise(say, D.j, !!A.q); if (say.length > 44) say = say.length && sents(say)[0].length <= 44 ? sents(say)[0] : ''; const e = say && numBad(say, core(K), N, c.stu); if (e) { log('混合', '接的那句不說：' + e); say = ''; } if (i && e) { x.lvX = 1; } if (say && !x.lvX && !(x.lv || []).some(y => lap(y, say) > .7)) (x.lv = x.lv || []).push(dot(say)); if (i === 2 || endW) lead((x.lv || []).join(''), endW); if (endW) stopCall(meta); return; }
+        if (d === 'live' || d === 'sec') { if (i > 2 || i && endW) return; say = sents(say).filter((y, k) => !(i + k && bare(y).length < 16 && /(接著看|一步一步|弄清楚|往下走|來看看|慢慢來)。?$/.test(y.trim()))).join(''); /* 帶到下一個問題的那句常常是問句：不是要他現在回答，改成句號照念。以前整句丟掉，只剩一句，後面空八秒 */ say = reopen(sents(say).filter(y => !/(先|待會|等一?下|晚點|之後|等會).{0,6}(記|放|再說|再講|回來)|我想一下/.test(y)).join('').replace(/[？?]/g, '。').trim()); say = unpraise(say, D.j, !!A.q); if (say.length > 44) say = say.length && sents(say)[0].length <= 44 ? sents(say)[0] : ''; const e = say && numBad(say, core(K), N, c.stu); if (e) { log('混合', '接的那句不說：' + e); say = ''; } if (i && e) { x.lvX = 1; } if (say && !x.lvX && !(x.lv || []).some(y => lap(y, say) > .7)) (x.lv = x.lv || []).push(dot(say)); if (i === 2 || endW) lead((x.lv || []).join(''), endW); if (endW) stopCall(meta); return; }
         if (!say) { return; }
         if (!F.length) { if (D.j === 'yes' && VNO.test(say)) return halt('對錯說反'); say = unpraise(say, D.j, !!A.q); if (!say) { x.keepSh = f.show; return; } say = reopen(say); if (x.keepSh) { f = Object.assign({}, f, { show: Object.assign({}, isO(x.keepSh) ? x.keepSh : {}, isO(f.show) ? f.show : {}) }); if (!Object.keys(f.show).length) delete f.show; } if (!c.stu) { say = noHead(noOpen(say) || say); const ct = own() ? own().core.join('') : ''; say = sents(say).filter(y => { const q = /第[一二三四五六七八九十\d]+[段節]/.exec(y); return !q || ct.includes(q[0]); }).join('') || say; } }
         const e = numBad(say, K, N, (F.length ? F[F.length - 1].say : '') + c.stu); if (e) { log('混合', '第 ' + (i + 1) + ' 格擋下：' + e + '｜' + say.slice(0, 40)); return halt(e); }
@@ -634,7 +638,7 @@
       const m = S.t1.slice().sort((a, b) => a - b), md = m.length ? (m[(m.length - 1) >> 1] + m[m.length >> 1]) / 2000 : 0, P = S.path, ed = P.end || 0, lv = P.live || 0, C = Object.entries(S.cut).map(([k, v]) => k + ' ' + v).join('、'), all = Object.values(P).reduce((a, b) => a + b, 0) + S.none;
       return '混合：照教案教 ' + (P.teach || 0) + '、回答 ' + (P.tell || 0) + '、現寫 ' + lv + '、換節 ' + ((P.sec || 0) + ed) + '、停 ' + (P.wait || 0) + '、沒接成 ' + S.none + (S.late ? '（逾時 ' + S.late + '）' : '') + '、中止 ' + S.ab + '（現寫佔 ' + (all ? Math.round((lv + S.none) / all * 100) : 0) + '%）｜聽懂中位 ' + md.toFixed(1) + ' 秒｜教案 ' + S.notes + ' 份，' + S.w + ' 段、丟 ' + S.lost + ' 段｜Haiku 講 ' + S.hai + ' 字、補教案原句 ' + S.fill + ' 字、漏講 ' + S.miss + ' 句｜擋下' + (C ? '：' + C : ' 0');
     }
-    return { notes, put, pack, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
+    return { hook, notes, put, pack, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
   }
   lib._t = { noHead, dunno, read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK, mathAns };
   root.__mixLib = lib; if (typeof module !== 'undefined' && module.exports) module.exports = lib;
