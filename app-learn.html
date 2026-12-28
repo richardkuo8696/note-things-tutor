@@ -20,9 +20,9 @@ const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:t
    思考時整圈柔光像水一樣慢慢流動、有厚有薄；第一張圖一出來，光沿原路收回線裡。
    筆或游標靠近，那一側的光會湧過去；點一下，光從手指的位置盪到邊框。
    光在按鈕後面，不會把按鈕染色。只用一張低解析度的 WebGL 畫布（放大後自然柔和），顏色跟著風格固定（深色＝金、淺色＝紅）。
-   app/build.py 把 MIX A 的 const WAIT=(()=>{…})() 換成優先用這裡；nt_line=0 或沒有這支時照舊用原本的動畫。
+   app/build.py 把 MIX A 的 const WAIT=(()=>{…})() 換成優先用這裡；nt_dev_line=0 或沒有這支時照舊用原本的動畫。
    介面跟正式版的 WAIT 一樣：start()／end()／on()；什麼時候亮由下面的 tick() 決定。 */
-if ((() => { try { return localStorage.getItem('nt_line') !== '0' && localStorage.getItem('nt_ui2') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
+if ((() => { try { return localStorage.getItem('nt_dev_line') !== '0' && localStorage.getItem('nt_dev_ui2') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
   'use strict';
   const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [206, 72, 46], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [64, 178, 255], chalk: [255, 158, 142], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
@@ -162,7 +162,7 @@ void main(){
       if (el > 4500) return reveal();
       var g = document.getElementById('ntGate');
       if (g && getComputedStyle(g).display !== 'none') return reveal();
-      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_ui2') === '0' || el > 3000);
+      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_dev_ui2') === '0' || el > 3000);
       if (ready && b.classList.contains('v15m') && !document.getElementById('agPlus') && el < 3500) ready = false;
       if (ready) {
         var s = sig();
@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.1049）
+/* Note Things Beta：三段式語音轉接層（build 1228.1200）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -4904,7 +4904,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 })();
 
 </script>
-<script id="mixaUi2" charset="utf-8" src="mixa/v/learn10.1ce2e9ade7.js"></script>
+<script id="mixaUi2" charset="utf-8" src="mixa/v/learn10.b1a63ed454.js"></script>
 <script id="mixaSkin">
 /* MIX A 學習頁：每個風格自己的背景、質感、卡片（Richard 12/20 22:50 台灣）
    他說：「每個風格都要有自己的特色與質感，不要每次都通用同樣的半透明」；平板學習頁的外框不要是白色、透明白，要符合各風格的顏色。
@@ -5068,13 +5068,13 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
    點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
    只用 Web Animations，不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
-   localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
+   localStorage nt_dev_ui2=0 或系統「減少動態效果」時不做。 */
 (() => {
   /* 12/21 他手機截圖：按＋之後，＋鍵上蓋一塊淡藍色菱形。根因：Android WebView 預設的點擊藍框（tap highlight）；
      全域只對 button 設了透明，但＋鍵等自訂鍵用 all:unset（id 優先權更高）把它還原成「繼承」→ 一路繼承到預設藍色，
      ＋又轉 45 度變×，藍框跟著轉成菱形。改在最上層 html 設透明，所有元素繼承到的都是透明（點擊回饋由下面的光圈負責） */
   try { document.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); } catch (e) {}
-  try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
+  try { if (localStorage.getItem('nt_dev_ui2') === '0') return; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
@@ -5379,7 +5379,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.e3b05b5cc5.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.782ac78529.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.8bce721dac.js"></script><script id="ntMergeL">
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.e3b05b5cc5.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.eb6578856c.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.ac6dda8fdf.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };

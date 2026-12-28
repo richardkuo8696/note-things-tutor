@@ -7,19 +7,12 @@
    5. 點圖放大：鏡頭推到那張圖，下面兩個動作：「看不懂」「換個畫法」直接告訴老師。
    6. 上方大綱變成路線，點哪一站就請老師跳過去。
    只加一層，不改上課核心：讀 body 狀態、#sbOutline、分鏡引擎 iframe；送話一律走 __qsend。
-   由 app/build.py 寫進 app-learn.html、app-phone.html 的最後面；localStorage nt_line=0（設定或外框「⋯」的「一條線介面」）＝回到原本介面。說明見 app/line-ui.md。 */
+   由 app/build.py 寫進 app-learn.html、app-phone.html 的最後面；測試用 localStorage nt_dev_line=0＝原本介面，畫面上沒有開關。說明見 app/line-ui.md。 */
 (() => {
   'use strict';
   if (window.__ntLine) return;
-  /* 設定裡的開關（關掉時也要能開回來，所以放最前面） */
-  const LOFF = (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })();
-  setTimeout(() => {
-    const s = document.getElementById('settings'); if (!s || s.querySelector('#lnTog')) return;
-    const l = document.createElement('label'); l.id = 'lnTog'; l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px;cursor:pointer';
-    l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (LOFF ? '' : ' checked') + '><span style="flex:1">一條線介面（關掉＝原本的介面）</span>';
-    l.querySelector('input').onchange = e => { try { localStorage.setItem('nt_line', e.target.checked ? '1' : '0'); } catch (x) {} location.reload(); };
-    const u = s.querySelector('#u2Tog'), end = s.querySelector('#sclose'); if (u) u.before(l); else if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
-  }, 1500);
+  /* 只給測試用，畫面上沒有開關（12/28 Richard：不要再有切換新舊介面的選項） */
+  const LOFF = (() => { try { return localStorage.getItem('nt_dev_line') === '0' || localStorage.getItem('nt_dev_ui2') === '0'; } catch (e) { return false; } })();
   if (LOFF) return;
   const $ = id => document.getElementById(id), B = document.body, H = document.documentElement;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -60,10 +60,10 @@
   document.head.append(css);
   const nav = document.createElement('div'); nav.id = 'lnSetNav'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', '設定分類'); let cur = 'teach';
   SEC.forEach(([k, n, , d]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); b.innerHTML = I(d) + '<span>' + n + '</span>'; b.onclick = e => { e.stopPropagation(); go(k, true); }; nav.append(b); });
-  /* 外框左上角原本的「⋯」（老師聲音走哪個音量、上一版介面）搬到這裡，左上就只剩切換；按的還是外框那幾顆 */
+  /* 外框左上角原本的「⋯」（老師聲音走哪個音量）搬到這裡，左上就只剩切換；按的還是外框那幾顆 */
   const outer = () => { let d = null; try { d = parent !== window && parent.document.getElementById('bAudio') && parent.document; } catch (e) {} const a = s.querySelector('#u2Adv'); if (!d || !a || a.querySelector('#lnOut')) return;
-    const w = document.createElement('div'); w.id = 'lnOut'; w.innerHTML = '<label><input type="checkbox"><span>老師聲音走媒體音量<small>像看影片一樣用一般音量；外放時老師被自己的聲音打斷，就關掉改走通話音量</small></span></label><button type="button">打開上一版介面</button>';
-    const on = () => { try { return localStorage.getItem('nt_media_audio') !== '0'; } catch (e) { return true; } }, i = w.querySelector('input'); i.checked = on(); i.onchange = () => d.getElementById('bAudio').click(); w.querySelector('button').onclick = () => { const b = d.querySelector('#vmenu [data-go]'); b && b.click(); }; a.querySelector('summary').after(w); };
+    const w = document.createElement('div'); w.id = 'lnOut'; w.innerHTML = '<label><input type="checkbox"><span>老師聲音走媒體音量<small>像看影片一樣用一般音量；外放時老師被自己的聲音打斷，就關掉改走通話音量</small></span></label>';
+    const on = () => { try { return localStorage.getItem('nt_media_audio') !== '0'; } catch (e) { return true; } }, i = w.querySelector('input'); i.checked = on(); i.onchange = () => d.getElementById('bAudio').click(); a.querySelector('summary').after(w); };
   /* 帳號：一眼看到是誰登入；「金鑰放在伺服器」這種話學生用不到，不顯示 */
   const who = () => { const a = s.querySelector('.ntSrvInfo'), t = a && a.querySelector(':scope > span'); if (!t || a.querySelector('.who')) return; const m = (t.textContent.match(/已登入：([^。]*)/) || [])[1]; if (m == null) return; const w = document.createElement('div'), i = document.createElement('i'), d = document.createElement('div'), b = document.createElement('b'), n = document.createElement('span'); w.className = 'who'; i.textContent = (m || 'N')[0]; b.textContent = m || '已登入'; n.textContent = m ? '已登入' : '這台裝置'; d.append(b, n); w.append(i, d); a.prepend(w); };
   /* 學習檔案還是空的（沒寫過、沒有科目、沒有 skill）：放一張圖一句話；想自己寫的按一下，原本的欄位全部出來 */
