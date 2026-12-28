@@ -304,7 +304,7 @@ def page_look(n):
                     ('Wn(i,e,{x:0,y:0,w:e.width,h:e.height},n);for(let n of nqL(e))en(i,n,e.paper.color);return r', 'return r', '縮圖'),
                     ('Wn(u,e,{x:i,y:a,w:o,h:s},c);for(let r of n===e.strokes?nqL(e):nqO(n))en(u,r,e.paper.color);return new', 'return new', '給 AI')):
         n = rep(n, a, '__ntPage.raw++;try{' + a[:-len(b)] + '}finally{__ntPage.raw--}' + b, 'app 紙跟外觀 ' + w)
-    for a in ('en(r,t,o.paper.color)', 'en(this.ictx,t,e.paper.color)', 'en(r,e,a.page.paper.color)', 'c=E.pg.paper.color', 'J.L.push([S,q,o.paper.color])', '?nqC[n.c]:e.paper.color}'):
+    for a in ('en(x,t,pg.paper.color)', 'en(r,t,o.paper.color)', 'en(this.ictx,t,e.paper.color)', 'en(r,e,a.page.paper.color)', 'c=E.pg.paper.color', 'J.L.push([S,q,o.paper.color])', '?nqC[n.c]:e.paper.color}'):
         assert a in n, a
         n = n.replace(a, re.sub(r'([\w.]+)\.paper\.color', r'__pk(\1)', a))
     # 頁面總覽的小圖、文字編輯框、雷射筆：看現在畫面上的紙
