@@ -505,7 +505,7 @@ function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
   else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
   bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));
-  /* 黑板、紙本：記號是在新的位置當場畫出來的，不是整塊滑過去 */
+  /* 黑板、紙本：記號在新的位置原地淡進來，不是整塊滑過去 */
   const F=window.__ntFeel,t=g.style.transform,moved=segPos.t&&segPos.t!==t,own=F&&/^(chalk|paper)$/.test(F.kind());segPos.t=t;
   if(own)g.style.setProperty('transition','none','important');else g.style.removeProperty('transition');if(own&&moved)F.mark(g);}
 addEventListener('resize',()=>segPos());
