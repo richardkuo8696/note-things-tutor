@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.1414）
+/* Note Things Beta：三段式語音轉接層（build 1228.1439）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16156,6 +16156,10 @@ const SBV=(()=>{
       '• blocks：小方塊堆疊（數方塊、體積、三視圖）。heights 每格疊幾個，第一列在最後面；views:true 畫三視圖；highlight 標座標。{"kind":"blocks","heights":[[3,2,1],[2,1,0]],"views":true}｜長方體 {"kind":"blocks","size":[4,2,3],"unit":"cm"}。\n'+
       '• solid：立體幾何（cube a｜cuboid a b c｜cylinder、cone r h｜frustum r h r2｜sphere r｜pyramid、prism n a h｜tetra octa icosa dodeca；formula:true 列體積表面積、net:true 展開圖、section 0～1 截面；會轉，spin:false 停住）。{"kind":"solid","shape":"cylinder","r":3,"h":5,"unit":"cm","formula":true}。\n'+
       '• fold：展開圖摺成盒子。{"kind":"fold","a":2,"b":2,"c":2,"labels":"底,前,後,左,右,頂"}。\n'],
+    /* 立體座標（12/28 晚，surf.js）：以前老師只能用 geo 自己拼斜軸，又醜又常畫錯。只給混合版，正式版送出的內容不變 */
+    surf:[/曲面|偏導|偏微分|多變數|雙變數|兩個變數|二元函數|重積分|二重積分|切平面|梯度|方向導數|等高線|鞍點|空間向量|外積|空間中的?(平面|直線|曲線)|平面方程|法向量|參數曲線|螺旋線|partial derivative|double integral|gradient|surface/i,
+      '• surface：曲面 z＝f(x,y) 立體圖：偏導數、切面、切平面、梯度、柱子體積都用它，高度、斜率、刻度由引擎算；不要自己用 geo 拼立體座標。{"kind":"surface","f":"x*y","x":[0,4],"y":[0,3],"points":[{"at":[3,2],"label":"寬3高2"}],"xlabel":"寬 x","ylabel":"高 y","zlabel":"面積 z"}；切一刀 "slice":{"y":1}；沿 x 或 y 的切線 "tangent":{"at":[1,1],"along":"x"}；切平面 "plane":[1,1]；"gradient":[1,1]；等高線 "contour":true；用 n×n 根柱子估體積 "bars":4，填滿 "volume":true。一格只加一樣。\n'+
+      '• space3d：空間裡的點、向量、平面、曲線。{"kind":"space3d","points":[{"at":[1,2,3],"label":"A"}],"vecs":[{"to":[1,2,3],"label":"a"}],"planes":["x+y+z=3"]}；曲線 "curve":{"x":"cos(t)","y":"sin(t)","z":"t/4","t":[0,12.56]}。\n'],
     kit:[/幾點|時鐘|鐘面|經過多久|過了多久|直尺|量長度|幾公分|刻度|量角器|量角度|幾度角|機率|骰子|硬幣|擲|滑輪|省力|定滑輪|動滑輪/,
       '• clock：時鐘（指針從 time 走到 to，寫出經過多久）。{"kind":"clock","time":"3:40","to":"4:15"}。\n'+
       '• ruler：尺量長度（object 鉛筆、橡皮擦、葉子、線段）。{"kind":"ruler","length":15,"from":2,"to":9.5,"object":"鉛筆"}。\n'+
@@ -16214,7 +16218,7 @@ const SBV=(()=>{
   const gxClean=t=>String(t||'').replace(/（這是語音辨識的文字[\s\S]*?）/g,' ').replace(/"[A-Za-z_]\w*"\s*:/g,' ').replace(/\\+[A-Za-z]+/g,' ').replace(/[正餘]弦/g,'三角函數').replace(/曲[線面率]/g,'').replace(/專有名詞|名詞/g,' ');
   const gxHit=(re,t)=>{const g=new RegExp(re.source,re.flags.replace('g','')+'g');let m;while((m=g.exec(t))){const w=m[0];if(!w){g.lastIndex++;continue;}
     if(!/^[A-Za-z]{1,4}$/.test(w)||!(/[A-Za-z]/.test(t[m.index-1]||'')||/[A-Za-z]/.test(t[m.index+w.length]||'')))return true;}return false;};
-  const gxKeys=txt=>{const old=LSG('mixa_gxold')==='1',t=old?String(txt||''):gxClean(txt),on=new Set();if(LSG('mixa_genx')!=='0')Object.entries(GX).forEach(([k,v])=>{if(old?v[0].test(t):gxHit(v[0],t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});return on;};
+  const gxKeys=txt=>{const old=LSG('mixa_gxold')==='1',t=old?String(txt||''):gxClean(txt),on=new Set();if(LSG('mixa_genx')!=='0')Object.entries(GX).forEach(([k,v])=>{if(k==='surf'&&!MIX2())return;if(old?v[0].test(t):gxHit(v[0],t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});return on;};
   function genx(txt,keys){const on=keys||gxKeys(txt);
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
@@ -16280,7 +16284,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.5c33dbc9d2.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.112fa8769f.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -17357,6 +17361,11 @@ const SBV=(()=>{
   function msJudge(p,D,up){if(!p)return;if(up&&/^(part|no)$/.test(D.j))p.tries=(p.tries||0)+1;if(D.close&&D.j!=='yes'&&!D.drop)shMiss(p);if(D.drop||D.close)MS.pend=null;if(D.drop)tlog('題目','他不要這題，不再問');}
   function msCommit(t,a,cut,ok){const D=t.D,p=t.p,yes=ok||D.j==='yes'&&(t.up||!!D.hit);if(NOPIC(t.stu))MS.np=T();a.meta=t.meta;a.mx={t,D,st:t.st,teach:D.do==='teach',i:D.beat,p,right:yes};if(yes&&p)msRight();if(yes||t.up)msAnsw(p,yes?'yes':D.j);msJudge(p,D,t.up);if(a.mx.teach||yes)MS.pend=null;
     tlog('混合',({teach:'照教案講第 '+(D.beat+1)+' 段',tell:'直接回答',wait:'先停'})[D.do]+'（'+((T()-t.t0)/1000).toFixed(1)+' 秒'+(D.j==='none'?'':'，'+({yes:'答對',part:'答對一部分',no:'答錯'})[D.j])+'）');}
+  /* 他說要跳到別節、那一節還沒備好：Sonnet 馬上開始現寫（不用等），同時請 Haiku 拿剛才教過的帶到這一節的問題，把中間八、九秒講滿。
+     兩邊各寫各的，所以分工寫死：Haiku 只講學過的、停在問題上；Sonnet 第 0 格直接從新內容開始 */
+  function msOver(st,P0,a,prevA,cut,h,live){const c=msCtx(st,P0.stu,prevA,cut);c.over=a.rx.t;c.ask=null;c.cut=null;const meta={},room=MSCAP-20000;a.msO=meta;
+    ML.talk(c,{system:sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),history:msHist(a,prevA,'',room),meta,onPlan:D=>D.do==='live'}).catch(()=>null).then(R=>{const say=String(R&&R.say||'').trim();if(!say||A!==a||!h.alive()||a.frames.length)return;h.ack(say,true);a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句','（帶到這一節）'+say);});
+    const u=live();u.user+='\n\n（你寫這段的同時，老師正拿剛才教過的例子，用兩三句話帶到這一節要弄清楚的問題，停在那個問題上。所以第 0 格直接給新的內容，不要再回顧，也不要再說這一節要看什麼。）';return u;}
   /* 等到有一格可以念、或確定不用它；3 秒還沒有回 'mute' */
   function msAwait(t){return new Promise(z=>{let end=false;const f=x=>{if(end)return;end=true;clearInterval(iv);z(x);},iv=setInterval(()=>{if(T()-t.t0>3000)f('mute');},60);t.first.then(()=>f(t.text?'text':'done'));});}
   /* 一次輪到只走一條路。回 {t}＝照教案講；{user}＝請 Sonnet 現寫；{user,race}＝Haiku 沒動靜，兩邊一起等；null＝跟正式版一樣；{dead}＝他又開口了，這次什麼都不算 */
@@ -17386,7 +17395,7 @@ const SBV=(()=>{
       if(q&&a.jump==null&&v.ex&&!v.fin)next();
       if(q&&v.fin&&(!P0.stu||MS.closed!==OL.secs)){dfDrop();return msWrap(a,P0,prevA,h,v.st);}
       for(let n=0;n<2;n++){
-        if(q&&!v.todo){dfDrop();msKill(t2);t2=null;const ok1=await near(()=>fill('go'),1);if(gone())return {dead:1};if(!ok1){stale();return live();}more=told();}
+        if(q&&!v.todo){dfDrop();msKill(t2);t2=null;const ok1=await near(()=>fill('go'),1);if(gone())return {dead:1};if(!ok1){stale();return a.jump!=null&&a.rx&&P0.stu?msOver(v.st,P0,a,prevA,cut,h,live):live();}more=told();}
         const t=t2||(!n&&dfTake(job,prevA,q))||msOpen(q?'':P0.stu,a,prevA,cut,more);t2=null;if(!t){fill('any');return live();}a.meta=t.meta;a.msW=t;const w=await msAwait(t);if(a.dead){msKill(t);return {dead:1};}a.msW=null;if(!h.alive()||A!==a){msKill(t);return {dead:1};}
         if(w!=='done'&&t.t2)msAbort(t.t2.meta);
         if(w==='mute'){tlog('混合','3 秒還沒有一格可以念，同時請分鏡老師現寫');fill('any');a.msR=t;return Object.assign(live(),{race:t,cut,ok});}
@@ -17398,7 +17407,7 @@ const SBV=(()=>{
         const to=R.do==='sec'?R.n-1:-1,fwd=!n&&!q&&v.ex&&!v.fin&&R.next&&(to<0||to===OL.cur+1)&&(to>=0||yes||R.cutBy==='這一節教完了');
         if(fwd){if(!led)lead(say);if(!say)fill('go');const x=t.t2;next();if(!v.todo){if(x)msAbort(x.meta);if(v.fin)return msWrap(a,P0,prevA,h,v.st);const ok1=await near(null,1);if(gone())return {dead:1};if(!ok1){stale();return live();}more=told();continue;}t2=x&&x.R!==null?x:null;more='學生：'+P0.stu.slice(0,300)+'\n老師剛剛已經先說了：「'+said()+'」（不要再回應他，直接從新的一節講起）';continue;}
         if(t.t2)msAbort(t.t2.meta);
-        if(to>=0&&OL.secs&&to<OL.secs.length&&to!==OL.cur){a.goF=to;redo();if(a.rx){const st=msStay(a,prevA);h.ack(a.rx.t,true,st===2?2:undefined);a.mxL=a.rx.t;}v=msView();if(!v.todo&&!n)await near(()=>fill('go'));if(gone())return {dead:1};if(!v.todo||n)return live();q=true;more='學生：'+P0.stu.slice(0,300)+'\n老師剛剛已經先說了：「'+(a.rx?a.rx.t:'')+'」';continue;}
+        if(to>=0&&OL.secs&&to<OL.secs.length&&to!==OL.cur){a.goF=to;redo();/* 他常常一句話裡又答題又要跳節：Haiku 那幾句有回應對錯、也有帶過去，用它；沒寫才用固定的「好，第幾節」 */const l0=say||(a.rx?a.rx.t:'');if(l0){const st=msStay(a,prevA);h.ack(l0,true,st===2?2:undefined);a.mxL=l0;msLead(l0);tlog('先接一句',l0);}v=msView();if(!v.todo&&!n)await near(()=>fill('go'));if(gone())return {dead:1};if(!v.todo||n)return live(l0||undefined);q=true;more='學生：'+P0.stu.slice(0,300)+'\n老師剛剛已經先說了：「'+l0+'」（不要再回應他，直接從這一節講起）';continue;}
         if(!led)lead(say);if(!say&&R.cutBy!=='安全')fill(/^(no|part)$/.test(R.j)?'no':R.next?'go':'any');return live();}
       return live();
     }catch(e){tlog('混合','混合層：'+String(e&&e.message||e).slice(0,80));a.mx=null;a.msW=null;return {user:P0.user};}}
@@ -17417,7 +17426,7 @@ const SBV=(()=>{
       const take=()=>{if(win||A!==a||!t.D)return;win=2;const om=a.meta;msCommit(t,a,m.cut,m.ok);msAbort(o.meta);if(om&&om!==o.meta)msAbort(om);if(t.t2)msAbort(t.t2.meta);tlog('混合','教案那份先好，用它');msPlay(t,o).then(res,rej);};
       if(t.text)take();else t.on=take;lv.then(r=>{if(win===2)return;if(!win){win=1;msAbort(t.meta);}res(r);},e=>{if(win===2)return;if(win===1||t.R!==undefined)return rej(e);t.run.then(()=>{if(win!==2)rej(e);});});});}
   /* 混合層掛在段落上的東西會連回前一段（一段接一段）。段落會被整份轉成字（gxTxt、上課紀錄），所以一律設成看不見的欄位，退回用的快照念出聲就丟 */
-  const msHide=a=>['snap','mx','msW','msR','msSp'].forEach(k=>Object.defineProperty(a,k,{value:null,writable:true,configurable:true,enumerable:false}));
+  const msHide=a=>['msO','snap','mx','msW','msR','msSp'].forEach(k=>Object.defineProperty(a,k,{value:null,writable:true,configurable:true,enumerable:false}));
   const msClean=()=>{const a=A;if(!a)return;if(a.snap&&a.h&&!a.h.alive()&&(a.msW||!a.h.heard()))return msDead(a,a.snap.prevA,a.snap.ms0);if(a.mx&&!a.done)msAbort(a.mx.t.meta);if(a.msAdv&&!a.frames.length&&a.back){a.back();a.back=null;}};
   /* 被打斷：還在寫就停掉；這段的題目還沒念到，等著的退回原來那題（已經答對的不退） */
   function msCutSeg(x){const X=x.mx;if(x.msFin&&x.cutK<0)MS.closed=null;if(!x.done)msAbort(X.t.meta);if(X.teach&&(!x.done||x.frames.length>x.cutK+1))MS.pend=x.cutK<0&&!X.right&&!X.D.close&&!X.D.drop&&X.p||null;}
