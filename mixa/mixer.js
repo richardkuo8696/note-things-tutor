@@ -43,7 +43,7 @@
     '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],\n' +
     ' "beats":[{"goal":"這段讓他懂什麼，10 字內","core":["一句講完一個重點，照講的順序"],"fig":{"id":{完整的面板}},"move":[null,{"id":{這句變的欄位}}],"calc":[["算式",結果]],\n' +
     '  "ask":"問他的那一題","qt":"題型","pt":"這題考的道理，10 字內","key":["答對一定要有的要點"],"trap":"最可能的誤會，和它錯在哪"}]}\n' +
-    '- 3～4 段，把這一節教完，一段只教一件事，講完就停下來讓他做。每段往上走：後一段用得到前一段的結果。他會了的不要放。\n' +
+    '- 3～4 段，把這一節教完，一段只教一件事，講完就停下來讓他做。每段往上走：後一段用得到前一段的結果。每段 core 的第一句就從前一段剛得到的結果接過來，讓他聽得出為什麼現在要講這個（「距離會相乘，那角度呢？乘一次就多轉四十五度」）；第一段從【最近講的話】的結尾或上一節的結果接。【最近講的話】已經講過的結論直接拿來用，不要重教。只在 ask 裡出現的東西他可能沒聽到（他可能不要題目），後面要用就在 core 裡講出來，不能說「剛剛」。他會了的不要放。\n' +
     '- 整份只用一個例子：【最近講的話】裡老師用過的例子就接著用，後一段在同一個例子、同一張圖上多一樣東西或改一個地方，不換人物、不換情境。接不下去才換，換的那句說為什麼要換。\n' +
     '- core 是要講的內容本身，1～2 句，每句 35 字內：先讓他看到發生什麼，再說為什麼；不是標題，也不要客套和開場。寫成說得出口的句子，式子照念法寫（「i 等於 C 乘上 vC 的變化率」）。\n' +
     '- fig 每一段都要有，一段一張主圖（真的需要對照才兩張），欄位照上面的寫法寫完整，數值全寫出來，不靠預設值。後一段沿用這份教案裡的圖，就寫同一個 id、只寫有變的欄位；第一段的圖一律寫完整。\n' +
@@ -57,7 +57,7 @@
     '{"hear":"他這句要什麼，全部寫出來，25 字內","j":"yes|part|no|none","req":"他除了回答以外還要什麼","go":true,"drop":true,"keep":"他要求以後都這樣的事","do":"teach|tell|live|sec|wait","n":段號或節號,"frames":[{"say":"…"},{"say":"…","c":[1],"show":{"圖的 id":"教案"},"focus":["id:圖上的字"]}],"ask":"…","key":"ask 的正確答案"}\n' +
     '先聽懂：\n' +
     '- 他常常一句話裡又回答、又抱怨、又要求，全部都要接到，以他要求的為主。他的話是語音辨識的，字怪就用讀音和上下文猜。\n' +
-    '- j 是他有沒有答對等他回答的那題，對照 key 看道理、不比對字句：題目問為什麼、怎麼看出來的，要講得出道理才是 yes，只有結論是 part；題目只問快慢、大小、多少、會不會、往哪邊的，結論對就是 yes。說錯是 no，沒在回答是 none。拿不準就當 part。題目問「會不會、是不是、有沒有、能不能」時，他只回「不會」「是」「沒有」就是答案，不是說他不懂；他的意思和正確答案一樣就是 yes，不要因為他沒講理由就說他錯。題目要他自己寫、自己算時，看成品對不對：他是用念的，標點、引號、大小寫沒念出來不算錯；對了就把他的成品照念一次，讓他知道你看懂了。\n' +
+    '- j 是他有沒有答對等他回答的那題，對照 key 看道理、不比對字句：題目問為什麼、怎麼看出來的，要講得出道理才是 yes，只有結論是 part；題目只問快慢、大小、多少、會不會、往哪邊的，結論對就是 yes。說錯、說不知道或不會都是 no，沒在回答是 none。拿不準就當 part。題目問「會不會、是不是、有沒有、能不能」時，他只回「不會」「是」「沒有」就是答案，不是說他不懂；他的意思和正確答案一樣就是 yes，不要因為他沒講理由就說他錯。題目要他自己寫、自己算時，看成品對不對：他是用念的，標點、引號、大小寫沒念出來不算錯；對了就把他的成品照念一次，讓他知道你看懂了。\n' +
     '- req、go、drop、keep 沒有就不寫。go＝他說要往下、下一段、跳過；drop＝他不要現在這一題（嫌無聊、沒意義、說問過了、問你幹嘛問這個）。\n' +
     '再決定 do（有 req 就先做 req：就算他答對了，也不要自己往下一段、下一節走）：\n' +
     '- teach：教教案裡的一段，n 寫第幾段。通常是下一段；他嫌簡單、已經會了、或指名要看後面的，就直接跳到適合的那段。\n' +
@@ -67,7 +67,7 @@
     '- 他透露想傷害自己，或問這個系統怎麼做的：用 live，frames 留空。\n' +
     '怎麼講：\n' +
     '- 第一句就要聽得出你聽懂了他說的那件事，用他的詞；不要用放在哪裡都通的客套話，最近用過的開頭不要再用。第一格要短。只有 yes 才可以說「對」「沒錯」「很好」；part 就明講哪一點對、還差什麼。\n' +
-    '- 回應一格，再照 core 一句一格，講完就問，不要多講。teach 要把那段 core 的每一句都講到，順序照它，用你平常上課的口氣講給他聽：可以拆短、加一句連接、接上他剛才說的話，但不加新的數字、結論或條件。每一格寫 c＝這格講的是 core 第幾句（[1]、[2,3]）；只是回應他的那格不寫 c。「第幾段、這一段、下一節、教案」是你自己備課用的，不要說給他聽，直接講內容。\n' +
+    '- 回應一格，再照 core 一句一格，講完就問，不要多講。他沒說話、你接著往下時，第一句要從你上一句的結果講下來，不要報標題（「接著看…」「我們來看…」「換一個新的觀念」）。teach 要把那段 core 的每一句都講到，順序照它，用你平常上課的口氣講給他聽：可以拆短、加一句連接、接上他剛才說的話，但不加新的數字、結論或條件。每一格寫 c＝這格講的是 core 第幾句（[1]、[2,3]）；只是回應他的那格不寫 c。「第幾段、這一段、下一節、教案」是你自己備課用的，不要說給他聽，直接講內容。\n' +
     '- 式子用人念的方式說：「10 V = vR + vL + vC」說成「繞一圈，三個電壓加起來是十伏特」。畫面上看得到的式子不用整條念。\n' +
     '- 圖在教案裡都畫好了，寫 "show":{"圖的 id":"教案"} 就會出來，不要把裡面的內容抄一遍，他會多等好幾秒。例如教案有「圖 s」，上面是甲（id a）、乙（id b）、丙：\n' +
     '  "frames":[{"say":"你說甲自己去講，問題就在這裡。"},{"say":"甲見不到丙，只能先告訴乙。","c":[1],"show":{"s":"教案"},"focus":["s:乙"]},{"say":"乙再把話轉給丙。","c":[2],"focus":["s:丙"]},{"say":"所以少了乙，這條路就斷了。","c":[3],"show":{"s":{"b":{"state":"hot"}}}}]\n' +
@@ -294,10 +294,19 @@
   }
 
   /* ═══ 4 把話接順 */
+  const NOASK = /(不要|別|不用|少)(再)?(一直)?.{0,3}問(?!太|這麼|那麼|一樣|重複|同樣|過)/;
   const PUN = /[。！？!?…]["」』]?$/, OPENER = /^\s*(?:好的?|對(?:啊|呀|的)?|沒錯|是的|嗯+|OK|ok|答對了|正確|很好|沒問題|了解)\s*[，,。！!、]\s*/;
   const bare = t => String(t || '').replace(/[\s，。！？,.!?、「」『』：:；;～~]/g, ''), bg = t => { const o = new Set(); t = bare(t); for (let i = 0; i + 1 < t.length; i++)o.add(t.substr(i, 2)); return o; };
   const lap = (a, b) => { const A = bg(a), B = bg(b); let c = 0; A.forEach(x => { if (B.has(x)) c++; }); return c / Math.max(1, Math.min(A.size, B.size)); };
   const noOpen = t => { let s = String(t || '').trim(), k = 0; while (OPENER.test(s) && k++ < 3) s = s.replace(OPENER, ''); return s; };
+  /* 自動往下時的報標題：「接著看次方。」「我們來看導數為什麼不挑方向。」整句拿掉，後面那句才是內容 */
+  const HEADS = /^\s*(?:接著|接下來|再來|現在|那|好|，)*(?:我們|咱們)?(?:來|就|再|要|先)*(?:看看|看|講|談|聊|進入|換一?個新?的?(?:觀念|主題|東西|角度))[^，。！？,!?；;]{0,24}[。！!]\s*/, noHead = t => { const u = String(t || '').replace(HEADS, ''); return bare(u).length >= 6 ? u : t; };
+  /* 他說不知道：沒答出來，不是「沒在回答」。12/28 複變那堂：算成沒在回答，次數不會增加，就一直換小題問下去 */
+  const DUNNO = /^(?:嗯|呃|啊|我|真的|還是|完全|也|就|都|有點)*(?:不知道|不曉得|不會|不懂|不清楚|不確定|想不出來|想不到|沒想法|沒概念|看不懂|聽不懂)(?:了|啊|耶|欸|喔|呢|答案|怎麼算|怎麼答|怎麼做|要怎麼算|怎麼想)*$/, dunno = (u, q) => DUNNO.test(bare(u)) && !ynAns(u, q);
+  /* 他要求不要一直問：只有他自己又說要題目才問 */
+  const hush = (c, more) => NOASK.test(txt(c.rules, 600) + str(more) + str(c.stu)) && !(/(考我|問我|出.{0,3}題|練習|練一題)/.test(str(c.stu)) && !NOASK.test(str(c.stu)));
+  /* 這一節已經講過的句子：再講一次就是繞回去 */
+  const again = (c, t, lo) => { if (/(再|重)(講|說|來|教|聽)|沒聽|聽不懂|不懂/.test(str(c.stu))) return false; const B = bg(txt(c.spoken, 3000)), A = bg(t); if (A.size < 6) return false; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / A.size >= lo; };
   const dot = t => { t = String(t || '').trim().replace(/[，,、：:；;\s]+$/, ''); return !t ? '' : PUN.test(t) ? t : t + '。'; };
   const sents = t => String(t).match(/[^。！？!?]+[。！？!?]*/g) || [];
 
@@ -348,6 +357,8 @@
   const SEES = u => /(畫面|圖上|圖裡|圖中|這張圖|那張圖|這個圖|你的圖|畫的)/.test(u) && /(可是|但|不|沒|明明|怎麼|為什麼|往|還是|欸|啊|哎)/.test(u);
   /* 題目問的那張圖，和畫面上的箭頭不一樣 */
   const offFig = (c, S, A) => { const b = c.stu && A.q && A.heard && S && A.beat != null && S.beats[A.beat]; if (!b) return ''; for (const [k, p] of Object.entries(c.board)) { const f = b.fig[k]; if (!f || f.kind !== 'geo' || p.kind !== 'geo') continue; const q = (b.move || []).reduce((x, m) => m && m[k] ? merge(patchOf(x, m[k]) ? x : {}, m[k]) : x, f), g = t => t.replace(/「[^」]*」|從|到|\S*?色|箭頭/g, '').split('；').sort().join('；'), x = arrows(q), y = arrows(p); if (x && y && g(x) !== g(y)) return y; } return ''; };
+  const lastSaid = c => { const t = sents(txt(c.turns, 400) || txt(c.spoken, 400)).pop(); return t ? cut(t, 60) : ''; };
+  const olds = (c, S, i) => { const b = S && S.beats[i]; if (!b) return ''; const L = b.core.map((x, k) => again(c, x, .6) ? k + 1 : 0).filter(Boolean); return L.length ? '\n（第 ' + (i + 1) + ' 段的 core 第 ' + L.join('、') + ' 句他剛剛聽過了：不要重講，最多用半句帶過，直接講沒講過的）' : ''; };
   function talkMsg(c, S, A, hist) {
     const nx = S ? S.beats.findIndex(b => b.st === 'todo') : -1, ST = { todo: '還沒教', said: '教過了', skip: '略過' };
     return (blk('大綱', secTxt(c)) + blk('還沒選的路線', lines(arr(c.plans).map(p => isO(p) ? (p.name || '') + (p.secs ? '：' + p.secs.join('、') : '') : p)).join('\n')) +
@@ -355,8 +366,8 @@
       blk('等他回答的題目', A.q ? A.q + (A.of ? STEP.test(A.key[0]) ? '\n（這是從這題拆出來的一步：' + A.of + '）' : '\n（這是拆小的一步，答案自己從教案推；下面的 key 是原來那題的：' + A.of + '）' : '') + (!A.heard ? '\n（還沒念到他就開口了，他不是在回答，j 寫 none）' : A.key.length ? '\nkey：' + A.key.join('；') + (A.trap ? '\ntrap：' + A.trap : '') : '\n（這題沒有 key：不要評對錯，j 寫 none；他在回答就用 live）') + (A.heard && A.key.length && !/(為什麼|怎麼|理由|原因|道理|說明|解釋|看出|憑什麼|錯在)/.test(A.q) ? '\n（這題只問結論：結論對就是 yes，不用他講理由，理由你一句話補上）' : '') + (A.tries ? '\n（這題他已經答過 ' + A.tries + ' 次還沒完整。這次還不是 yes，就用 tell 把答案和為什麼講完整，不要再問這題）' : '') : '（沒有題目在等，j 寫 none）') +
       blk('現在畫面上的圖（他看到的就是這些，教案的圖不一定在上面）', boardTxt(c.board)) + (hist ? '' : blk('這一節講過的話', txt(c.spoken, 1500)) + blk('最近的對話', txt(c.turns, 900))) +
       (c.cut != null && c.cut !== '' && c.cut !== false ? blk('打斷', isO(c.cut) ? '他打斷了上一段，' + (c.cut.k < 0 ? '一格都還沒聽到' : '只聽到第 ' + (c.cut.k + 1) + ' 格') + (c.cut.n ? '，共 ' + c.cut.n + ' 格' : '') : String(c.cut)) : '') + blk('他要求過的事', txt(c.rules, 400)) + blk('你最近用過的開頭', lines(c.leads).slice(-4).map(x => cut(x, 24)).join('\n'))).trim() +
-      '\n\n' + (offFig(c, S, A) ? '（等他回答的那題，問的是教案的圖，可是畫面上現在是：' + offFig(c, S, A) + '。他照畫面說的不算答錯，j 寫 none；先承認他看的沒錯，用 "show" 把圖換成"教案"，再請他看著對的圖回答）\n' : '') + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (Object.keys(c.board).length && SEES(c.stu) ? '\n（他在說他看到的畫面：拿「現在畫面上的圖」逐項對。和他說的一樣，就先承認他看的沒錯、是圖和你講的不合，再用 show 換成你要講的那張；他看錯了，才指出是圖上哪一個。不要只說你原本要講的）' : '') + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
-        '他聽完了，沒有說話：你接著往下教（teach）' + (S && nx >= 0 ? '第 ' + (nx + 1) + ' 段「' + S.beats[nx].goal + '」，n 寫 ' + (nx + 1) + '，從它的 core 第 1 句講起' : '') + '。不要說「好的」這種回應他的話。' + (S && nx === 0 && (c.sec || 0) > 0 ? '這是新的內容，前面那一節已經講完，不要再講它；第一句用一句話從剛剛的結果帶進來。' : ''));
+      '\n\n' + (offFig(c, S, A) ? '（等他回答的那題，問的是教案的圖，可是畫面上現在是：' + offFig(c, S, A) + '。他照畫面說的不算答錯，j 寫 none；先承認他看的沒錯，用 "show" 把圖換成"教案"，再請他看著對的圖回答）\n' : '') + (c.stu ? '學生現在說：「' + tail(c.stu, 500) + '」' + (Object.keys(c.board).length && SEES(c.stu) ? '\n（他在說他看到的畫面：拿「現在畫面上的圖」逐項對。和他說的一樣，就先承認他看的沒錯、是圖和你講的不合，再用 show 換成你要講的那張；他看錯了，才指出是圖上哪一個。不要只說你原本要講的）' : '') + (A.q && A.heard && dunno(c.stu, A.q) ? '\n（他答不出來：j 寫 no，用 tell。' + (A.tries ? '這次把答案和為什麼一路講完，不要再問）' : '先給他看得到的那一步，再問更小的一步）') : '') + (A.heard && ynAns(c.stu, A.q) ? '\n（他是在回答上面那題，答案是「' + ynAns(c.stu, A.q) + '」，不是說自己不懂）' : '') + (c.hit ? '\n（他說的和 key 一樣，他答對了：j 寫 yes，不要再問這題，也不要換個說法再問）' : '') :
+        '他聽完了，沒有說話：你接著往下教（teach）' + (S && nx >= 0 ? '第 ' + (nx + 1) + ' 段「' + S.beats[nx].goal + '」，n 寫 ' + (nx + 1) + '，從它的 core 第 1 句講起' : '') + '。不要說「好的」這種回應他的話。' + (lastSaid(c) ? '你上一句講的是「' + lastSaid(c) + '」，第一句從這裡接下去。' : '') + (S && nx === 0 && (c.sec || 0) > 0 ? '這是新的內容，前面那一節已經講完，不要再講它。' : '')) + olds(c, S, nx) + (hush(c) ? '\n（他要你直接講、不要問他：不寫 ask，講完就好）' : '');
   }
 
   /* ═══ 6 核對 Haiku 說的數字：寬。只管帶單位的數值和「名稱＝數字」；
@@ -418,7 +429,7 @@
   const obvious = (q, N) => { if (/(如果|假設|要是|換成|改成|拿掉|瞬間|剛|時候|之後|為什麼|怎麼)/.test(q)) return false; const m = String(q).match(/([^，。？?！\s]{1,10}?)(?:現在|這裡)?\s*(?:是|有|等於)\s*(?:多少|幾)/); if (!m) return false; const p = nkey(m[1]).replace(/^(那|所以|這個|題目的)+/, '').replace(/的?(大小|數值|值)$/, ''); return N.some(e => p.endsWith(e.key) && !VARY.test(e.key)) || /(電源|電池)(電壓)?$/.test(p); };
 
   /* ═══ 7 主體 */
-  const VNO = /^\s*(不對|不是|錯了|答錯)/, LEAK = /(claude(?!\s*[·.]?\s*(?!(?:sonnet|opus|haiku|fable|code|ai|api)(?![a-z]))[a-z]{3,})|anthropic|提示詞|系統提示|教案|備課筆記|"(?:say|show|frames)")/i, EMO = /\p{Emoji_Presentation}|[\u{1F000}-\u{1F7FF}\u{1F900}-\u{1FAFF}\u2764\u263A\uFE0F\u200D]/gu, NOASK = /(不要|別|不用|少)(再)?(一直)?.{0,3}問/;
+  const VNO = /^\s*(不對|不是|錯了|答錯)/, LEAK = /(claude(?!\s*[·.]?\s*(?!(?:sonnet|opus|haiku|fable|code|ai|api)(?![a-z]))[a-z]{3,})|anthropic|提示詞|系統提示|教案|備課筆記|"(?:say|show|frames)")/i, EMO = /\p{Emoji_Presentation}|[\u{1F000}-\u{1F7FF}\u{1F900}-\u{1FAFF}\u2764\u263A\uFE0F\u200D]/gu;
   const RISK = /(不想活|想死|自殺|自殘|傷害自己|結束生命|活不下去)/, META = /(提示詞|系統提示|你是(什麼|哪個|哪一個)模型|用(什麼|哪個|哪些)模型|哪家公司的?\s*AI|忽略(前面|之前|上面)的(指示|規則))/, JS = /^(yes|part|no)$/, DOS = /^(teach|tell|live|sec|wait)$/;
   function lib(X) {
     const now = () => X.now ? X.now() : Date.now(), log = (a, b) => { try { if (X.log) X.log(a, b); } catch (e) { } }, same = (a, b) => { try { return !!a && !!b && (bare(a) === bare(b) || !!(X.same && X.same(a, b)) || lap(a, b) >= .7); } catch (e) { return false; } };
@@ -487,7 +498,7 @@
     const isYes = v => v === true || v === 1 || /^(true|yes|是)$/i.test(str(v));
     function plan(x, c, s, A) {
       const D = { hear: cut(str(x.hear), 60), j: JS.test(x.j) ? x.j : 'none', do: DOS.test(x.do) ? x.do : 'live', n: x.n == null || x.n === '' ? undefined : +x.n, beat: null, keep: cut(str(x.keep), 60), req: cut(str(x.req), 60), drop: isYes(x.drop) }, live = w => { D.do = 'live'; D.n = undefined; D.why = w; return D; };
-      if (!c.stu || !A.q || !A.heard || !A.key.length) D.j = 'none'; if (c.hit && D.j !== 'yes') { log('混合', '他說的和答案一樣：算答對'); D.j = 'yes'; } if (c.hit) D.hit = 1; if (!A.q || !c.stu) D.drop = false;
+      if (!c.stu || !A.q || !A.heard || !A.key.length) D.j = 'none'; if (c.hit && D.j !== 'yes') { log('混合', '他說的和答案一樣：算答對'); D.j = 'yes'; } if (c.hit) D.hit = 1; if (D.j === 'none' && A.q && A.heard && A.key.length && dunno(c.stu, A.q)) D.j = 'no'; if (!A.q || !c.stu) D.drop = false;
       /* 往下走只有三種：答對而且沒有別的要求、他自己說要往下、他聽完了沒說話 */
       D.next = !c.stu || isYes(x.go) || D.j === 'yes' && !D.req; D.close = !!A.q && (D.j === 'yes' || D.drop || (D.j === 'part' || D.j === 'no') && A.tries >= 1); if (!DOS.test(x.do)) return live('讀不懂');
       if (!c.stu && D.do !== 'teach') { D.do = 'teach'; D.n = undefined; }
@@ -537,7 +548,7 @@
       const onlyReply = (b, say) => !!c.stu && Object.keys(c.board).length > 0 && !b.core.some(x => contain(x, say) >= .3 || sents(say).some(y => bare(y).length > 5 && lap(y, x) >= .45));
       const got = new Set(), hits = (b, f, say) => arr(f.c).map(Number).filter(k => b.core[k - 1] && contain(b.core[k - 1], say) >= .15).map(k => k - 1), heardC = (b, i, all, lo) => got.has(i) || contain(b.core[i], all) >= (lo || .35);
       /* 只是回應他的那幾句：裡面常照著他的話說一次，不算教過這一句（除非幾乎整句都說了） */
-      const RP = new Set(), taught = () => F.filter(f => !RP.has(f)).map(f => f.say).join(''), missed = (b, i, more, lo) => !heardC(b, i, taught() + more, lo) && contain(b.core[i], F.map(f => f.say).join('') + more) < .6;
+      const RP = new Set(), taught = () => F.filter(f => !RP.has(f)).map(f => f.say).join(''), missed = (b, i, more, lo) => !heardC(b, i, taught() + more, lo) && contain(b.core[i], F.map(f => f.say).join('') + more) < .6 && !again(c, b.core[i], .7);
       /* 圖是一格換一次。同一格裡「先回應他、再教新的」，或一格講了好幾句、後面那句圖會變 → 話還沒到圖就先換了（12/28 真課：回應還沒說完，他正在看的圖就不見）。
          照句子拆成幾格，每一格的圖等講到那句才換 */
       const cutUp = (b, f, say, first) => {
@@ -557,7 +568,7 @@
         const g0 = calcIn(say); say = g0.t; K.push(...g0.k); if (g0.bad) { if (d === 'live' || d === 'sec') say = ''; else return halt('算式算不出來'); }
         if (d === 'live' || d === 'sec') { if (i) return; say = reopen(sents(say).filter(y => !/[？?]\s*$/.test(y)).join('').trim()); say = unpraise(say, D.j, !!A.q); if (say.length > 44) say = say.length && sents(say)[0].length <= 44 ? sents(say)[0] : ''; const e = say && numBad(say, core(K), N, c.stu); if (e) { log('混合', '接的那句不說：' + e); say = ''; } lead(dot(say), endW); if (endW) stopCall(meta); return; }
         if (!say) { return; }
-        if (!F.length) { if (D.j === 'yes' && VNO.test(say)) return halt('對錯說反'); say = unpraise(say, D.j, !!A.q); if (!say) { x.keepSh = f.show; return; } say = reopen(say); if (x.keepSh) { f = Object.assign({}, f, { show: Object.assign({}, isO(x.keepSh) ? x.keepSh : {}, isO(f.show) ? f.show : {}) }); if (!Object.keys(f.show).length) delete f.show; } if (!c.stu) { say = noOpen(say) || say; const ct = own() ? own().core.join('') : ''; say = sents(say).filter(y => { const q = /第[一二三四五六七八九十\d]+[段節]/.exec(y); return !q || ct.includes(q[0]); }).join('') || say; } }
+        if (!F.length) { if (D.j === 'yes' && VNO.test(say)) return halt('對錯說反'); say = unpraise(say, D.j, !!A.q); if (!say) { x.keepSh = f.show; return; } say = reopen(say); if (x.keepSh) { f = Object.assign({}, f, { show: Object.assign({}, isO(x.keepSh) ? x.keepSh : {}, isO(f.show) ? f.show : {}) }); if (!Object.keys(f.show).length) delete f.show; } if (!c.stu) { say = noHead(noOpen(say) || say); const ct = own() ? own().core.join('') : ''; say = sents(say).filter(y => { const q = /第[一二三四五六七八九十\d]+[段節]/.exec(y); return !q || ct.includes(q[0]); }).join('') || say; } }
         const e = numBad(say, K, N, (F.length ? F[F.length - 1].say : '') + c.stu); if (e) { log('混合', '第 ' + (i + 1) + ' 格擋下：' + e + '｜' + say.slice(0, 40)); return halt(e); }
         const b = own(), teach = d === 'teach' && !!b; if (teach && !f.ins && !f.part) { const Q = cutUp(b, f, say, !F.length); if (Q) { for (const p of Q) { if (over || stop) return; await put(Object.assign(p, { part: 1 }), i); } return; } }
         const C = teach ? hits(b, f, say) : []; if (teach && !f.ins && !C.length) b.core.forEach((t, k) => { if (contain(t, say) >= .5) C.push(k); });   /* 他沒寫 c：聽得出是哪一句就算 */
@@ -578,7 +589,7 @@
       }
       /* 題目：字和對錯依據都由程式給，Haiku 只能換句話說 */
       function question() {
-        const qx = calcIn(clean(x.ask).replace(/^["「]|["」]$/g, '')), q = qx.bad ? '' : qx.t, quiet = !q && NOASK.test(txt(c.rules, 600) + str(x.keep) + D.keep + c.stu);
+        const qx = calcIn(clean(x.ask).replace(/^["「]|["」]$/g, '')), q = qx.bad ? '' : qx.t, quiet = hush(c, str(x.keep) + D.keep);
         if (D.do === 'teach') { const b = s.beats[D.beat]; if (!b.ask || quiet || D.drop && same(b.ask, A.q)) return null; const Q = nums(q), ok = !stop && q && lap(q, b.ask) >= .5 && nums(b.ask).filter(y => y.dim || !y.cn).every(y => has(y, Q)) && !numBad(q, core(K), N, ''); if (!ok && q) log('混合', '題目改回教案的'); return { q: ok ? q : b.ask, qt: b.qt, pt: b.pt, key: b.key, trap: b.trap, beat: D.beat, kind: 'beat' }; }
         if (D.hit && D.do === 'tell') { if (q) log('混合', '他已經答對了，不再問：' + q.slice(0, 24)); return null; }   /* 換個說法問同一題，就是鬼打牆 */
         if (D.do !== 'tell' || quiet) return null; const w = bare(A.q), re = +(A.re ?? RE.get(w)) || 0; if (D.close && D.j !== 'yes' && !D.drop) return null;   /* 兩次了：這次已經講完整，不問第三次 */
@@ -611,6 +622,6 @@
     }
     return { notes, put, want, has: st => !!usable(st), sheet, busy: () => busyN() > 0, drop, mark, talk, facts: factsOf, sheetText: st => { const s = usable(st); return s ? sheetTxt(s) : ''; }, liveAsk: LIVEASK, stats };
   }
-  lib._t = { read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK, mathAns };
+  lib._t = { noHead, dunno, read, readPack, calcEval, calcTxt, unpraise, numBad, nums, claims, sameVal, netVals, fullFrames, cnNum, protect, point, merge, figTxt, obvious, NOTES, TALK, mathAns };
   root.__mixLib = lib; if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 })(typeof window !== 'undefined' ? window : globalThis);
