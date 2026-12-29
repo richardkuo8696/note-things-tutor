@@ -1463,7 +1463,7 @@ class TriLive extends EventTarget {
     /* 程式請老師接著教，他卻沒有畫新的一段（只回一句短話）：這不算「沒人回應」，也不能馬上再叫 → 等目前聲音播完，安靜 5 秒再問一次，連續 2 次就停下等你 */
     const taught = MSYNC() ? !!T.taught : T.shows > 0, idle = prog && !taught && !T.failed; if (idle) { this.cont.n = Math.max(0, this.cont.n - 1); this.cont.idle = (this.cont.idle || 0) + 1; if (this.cont.idle >= 2) { Log.add('接著教', '老師連續 2 次沒有新的一段，先停下等你'); return; } } else this.cont.idle = 0;
     const gap = idle ? 5000 : 0;
-    if (this.cont.n >= 8) { Log.add('接著教', '連續自動接著教 8 次都沒人回應，先停下'); return; }
+    if (this.cont.n >= (M2ON() ? 24 : 8)) { Log.add('接著教', '連續自動接著教 ' + this.cont.n + ' 次都沒人回應，先停下'); return; }
     const chk = () => { if (this.turn !== T || (this.vc && !this.held) || this.readyState !== 1) return; const t = now();
       if (this.held) { this.contTm = setTimeout(chk, 200); return; }
       if (window.__mixVid || this.netDown) { this.contTm = setTimeout(chk, 1000); return; }

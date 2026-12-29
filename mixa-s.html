@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1228.1543）
+/* Note Things Beta：三段式語音轉接層（build 1229.0539）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1927,7 +1927,7 @@ class TriLive extends EventTarget {
     /* 程式請老師接著教，他卻沒有畫新的一段（只回一句短話）：這不算「沒人回應」，也不能馬上再叫 → 等目前聲音播完，安靜 5 秒再問一次，連續 2 次就停下等你 */
     const taught = MSYNC() ? !!T.taught : T.shows > 0, idle = prog && !taught && !T.failed; if (idle) { this.cont.n = Math.max(0, this.cont.n - 1); this.cont.idle = (this.cont.idle || 0) + 1; if (this.cont.idle >= 2) { Log.add('接著教', '老師連續 2 次沒有新的一段，先停下等你'); return; } } else this.cont.idle = 0;
     const gap = idle ? 5000 : 0;
-    if (this.cont.n >= 8) { Log.add('接著教', '連續自動接著教 8 次都沒人回應，先停下'); return; }
+    if (this.cont.n >= (M2ON() ? 24 : 8)) { Log.add('接著教', '連續自動接著教 ' + this.cont.n + ' 次都沒人回應，先停下'); return; }
     const chk = () => { if (this.turn !== T || (this.vc && !this.held) || this.readyState !== 1) return; const t = now();
       if (this.held) { this.contTm = setTimeout(chk, 200); return; }
       if (window.__mixVid || this.netDown) { this.contTm = setTimeout(chk, 1000); return; }
@@ -16284,7 +16284,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.f6beaef7aa.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.26c0883fa3.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -17320,7 +17320,9 @@ const SBV=(()=>{
   function msCutTxt(cut){const st=msStamp();if(cut&&Date.now()-cut.t<=180000){const s=cut.seg,X=s&&s.mx;if(X&&X.teach&&st&&X.st.secs===st.secs&&X.st.epoch===st.epoch)MS.part={sec:X.st.sec,i:X.i,t:(cut.k<0?'':s.said.slice(0,cut.k+1).join('')).slice(-240)};else if(!X||!X.teach)return {k:cut.k,n:cut.n};}
     const m=MS.part;return m&&st&&m.sec===st.sec&&m.t?'第 '+(m.i+1)+' 段講到一半他就開口了，他只聽到：「'+m.t+'」。之後 teach 第 '+(m.i+1)+' 段時，從沒聽到的地方接下去，不要從頭重講':null;}
   const NOKEY='（這題沒有寫標準答案：用教案的內容判斷他對不對；教案推不出來就用 live，不要猜）';
-  function msCtx(st,stu,prevA,cut){const p=stu?msPend():null;return {outline:OL.secs?OL.secs.slice():null,sec:st?st.sec:0,stamp:st,ask:p?{q:p.q,key:!p.key.length&&st&&MS.closed!==OL.secs&&ML.sheet(st)?[NOKEY]:p.key,trap:p.trap,beat:p.beat,heard:msUp(p),tries:p.tries,re:p.re||0,near:p.near,of:p.of}:null,board:msBoard(prevA),spoken:msSaid(),cut:msCutTxt(cut),rules:msRules(),turns:msTurns(3,500),leads:MS.leads.slice(-4),last:MS.res&&!HS.slice(HS0).some(x=>x.mxS===OL.secs&&x.said.length)?MS.res.txt:'',stu,plans:OL.plans?OL.plans.map(x=>({name:x.name,secs:x.secs})):null};}
+  /* 離上一題（或這份大綱開始）多久了：隔太近就不問 */
+  const msAskAgo=()=>{if(MS.askS!==OL.secs){MS.askS=OL.secs;MS.askT=T();}return (T()-MS.askT)/1000;};
+  function msCtx(st,stu,prevA,cut){const p=stu?msPend():null;return {askAgo:msAskAgo(),outline:OL.secs?OL.secs.slice():null,sec:st?st.sec:0,stamp:st,ask:p?{q:p.q,key:!p.key.length&&st&&MS.closed!==OL.secs&&ML.sheet(st)?[NOKEY]:p.key,trap:p.trap,beat:p.beat,heard:msUp(p),tries:p.tries,re:p.re||0,near:p.near,of:p.of}:null,board:msBoard(prevA),spoken:msSaid(),cut:msCutTxt(cut),rules:msRules(),turns:msTurns(3,500),leads:MS.leads.slice(-4),last:MS.res&&!HS.slice(HS0).some(x=>x.mxS===OL.secs&&x.said.length)?MS.res.txt:'',stu,plans:OL.plans?OL.plans.map(x=>({name:x.name,secs:x.secs})):null};}
   /* 跟 Sonnet 現寫看到的是同一串對話：講完的在快取裡，最近一段另外放 */
   /* 太長會變貴（超過十萬 token 價錢跳五倍）：估到快八萬就從最舊的對話開始收，一次收掉三成（每次只收一點，快取每次都要重寫） */
   const msTok=t=>{t=String(t);const c=(t.match(/[\u3000-\u9fff\uff00-\uffef]/g)||[]).length;return (c+(t.length-c)/4)*1.6;},MSCAP=78000;
@@ -17352,7 +17354,7 @@ const SBV=(()=>{
   function msUser(a,P0,lead){let u=P0.user;if(lead){const nt='\n\n（老師剛剛已經先說了「'+lead+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話，也不要再說一次他答對了。）',at=u.lastIndexOf(a.mxAt);u=at<0?u+nt:u.slice(0,at)+nt+u.slice(at);}
     const v=msView();return u+(v.s?ML.facts(v.st):'')+(v.todo?'\n這一節還有沒教的，除非他說要跳過，不要加 sec_done。':'');}
   /* 對錯依據（key、trap）：混合時每一次現寫都要它寫，選路線、從頭學、看照片這些照正式版走的也一樣，不然他第一次回答就沒有依據可以判斷 */
-  const msAskAdd=u=>ML&&!u.includes(ML.liveAsk)?u+ML.liveAsk:u;
+  const msAskAdd=(u,q)=>{if(!ML)return u;const x=/* 剛開課、路線還沒給：要請他選，照平常 */!OL.secs&&!OL.plans&&!HS.slice(HS0).some(y=>y.said.length)?ML.liveAsk:ML.liveFor({rules:msRules(),stu:q||''});return u.includes(x)?u:u+x;};
   /* 這一節教完，往下一節（還沒聽到就被打斷會退回來） */
   function msAdv(a){const s0=OL.secs,k0=OL.cur;OL.cur=k0+1;a.olBk=1;a.olNext=k0+1;a.msAdv=1;MS.pend=null;MS.part=null;a.back=()=>{if(a.cutK>=1||(a.cutK===0&&a.h&&a.h.heard()))return;/* 新的一節已經開始聽了：留在新的一節，沒聽完的那段下次接著講 */if(OL.secs===s0&&OL.cur===k0+1){OL.cur=k0;MS.ex={secs:s0,sec:k0};olDraw();tlog('大綱','新的一節還沒聽到就被打斷，留在第 '+(k0+1)+' 節');}};log('MIX A','大綱：第 '+(k0+1)+' 節教完，'+(OL.cur>=s0.length?'大綱全部教完':'進第 '+(k0+2)+' 節'));olDraw();}
   function msRight(){const l=TC.q[TC.q.length-1];if(l&&!l.ok){l.ok=1;if(l.of===OL.secs&&qDeep(l.qt))TC.why[l.k]=1;}}
@@ -17376,7 +17378,7 @@ const SBV=(()=>{
   function msAwait(t){return new Promise(z=>{let end=false;const f=x=>{if(end)return;end=true;clearInterval(iv);z(x);},iv=setInterval(()=>{if(T()-t.t0>3000)f('mute');},60);t.first.then(()=>f(t.text?'text':'done'));});}
   /* 一次輪到只走一條路。回 {t}＝照教案講；{user}＝請 Sonnet 現寫；{user,race}＝Haiku 沒動靜，兩邊一起等；null＝跟正式版一樣；{dead}＝他又開口了，這次什麼都不算 */
   /* 要換成現寫、Haiku 又沒有話可以先說：先說一句，不要讓他乾等 */
-  const FILL={no:['我換個方式講給你聽。','我們換一個角度看這裡。'],go:['好，我們往下看。','好，接著往前走。'],any:['我想一下怎麼講最清楚。','這個我畫給你看。','我整理一下，馬上講給你聽。']};
+  const FILL={no:['我換個方式講給你聽。','我們換一個角度看這裡。'],go:['好，我們往下看。','這裡清楚了，再往前一步。','接下來會用到剛才講的。','好，接著往前走。'],any:['我想一下怎麼講最清楚。','這個我畫給你看。','我整理一下，馬上講給你聽。']};
   /* 先接的那句在講畫面上這張圖（回應他的答案）：圖還沒換上去的話就先留著，等這句念完再換。
      12/28 真課：「就是第二行，第一行已經做完…」還在講上一段的程式，下一節的圖已經換上去了。畫面上本來沒有圖就照舊，圖好了先放 */
   const msStay=(a,p)=>{if(a.sent||!p||!Object.keys(msBoard(p)).length)return true;a.go=false;return 2;};
@@ -17426,7 +17428,7 @@ const SBV=(()=>{
   function msPlay(t,o){t.on=x=>o.onText('',x);if(t.text)o.onText('',t.text);const fin=A&&A.msFin;return t.run.then(R=>({text:fin?msFinEnd(t,R):msEnd(t,R)}));}
   function msFinEnd(t,R){try{const y=JSON.parse(t.text);if(R&&!y.ask&&!msRules().some(r=>/(不要|別|不用|少).{0,5}問/.test(r))){y.ask=FINQ;R.ask={q:FINQ,kind:'own'};}return JSON.stringify(y);}catch(e){return t.text;}}
   /* 這一節的最後一題（或還沒念到的那題）還沒答，他問了別的：回答完再問一次，不然會自動往下、整題跳過。每題最多一次，他不要的不問 */
-  function msEnd(t,R){const x=t.text;if(!R||R.ask||R.do!=='tell'||R.cutBy||!t.p||R.j==='yes'||t.p!==msPend()||R.drop||R.close||(t.p.re||0)>=1||!(msView().ex||!t.up)||msRules().some(r=>/(不要|別|不用|少).{0,5}問/.test(r)))return x;try{const y=JSON.parse(x);y.ask=t.p.q;R.ask={q:t.p.q,kind:'again'};return JSON.stringify(y);}catch(e){return x;}}
+  function msEnd(t,R){const x=t.text;if(!R||ML.few({rules:msRules(),stu:t.stu})||R.ask||R.do!=='tell'||R.cutBy||!t.p||R.j==='yes'||t.p!==msPend()||R.drop||R.close||(t.p.re||0)>=1||!(msView().ex||!t.up)||msRules().some(r=>/(不要|別|不用|少).{0,5}問/.test(r)))return x;try{const y=JSON.parse(x);y.ask=t.p.q;R.ask={q:t.p.q,kind:'again'};return JSON.stringify(y);}catch(e){return x;}}
   /* 兩邊都送了：先開得了口的用，另一邊停掉 */
   function msRace(m,o,a,run){const t=m.race;let win=0;return new Promise((res,rej)=>{const lv=run(Object.assign({},o,{onText:(d,x)=>{if(!win&&/"say"\s*:\s*"[^"\s]/.test(String(x||''))){win=1;msAbort(t.meta);tlog('混合','現寫先好，用它');}if(win===1)o.onText(d,x);}}));
       const take=()=>{if(win||A!==a||!t.D)return;win=2;const om=a.meta;msCommit(t,a,m.cut,m.ok);msAbort(o.meta);if(om&&om!==o.meta)msAbort(om);if(t.t2)msAbort(t.t2.meta);tlog('混合','教案那份先好，用它');msPlay(t,o).then(res,rej);};
@@ -17454,6 +17456,7 @@ const SBV=(()=>{
     else if(OL.secs&&!OL.plans){/* 題目寫在筆記頁上、嘴上只說「寫完跟我說」：等的就是那一題 */const pg=!a.askSaid&&sp.wait&&Array.isArray(sp.page)?sp.page.filter(x=>x&&x.q):[],q=String(a.askSaid||pg.map(x=>x.q).join('；')).trim(),same=p0&&q&&askSame(p0.q,q);
       if(same)MS.pend=Object.assign(p0,{seg:a,up:msUp(p0)},L(sp.key).length?{key:L(sp.key),trap:String(sp.trap||'')}:{});else MS.pend=q?it(q,{key:pg.length?L(pg.map(x=>x.a)):L(sp.key),trap:String(sp.trap||''),up:!!pg.length,tries:p0&&msUp(p0)&&stuOf(a.q)?p0.tries||0:0,prev:p0}):null;msSeen();}
     else MS.pend=null;
+    if(MS.pend&&MS.pend.seg===a){msAskAgo();MS.askT=T();}
     if(a.msKeep)ruleAdd(String(a.msKeep).slice(0,60));msKick(a);}
   /* 教案什麼時候開始寫：這一節的，等現寫那段的第二格開始念（12/28：以前等最後一格，他答完第一題教案還沒好）；下一節的，等這一節最後一段開始念。他馬上改方向就還沒花錢。
      現寫那段沒有問他、講完就自動往下的，第一格就開始寫，不然接下去那段等不到 */
@@ -17465,7 +17468,7 @@ const SBV=(()=>{
   /* 請 Sonnet 在背後寫教案：這一節的（現寫開頭講完才寫，才知道講過什麼）；最後一段開始教時寫下一節的。one＝這一段正在教、還沒記成教過 */
   /* 教案要先想對，但不要在心裡把整份寫一遍再抄（12/28 真課：一份想掉約 3,900 token，佔教案費用的六成） */
   const NSLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：數字、對錯依據、因果先想對再寫。想的時候只列結論，不要先打草稿把整份教案寫一遍。';
-  function msNotes(one){try{if(!MIX2()||!ML||MAT.on)return;const v=msView();if(!v.st||v.fin)return;let st=null;if(!v.ex&&ML.want(v.st)&&!one)st=v.st;else if(v.ex||v.s&&v.s.done&&v.todo-(one?1:0)<=(msRules().some(r=>/(不要|別|不用|少).{0,5}問/.test(r))||!stuOf((A||{}).q||'')?2:1)){/* 寫一份要三四十秒，等最後一段才寫會來不及 */const n=msNext(v.st);if(n)shFill(n);if(n&&ML.want(n))st=n;}if(!st)return;
+  function msNotes(one){try{if(!MIX2()||!ML||MAT.on)return;const v=msView();if(!v.st||v.fin)return;let st=null;if(!v.ex&&ML.want(v.st)&&!one)st=v.st;else if(v.ex||v.s&&v.s.done&&v.todo-(one?1:0)<=(msRules().some(r=>/(不要|別|不用|少).{0,5}問/.test(r))||ML.few({rules:msRules(),stu:''})||!stuOf((A||{}).q||'')?2:1)){/* 寫一份要三四十秒，等最後一段才寫會來不及 */const n=msNext(v.st);if(n)shFill(n);if(n&&ML.want(n))st=n;}if(!st)return;
       const rest=st.sec!==v.st.sec&&v.s?v.s.beats.filter(b=>b.st!=='skip').map(b=>'（第 '+(v.st.sec+1)+' 節會先教完）'+b.goal+'：'+b.core.join('')):[];
       const w={st,t:T(),end:0},pre=st.sec===v.st.sec?shPre(st):[],base=shBase(st);if(base)tlog('教案','「'+st.secs[st.sec]+'」以前備過，看著舊的改');MS.nw.push(w);while(MS.nw.length>4)MS.nw.shift();
       ML.notes(st,{outline:OL.secs.slice(),sec:st.sec,name:OL.name,covered:[covTxt()].concat(rest).filter(Boolean),spoken:HS.slice(HS0).filter(y=>y.said.length&&(y._in!==1||y.mxS===OL.secs&&y.mxK===OL.cur)).map(msHeard).join('\n').slice(-2500),turns:msTurns(3,300),asked:TC.q.map(y=>y.q).concat(v.s&&st!==v.st?v.s.beats.filter(b=>b.st==='todo'&&b.ask).map(b=>b.ask):[]),ans:MS.ans.filter(x=>x.of===OL.secs).map(x=>x.j+'：'+x.q),rules:msRules(),pace:PACE.v,board:msBoard(A),base:base?base.d:null,miss:base?base.miss:null},
@@ -17484,7 +17487,7 @@ const SBV=(()=>{
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);const st=MXF&&msStay(a,prevA);h.ack(a.rx.t,true,st===2?2:undefined);}
       else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true,true);}
-      let user2=P0.user;const mx=ms0&&h?await msGo(job,a,P0,prevA,h,ms0):null;if(A!==a)return;if(mx&&mx.dead){msDead(a,prevA,ms0);return;}if(mx&&mx.user)user2=mx.user;if(ms0)user2=msAskAdd(user2);
+      let user2=P0.user;const mx=ms0&&h?await msGo(job,a,P0,prevA,h,ms0):null;if(A!==a)return;if(mx&&mx.dead){msDead(a,prevA,ms0);return;}if(mx&&mx.user)user2=mx.user;if(ms0)user2=msAskAdd(user2,P0.stu);
       if(VAR()==='s'&&h&&h.ack&&!job.fine&&!img&&/^學生剛說：「/.test(A.q)&&!/接著教這個主題下一個/.test(A.q)){
         /* A 版先接話（Richard「那你試試看」：兩個請求同時發）：接話不思考（call0 task sback → between_tools），只寫一句，約 1 秒出聲；
            分鏡同時開始、照舊思考。接話只准表示聽到、照他的意思講、請他稍等或先問別的，不講內容 → 不會跟分鏡矛盾。分鏡的第 0 格已經開始念就不念接話。 */
