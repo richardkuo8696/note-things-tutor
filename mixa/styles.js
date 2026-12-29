@@ -398,20 +398,76 @@
       L.forEach((l, i) => row(l, `<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${col(null, i)};margin-right:16px;vertical-align:4px"></span>${md(l)}`, 'margin:9px 0;font-size:26px;font-weight:600'));
       return d; }; }
 
-  /* ================= table：表格（以前是黑色粗框、灰表頭，跟其他圖的風格不搭） ================= */
-  { const css = document.createElement('style'); css.textContent = 'table.sbt.s2.s2{border:0!important;border-radius:0;overflow:visible;font-size:23px;background:none}table.sbt.s2.s2 th{background:none!important;color:inherit;font-size:20px;font-weight:600;border-bottom:1.6px solid var(--tc)!important;padding:6px 22px 12px}table.sbt.s2.s2 th+th,table.sbt.s2.s2 td+td{border-left:0!important}' +
-      'table.sbt.s2.s2 td{background:none!important;border-top:1px solid #e6e7ec!important;padding:14px 22px;font-variant-numeric:tabular-nums}table.sbt.s2.s2 tr:nth-child(2) td{border-top:0!important}table.sbt.s2.s2.fc td:first-child,table.sbt.s2.s2.fc th:first-child{font-weight:650;text-align:left;padding-left:8px}table.sbt.s2.s2 td.num{text-align:right}' +
-      'table.sbt.s2.s2 td[data-hl]{background:#fdeee5!important;box-shadow:none!important;border-radius:0;color:#b8451a;font-weight:700!important}' +
-      'table.sbt.s2.s2 .ok,table.sbt.s2.s2 .no,table.sbt.s2.s2 .mid{display:inline-block;min-width:32px;height:32px;line-height:32px;border-radius:16px;font-weight:700;font-size:19px;text-align:center;box-shadow:inset 0 0 0 1.5px currentColor}table.sbt.s2.s2 .ok{color:#2e9d55}table.sbt.s2.s2 .no{color:#d1453b}table.sbt.s2.s2 .mid{color:#b98a00}';
+  /* ================= table：表格 =================
+     12/29 Richard：「表格每次都一樣，通常有橫線卻沒有直線，請多做幾種讓它選」。
+     根因：12/21 換成 s2 款時用 border-left:0!important 把直線全關掉，而且所有表格只有這一種樣子。
+     做法：十種款式，每一種都有直線；看內容挑合適的幾種，再從裡面挑最久沒用的（同一張表換格不變樣）。
+       grid 全格線｜book 課本線｜band 深色表頭＋隔列底色｜cols 每欄一個顏色｜side 左欄當標題｜note 虛線筆記
+       tee 兩欄 T 字｜cross 雙向表（左上角斜線）｜truth 輸入／輸出分開｜tiles 一格一格
+     顏色全走 --t 開頭的變數，五種外觀在 look.js 只換變數；線的粗細和留白不可以跟外觀變（test/looks.js 會查）。 */
+  { const css = document.createElement('style'), T = 'table.sbt.s2.s2', q = (k, a) => a.split(',').map(x => `${T}${k} ${x}`).join(','); css.textContent =
+      `table.sbt{--tl:#ccd1dc;--tk:var(--tc,#5b6270);--th:var(--tz2,#f1f3f7);--thc:inherit;--tt:var(--tz2,#f4f5f9);--tz:#f6f7fa;--tb:var(--tc,#3b4252);--tbc:#fff;--thb:#fdeee5;--tht:#b8451a}` +
+      `html.dk table.sbt{--tl:#50525d;--th:rgba(255,255,255,.085);--tt:rgba(255,255,255,.06);--tz:rgba(255,255,255,.035);--tb:#dfe1e8;--tbc:#1d1e23;--thb:rgba(232,122,66,.24);--tht:#ffba94}` +
+      `${T}{border:1.5px solid var(--tl)!important;border-radius:12px;overflow:hidden;font-size:23px;background:none}` +
+      `${T} th{background:var(--th)!important;color:var(--thc);font-size:21px;font-weight:650;border-bottom:1.8px solid var(--tk)!important;padding:11px 24px}` +
+      `${T} td{background:none!important;color:inherit;border-top:1.3px solid var(--tl)!important;padding:13px 24px;font-variant-numeric:tabular-nums}` +
+      `${T} tr:first-child td,${T} tr.hr+tr td{border-top:0!important}` +
+      `${T} th+th,${T} td+td{border-left:1.3px solid var(--tl)!important}` +   /* 直線：每一款都有 */
+      `${T}.fc td:first-child,${T}.fc th:first-child{font-weight:650;text-align:left}${T} td.num{text-align:right}${T}.rh td:first-child{background:var(--tt)!important;font-weight:700}` +
+      /* 課本線：上下粗、中間細，左右不封 */
+      `${T}.tbook{border-width:2.4px 0!important;border-color:var(--tk)!important;border-radius:0}${T}.tbook th{background:none!important}` +
+      /* 深色表頭＋隔列底色 */
+      `${T}.tband{border-color:var(--tk)!important}${T}.tband th{background:var(--tb)!important;color:var(--tbc)}${T}.tband tr.od td{background:var(--tz)!important}` +
+      /* 每欄一個顏色 */
+      `${q('.tcols', 'th[style*="--cc"],td[style*="--cc"]')}{background:var(--ct)!important}html.dk ${T}.tcols td[style*="--cc"],html.dk ${T}.tcols th[style*="--cc"]{background:var(--cd)!important}${T}.tcols th[style*="--cc"]{box-shadow:inset 0 5px 0 var(--cc);border-bottom-color:var(--cc)!important;padding-top:16px}${T}.tcols th:not([style*="--cc"]){background:none!important}${T}.tcols td{border-top-color:var(--tl)!important}` +
+      /* 左欄當標題：第一欄後面一條粗直線 */
+      `${T}.tside th{background:none!important}${T}.tside td:first-child,${T}.tside th:first-child{background:var(--tt)!important;font-weight:700}${T}.tside td:nth-child(2),${T}.tside th:nth-child(2){border-left:3px solid var(--tk)!important}${T}.tside th{border-bottom-width:1.3px!important;border-bottom-color:var(--tl)!important}` +
+      /* 虛線筆記 */
+      `${T}.tnote{border-style:solid!important;border-width:0 0 0 5px!important;border-color:var(--tk)!important;border-radius:0}${T}.tnote th{background:none!important}${T}.tnote td{border-top-style:dashed!important}${T}.tnote th+th,${T}.tnote td+td{border-left-style:dashed!important}` +
+      /* 兩欄 T 字 */
+      `${T}.ttee{border:0!important;border-radius:0}${T}.ttee th{background:none!important;border-bottom-width:3px!important;font-size:24px}${T}.ttee th+th,${T}.ttee td+td{border-left:3px solid var(--tk)!important}${T}.ttee th,${T}.ttee td{padding-left:32px;padding-right:32px}` +
+      /* 雙向表：第一列、第一欄都是標題 */
+      `${T}.tcross td:first-child{background:var(--tt)!important;font-weight:700}${T}.tcross td:nth-child(2),${T}.tcross th:nth-child(2){border-left:2.2px solid var(--tk)!important}${T}.tcross th{border-bottom-width:2.2px!important}${T}.tcross td.num{text-align:center}` +
+      `${T}.tcross th.dg{position:relative;padding:0;min-width:140px;height:66px;background:linear-gradient(to top right,transparent calc(50% - .8px),var(--tk) calc(50% - .7px),var(--tk) calc(50% + .7px),transparent calc(50% + .8px)),var(--th)!important}${T} th.dg span{position:absolute;line-height:1.2;font-size:19px}${T} th.dg .dr{right:12px;top:8px}${T} th.dg .dl{left:12px;bottom:8px}` +
+      /* 真值表：輸入和輸出中間雙直線 */
+      `${T}.ttruth td.o1,${T}.ttruth th.o1{border-left:6px double var(--tk)!important}${T}.ttruth td.ou{background:var(--tz)!important}${T}.ttruth td{padding-top:9px;padding-bottom:9px}${T}.ttruth td.ou.one{font-weight:850}` +
+      /* 一格一格 */
+      `${T}.ttiles{border:0!important;border-spacing:7px;overflow:visible;border-radius:0}${T}.ttiles th,${T}.ttiles td,${T}.ttiles td+td,${T}.ttiles th+th,${T}.ttiles tr.hr+tr td,${T}.ttiles tr:first-child td{border:1.4px solid var(--tl)!important;border-radius:10px}${T}.ttiles th,${T}.ttiles th+th{border-color:var(--tk)!important}` +
+      /* 合計列：上面粗線、加粗 */
+      `${T} tr.tot td{border-top:2.6px solid var(--tk)!important;font-weight:750}${T}.ttiles tr.tot td{border:1.8px solid var(--tk)!important}` +
+      `${T} td.hlc.hlc{background:var(--thb)!important;box-shadow:none!important;color:var(--tht)!important;font-weight:700!important}` +
+      `${T} .ok,${T} .no,${T} .mid{display:inline-block;min-width:32px;height:32px;line-height:32px;border-radius:16px;font-weight:700;font-size:19px;text-align:center;box-shadow:inset 0 0 0 1.5px currentColor}${T} .ok{color:#2e9d55}${T} .no{color:#d1453b}${T} .mid{color:#b98a00}`;
     document.head.appendChild(css); }
+  /* 挑款式：先看內容（0／1 → truth、「甲\乙」→ cross、兩欄 → tee…），合適的不只一種就挑最久沒用的 */
+  const TBK = ['grid', 'book', 'band', 'cols', 'side', 'note', 'tee', 'cross', 'truth', 'tiles'], TBN = [[/truth|真值/, 'truth'], [/cross|two.?way|contingency|雙向|交叉/, 'cross'], [/^t$|tee|t.?chart|t ?字/, 'tee'], [/tile|box|方塊|一格/, 'tiles'], [/col(?!lap)|欄色|每欄/, 'cols'], [/side|row.?head|左欄/, 'side'], [/book|three.?line|academic|課本|三線/, 'book'], [/band|strip|zebra|斑馬|隔列/, 'band'], [/note|dash|虛線|筆記/, 'note'], [/grid|full|plain|classic|格線/, 'grid']];
+  const BIN = /^[01xX×–\-dD]$/, NUMC = /^[-+−]?[\d,.]+(\s*[%a-zA-Zμ°Ω]+)?$/, TOT = /^(合計|總計|總和|小計|共計|總共|加權平均|平均|total|sum|average|mean)$/i;
+  const diag = h => { const m = /^\s*([^\\\/＼／|$]{1,8})\s*([\\\/＼／])\s*([^\\\/＼／|$]{1,8})\s*$/.exec(String(h ?? '')); return m && (/[\\＼]/.test(m[2]) || /[\u4e00-\u9fff]/.test(m[1]) && /[\u4e00-\u9fff]/.test(m[3])) ? [m[1].trim(), m[3].trim()] : null; };
+  const tbInfo = p => { const H = arr(p.head).map(String), M = arr(p.rows).filter(Array.isArray).map(r => r.map(c => String(c ?? '').trim())), nc = Math.max(0, H.length, ...M.map(r => r.length)), nr = M.length, all = M.flat().filter(Boolean);
+    const bin = nc >= 2 && nr >= 2 && H.length > 0 && all.length > 0 && all.every(c => BIN.test(c)) && all.some(c => c === '0') && all.some(c => c === '1'), body = M.flatMap(r => r.slice(1)).filter(Boolean);
+    let ni = 0; if (bin) { for (ni = 1; ni < nc; ni++) if (new Set(M.map(r => r.slice(0, ni).join())).size === nr) break; if (ni >= nc) ni = nc - 1; }   /* 前幾欄就分得出每一列 → 那幾欄是輸入 */
+    return { H, nc, nr, bin, ni, dg: nc >= 3 && diag(H[0]), named: nr > 0 && M.every(r => r[0] && isNaN(+r[0])), numy: body.length > 0 && body.filter(c => NUMC.test(c)).length > body.length * .6, tot: nr > 2 && TOT.test(M[nr - 1][0] || '') }; };
+  const fits = (k, I) => k === 'tee' ? I.nc === 2 && I.H.length === 2 : k === 'cross' ? I.nc >= 3 && I.H.length > 0 : k === 'truth' ? I.bin : k === 'cols' ? I.nc >= 2 && I.nc <= 7 && I.H.length > 0 : k === 'tiles' ? I.nc * (I.nr + 1) <= 24 : k === 'side' ? I.nc >= 2 : true;
+  const TUSE = []; const tbUsed = k => { const i = TUSE.indexOf(k); if (i >= 0) TUSE.splice(i, 1); TUSE.push(k); return k; };
+  const pickTable = (p, I) => { const s = STY(p); if (s) for (const [re, k] of TBN) if (re.test(s)) return fits(k, I) ? k : 'grid'; if (!auto()) return 'grid';
+    if (I.bin) return 'truth'; if (I.dg) return 'cross';
+    const L = (p.rowhead || p.rowHead ? ['side', 'cols', 'tiles'] : I.nc === 2 ? (I.numy ? ['book', 'grid', 'tee', 'band'] : ['tee', 'side', 'note', 'band', 'tiles']) : I.numy ? (I.named ? ['band', 'book', 'side', 'grid'] : ['grid', 'book', 'band', 'note']) : I.named ? ['cols', 'side', 'band', 'tiles', 'grid', 'note'] : ['grid', 'band', 'note', 'cols', 'book', 'tiles']).filter(k => fits(k, I) && !(I.tot && k === 'tiles'));
+    return tbUsed(L.reduce((a, k) => TUSE.indexOf(k) < TUSE.indexOf(a) ? k : a)); };
   /* hl 的寫法統一成 [[列, 欄]]：模型會寫 "1:1"、"1,2"、{r,c}、整列 2（以前 "1:1" 會讓整張表畫不出來） */
   const hlNorm = p => { if (p.hl == null) return p; const rows = arr(p.rows), out = []; (Array.isArray(p.hl) && p.hl.length === 2 && p.hl.every(x => typeof x === 'number') ? [p.hl] : arr(p.hl)).forEach(h => {
       if (Array.isArray(h) && h.length >= 2) out.push([num(h[0]), num(h[1])]); else if (h && typeof h === 'object') out.push([num(h.r ?? h.row), num(h.c ?? h.col)]);
       else if (typeof h === 'string' && /^\s*\d+\s*[:,，]\s*\d+\s*$/.test(h)) { const q = h.split(/[:,，]/).map(Number); out.push(q); }
       else if (isFinite(num(h)) && String(h).trim() !== '') { const r = num(h); (arr(rows[r]).length ? arr(rows[r]) : [0]).forEach((_, j) => out.push([r, j])); } });
     return { ...p, hl: out.filter(a => a.every(Number.isFinite)) }; };
-  { const f0 = R.table; R.table = async p => { p = hlNorm(p || {}); const d = await f0(p); if (!auto() || /plain|classic/.test(STY(p))) return d;
-      try { const t = d.querySelector('table'); if (!t) return d; const c = col(p.color, hash(String((p.head || [])[0] || '') + (p.rows || []).length) % 5); t.classList.add('s2'); t.style.setProperty('--tc', c); t.style.setProperty('--tz', soft(c, .06));
+  { const f0 = R.table; R.table = async p => { p = hlNorm(p || {}); const d = await f0(p);
+      try { const t = d.querySelector('table'); if (!t) return d; const I = tbInfo(p), r0 = arr(p.rows)[0], c = col(p.color, hash(String((p.head || [])[0] || '') + (p.rows || []).length) % 5);
+        let k = keep('table', p, [I.H[0], I.H[1], Array.isArray(r0) ? r0[0] : ''].join('|'), () => pickTable(p, I)); if (!fits(k, I)) k = 'grid';   /* 下一格多了一欄、T 字放不下：退回全格線 */
+        t.classList.add('s2', 't' + k); t.dataset.sty = k; t.style.setProperty('--tc', c); t.style.setProperty('--tz2', soft(c, .1)); if (p.rowhead || p.rowHead) t.classList.add('rh');
+        const RW = [...t.rows], hd = RW[0] && RW[0].querySelector('th') ? RW[0] : null; if (hd) hd.classList.add('hr'); RW.filter(r => r !== hd).forEach((r, i) => i % 2 && r.classList.add('od')); if (I.tot) RW[RW.length - 1].classList.add('tot');
+        t.querySelectorAll('td[data-hl]').forEach(x => x.classList.add('hlc'));
+        if (k === 'cols') RW.forEach(r => [...r.children].forEach((x, j) => { if (j === 0 && I.named) return; const cc = col(null, j - (I.named ? 1 : 0)); x.style.setProperty('--cc', cc); const th = x.tagName === 'TH', a = (l, d) => (/^#[0-9a-f]{6}$/i.test(cc) ? cc + l : `rgba(120,130,150,${d})`); x.style.setProperty('--ct', a(th ? '2b' : '10', .12)); x.style.setProperty('--cd', a(th ? '73' : '26', .2)); }));
+        if (k === 'truth') RW.forEach(r => [...r.children].forEach((x, j) => { if (j === I.ni) x.classList.add('o1'); if (j >= I.ni) { x.classList.add('ou'); if (x.textContent.trim() === '1') x.classList.add('one'); } }));
+        if (k === 'cross' && hd && diag(I.H[0])) { const [a, b] = diag(I.H[0]), x = hd.children[0]; x.classList.add('dg'); x.textContent = ''; [['dl', a], ['dr', b]].forEach(([q, v]) => { const e = document.createElement('span'); e.className = q; e.textContent = v; x.append(e); }); x.style.minWidth = Math.max(140, W(a, 19) + W(b, 19) + 44) + 'px'; }
+        if (!auto() || /plain|classic/.test(STY(p))) return d;
         const rows = (p.rows || []).filter(Array.isArray); if (rows.length && rows.every(r => typeof r[0] === 'string' && isNaN(+r[0]))) t.classList.add('fc');   /* 第一欄是名稱：靠左加粗 */
         t.querySelectorAll('td').forEach(td => { const s0 = td.textContent.trim(); if (/^[-+−]?[\d,.]+(\s*[%a-zA-Zμ°Ω]+)?$/.test(s0) && s0.length < 14) td.classList.add('num');
           const mk = /^(✓|✔|○|是|有|對|yes|true|可)$/i.test(s0) ? 'ok' : /^(✗|✘|×|否|無|錯|no|false|不可)$/i.test(s0) ? 'no' : /^(△|部分|有時|半)$/.test(s0) ? 'mid' : null;
@@ -422,7 +478,7 @@
         if (TR.length < 3) for (let j = 0; j < nc; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (!cs.every(td => td.classList.contains('num'))) cs.forEach(td => td.classList.remove('num')); }   /* 只有兩列也一樣 */
         const bars = []; for (let j = 0; j < nc && TR.length >= 3; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (cs.length !== TR.length || !cs.every(td => td.classList.contains('num'))) { cs.forEach(td => td.classList.remove('num')); continue; }   /* 同一欄有數字也有文字：全部對齊方式一致 */
           const v = cs.map(td => parseFloat(td.textContent.replace(/[,，\s]/g, '').replace(/^[+]/, '').replace('−', '-'))), mx = Math.max(...v); if (!v.every(x => isFinite(x) && x >= 0) || TR.some(r => /^(合計|總計|總和|小計|共計|加權平均|平均|total|sum|average|mean)$/i.test((r.children[0] || {}).textContent.trim()))   /* 有合計、平均列：一起比長短沒有意義 */ || !(mx > 0) || new Set(v).size < 2 || mx > 25 * Math.min(...v.filter(x => x > 0))) continue;   /* 差太多倍：小的只剩一個點，看起來像畫壞 */
-          /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第|角度|進位|^[xntk]$|時間|°/i.test(hd) || j === 0 && nc > 1 || cs.some(td => /^0\d/.test(td.textContent.trim())) || v.every((x, i) => x === v[0] + i) || v.every(x => x === 0 || x === 1)) {   /* 真值表的 0／1 也不是量：置中，1 用主色粗體 */ if (nc > 2 && TR.length > 3 && v.every(x => x === 0 || x === 1) && TR.every(r => [...r.children].filter(td => /^[01]$/.test(td.textContent.trim())).length > nc / 2)) cs.forEach((td, i) => { if (v[i] === 1 && !td.dataset.hl) td.style.cssText += `;color:${c};font-weight:800`; }); cs.forEach(td => td.classList.remove('num')); continue; }
+          /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第|角度|進位|^[xntk]$|時間|°/i.test(hd) || j === 0 && nc > 1 || cs.some(td => /^0\d/.test(td.textContent.trim())) || v.every((x, i) => x === v[0] + i) || v.every(x => x === 0 || x === 1)) {   /* 真值表的 0／1 也不是量：置中 */ cs.forEach(td => td.classList.remove('num')); continue; }
           bars.push(() => cs.forEach((td, i) => { const w = v[i] ? Math.max(3, v[i] / mx * 100).toFixed(1) : 0; td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .75)} ${w}%, ${soft(c, .13)} ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 40px) 3px', 'important'); td.style.setProperty('background-position', '20px calc(100% - 5px)', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); })); }
         /* 數字下面的小長條：老師寫 bars:true 才畫。以前自動畫，學生不知道那條線是什麼意思，和重點的顏色混在一起（12/27 三位考生都看不懂） */ if (p.bars) bars.forEach(f => f()); } catch (e) { console.warn('table style', e); }
       return d; }; }

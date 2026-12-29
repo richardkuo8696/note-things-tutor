@@ -135,15 +135,13 @@
     chalk: card('chalk') + P('chalk') + `#title:after{${bar(uri(64, 6, "<path d='M2 3.500Q18 1.600 34 3T61 2.200M6 5Q26 3.800 48 4.700' fill='none' stroke='#f6b1a6' stroke-width='1.700' stroke-linecap='round'/>"))}}`,
     paper: card('paper') + P('paper') + `#title:after{width:78px!important;height:9px!important;bottom:-3px!important;left:-3px!important;border-radius:3px 6px 4px 7px!important;background:rgba(250,206,74,.5)!important;z-index:-1!important}`
   };
-  /* 表格：只換顏色和線的樣子，欄寬不動 */
-  const TB = 'table.sbt.sbt.sbt.sbt ', tab = (k, th, td) => P(k) + TB + `th{${th}}` + P(k) + TB + `tr:nth-child(n+3) td{${td}}`;
-  const row = (k, a, b) => P(k) + TB + `tr td{background:${a}!important}` + P(k) + TB + `tr:nth-child(odd) td{background:${b}!important}`;   /* 底色跟著卡片，不要另外一塊灰的 */
-  SHEET.gold += row('gold', '#fffefb', '#fbf6ea'); SHEET.goldnight += row('goldnight', '#1e1b17', '#26211a'); SHEET.midnight += row('midnight', '#101b39', '#15234a'); SHEET.chalk += row('chalk', '#24372d', '#2a4034'); SHEET.paper += row('paper', '#fcf6e8', '#f6ecd4');
-  SHEET.gold += tab('gold', 'background:linear-gradient(180deg,#fffdf6,#f1e6c9 49%,#ebdcb6 51%,#f7eed6)!important;border-bottom:1.6px solid #c9a55c!important;box-shadow:0 2.5px 0 -1px #c9a55c', 'border-top-color:#efe6d2!important');
-  SHEET.goldnight += tab('goldnight', 'background:linear-gradient(180deg,#3a3327,#29241c 49%,#211d17 51%,#2c271e)!important;color:#ecd29a!important;border-bottom:1.6px solid rgba(220,184,114,.7)!important', 'border-top-color:#3b3327!important');
-  SHEET.midnight += tab('midnight', 'color:#a9e4ff!important;background:linear-gradient(180deg,#24396f,#182853 49%,#132148 51%,#1b2c5c)!important;border-bottom:1.6px solid #62cfff!important', 'border-top-color:rgba(98,207,255,.2)!important');
-  SHEET.chalk += tab('chalk', 'background:linear-gradient(180deg,#3a5145,#2c4236 49%,#263a30 51%,#30473b)!important;border-bottom:1.6px dashed #f6b1a6!important', 'border-top-style:dashed!important;border-top-color:rgba(241,245,236,.34)!important');
-  SHEET.paper += tab('paper', 'background:linear-gradient(180deg,#fdf6e2,#efe0ba 49%,#e8d6a8 51%,#f4e8c8)!important;border-bottom:1.6px solid #2a2520!important;box-shadow:inset 0 2.2px 0 #2a2520', 'border-top-color:#dccfae!important');
+  /* 表格：只換顏色變數（款式和線在 styles.js）。tl 格線、tk 粗線、th／thc 表頭、tt 左欄底、tz 隔列底、tb／tbc 深色表頭、thb／tht 重點格 */
+  const tab = (k, v) => { SHEET[k] += P(k) + 'table.sbt{' + Object.entries(v).map(([n, c]) => `--${n}:${c}`).join(';') + '}'; };
+  tab('gold', { tl: '#d9c696', tk: '#b58a3c', th: 'linear-gradient(180deg,#fffdf6,#f1e6c9 49%,#ebdcb6 51%,#f7eed6)', tt: '#f9f1dd', tz: '#faf4e6', tb: 'linear-gradient(180deg,#3a342a,#1b1916 60%,#131210)', tbc: '#f4e0b2' });
+  tab('goldnight', { tl: '#574b33', tk: '#d3ae65', th: 'linear-gradient(180deg,#3a3327,#29241c 49%,#211d17 51%,#2c271e)', thc: '#ecd29a', tt: '#2b261c', tz: '#25211a', tb: 'linear-gradient(180deg,#ecd29a,#c9a35a)', tbc: '#1c1710' });
+  tab('midnight', { tl: 'rgba(98,207,255,.3)', tk: '#62cfff', th: 'linear-gradient(180deg,#24396f,#182853 49%,#132148 51%,#1b2c5c)', thc: '#a9e4ff', tt: '#182a57', tz: '#15234a', tb: 'linear-gradient(180deg,#3a7be0,#2456ab)', tbc: '#ffffff' });
+  tab('chalk', { tl: 'rgba(241,245,236,.38)', tk: '#f6b1a6', th: 'linear-gradient(180deg,#3a5145,#2c4236 49%,#263a30 51%,#30473b)', tt: '#2e463a', tz: '#2a4034', tb: '#e9eee4', tbc: '#24372d' });
+  tab('paper', { tl: '#cbb888', tk: '#34609f', th: 'linear-gradient(180deg,#fdf6e2,#efe0ba 49%,#e8d6a8 51%,#f4e8c8)', tt: '#f3e7c9', tz: '#f6ecd4', tb: 'linear-gradient(180deg,#34609f,#1f4279)', tbc: '#fdf7e8' });
   let sh = null;
   const read = () => { const q = /[?&]look=(\w+)/.exec(location.search); if (q) return q[1]; try { const p = window.parent !== window && window.parent.document.documentElement; if (!p) return ''; const d = p.dataset.lk; if (d) return LK[d] ? d : ''; return p.classList.contains('gd') ? (p.classList.contains('gdK') ? 'goldnight' : 'gold') : ''; } catch (e) { return ''; } };
   function look(k) { k = LK[k] ? k : ''; if (k === lk) return; lk = k; K = LK[k]; CA.clear(); if (k) H.dataset.lk = k; else delete H.dataset.lk; if (!sh) { sh = document.createElement('style'); sh.id = 'lkCard'; document.head.appendChild(sh); } sh.textContent = (SHEET[k] || '') + ask(k); askDef(k); SB.themeApply && SB.themeApply(); }
