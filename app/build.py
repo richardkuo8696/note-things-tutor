@@ -69,6 +69,18 @@ def office():
 OFFICE = office()
 if OFFICE.count('</script') != 1 or '</head>' in OFFICE or '</body>' in OFFICE:
     sys.exit('app/build.py: office.js 不可含 </script、</head>、</body>（下面會用它們找插入點）')
+# 高畫質匯出 PDF：pdf-lib（MIT）用到才載，做法同上
+def pdf_out():
+    import hashlib, pathlib
+    b = R('vendor/pdf-lib/pdf-lib.min.js').replace('//# sourceMappingURL=pdf-lib.min.js.map', '').encode('utf-8'); f = 'pdflib.%s.js' % hashlib.sha1(b).hexdigest()[:10]; v = pathlib.Path(ROOT) / 'mixa' / 'v'
+    for old in v.glob('pdflib.*.js'):
+        if old.name != f:
+            old.unlink()
+    (v / f).write_bytes(b)
+    return '<script id="ntPdfOut">\n%s\n</script>' % rep(R('app/pdf-out.js'), '@@PDFLIB@@', 'mixa/v/' + f, 'app pdf-lib 檔名')
+PDFOUT = pdf_out()
+if PDFOUT.count('</script') != 1 or '</head>' in PDFOUT or '</body>' in PDFOUT:
+    sys.exit('app/build.py: pdf-out.js 不可含 </script、</head>、</body>')
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
@@ -233,7 +245,7 @@ n = rep(n, 'function Mo(e){return bo.get()', 'window.__ntFormulas=()=>Mo();funct
 n = rep(n, '(0,A.useState)(e?`mistakes`:`tools`)', '(0,A.useState)(`mistakes`)', 'app 複習分頁')
 n = rep(n, '(0,R.jsx)(G0,{}),(0,R.jsx)(fd,{label:`分頁`,value:t,onChange:n,options:[{value:`tools`,label:`複習工具`},', '(0,R.jsx)(G0,{}),(0,R.jsx)(`button`,{type:`button`,className:`nqBtn mgGen`,onClick:()=>{Fe.set(e=>({...e,panel:null}));window.__ntMerge.gen()},children:`生成講義、考題、小抄`}),(0,R.jsx)(fd,{label:`分頁`,value:t,onChange:n,options:[', 'app 複習生成入口')
 n = rep(n, 't===`tools`&&(0,R.jsx)(W0,{}),', '', 'app 複習工具拿掉')
-n = n.replace('<head>', '<head>' + OFFICE + MERGE, 1)
+n = n.replace('<head>', '<head>' + OFFICE + PDFOUT + MERGE, 1)
 # 12/27 匯入 Word、PPT：先在裝置上排成 PDF，後面跟 PDF 走同一條路，所以檔案頁、搬過來、學習頁加的檔案都一起支援。說明在 app/office.md
 n = rep(n, 'if(L1({file:n.name}),K1(n)&&n.size<=20971520)', 'if(L1({file:n.name}),window.__ntOffice&&__ntOffice.is(n)){let e=I1.get(),t;try{t=await __ntOffice.toPdf(n,(t,n)=>L1({done:e.done+t,total:e.total+n}),()=>z1)}catch(e){throw new jd(e.message)}if(L1({done:e.done,total:e.total}),!t)break;n=t}if(K1(n)&&n.size<=20971520)', 'app 匯入 Word PPT')
 n = rep(n, 'else throw new jd(`「${n.name}」不是 PDF 或圖片`)', 'else throw new jd(`「${n.name}」不是 PDF、Word、PPT 或圖片`)', 'app 匯入 不認得')
@@ -314,6 +326,13 @@ def page_look(n):
     n = rep(n, 'h = e.doc.pages[s ? s.index : 0].paper.color, n = parseInt', 'h = window.__ntPage.ink(e.doc.pages[s ? s.index : 0]), n = parseInt', 'app 紙跟外觀 雷射筆')
     return rep(n, 'var xe=[`pen`,`highlighter`', 'window.__ntInk=le;var xe=[`pen`,`highlighter`', 'app 紙跟外觀 墨色')
 n = page_look(n)
+# 高畫質 PDF（app/pdf-out.js）：給它引擎的畫圖工具；匯出視窗預設高畫質，「標準」留著當小檔案
+def pdf_hook(n):
+    n = rep(n, 'window.__hnqDl=(e,t)=>hc(e,t);', 'window.__hnqDl=(e,t)=>hc(e,t);window.__ntCtl={get _(){return{rc,Fd,lc,$c,sc,Ec,Tn}}};window.__ntPdfK={Bn,Pn,Un,en,fn,Xt,Rt,le,oe,Wt,nqL,nqBG,Id,D1,j1};', 'app 高畫質 PDF 工具')
+    n = rep(n, '_c({total:r});let i=[],a=[];', '_c({total:r});if(t.quality===`high`){let i=[],a=[];for(let e of n){n.length>1&&a.push({title:e.title,page:i.length});for(let r of e.pages)n.length===1&&r.title&&a.push({title:r.title,page:i.length}),i.push(t.paper===`white`?Ec(r):r)}let o=await window.__ntPdf.build(i,{title:e.title,outline:a,on:e=>_c({done:e}),stop:()=>xc});if(!o)return N(`已取消匯出 PDF`),!1;let s=await hc(`${e.title.replace(/[/\\\\:*?"<>|]/g,`_`).slice(0,60)||`手寫筆記`}.pdf`,o);return s&&(N(`已匯出 PDF（${r} 頁）`),_c({job:null})),s}let i=[],a=[];', 'app 高畫質 PDF 匯出')
+    n = rep(n, '[o,s]=(0,A.useState)(`standard`)', '[o,s]=(0,A.useState)(`high`)', 'app 高畫質 PDF 預設')
+    return rep(n, 'Ly=[{value:`standard`,label:`標準`},{value:`high`,label:`高畫質`}]', 'Ly=[{value:`high`,label:`高畫質`},{value:`standard`,label:`小檔案`}]', 'app 高畫質 PDF 選項')
+n = pdf_hook(n)
 # 紙張周圍的桌面可以是透明的，露出後面那層流動的光（深夜藍、黑板、紙本，見 notes-ui.js 的 desk()）；其他外觀照舊塗滿
 n = rep(n, 'r.setTransform(1,0,0,1,0,0),r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height)', 'r.setTransform(1,0,0,1,0,0),n===`transparent`?r.clearRect(0,0,this.paper.width,this.paper.height):(r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height))', 'app 桌面透明')
 n = rep(n, 'P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height)', 'this.desk===`transparent`?P.clearRect(0,0,R.paper.width,R.paper.height):(P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height))', 'app 桌面透明 縮放中')
