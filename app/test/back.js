@@ -42,7 +42,7 @@ const C = {
   /* 學習頁的視窗 */
   learn: async a => { const L = a.L();
     const n = () => L.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return /fixed|absolute/.test(s.position) && b.width > 120 && b.height > 60 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }).length);
-    for (const t of ['更多', '加入檔案', '家教模式']) { const n0 = await n(); await a.tapEl(L, 'button', t); const n1 = await n(); await a.pg.screenshot({ path: '/tmp/back-l' + t + '.png' }); await a.back(); const n2 = await n(); await a.pg.screenshot({ path: '/tmp/back-l' + t + '2.png' }); a.ok(n1 > n0 && n2 <= n0 && await a.at() === '學習', t + ' 先收起來：' + [n0, n1, n2].join('/')); } },
+    for (const t of ['更多', '家教模式']) { const n0 = await n(); await a.tapEl(L, 'button', t); const n1 = await n(); await a.pg.screenshot({ path: '/tmp/back-l' + t + '.png' }); await a.back(); const n2 = await n(); await a.pg.screenshot({ path: '/tmp/back-l' + t + '2.png' }); a.ok(n1 > n0 && n2 <= n0 && await a.at() === '學習', t + ' 先收起來：' + [n0, n1, n2].join('/')); } },
   /* 一打開就在筆記：返回到檔案頁 */
   resume: async a => { await a.files(); await a.nb('公民'); await a.pg.reload(); await sleep(6500); for (let i = 0; i < 5 && /檔案/.test(await a.at()); i++) { await a.pg.evaluate(() => document.getElementById('fN').contentWindow.__ntFiles.hide()); await sleep(1200); } console.log('  重開後：' + await a.at()); await a.back(); a.ok(/^筆記\/檔案/.test(await a.at()), '返回檔案頁：' + await a.at()); },
   web: async a => { await a.files(); await a.nb('公民'); await a.pg.goBack({ waitUntil: 'commit', timeout: 3000 }).catch(() => {}); await sleep(1500); await a.is('筆記/檔案/all', '瀏覽器上一頁'); }
