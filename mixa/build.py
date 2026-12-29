@@ -402,8 +402,8 @@ def usage_fix(s):
     s = sub1(s, "return {text,truncated:stop==='max_tokens'||!!err,model:m};}", "return {text,truncated:stop==='max_tokens'||!!err,model:m,usage};}", '用量：串流回傳 usage')
     # 12/20 第一格速度量測：每次呼叫可帶 meta，記送出、伺服器開始回應、思考開始／結束、第一個字的時間，給分鏡記「第一格」花在哪
     s = sub1(s, "async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText}){",
-             "async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText,meta}){if(meta)meta.t0=performance.now();", '速度：call0 帶 meta')
-    s = sub1(s, "max_tokens:max_tokens||6000", "max_tokens:max_tokens===0?0:(max_tokens||6000)", '速度：max_tokens 0 預熱快取')
+             "async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText,meta,tools}){if(meta)meta.t0=performance.now();", '速度：call0 帶 meta')
+    s = sub1(s, "max_tokens:max_tokens||6000", "...(tools&&window.__soloOn?{tools}:{}),max_tokens:max_tokens===0?0:(max_tokens||6000)", '速度：max_tokens 0 預熱快取')
     s = sub1(s, "try{const sr=await sse(r,onText,m);", "try{const sr=await sse(r,onText,m,meta);", '速度：sse 帶 meta')
     s = sub1(s, "async function sse(r,onText,m){", "async function sse(r,onText,m,meta){meta=meta||{};", '速度：sse 收 meta')
     s = sub1(s, "      if(j.type==='message_start'&&j.message&&j.message.usage)Object.assign(usage,j.message.usage);\n      else if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta'&&j.delta.text){text+=j.delta.text;",
@@ -412,7 +412,9 @@ def usage_fix(s):
 
 
 def haiku_think(s):
-    s = sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&(!window.__hkThink||task==='mxtalk')&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
+    s = sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&(!window.__hkThink||task==='mxtalk')&&!((window.__hkOn||window.__soloOn)&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep|solo)$/.test(task||'')))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
+    # Haiku 全包版：不管哪裡要哪個模型，一律 Haiku；查證時可以帶網路搜尋
+    s = sub1(s, "if(/opus/.test(m))m='claude-sonnet-5-6';lastM=", "if(/opus/.test(m))m='claude-sonnet-5-6';if(window.__soloOn)m='claude-haiku-5-5';lastM=", '全包版一律 Haiku')
     # 混合上課開口那次被退（400）就改現寫；不要因此把整頁的 Haiku 都改成先想（開口會慢好幾秒）
     return sub1(s, "if(/haiku/.test(m)){if(!window.__hkThink){", "if(/haiku/.test(m)){if(task!=='mxtalk'&&!window.__hkThink){", '混合開口的 400 不影響整頁')
 
@@ -558,6 +560,14 @@ def page():
     js = sub1(js, '@@HAIKU@@', versioned(D / 'haiku.js', 'haiku', lambda b: b.replace(b'__KINDS__', _kt, 1)), 'Haiku 手冊')
     # 混合上課（mix.html 才載入）
     js = sub1(js, '@@MIXER@@', versioned(D / 'mixer.js', 'mixer'), '混合層')
+    # Haiku 全包版（haiku.html 才載入）：提示詞、示範教案塞進去，單獨一支
+    _sd = D / 'solo'; _p = {}
+    for _b in ('\n' + (_sd / 'prompts.txt').read_text(encoding='utf8')).split('\n@@')[1:]:
+        _k, _v = _b.split('\n', 1); _p[_k.strip()] = _v.strip()
+    for _k in ('WAY', 'ROAD'): _p[_k] = [x for x in _p[_k].split('\n') if x.strip()]
+    _g = {'md': {f.stem: f.read_text(encoding='utf8').split('---- 教案講稿')[-1].strip() for f in sorted(_sd.glob('*.md'))}, 'js': {f.stem: f.read_text(encoding='utf8').strip() for f in sorted(_sd.glob('*.json'))}}
+    _sj = lambda x: json.dumps(x, ensure_ascii=False).encode('utf8')
+    js = sub1(js, '@@SOLO@@', versioned(D / 'solo.js', 'solo', lambda b: b.replace(b'__SOLO_GOLD__', _sj(_g), 1).replace(b'__SOLO_GUIDE__', _sj((_sd / 'GUIDE.txt').read_text(encoding='utf8').strip()), 1).replace(b'__SOLO_PROMPTS__', _sj(_p), 1)), 'Haiku 全包')
     # 課前備好的教案：mixa/ready/主題.json 合成一支（混合上課才載入）
     _rd = b','.join(json.dumps(json.loads(f.read_text(encoding='utf8')), ensure_ascii=False, separators=(',', ':')).encode('utf8') for f in sorted((D / 'ready').glob('*.json')))
     js = sub1(js, '@@READY@@', versioned(D / 'ready.js', 'ready', lambda b: b.replace(b'__READY__', b'[' + _rd + b']', 1)), '備好的教案')

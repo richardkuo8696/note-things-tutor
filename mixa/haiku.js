@@ -162,5 +162,6 @@ window.__mixHKlib = function (X) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) return; if (!p.kind) { const w = typeof p.type === 'string' && KDN[p.type] ? p.type : KDN[id] ? id : ''; if (w) { p.kind = w; if (p.type === w) delete p.type; } else if (typeof p.src === 'string') { p.kind = /^\s*[RCLVIDBSUQM]\w* \S+ \S+/m.test(p.src) ? 'circuit' : /^\s*(flowchart|graph |sequenceDiagram|mindmap|stateDiagram)/.test(p.src) ? 'graph' : /\\/.test(p.src) ? 'tex' : ''; if (!p.kind) delete p.kind; } else { const ks = Object.keys(p).filter(k => !/^(cap|id|pin|hl|note|title|color|label|unit)$/.test(k)), c = ks.length ? KD.filter(r => r.f.length && ks.every(k => r.f.includes(k))).sort((a, b) => a.f.length - b.f.length || a.i - b.i)[0] : null; if (c) p.kind = c.names[0]; } if (p.kind) X.log('防呆', '沒寫 kind，補成 ' + p.kind); }
     const r = KDN[p.kind]; if (!r) return; Object.keys(p).forEach(k => { if (r.f.includes(k)) return; const m = r.f.find(x => nm(x) === nm(k)); if (m && p[m] === undefined && k.length > 2) { p[m] = p[k]; delete p[k]; } });
   }
-  return { guide: GUIDE, tick, extra, say, ask: ask1, fix, NET, DEMO, NOTE, tryFig, netBad, pick: (t, s) => take(rank([[s || '', .4], [t, 2]]), 6, 2200).map(r => r.names[0]) };
+  const docs = (t, sj) => take(rank([[t, 2.5], [sj || '', .3]]), 10, 6000).map(x => x.sig + '｜' + x.use + (x.doc ? '｜' + x.doc : '')).join('\n');
+  return { docs, guide: GUIDE, tick, extra, say, ask: ask1, fix, NET, DEMO, NOTE, tryFig, netBad, pick: (t, s) => take(rank([[s || '', .4], [t, 2]]), 6, 2200).map(r => r.names[0]) };
 };

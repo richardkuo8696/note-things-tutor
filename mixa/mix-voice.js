@@ -321,9 +321,11 @@ const SBV=(()=>{
   const VAR=()=>window.__mixVar||'';
   /* Haiku 上課測試版（12/27 Richard：「把測試版的模型改成 Haiku，給它的教法和每種圖的用法都更完整」）。haiku.html 只在那個分頁打開；教法、說明書、備課、防呆都在 mixa/haiku.js，這時才載入。
      照片抄寫、拍照解題的驗算仍用 Sonnet。HKL 還沒載入好時照省錢版的做法上課 */
-  const HK=(()=>{let v=false;try{v=sessionStorage.getItem('mixa_haiku')==='1';}catch(e){}if(v)window.__hkOn=1;return ()=>v;})();let HKL=null;
-  const S56=HK()?'claude-haiku-5-5':'claude-sonnet-5-6',S55='claude-sonnet-5-5';
-  if(HK())setTimeout(()=>{const e=document.createElement('script');e.src='mixa/@@HAIKU@@';e.onload=()=>{try{HKL=window.__mixHKlib({win:()=>fr&&fr.contentWindow,OL:()=>OL,on:()=>OLON()&&!MAT.on,subj:()=>String(subjNow()||''),cov:()=>String(covTxt()||''),sys:()=>sbSys(sbFixed(),'',matSys('')),call:o=>Claude.call(Object.assign({m:S56},o)),parse:parseAll,log:tlog,
+  const HKU='mixa/@@HAIKU@@',HK=(()=>{let v=false;try{v=sessionStorage.getItem('mixa_haiku')==='1';}catch(e){}if(v)window.__hkOn=1;return ()=>v;})();let HKL=null;
+  /* Haiku 全包版（12/29 Richard：全權由 Haiku 製作所有內容）：haiku.html 的分頁。上課走混合那套，教案由 mixa/solo.js 在背後做好，所有請求都是 Haiku */
+  const SOLO=(()=>{let v=false;try{v=!HK()&&sessionStorage.getItem('mixa_solo')==='1'&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){}if(v)window.__soloOn=1;return ()=>v;})();let SOL=null;
+  const S56=HK()||SOLO()?'claude-haiku-5-5':'claude-sonnet-5-6',S55='claude-sonnet-5-5';
+  if(HK())setTimeout(()=>{const e=document.createElement('script');e.src=HKU;e.onload=()=>{try{HKL=window.__mixHKlib({win:()=>fr&&fr.contentWindow,OL:()=>OL,on:()=>OLON()&&!MAT.on,subj:()=>String(subjNow()||''),cov:()=>String(covTxt()||''),sys:()=>sbSys(sbFixed(),'',matSys('')),call:o=>Claude.call(Object.assign({m:S56},o)),parse:parseAll,log:tlog,
     steps:k=>TC.pts&&TC.of===OL.secs?tcOf(k).map(p=>p.t):[]});window.__mixHK=HKL;warmT=-1e9;}catch(x){log('MIX A','Haiku 手冊載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','Haiku 手冊載入失敗');document.head.appendChild(e);},0);
   /* 接話用自己的短提示（12/20 22:00 Richard 體感不到接話）：以前沿用 2.4 萬字的分鏡規則、最後才說「只說一句」，Sonnet 常照樣寫分鏡 JSON → 被丟掉。 */
   const ACK_SYS='你是正在跟學生語音上課的老師。學生剛說完話，白板的畫面和正式講解要再幾秒才準備好。現在你先用一句很短、自然的口語（6 到 22 個字）回應他，讓他馬上知道你聽到了：例如照他的要求說你會怎麼帶他看、請他稍等你畫給他看、或說他也可以先問別的。每次依對話判斷怎麼說，不要每次都同一句。只輸出這句話本身：純文字，不要 JSON、引號、括號或表情符號；不要講內容本身、結論、數字或公式，不要判斷他答對或答錯，不要問學科問題。只有在學生只是說「好」「嗯」「繼續」這種簡短附和時，才只輸出一個字：略';
@@ -342,6 +344,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
+  if(SOLO())['mixa/@@SOLO@@',HKU].forEach((u,i)=>setTimeout(()=>{const e=document.createElement('script');e.src=u;e.onload=()=>{try{if(i)SOLK=window.__mixHKlib({win:()=>null,OL:()=>({}),on:()=>false,subj:()=>'',cov:()=>'',sys:()=>'',call:()=>Promise.reject(),parse:x=>x,log:tlog,steps:()=>[]});else{SOL=window.__mixSolo(msSolo());window.__mixSolX=msSolo;window.__mixSOL=SOL;SOL.go();}}catch(x){log('MIX A','全包版載入失敗：'+String(x&&x.message||x).slice(0,60));}};document.head.appendChild(e);},0));
   if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/@@MIXER@@';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/@@READY@@';document.head.appendChild(r);},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
@@ -1299,7 +1302,11 @@ const SBV=(()=>{
   const MS={ep:0,pend:null,ex:null,part:null,leads:[],df:null,sj:new WeakMap(),fill:0,hx:new WeakSet(),nw:[],closed:null,rdx:new WeakSet(),shx:new Set(),res:null,ans:[]};
   /* 他每一題答得怎樣，寫下一節教案時給 Sonnet 看，由它判斷要拆多細（Richard 12/28：零基礎的課一直打底，5 分半還沒教到主題） */
   const msAnsw=(p,j)=>{if(!p||!p.q||!/^(yes|part|no)$/.test(j))return;const w={yes:'答對',part:'答對一部分',no:'沒答出來'}[j],l=MS.ans.find(x=>x.p===p);if(l){if(l.j!==w)l.j+='，再試：'+w;}else MS.ans.push({p,of:p.secs,q:p.q,j:w});while(MS.ans.length>12)MS.ans.shift();};
-  const msX=()=>({call:o=>Claude.call(o),log:tlog,now:()=>Date.now(),same:(x,y)=>askSame(x,y),figErr:msFigErr,figText:msFigTxt});
+  /* 全包版要知道的：現在上到哪、還沒選的路線、他說過什麼；圖的說明照科目挑（跟現寫的同一份） */
+  let SOLK=null;const msSolo=()=>({call:o=>Claude.call(o),log:tlog,now:()=>Date.now(),lib:()=>window.__mixLib,figErr:msFigErr,figText:msFigTxt,fix:p=>cplxFix(svAxes(p)),engine:'mixa/engine.html?nosub=1&w=1280&h=760',
+    sys:q=>sbSys(sbFixed(),kinSec(kinPacks(q))+genx(gxTxt(q)),matSys('')),kinds:(t,sj)=>SOLK&&SOLK.docs?SOLK.docs(t,sj):'',
+    state:()=>({on:MIX2()&&OLON()&&!MAT.on&&!!window.__mixLib,sj:String(subjNow()||''),secs:OL.plans?null:OL.secs,sec:OL.cur,name:OL.name,plans:OL.plans,rules:msRules().join('\n'),spoken:OL.secs?HS.slice(HS0).filter(y=>y.said.length).map(msHeard).join('\n'):'',turns:HS.slice(-4).map(y=>stuOf(y.q)).filter(Boolean).map(x=>'學生：'+x).join('\n'),goal:HS[0]?stuOf(HS[0].q):''})});
+  const msX=()=>({...(SOLO()?{slow:600000,cap:40}:{}),call:o=>SOL?SOL.call(o):Claude.call(o),log:tlog,now:()=>Date.now(),same:(x,y)=>askSame(x,y),figErr:msFigErr,figText:msFigTxt});
   window.__mixMS=()=>{const v=ML?msView():{},s=v.s,n=v.st&&msNext(v.st),p=msPend();return {fin:!!v.fin,ep:MS.ep,pend:p&&{q:p.q,key:p.key,tries:p.tries,of:p.of||'',sec:p.sec,up:msUp(p)},st:s?s.beats.map(b=>b.st):null,done:!!(s&&s.done),ex:!!v.ex,next:!!(n&&ML.has(n)),ready:!!(s&&s.done),cuts:HS.slice(-6).map(x=>x.cutK),board:A?Object.keys(endPanels(A)):[],busy:!!(ML&&ML.busy()),said:HS.slice(HS0).filter(x=>x.said.length).map(x=>({u:stuOf(x.q),t:msHeard(x)}))};};
   window.__mixStats=()=>{try{return ML&&ML.stats?ML.stats():'';}catch(e){return '';}};
   /* 先在畫面外畫一次：畫不出來的圖不用 */
@@ -1329,7 +1336,7 @@ const SBV=(()=>{
   /* ex＝這一節的每一段都教過了；fin＝整份大綱都教完了（用最後一節的教案回答他） */
   /* 課前備好的教案（mixa/ready/）：常見主題 Sonnet 先寫好、看過圖改好，上課直接拿來用，不用等它現寫。
      他只說要學這個主題（沒有別的要求）才用；要求學法、問小問題、選別條路線，都照舊現寫。localStorage mixa_ready=0 關 */
-  const RD=()=>LSG('mixa_ready')==='0'?[]:window.__mixReady||[],rdT=x=>String(x||'').replace(/[，。！？,.!?、\s]/g,'');
+  const RD=()=>SOLO()||LSG('mixa_ready')==='0'?[]:window.__mixReady||[],rdT=x=>String(x||'').replace(/[，。！？,.!?、\s]/g,'');
   const rdSecs=d=>d.secs.map(olT),rdOf=L=>(L&&RD().find(d=>rdSecs(d).join('|')===L.join('|')))||null;
   const RDW='老師|你好|哈囉|嗨|嗯|好|那|今天|現在|開始|接下來|換成|換|改成|改|我們|可不可以|可以|能不能|麻煩|幫我|請|你|我|想要|想|要|來|先|去|複習|學習|認識|了解|介紹|教|學|上課|上|講解|講|看|一下|一點|關於|會|這個|的|內容|部分|單元|觀念|概念|課|主題|電路學|電子學|數位邏輯|微積分|數學|經濟學|吧|嗎|啊|喔|了|謝謝|不好';
   function rdHit(u){u=rdT(u);if(!u||u.length>30||!(/教|學|複習|認識|了解|介紹|上|講|看|換/.test(u)||!OL.secs&&!OL.plans&&!msPend()))return null;return RD().find(d=>{const L=u.match(new RegExp('(?:'+d.re+')','g'));return !!L&&L.some(m=>new RegExp('^(?:'+RDW+')*$').test(u.replace(m,'')));})||null;}
@@ -1349,7 +1356,7 @@ const SBV=(()=>{
      同一條路線照順序上：前後本來就接得上，直接用、不花錢。跳著上、上次有沒答出來的、他有新要求：Sonnet 看著舊的只改接不上的地方（mixer.js FIT）。
      教案開始寫之前，現寫已經教掉的那幾段也存成教案的前幾段（pre）：教案只寫後面的，少了它們下次會缺頭 */
   /* v：教案寫法的版本，寫法大改就加一，舊的不再拿來用（路線照留）。sig：寫的時候他要快、要慢還是要多題目，不一樣就看著舊的改 */
-  const SHV=2,shOk=d=>d&&d.v===SHV?d:null;const SHK='mixa_sheets',SHON=()=>MIX2()&&LSG(SHK)!=='0';let shD=null;
+  const SHV=SOLO()?102:2,shOk=d=>d&&d.v===SHV?d:null;const SHK=SOLO()?'mixa_sheets_hk':'mixa_sheets',SHON=()=>MIX2()&&LSG(SHK)!=='0';let shD=null;
   const shDB=()=>{if(!shD){try{shD=JSON.parse(localStorage.getItem(SHK)||'null');}catch(e){}if(!shD||!Array.isArray(shD.L))shD={v:1,L:[]};}return shD;};
   function shWrite(){const D=shDB();D.L.sort((x,y)=>y.t-x.t);while(D.L.length>30)D.L.pop();for(;;){const t=JSON.stringify(D);if(t.length<9e5)try{localStorage.setItem(SHK,t);return;}catch(e){}if(D.L.length<2)return;D.L.pop();}}
   const shSig=L=>(L||[]).join('|'),shFind=secs=>{const g=shSig(secs);for(const it of shDB().L){const p=it.plans.findIndex(x=>shSig(x.secs)===g);if(p>=0)return {it,p};}return null;};
