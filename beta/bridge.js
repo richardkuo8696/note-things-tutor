@@ -737,7 +737,7 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
       /* show＝「好，我們來看導數」這種跟圖沒有對應的應聲：圖一畫好就先放上去，第一格的話等應聲念完再接。其他（例如「答對了」）念完才換圖 */
       /* show＝2（只有混合上課會傳）：這句在講畫面上現在這張圖（例如回應他剛才的答案）→ 等這句念完，新的圖才換上去 */
       if (show === 2) { if (N.imm && N.k < 0) { N.imm = false; N.cur = -1; } show = false; }
-      if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, /* 混合上課先放一張簡單的圖：正式的第一格改成念到才換。已經開始念就來不及了 */ hold: () => { if (T.cut || self.turn !== T || N.ended || N.k >= 0) return false; N.imm = false; N.cur = -1; return true; }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
+      if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
 
 /* ---------- 「思考中」提示（12/20 Richard：AI 還沒開口時要看得出來在想，不要讓人白等） ----------
