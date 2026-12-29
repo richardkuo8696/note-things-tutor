@@ -10,7 +10,9 @@ js(){ python3 .github/tmp-js.py "$1" | tee -a shots/$A-log.txt; }
 W='document.getElementById("fN").contentWindow'
 AT="(()=>{const c=document.body.className,w=$W;try{return c+' files='+w.__ntFiles.shown()+' '+w.__ntFilesApi.sel()+' nb='+w.__hnqLib().get().currentId}catch(e){return c+' '+e}})()"
 js "localStorage.setItem('nt_first','old');localStorage.setItem('nt_srv_sess',JSON.stringify({token:'x',exp:Date.now()+9e9}));location.reload()"; sleep 45; s 02ready; js "$AT"
-js "document.getElementById('bFolder').click()"; sleep 8; s 03files; js "$AT"
+js "document.querySelector('#seg button[data-m=L]').click()"; sleep 5
+tap(){ xy=$(python3 .github/tmp-js.py "$1"); echo "tap $xy" >> shots/$A-log.txt; adb shell input tap $xy; sleep 6; }
+tap "(()=>{const r=document.getElementById('bFolder').getBoundingClientRect();return Math.round((r.left+r.width/2)*devicePixelRatio)+' '+Math.round((r.top+r.height/2)*devicePixelRatio)})()" s 03files; js "$AT"
 js "(async()=>{for(const t of ['微積分','電路學','國文'])await $W.__hnqNewNb({title:t,subjectId:null})})()"; sleep 5
 # 真的用手指點（返回要先記住按下去之前在哪）
 tap(){ xy=$(python3 .github/tmp-js.py "$1"); echo "tap $xy" >> shots/$A-log.txt; adb shell input tap $xy; sleep 6; }

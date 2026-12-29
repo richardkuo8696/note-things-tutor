@@ -2,7 +2,7 @@ name: tmp back screen shots
 on:
   push:
     branches: ["claude/project-thread-zzqonh"]
-    paths: ["android/**", ".github/workflows/tmp-back-shots.yml"]
+    paths: [".github/tmp-shots.sh"]
 permissions: { contents: write }
 jobs:
   shots:
@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { include: [{ api: 35 }, { api: 33 }] }
+      matrix: { include: [{ api: 33 }] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
