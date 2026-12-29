@@ -33,13 +33,13 @@ window.__ntView = (() => {
   const quiet = (e, f) => { busy++; try { f(); e.cameraChanged(); } finally { busy--; } put = { ...e.cam }; };
   /* 正在滑去某一頁時換大小：直接當作已經到了，不然會滑到舊大小的位置 */
   const land = e => { const t = window.__nqCamStop && window.__nqCamStop(); if (!t || !rec) return; const o = rec.top, r = snap(e, t); if (r) { r.w = rec.w; r.h = rec.h; r.top = o; rec = r; } };
-  /* 正在文字方塊裡打字：輸入框跟著紙走；被鍵盤蓋住才把紙往上抬剛好夠的一段，鍵盤收起就放回去（記錄沒改） */
-  function typing(e, c) {
-    const t = document.getElementById('nqTxEd'), b = document.getElementById('nqTxDone'); if (!t) return;
-    const mv = d => [t, b].forEach(n => { if (n) n.style.top = parseFloat(n.style.top) + d + 'px'; });
-    if (Math.abs(c.scale - e.cam.scale) > 1e-5) return t.blur(); mv(e.cam.y - c.y);
-    const y = parseFloat(t.style.top), up = Math.min(y + t.offsetHeight + 14 - e.r.size.h, y - topY() - 50); if (up <= 0) return;
-    const y0 = e.cam.y; quiet(e, () => { e.cam = { ...e.cam, y: y0 - up }; }); mv(e.cam.y - y0);
+  /* 正在文字方塊裡打字：輸入框自己跟著紙走（__nqTxPlace）；正在打的那一行被鍵盤蓋住才把紙往上抬剛好夠的一段，鍵盤收起就放回去（記錄沒改） */
+  function typing(e) {
+    const t = document.getElementById('nqTxEd'); if (!t || !window.__nqTxPlace) return; window.__nqTxPlace();
+    const y = parseFloat(t.style.top), line = parseFloat(t.style.fontSize) * 1.55; let low = y + t.offsetHeight;
+    if (t.selectionEnd < t.value.length) { const m = t.cloneNode(); m.removeAttribute('id'); m.style.cssText = `${t.style.cssText};position:fixed;left:-9999px;height:0;border:0;overflow:hidden;font-family:${getComputedStyle(t).fontFamily};line-height:1.55;white-space:pre-wrap`; m.value = t.value.slice(0, t.selectionEnd) || 'x'; document.body.append(m); low = Math.min(low, y + m.scrollHeight); m.remove(); }
+    const up = Math.min(low + 14 - e.r.size.h, low - line - topY() - 20); if (up <= 0) return;
+    quiet(e, () => { e.cam = { ...e.cam, y: e.cam.y - up }; }); window.__nqTxPlace?.();
   }
   function save() {
     clearTimeout(tm); tm = 0; if (!rec || !rec.pages) return;
@@ -57,7 +57,8 @@ window.__ntView = (() => {
   return {
     /* 鏡頭動了：不是我們擺的，就是使用者（或他按的跳頁）決定的 */
     cam(e) { E = e; if (!busy && !same(put, e.cam)) take(e); },
-    size(e) { E = e; land(e); if (rec) { const c = e.cam; quiet(e, () => place(e)); typing(e, c); } },
+    size(e) { E = e; land(e); if (rec) { quiet(e, () => place(e)); typing(e); } },
+    caret: typing,
     /* 打開筆記本：回到上次看的地方；沒看過的從第一頁最上面開始 */
     load(e) {
       E = e; save(); window.__nqCamStop && window.__nqCamStop(); const P = e.doc.pages, ids = new Set(P.map(p => p.id)); gone = null;

@@ -23,7 +23,9 @@ const sse = (text, stop) => { let s = ev('message_start', { type: 'message_start
   for (let i = 0; i < text.length; i += 24) s += ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + 24) } });
   return s + ev('content_block_stop', { type: 'content_block_stop', index: 0 }) + ev('message_delta', { type: 'message_delta', delta: { stop_reason: stop || 'end_turn' }, usage: { output_tokens: 20 } }) + ev('message_stop', { type: 'message_stop' }); };
 /* 大腦決定要畫圖時回傳工具呼叫：st.claude 對 'brain' 回傳 { show: '這段要教什麼' } */
-const sseShow = q => ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], usage: { input_tokens: 10, output_tokens: 1 } } }) + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'tu' + Date.now(), name: 'show', input: {} } }) + ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ request: q }) } }) + ev('content_block_stop', { type: 'content_block_stop', index: 0 }) + ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 20 } }) + ev('message_stop', { type: 'message_stop' });
+/* 其他工具：{ tool: '名稱', input: {…} } */
+const sseShow = q => sseTool('show', { request: q });
+const sseTool = (name, input) => ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], usage: { input_tokens: 10, output_tokens: 1 } } }) + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'tu' + Date.now(), name, input: {} } }) + ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } }) + ev('content_block_stop', { type: 'content_block_stop', index: 0 }) + ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 20 } }) + ev('message_stop', { type: 'message_stop' });
 function kind(bd) { const sys = JSON.stringify(bd.system || ''); if (bd.max_tokens === 0) return 'warm'; if (/這次只要先接一句話|白板的畫面和正式講解要再幾秒/.test(sys)) return 'ack';
   if (/haiku/.test(bd.model)) { if (/科目分類|歸到左側/.test(sys)) return 'h-topic'; if (/關鍵詞/.test(sys)) return 'h-kt'; } if (/frames|分鏡|第 0 格/.test(sys)) return 'sbdraw'; if (bd.tools && bd.tools.length) return 'brain'; return /haiku/.test(bd.model) ? 'h-other' : 's-other'; }
 
@@ -33,7 +35,7 @@ function quietWav() { const f = require('path').join(require('os').tmpdir(), 'nt
 async function open(o = {}) {
   const port = await serve(), T0 = Date.now();
   const b = await chromium.launch({ args: (process.env.CHROME_ARGS || '').split(' ').filter(Boolean).concat(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'].concat(o.quiet ? ['--use-file-for-fake-audio-capture=' + quietWav()] : [])) });
-  const ctx = await b.newContext({ storageState: o.state || undefined, viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || +process.env.DPR || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+  const ctx = await b.newContext({ storageState: o.state || undefined, viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || +process.env.DPR || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', ...(o.ua ? { userAgent: o.ua } : {}), permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
   await ctx.addInitScript(ls => { try { localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0'); if (!sessionStorage.getItem('__t')) localStorage.setItem('nt_flow', '1'); if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch (e) {} }, Object.assign(process.env.LOOK ? { 'nq:look': JSON.stringify({ style: process.env.LOOK, auto: 'off' }) } : {}, o.ls));   // LOOK=midnight|chalk|paper：所有測試都改用那種外觀跑
   if (o.init) await ctx.addInitScript(o.init);
   const errs = [], cons = [], calls = [], net = [], tts = []; let asr = null, sbN = 0; const wss = []; const st = { offline: false, fail: 0, claude: null, delay: 1 };
@@ -48,7 +50,7 @@ async function open(o = {}) {
     let text = st.claude ? await st.claude(bd, k) : null;
     if (text == null) text = k === 'h-topic' ? '{"subject":"微積分","title":"導數的意義","fixed":""}' : k === 'h-kt' ? '["導數","切線"]' : k === 'h-other' ? '{}' : k === 'sbdraw' ? JSON.stringify(++sbN === 1 ? SB1 : SB2) : k === 'ack' ? '好，稍等一下。' : k === 'warm' ? '' : '好。導數就是瞬間的變化率，例如 $x^2$ 的導數是 $2x$。';
     await sleep((/haiku/.test(bd.model) ? 200 : 700) * st.delay);
-    if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: text.show ? sseShow(text.show) : sse(text) }).catch(() => {});
+    if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: text.show ? sseShow(text.show) : text.tool ? sseTool(text.tool, text.input || {}) : sse(text) }).catch(() => {});
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: bd.model, content: text ? [{ type: 'text', text }] : [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 } }) }).catch(() => {});
   });
   await ctx.routeWebSocket(/qwen-relay/, async ws => { if (st.offline) return ws.close(); const me = {}; if (st.slowWs) { const q = []; ws.onMessage(m => q.push(m)); await sleep(st.slowWs); setTimeout(() => q.forEach(m => on(m)), 0); } wss.push(ws); ws.onMessage(m => on(m)); function on(m) { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
@@ -58,6 +60,7 @@ async function open(o = {}) {
     else if (h.action === 'finish-task' && me.task === 'tts' && !me.said) { st.emptyTts = (st.emptyTts || 0) + 1; try { ws.send(JSON.stringify({ header: { event: 'task-failed', task_id: h.task_id, error_code: 'InvalidParameter', error_message: 'Please ensure input text is valid.' }, payload: {} })); } catch (e) {} }   /* 真的千問收到沒有字的念稿就是這樣回 */
     else if (h.action === 'finish-task') setTimeout(() => { try { ws.send(JSON.stringify({ header: { event: 'task-finished', task_id: h.task_id }, payload: {} })); } catch (e) {} }, me.task === 'tts' ? 400 : 50); } });
   const pg = await ctx.newPage();
+  if (o.inset) await (await ctx.newCDPSession(pg)).send('Emulation.setSafeAreaInsetsOverride', { insets: o.inset });   // 瀏覽器自己報的安全距離（只有最外層頁面讀得到）
   pg.on('pageerror', e => errs.push((e.stack || e.message || String(e)).split('\n').slice(0, 3).join(' | ').slice(0, 400)));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::|404/.test(m.text())) cons.push(m.text().slice(0, 240)); });
   const dialogs = []; pg.on('dialog', d => { dialogs.push(d.type() + ':' + d.message().slice(0, 100)); d.dismiss().catch(() => {}); });

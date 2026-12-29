@@ -79,7 +79,7 @@ def main():
     # 搜尋指令清單也拿掉同樣的入口；之前開著的講義並排、安靜批改在載入後關掉（入口已拿掉，不然關不了）
     n = g['rep'](n, '["講義並排", () => window.__nqSide?.()], ["計時考試", () => window.__nqExam?.()], ["安靜批改 開／關", () => window.__nqQuiet?.(!window.__nqQuiet?.())], ["安靜批改紀錄", () => window.__nqQuietLog?.()], ', '', 'v5 notes cmds trim')
     n = g['rep'](n, '</body>\n</html>', '<script>setTimeout(function(){try{if(document.documentElement.classList.contains("nq-side")&&window.__nqSide)window.__nqSide(false);if(window.__nqQuiet&&window.__nqQuiet())window.__nqQuiet(false);}catch(e){}},2500);</script>\n</body>\n</html>', 'v5 notes close removed')
-    n = g['rep'](n, "(n.pageCount || 1) + ' 頁・' + ago(n.updatedAt)", "(function (x) { var d = new Date(x); return isNaN(d) ? '' : '建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt)", 'v5 files row dates')
+    n = g['rep'](n, "(n.pageCount || 1) + ' 頁・' + ago(n.updatedAt)", "(function (x) { var d = new Date(x); return isNaN(d) ? '' : '<em class=\"nfCr\">建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・</em>'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt)", 'v5 files row dates')
     # 外框的設定頁用：從外面換風格、讀目前風格的顏色；筆記換色後通知外框一起換
     n = g['rep'](n, 'window.__nqLook = openLook;', 'window.__nqLook = openLook; window.__nqSetLook = (o) => { o = o || {}; const c = o.custom; Object.assign(LOOK, o); if (c) LOOK.custom = { ...DEF.custom, ...LOOK.custom, ...c }; if (LOOK.auto === "daily") LOOK.auto = "off"; saveLook(false); }; window.__nqLookGet = () => ({ ...LOOK }); window.__nqLookNow = () => { const st = curSty(); const dk = st.sc ? st.sc === "dark" : sysDark.matches; const sy = st.id === "system" && dk; return { id: st.id, dark: dk, d: sy ? st.dd : st.d, s: sy ? st.ds : st.s, i: sy ? st.di : st.i, sub: sy ? "" : (st.sub || ""), acc: st.acc || "" }; };', 'v5 notes look api')
     n = g['rep'](n, 'm.content = desk; } catch (e) {}\n      drawBtn(); }', 'm.content = desk; } catch (e) {}\n      drawBtn(); try { if (parent !== window && parent.__v5Look) parent.__v5Look(); } catch (e) {} }', 'v5 notes look notify')
@@ -101,10 +101,11 @@ def main():
     n = g['rep'](n, '{id:`white`,name:`純白`,paper:{...be()}}', '{id:`white`,name:`純白`,paper:{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}', 'v5 notes white preset')
     n = g['rep'](n, 'function be(){return{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}',
                  'function be(){return{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}', 'v5 notes default grid paper')
-    # 紙張外圍桌面（12/20 Richard：淺色太刺眼，要深灰帶暖金的高級感）：預設三種風格都用同一個深暖灰；自訂風格照舊
-    n = g['rep'](n, 'const desk = custom ? st.d : dark ? "#111113" : "#e8e8ed";', 'const desk = custom ? st.d : "#1e1c19";', 'v5 notes dark desk')
-    n = g['rep'](n, 'n.setDesk(r.matches?`#111113`:`#e8e8ed`)', 'n.setDesk(`#1e1c19`)', 'v5 notes dark desk init')
-    n = no_manifest(head_inject(n, '', 'notes'))
+    # 紙張外圍桌面：跟外框現在的底色一樣。以前先塗深暖灰（12/20），等 notes-ui 的 desk() 再改回來，
+    # 慢的平板打開筆記時會先看到一整片黑。網頁自己的底色（notes.css）也一樣，在 <head> 就先換好。單獨開筆記頁（沒有外框）才用深暖灰。
+    n = g['rep'](n, 'const desk = custom ? st.d : dark ? "#111113" : "#e8e8ed";', 'const desk = custom ? st.d : window.__v5Desk();', 'v5 notes dark desk')
+    n = g['rep'](n, 'n.setDesk(r.matches?`#111113`:`#e8e8ed`)', 'n.setDesk(window.__v5Desk())', 'v5 notes dark desk init')
+    n = no_manifest(head_inject(n, '<script>window.__v5Desk=function(){try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P&&P.bg)return P.bg}catch(e){}return"#1e1c19"};try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P){var m={bg:"bg",bd:"bg",s1:"s1",s2:"s2",ink:"ink",mut:"mut",dim:"dim",hair:"hair",g1:"g1",g2:"g2",on:"on",sh:"sh"};for(var k in m)document.documentElement.style.setProperty("--v5"+k,P[m[k]])}}catch(e){}</script>', 'notes'))
     n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
 
     t = g['build_tutor']()

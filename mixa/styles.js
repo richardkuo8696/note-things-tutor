@@ -20,9 +20,10 @@
   /* ================= steps：流程步驟 ================= */
   /* 年份：有「年／世紀／BC」才算短數字，否則要三四位數而且後面不是單位（1τ、50%、100 V 不是年份；12/22 抓 bug B36） */
   const YEAR_RE = /^\s*((?:西元前|公元前|前)?\s*\d{1,4}\s*(?:年代|年|世紀)|(?:西元前|公元前|前)\s*\d{1,4}|\d{1,4}\s*(?:BCE|BC|AD|CE)(?![a-z])|\d{3,4}(?=\s*(?:$|[：:、,，\-–—~～()（）]|[\u4e00-\u9fff](?<![元人倍次個公克度分秒歐伏安瓦牛焦帕米])))|[一二三四五六七八九十百千]+\s*世紀)/i;
-  const stState = (i, cur) => i < cur ? 'done' : i === cur ? 'now' : 'todo';
+  const stState = (i, cur, p) => i < cur ? (p && p.done === false ? 'todo' : 'done') : i === cur ? 'now' : 'todo';
   const pickSteps = (p, L) => {
     const s = STY(p); if (/chev|arrow|箭/.test(s)) return 'chevron'; if (/card|tile|grid|卡/.test(s)) return 'cards'; if (/stair|level|階/.test(s)) return 'stair'; if (/cycle|loop|ring|循環/.test(s)) return 'cycle'; if (/time|年/.test(s)) return 'timeline'; if (/snake|zig|蛇|跑道/.test(s)) return 'snake'; if (/row|line/.test(s)) return 'line'; if (/col/.test(s) || String(p.dir || '') === 'col') return 'col';
+    if (String(p.dir || '') === 'row' && auto()) { const nt = L.some(it => it.note), w = Math.max(...L.map(it => W(it.label, 24))); return L.length * Math.max(170, Math.min(250, w + 34)) <= AW() + 10 && L.length <= 5 ? null : L.length > 3 && nt ? 'cards' : L.length > 3 && w <= 420 ? 'snake' : null; }   /* 寫了橫排但一排放不下：排成兩排，以前默默變成直的一長串 */
     if (!auto() || String(p.dir || '') === 'row') return null;
     const n = L.length, labs = L.map(it => String(it.label || '')), all = labs.join(' ') + ' ' + (p.title || '') + ' ' + L.map(it => it.note || '').join(' ');
     if (n >= 3 && n <= 8 && (p.cycle || p.loop || (/循環|週期|周期|cycle|回到(第一|起點|開頭|步驟 ?1)|重複/.test(all) || /回到|再回|又變回|重新開始/.test(labs[n - 1])))) return 'cycle';
@@ -55,13 +56,13 @@
     if (!colDir) { const cw = Math.max(170, Math.min(250, Math.max(...L.map(it => Math.max(Math.min(W(it.label, 24), 220), it.note ? Math.min(W(it.note, 18), 200) : 0))) + 34));
       if (cw * n > AW() + 10) return stepsLine(p, L, cur, true);
       const ll = L.map(it => wrap(it.label, 24, cw - 22)), mh = Math.max(...ll.map(l => l.length));
-      L.forEach((it, i) => { const cx = i * cw + cw / 2, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, cx, R0, R0, st, NN(i), C0(it));
+      L.forEach((it, i) => { const cx = i * cw + cw / 2, st = stState(i, cur, p), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, cx, R0, R0, st, NN(i), C0(it));
         ll[i].forEach((s, j) => txt(g, s, cx, R0 * 2 + 38 + j * 30, { size: 24, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
         if (it.note) wrap(it.note, 18, cw - 24).forEach((s, j) => txt(g, s, cx, R0 * 2 + 38 + mh * 30 + j * 25, { size: 18, fill: SUB }));
         if (st === 'now') pulse(live(sv, 'st' + id), cx, R0, R0);
         if (i < n - 1) arr2(sv, cx + R0 + 14, R0, cx + cw - R0 - 14, R0, some && i < cur ? ACC : LINE, 'sa:' + i); }); }
     else { let y = 0; const mw = Math.max(260, Math.min(620, AW() - 110)); const ys = L.map(it => { const l = wrap(it.label, 25, mw), nt = it.note ? wrap(it.note, 19, mw) : [], h = Math.max(R0 * 2, l.length * 32 + nt.length * 26); const r = { y, l, nt, h }; y += h + 34; return r; });
-      L.forEach((it, i) => { const o = ys[i], cy = o.y + R0, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, R0, cy, R0, st, NN(i), C0(it));
+      L.forEach((it, i) => { const o = ys[i], cy = o.y + R0, st = stState(i, cur, p), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, R0, cy, R0, st, NN(i), C0(it));
         const th = o.l.length * 32 + o.nt.length * 26; let ty = o.y + Math.max(0, (R0 * 2 - th) / 2) + 25;
         o.l.forEach(s => { txt(g, s, R0 * 2 + 24, ty, { anchor: 'start', size: 25, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }); ty += 32; });
         o.nt.forEach(s => { txt(g, s, R0 * 2 + 24, ty - 3, { anchor: 'start', size: 19, fill: SUB }); ty += 26; });
@@ -73,7 +74,7 @@
     if (L.length * 140 > AW()) return null;   /* 舞台太窄（手機）排不下一排箭頭：改用直的 */
     const sv = el('svg', {}), H = 92, tip = 24, n = L.length, q = 5;   /* q：同色粗邊＋圓角接合＝把箭頭的尖角磨圓 */
     let cw = Math.max(140, Math.min(270, Math.max(...L.map(it => W(it.label, 24))) + 74)); if (cw * n > AW()) cw = Math.max(130, AW() / n);
-    L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, x = i * (cw - 8), g = el('g', { 'data-k': 'st:' + id }, sv), first = i === 0, c = col(it.color, 0);
+    L.forEach((it, i) => { const st = stState(i, cur, p), id = it.id || i, x = i * (cw - 8), g = el('g', { 'data-k': 'st:' + id }, sv), first = i === 0, c = col(it.color, 0);
       const d = `M${x + q},${q} H${x + cw - tip - q} L${x + cw - q - 2},${H / 2} L${x + cw - tip - q},${H - q} H${x + q} ${first ? '' : `L${x + tip + q},${H / 2} `}Z`;
       el('path', { d, fill: st === 'now' ? soft(ACC, .1) : '#fafafc', stroke: st === 'now' ? ACC : st === 'done' ? soft(ACC, .5) : LINE, 'stroke-width': st === 'now' ? 1.9 : 1.4, 'stroke-linejoin': 'round' }, g);
       const tx = x + (first ? 0 : tip / 2) + (cw - tip) / 2 + 2, ls = wrap(it.label, 23, cw - tip * 2 - 6).slice(0, 2), tc = st === 'now' || st === 'done' ? ACC : SUB;
@@ -89,7 +90,7 @@
     const blocks = L.map(it => ({ l: wrap(it.label, 24, lw), nt: it.note ? wrap(it.note, 19, lw) : [] }));
     const rows = Math.ceil(n / cols), rh = [...Array(rows)].map((_, r) => Math.max(...blocks.slice(r * cols, r * cols + cols).map(b => 84 + b.l.length * 31 + (b.nt.length ? 6 + b.nt.length * 26 : 0) + 14)));
     let y = 0; const ys = rh.map(h => { const a = y; y += h + gap; return a; });
-    L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, r = Math.floor(i / cols), x = (i % cols) * (cw + gap), y0 = ys[r], h = rh[r], c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
+    L.forEach((it, i) => { const st = stState(i, cur, p), id = it.id || i, r = Math.floor(i / cols), x = (i % cols) * (cw + gap), y0 = ys[r], h = rh[r], c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
       plate(g, x, y0, cw, h, 14, st, null);
       badge(g, x + 46, y0 + 44, 20, st, i);
       blocks[i].l.forEach((s, j) => txt(g, s, x + 24, y0 + 102 + j * 31, { anchor: 'start', size: 24, weight: 700, fill: st === 'done' ? DONE_T : INK }));
@@ -100,7 +101,7 @@
   };
   const stepsStair = (p, L, cur) => {
     const sv = el('svg', {}), n = L.length, cw = Math.max(120, Math.min(220, (AW() - 20) / n, Math.max(...L.map(it => Math.max(W(it.label, 23), it.note ? 150 : 0))) + 40)), stepH = 50, h0 = 74, base = h0 + n * stepH;
-    L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, x = i * cw, h = h0 + i * stepH, y = base - h, c = col(it.color, 0), g = el('g', { 'data-k': 'st:' + id }, sv);
+    L.forEach((it, i) => { const st = stState(i, cur, p), id = it.id || i, x = i * cw, h = h0 + i * stepH, y = base - h, c = col(it.color, 0), g = el('g', { 'data-k': 'st:' + id }, sv);
       el('rect', { x, y, width: cw - 10, height: h, rx: 8, fill: st === 'now' ? soft(ACC, .12) : st === 'done' || cur >= 0 ? '#f7f7f9' : soft(c, .05 + .09 * i / n), stroke: st === 'now' ? ACC : cur >= 0 ? HAIR : soft(c, .45), 'stroke-width': st === 'now' ? 1.8 : 1.3, 'data-grow': 'y' }, g);
       txt(g, st === 'done' ? '✓' : i + 1, x + (cw - 10) / 2, y + 42, { size: 26, weight: 600, fill: st === 'now' || st === 'done' ? ACC : cur >= 0 ? DONE_T : INK });
       const ls = wrap(it.label, 23, cw - 12); ls.forEach((s, j) => txt(g, s, x + (cw - 10) / 2, y - 16 - (ls.length - 1 - j) * 29, { size: 23, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
@@ -117,7 +118,7 @@
       const sh = (x, y, tx, ty) => { const dx = tx - x, dy = ty - y, L0 = Math.hypot(dx, dy) || 1, t = Math.min(bw / 2 / Math.abs(dx / L0 || 1e-9), bh / 2 / Math.abs(dy / L0 || 1e-9)) + 12; return [x + dx / L0 * t, y + dy / L0 * t]; };
       const [ax, ay] = sh(x0, y0, mx, my), [bx, by] = sh(x1, y1, mx, my), c = cur >= 0 && i < cur ? ACC : LINE;
       el('path', { d: `M${ax},${ay} Q${2 * mx - (ax + bx) / 2},${2 * my - (ay + by) / 2} ${bx},${by}`, fill: 'none', stroke: c, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'marker-end': markO(sv, c), 'data-k': 'sa:' + i }, sv); };
-    L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, [x, y] = pos[i], c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
+    L.forEach((it, i) => { const st = stState(i, cur, p), id = it.id || i, [x, y] = pos[i], c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
       const ls = wrap(it.label, FS, bw - 70).slice(0, 2), h = bh + (ls.length - 1) * 27, x0 = x - bw / 2;
       plate(g, x0, y - h / 2, bw, h, 32, st, cur >= 0 ? null : c);
       txt(g, st === 'done' ? '✓' : i + 1, x0 + 33, y + 1, { size: 21, weight: 600, base: 'central', fill: st === 'now' || st === 'done' ? ACC : cur >= 0 ? DONE_T : c });
@@ -134,7 +135,7 @@
     if (tooWide) {   /* 太多項：直的時間軸（左邊年份、右邊事件） */
       const yw = Math.max(...yr.map(o => W(o.y, 26))) + 24, gy = 88;
       el('line', { x1: yw + 16, y1: -10, x2: yw + 16, y2: (n - 1) * gy + 10, stroke: LINE, 'stroke-width': 1.6, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
-      L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, y = i * gy, c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
+      L.forEach((it, i) => { const st = stState(i, cur, p), id = it.id || i, y = i * gy, c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
         txt(g, yr[i].y, yw - 4, y + 9, { anchor: 'end', size: 25, weight: 700, fill: yc(st, c) });
         el('circle', { cx: yw + 16, cy: y, r: st === 'now' ? 9 : 6.5, fill: some && st === 'todo' ? '#ffffff' : some ? ACC : c, stroke: some && st === 'todo' ? LINE : '#ffffff', 'stroke-width': some && st === 'todo' ? 1.6 : 3 }, g);
         txt(g, yr[i].l, yw + 46, it.note ? y - 1 : y + 8, { anchor: 'start', size: 24, weight: st === 'now' ? 800 : 700, fill: st === 'done' ? DONE_T : INK });
@@ -143,7 +144,7 @@
       return sv; }
     el('line', { x1: -10, y1: 0, x2: n * cw + 10, y2: 0, stroke: LINE, 'stroke-width': 1.6, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
     if (some) el('line', { x1: -10, y1: 0, x2: (Math.min(cur, n - 1) + .5) * cw, y2: 0, stroke: ACC, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'data-k': 'tl:pg' }, sv);
-    L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, x = i * cw + cw / 2, up = i % 2 === 0, c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
+    L.forEach((it, i) => { const st = stState(i, cur, p), id = it.id || i, x = i * cw + cw / 2, up = i % 2 === 0, c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
       el('circle', { cx: x, cy: 0, r: st === 'now' ? 9 : 6.5, fill: some && st === 'todo' ? '#ffffff' : some ? ACC : c, stroke: some && st === 'todo' ? LINE : '#ffffff', 'stroke-width': some && st === 'todo' ? 1.6 : 3 }, g);
       el('line', { x1: x, y1: up ? -20 : 20, x2: x, y2: up ? -38 : 38, stroke: LINE, 'stroke-width': 1.4, 'stroke-linecap': 'round' }, g);
       const ls = wrap(yr[i].l, 22, cw - 14).slice(0, 3), nt = it.note ? wrap(it.note, 18, cw - 14).slice(0, 2) : [];
@@ -157,14 +158,14 @@
   /* 蛇形：步驟多（6～12 步）時一排放不下、直的又太長 → 兩三排來回走，排尾用 U 形箭頭轉到下一排（像跑道），一眼看出先後 */
   const stepsSnake = (p, L, cur) => {
     const n = L.length; if (n < 3 || n > 12) return null;
-    const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(130, Math.min(230, (AW() * .8 - gap * (cols - 1)) / cols, Math.max(...L.map(it => W(it.label, 23))) + 84));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
-    const ls = L.map(it => wrap(it.label, 23, cw - 66).slice(0, 2)), bh = Math.max(...ls.map(l => l.length)) > 1 ? 88 : 68, rg = 42;
+    const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(130, Math.min(260, (AW() * .85 - gap * (cols - 1)) / cols, Math.max(...L.map(it => W(it.label, 23))) + 96));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
+    const ls = L.map(it => wrap(it.label, 23, cw - 80).slice(0, 2)), bh = Math.max(...ls.map(l => l.length)) > 1 ? 88 : 68, rg = 42;
     const sv = el('svg', {}), pos = L.map((_, i) => { const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k; return [c * (cw + gap), r * (bh + rg), r]; });
-    const arrow = i => { const [x0, y0, r0] = pos[i], [x1, y1, r1] = pos[i + 1], st = stState(i + 1, cur), c = st === 'todo' ? LINE : ACC; let d;
+    const arrow = i => { const [x0, y0, r0] = pos[i], [x1, y1, r1] = pos[i + 1], st = stState(i + 1, cur, p), c = st === 'todo' ? LINE : ACC; let d;
       if (r0 === r1) { const rt = x1 > x0; d = rt ? `M${x0 + cw + 6},${y0 + bh / 2} H${x1 - 8}` : `M${x0 - 6},${y0 + bh / 2} H${x1 + cw + 8}`; }
       else { const right = r0 % 2 === 0, ex = right ? x0 + cw : x0, bx = right ? ex + gap * .55 : ex - gap * .55; d = `M${ex + (right ? 6 : -6)},${y0 + bh / 2} C${bx},${y0 + bh / 2} ${bx},${y1 + bh / 2} ${right ? x1 + cw + 8 : x1 - 8},${y1 + bh / 2}`; }
       el('path', { d, fill: 'none', stroke: c, 'stroke-width': 1.7, 'stroke-linecap': 'round', 'marker-end': markO(sv, c), 'data-k': 'stA' + i }, sv); };   /* 箭頭跟在前一步後面才畫：一步、箭頭、下一步（以前箭頭全部先出來，空等方塊） */
-    L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, [x, y] = pos[i], c = col(it.color, Math.floor(i / cols)), g = el('g', { 'data-k': 'st:' + id }, sv);
+    L.forEach((it, i) => { const st = stState(i, cur, p), id = it.id || i, [x, y] = pos[i], c = col(it.color, Math.floor(i / cols)), g = el('g', { 'data-k': 'st:' + id }, sv);
       plate(g, x, y, cw, bh, 14, st, null);
       txt(g, st === 'done' ? '✓' : i + 1, x + 34, y + bh / 2 + 1, { size: 21, weight: 600, base: 'central', fill: st === 'now' || st === 'done' ? ACC : SUB });
       ls[i].forEach((t, j) => txt(g, t, x + 63, y + bh / 2 + 8 + (j - (ls[i].length - 1) / 2) * 27, { anchor: 'start', size: 23, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
@@ -172,7 +173,7 @@
     if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 20, fill: SUB, k: 'stt' });
     return sv;
   };
-  { const f0 = R.steps; R.steps = async p => { p = G.normP('steps', p || {}) || {}; const L = items(p.items || p.steps); if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl), s = keep('steps', p, String(L[0].label), () => pickSteps(p, L));
+  { const f0 = R.steps; R.steps = async p => { p = G.normP('steps', p || {}) || {}; const L = items(p.items || p.steps); if (!L.length) return f0(p); { const c9 = p.hl ?? p.now ?? p.cur ?? p.current; if (c9 != null && p.hl == null && isFinite(num(c9))) p = { ...p, hl: num(c9) }; } const cur = p.hl == null ? -1 : num(p.hl), s = keep('steps', p, String(L[0].label), () => pickSteps(p, L));
       if (p._side && !/cycle|timeline|stair/.test(s)) return stepsLine(p, L, cur, true);   /* 旁邊有圖：直排（sb.js 載入時決定） */
       try { if (s === 'chevron') { const r = stepsChevron(p, L, cur); if (r) return r; return stepsLine(p, L, cur, true); } if (s === 'cards') return stepsCards(p, L, cur); if (s === 'stair') return stepsStair(p, L, cur); if (s === 'cycle') return stepsCycle(p, L, cur); if (s === 'timeline') return stepsTimeline(p, L, cur); if (s === 'snake') { const r = stepsSnake(p, L, cur); if (r) return r; } } catch (e) { console.warn('steps style', s, e); }
       return auto() ? stepsLine(p, L, cur, s === 'col' || String(p.dir || '') === 'col' || L.length > 5) : f0(s === 'col' ? { ...p, dir: 'col' } : p); }; }
@@ -270,7 +271,7 @@
 
   /* ================= compare：對照 ================= */
   const PRO_RE = /優點|優勢|好處|長處|pros?\b|advantage|正面|贊成|✓|對的|正確|^要做|該做|可以做/i, CON_RE = /缺點|劣勢|壞處|短處|cons?\b|disadvantage|負面|反對|✗|錯的|錯誤|限制|不要|不可|不能|不該|禁止/i;
-  const pickCompare = (p, C) => { const s = STY(p); if (/pro|con|優缺/.test(s)) return 'proscons'; if (/vs|versus|split|對決/.test(s)) return 'versus'; if (/col|classic|table/.test(s)) return null;
+  const pickCompare = (p, C) => { const s = STY(p); if (p.vs === false) return null; if (/pro|con|優缺/.test(s)) return 'proscons'; if (/vs|versus|split|對決/.test(s)) return 'versus'; if (/col|classic|table/.test(s)) return null;
     if (!auto() || C.length !== 2) return null;
     if (PRO_RE.test(C[0].title || '') && CON_RE.test(C[1].title || '') || CON_RE.test(C[0].title || '') && PRO_RE.test(C[1].title || '')) return 'proscons';
     if (arr(p.rows).length) return null;
@@ -279,38 +280,40 @@
     return null; };
   /* 對照：每一欄一張淡色卡、標題就是大字，同一列上下對齊、中間一條細線；講到的那一列亮起來 */
   const compareCards = (p, C, mode) => {
-    const sv = el('svg', {}), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), n0 = C.length, IT = c => arr(c.items || c.points), gap = mode === 'versus' ? 40 : 18, ic = mode === 'pros' ? 44 : 26;
-    const rl = rows.length ? Math.min(150, Math.max(...rows.map(r => W(r, 21))) + 26) : 0;
-    const cw = Math.max(170, Math.min(400, (AW() - rl - gap * (n0 - 1)) / Math.max(1, n0), Math.max(...C.map(c => Math.max(W(c.title, 30), ...IT(c).map(s => Math.min(W(s, 23), 340) + ic + 14)))) + 58));
-    const L = C.map(c => IT(c).map(s => wrap(s, 23, cw - 48 - ic))), n = Math.max(1, ...L.map(x => x.length), rows.length), HH = 82;
+    const sv = el('svg', {}), IC9 = C.some(c => c._ic) ? 118 : 0, rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), n0 = C.length, IT = c => arr(c.items || c.points), gap = mode === 'versus' ? 40 : 18, ic = mode === 'pros' ? 44 : 26;
+    const rl = rows.length ? Math.min(AW() - gap * n0 > 700 ? 190 : 150, Math.max(...rows.map(r => W(r, 21))) + 26) : 0;
+    let cw = Math.max(170, Math.min(400, (AW() - rl - gap * (n0 - 1)) / Math.max(1, n0), Math.max(...C.map(c => Math.max(W(c.title, 30), ...IT(c).map(s => Math.min(W(s, 23), 340) + ic + 14)))) + 58));
+    const TW = p._bx && !IC9 ? Math.min(220, Math.max(...C.map(c => W(c.title, 30))) + 34) : 0;   /* 框又寬又矮：標題放左邊、項目放右邊，字才大 */ if (TW) cw += TW;
+    const L = C.map(c => IT(c).map(s => wrap(s, 23, cw - TW - 48 - ic))), n = Math.max(1, ...L.map(x => x.length), rows.length), HH = TW ? 10 : 82 + IC9;
     const rh = [...Array(n)].map((_, r) => Math.max(1, ...L.map(x => (x[r] || ['']).length)) * 31 + 27); let y = HH; const ys = rh.map(h => { const a = y; y += h; return a; });
     const clear = C.some(c => PRO_RE.test(c.title || '') || CON_RE.test(c.title || '')), isP = c => clear ? PRO_RE.test(c.title || '') && !CON_RE.test(c.title || '') : C.indexOf(c) === 0;   /* 標題看不出好壞（要做／不要做）：第一欄是好的 */
     C.forEach((c, i) => { const x = rl + i * (cw + gap), cc = mode === 'pros' ? (isP(c) ? '#2e9d55' : '#d1453b') : col(c.color, i), id = c.id || c.title || i;
       el('rect', { x, y: 0, width: cw, height: y + 12, rx: 14, fill: soft(cc, .035), stroke: soft(cc, .4), 'stroke-width': 1.3, 'data-k': 'cmb:' + id }, sv);
-      const ts = Math.min(30, 30 * (cw - 40) / Math.max(1, W(c.title, 30)));
-      txt(sv, c.title || '', x + 28, 52, { size: ts, weight: 700, fill: cc, anchor: 'start', k: 'cmt:' + id });
+      const ts = Math.min(30, 30 * ((TW || cw) - (TW ? 24 : 40)) / Math.max(1, W(c.title, 30)));
+      if (c._ic) { const ic = c._ic, v = ic.v || 24, z = 104, k9 = z / v, gi = el('g', { transform: `translate(${x + cw / 2 - z / 2},14) scale(${k9})`, 'data-k': 'cmic:' + id, color: cc, fill: ic.k === 'f' ? cc : 'none', stroke: ic.k === 'f' ? 'none' : cc, 'stroke-width': ic.k === 'f' ? 0 : 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sv); if (ic.b) gi.innerHTML = ic.b; else (ic.n || []).forEach(([t, a]) => el(t, a, gi)); }
+      txt(sv, c.title || '', IC9 ? x + cw / 2 : x + (TW ? 20 : 28), TW ? (y + 12) / 2 + 10 : 52 + IC9, { size: ts, weight: 700, fill: /^#(8a8a8a|aeb4c2)$/i.test(cc) ? '#5d6270' : cc, anchor: IC9 ? 'middle' : 'start', k: 'cmt:' + id });
       L[i].forEach((ls, r) => { const hot = hl.includes(i + ':' + r) || hl.includes(String(r)), g = el('g', { 'data-k': 'cmi:' + id + ':' + r }, sv), yy = ys[r];
-        if (r || true) el('line', { x1: x + 28, x2: x + cw - 28, y1: yy, y2: yy, stroke: r ? '#e9eaef' : soft(cc, .4), 'stroke-width': 1.2 }, g);
-        if (hot) el('rect', { x: x + 12, y: yy + 5, width: cw - 24, height: rh[r] - 10, rx: 9, fill: soft(ACC, .13) }, g);
-        const cy = yy + rh[r] / 2, x0 = x + 28;
+        if (r || !TW) el('line', { x1: x + TW + 28, x2: x + cw - 28, y1: yy, y2: yy, stroke: r ? '#e9eaef' : soft(cc, .4), 'stroke-width': 1.2 }, g);
+        if (hot) el('rect', { x: x + TW + 12, y: yy + 5, width: cw - TW - 24, height: rh[r] - 10, rx: 9, fill: soft(ACC, .13) }, g);
+        const cy = yy + rh[r] / 2, x0 = x + TW + 28;
         if (mode === 'pros') { el('circle', { cx: x0 + 14, cy, r: 13, fill: 'none', stroke: cc, 'stroke-width': 1.6 }, g); el('path', { d: isP(c) ? `M${x0 + 8},${cy + .5} l4.5,4.5 l8,-9` : `M${x0 + 9},${cy - 5} l10,10 m0,-10 l-10,10`, fill: 'none', stroke: cc, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); }
         else if (/^\d+\. /.test(ls[0] || '')) { txt(g, ls[0].match(/^\d+/)[0], x0 + 5, cy + 1, { size: 21, weight: 850, fill: cc, base: 'central' }); ls = [ls[0].replace(/^\d+\. /, ''), ...ls.slice(1)]; }   /* 只有真的有順序的才寫號碼；對照的項目沒有先後，編號會讓人以為有 */
         else el('circle', { cx: x0 + 5, cy, r: 3.6, fill: cc }, g);
         ls.forEach((s, j) => txt(g, s, x0 + ic - (mode ? 0 : 4), cy + 8 + (j - (ls.length - 1) / 2) * 31, { anchor: 'start', size: 23, weight: hot ? 800 : 500 })); }); });
     rows.forEach((r, i) => { const l = wrap(r, 21, rl - 18); l.forEach((s, j) => txt(sv, s, rl - 20, ys[i] + rh[i] / 2 + 7 + (j - (l.length - 1) / 2) * 27, { anchor: 'end', size: 21, fill: SUB, weight: 700, k: 'cmr:' + r + (j || '') })); });
-    if (mode === 'versus') { const x = rl + cw + gap / 2; el('circle', { cx: x, cy: 41, r: 21, fill: '#ffffff', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cmvs' }, sv); txt(sv, 'vs', x, 41, { size: 18, weight: 600, fill: SUB, base: 'central', k: 'cmvst' }); }
+    if (mode === 'versus') { const x = rl + cw + gap / 2, vy = TW ? (y + 12) / 2 : 41; el('circle', { cx: x, cy: vy, r: 21, fill: '#ffffff', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cmvs' }, sv); txt(sv, 'vs', x, vy, { size: 18, weight: 600, fill: SUB, base: 'central', k: 'cmvst' }); }
     return sv; };
   /* 手機的半寬小卡（12/26）：兩三欄並排會整張縮到字只剩 8px → 改成一段一段由上往下，字級不變 */
   const compareStack = (p, C) => {
     const sv = el('svg', {}), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), w = 232; let y = 0;
-    C.forEach((c, i) => { const cc = col(c.color, i), id = c.id || c.title || i, L = arr(c.items || c.points).map((s, r) => wrap((rows[r] ? rows[r] + '：' : '') + s, 22, w - 40)), h = 46 + L.reduce((a, ls) => a + ls.length * 29 + 5, 0) + 8;
+    C.forEach((c, i) => { const cc = col(c.color, i), id = c.id || c.title || i, L = arr(c.items || c.points).map((s, r) => wrap((rows[r] ? rows[r] + '：' : '') + s, 22, w - 40)), TL9 = wrap(c.title || '', 22, w - 32), th = 46 + Math.max(0, TL9.length - 1) * 28, h = th + L.reduce((a, ls) => a + ls.length * 29 + 5, 0) + 8;
       el('rect', { x: 0, y, width: w, height: h, rx: 14, fill: soft(cc, .05), stroke: soft(cc, .45), 'stroke-width': 1.3, 'data-k': 'cmb:' + id }, sv);
-      txt(sv, c.title || '', 16, y + 32, { anchor: 'start', size: W(c.title || '', 24) > w - 32 ? 21 : 24, weight: 700, fill: cc, k: 'cmt:' + id }); let y1 = y + 46;
+      TL9.forEach((s, j) => txt(sv, s, 16, y + 32 + j * 28, { anchor: 'start', size: TL9.length > 1 || W(c.title || '', 24) > w - 32 ? 21 : 24, weight: 700, fill: cc, k: 'cmt:' + id + (j || '') })); let y1 = y + th;
       L.forEach((ls, r) => { const hot = hl.includes(i + ':' + r) || hl.includes(String(r)), g = el('g', { 'data-k': 'cmi:' + id + ':' + r }, sv); el('circle', { cx: 20, cy: y1 + 14, r: 3.6, fill: cc }, g); ls.forEach((s, j) => txt(g, s, 32, y1 + 22 + j * 29, { anchor: 'start', size: 22, weight: hot ? 800 : 500 })); y1 += ls.length * 29 + 5; });
       y += h + 12; });
     return sv; };
   const compareVersus = (p, C, pros) => compareCards(p, C, pros ? 'pros' : 'versus');
-  { const f0 = R.compare; R.compare = async p => { p = G.normP('compare', p || {}) || {}; const C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)); if (p._nar && C.length > 1 && C.length <= 5) return compareStack(p, C); const s = keep('compare', p, String((C[0] || {}).title || ''), () => pickCompare(p, C));
+  { const f0 = R.compare; R.compare = async p => { p = G.normP('compare', p || {}) || {}; const C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)); C.forEach(c => { if (c && typeof c === 'object') ['items', 'points', 'pros', 'cons', 'lines', 'rows'].forEach(k => { if (Array.isArray(c[k]) && c[k].some(z => typeof z === 'string' && !z.trim())) c[k] = c[k].filter(z => typeof z !== 'string' || z.trim()); }); }); if (window.ICONS) await Promise.all(C.map(async (c, i) => { if (c && c.icon) try { const ic = await ICONS.find(String(c.icon)); if (ic) C[i] = { ...c, _ic: ic }; } catch (e) { } })); if (p._nar && C.length > 1 && C.length <= 5) return compareStack(p, C); const s = keep('compare', p, String((C[0] || {}).title || ''), () => pickCompare(p, C));
       try { if (C.length === 2 && s === 'versus') return compareVersus(p, C, false); if (C.length === 2 && s === 'proscons') return compareVersus(p, C, true); if (auto() && C.length && C.length <= 5) return compareCards(p, C, ''); } catch (e) { console.warn('compare style', s, e); }
       return f0(p); }; }
 
@@ -322,12 +325,12 @@
     if (n >= 3 && vals.every(v => v >= 0)) return pickBy(L[0].label, [null, null, 'lollipop']);
     return null; };
   const barsIcons = (p, L, vals) => {
-    const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), lw0 = Math.max(60, ...L.map(it => W(it.label, 22))) + 20, mx = Math.max(...vals), d = 34, gy = 58, half = p._ar >= 3 ? Math.ceil(L.length / 2) : L.length, cwd = lw0 + mx * (d + 8) + 72;   /* 又寬又矮的框：排成左右兩欄 */
+    const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), lw0 = Math.max(60, ...L.map(it => W(it.label, 22))) + 20, mx = Math.max(...vals), d = 34, gy = 58, half = p._ar >= 3 ? Math.ceil(L.length / 2) : L.length, cwd = lw0 + mx * (d + 8) + 72 + Math.max(0, ...L.map(it => it.note ? W(it.note, 18) + 10 : 0));   /* 又寬又矮的框：排成左右兩欄 */
     L.forEach((it, i) => { const y = i % half * gy, lw = lw0 + Math.floor(i / half) * cwd, c = col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
       txt(sv, it.label, lw - 18, y + 1, { anchor: 'end', base: 'central', size: 22, weight: hot ? 800 : 600, k: 'bl:' + id });
       for (let k = 0; k < vals[i]; k++) el('rect', { x: lw + k * (d + 8), y: y - d / 2, width: d, height: d, rx: 5, fill: dim ? soft(c, .4) : c, 'data-k': 'bi:' + id + ':' + k }, sv);
       for (let k = vals[i]; k < mx; k++) el('rect', { x: lw + k * (d + 8) + 2, y: y - d / 2 + 2, width: d - 4, height: d - 4, rx: 4, fill: 'none', stroke: HAIR, 'stroke-width': 1.3 }, sv);
-      txt(sv, fmt(vals[i]) + unit, lw + mx * (d + 8) + 10, y + 1, { anchor: 'start', base: 'central', size: 21, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); });
+      txt(sv, fmt(vals[i]) + unit, lw + mx * (d + 8) + 10, y + 1, { anchor: 'start', base: 'central', size: 21, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); if (it.note) txt(sv, it.note, lw + mx * (d + 8) + 22 + W(fmt(vals[i]) + unit, 21), y + 1, { anchor: 'start', base: 'central', size: 18, fill: SUB, k: 'bn:' + id }); });
     G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -40);
     return sv; };
   const barsLolli = (p, L, vals, rank) => {
@@ -343,7 +346,8 @@
     for (let k = 0; k < (half < L.length ? 2 : 1); k++) el('line', { x1: lw + k * cwd, y1: -22, x2: lw + k * cwd, y2: ((k ? L.length - half : half) - 1) * gy + 22, stroke: '#c9c9d0', 'stroke-width': 2 }, sv);
     G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -44);
     return sv; };
-  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {};
+  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; if (p.diff || p.ratio || p.mode || (p.ref ?? p.baseline ?? p.target ?? p.goal) != null || arr(p.items).some(it => it && it.unit)) { const L9 = items(p.items), was = L9[0] && MEMO.get('bars|' + (p.id || '') + '|' + String(L9[0].label)); return f0(was && !p.dir && !p.diff && !p.ratio && !p.mode ? { ...p, dir: 'h' } : p); }   /* 前一格是橫的（棒棒糖、排名、方格），多一條對照線還是橫的，不要整張轉九十度 */   /* 標差額、逐項加減：走基本款 */
+      /* 只指定其中一兩根的顏色＝那幾根是重點：其他的一律灰，不要再配別的顏色搶（12/27） */ { const I = items(p.items), n = I.filter(it => it.color != null).length; if (n && n < I.length) p = { ...p, items: I.map(it => it.color != null ? it : { ...it, color: '#aeb4c2' }) }; }
       /* 同一種量的長條用同一個顏色：每根各一色像積木，而且顏色沒有意思；老師自己指定顏色、或只有兩根要對照時照舊 */
       { const I = items(p.items); if (auto() && I.length > 2 && I.every(it => it.color == null)) p = { ...p, items: I.map(it => ({ ...it, color: '藍' })) }; } const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
       let q = p; if (/^(desc|asc|大到小|小到大)/.test(String(p.sort || ''))) { const o = L.map((it, i) => [it, vals[i]]).sort((a, b) => /asc|小到大/.test(p.sort) ? a[1] - b[1] : b[1] - a[1]); q = { ...p, items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[0] === L[+h])).filter(i => i >= 0) }; return R.bars({ ...q, sort: null }); }   /* sort：由大到小／由小到大排好再畫（排名一目了然） */
@@ -397,7 +401,7 @@
   /* ================= table：表格（以前是黑色粗框、灰表頭，跟其他圖的風格不搭） ================= */
   { const css = document.createElement('style'); css.textContent = 'table.sbt.s2.s2{border:0!important;border-radius:0;overflow:visible;font-size:23px;background:none}table.sbt.s2.s2 th{background:none!important;color:inherit;font-size:20px;font-weight:600;border-bottom:1.6px solid var(--tc)!important;padding:6px 22px 12px}table.sbt.s2.s2 th+th,table.sbt.s2.s2 td+td{border-left:0!important}' +
       'table.sbt.s2.s2 td{background:none!important;border-top:1px solid #e6e7ec!important;padding:14px 22px;font-variant-numeric:tabular-nums}table.sbt.s2.s2 tr:nth-child(2) td{border-top:0!important}table.sbt.s2.s2.fc td:first-child,table.sbt.s2.s2.fc th:first-child{font-weight:650;text-align:left;padding-left:8px}table.sbt.s2.s2 td.num{text-align:right}' +
-      'table.sbt.s2.s2 td[data-hl]{background:#fdeee5!important;box-shadow:none!important;border-radius:8px;color:#b8451a;font-weight:700!important}' +
+      'table.sbt.s2.s2 td[data-hl]{background:#fdeee5!important;box-shadow:none!important;border-radius:0;color:#b8451a;font-weight:700!important}' +
       'table.sbt.s2.s2 .ok,table.sbt.s2.s2 .no,table.sbt.s2.s2 .mid{display:inline-block;min-width:32px;height:32px;line-height:32px;border-radius:16px;font-weight:700;font-size:19px;text-align:center;box-shadow:inset 0 0 0 1.5px currentColor}table.sbt.s2.s2 .ok{color:#2e9d55}table.sbt.s2.s2 .no{color:#d1453b}table.sbt.s2.s2 .mid{color:#b98a00}';
     document.head.appendChild(css); }
   /* hl 的寫法統一成 [[列, 欄]]：模型會寫 "1:1"、"1,2"、{r,c}、整列 2（以前 "1:1" 會讓整張表畫不出來） */
@@ -418,13 +422,13 @@
         if (TR.length < 3) for (let j = 0; j < nc; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (!cs.every(td => td.classList.contains('num'))) cs.forEach(td => td.classList.remove('num')); }   /* 只有兩列也一樣 */
         const bars = []; for (let j = 0; j < nc && TR.length >= 3; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (cs.length !== TR.length || !cs.every(td => td.classList.contains('num'))) { cs.forEach(td => td.classList.remove('num')); continue; }   /* 同一欄有數字也有文字：全部對齊方式一致 */
           const v = cs.map(td => parseFloat(td.textContent.replace(/[,，\s]/g, '').replace(/^[+]/, '').replace('−', '-'))), mx = Math.max(...v); if (!v.every(x => isFinite(x) && x >= 0) || TR.some(r => /^(合計|總計|總和|小計|共計|加權平均|平均|total|sum|average|mean)$/i.test((r.children[0] || {}).textContent.trim()))   /* 有合計、平均列：一起比長短沒有意義 */ || !(mx > 0) || new Set(v).size < 2 || mx > 25 * Math.min(...v.filter(x => x > 0))) continue;   /* 差太多倍：小的只剩一個點，看起來像畫壞 */
-          /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第|角度|進位|^[xntk]$|時間|°/i.test(hd) || j === 0 && nc > 1 || cs.some(td => /^0\d/.test(td.textContent.trim())) || v.every((x, i) => x === v[0] + i) || v.every(x => x === 0 || x === 1)) {   /* 真值表的 0／1 也不是量：置中，1 用主色粗體 */ if (v.every(x => x === 0 || x === 1)) cs.forEach((td, i) => { if (v[i] === 1 && !td.dataset.hl) td.style.cssText += `;color:${c};font-weight:800`; }); cs.forEach(td => td.classList.remove('num')); continue; }
+          /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第|角度|進位|^[xntk]$|時間|°/i.test(hd) || j === 0 && nc > 1 || cs.some(td => /^0\d/.test(td.textContent.trim())) || v.every((x, i) => x === v[0] + i) || v.every(x => x === 0 || x === 1)) {   /* 真值表的 0／1 也不是量：置中，1 用主色粗體 */ if (nc > 2 && TR.length > 3 && v.every(x => x === 0 || x === 1) && TR.every(r => [...r.children].filter(td => /^[01]$/.test(td.textContent.trim())).length > nc / 2)) cs.forEach((td, i) => { if (v[i] === 1 && !td.dataset.hl) td.style.cssText += `;color:${c};font-weight:800`; }); cs.forEach(td => td.classList.remove('num')); continue; }
           bars.push(() => cs.forEach((td, i) => { const w = v[i] ? Math.max(3, v[i] / mx * 100).toFixed(1) : 0; td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .75)} ${w}%, ${soft(c, .13)} ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 40px) 3px', 'important'); td.style.setProperty('background-position', '20px calc(100% - 5px)', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); })); }
-        /* 長條放在數字下面、細細一條（以前墊在數字後面，像畫錯的螢光筆）；三欄以上都是數字＝帳單、資料表，不是在比大小，就不畫 */ if (bars.length <= 2) bars.forEach(f => f()); } catch (e) { console.warn('table style', e); }
+        /* 數字下面的小長條：老師寫 bars:true 才畫。以前自動畫，學生不知道那條線是什麼意思，和重點的顏色混在一起（12/27 三位考生都看不懂） */ if (p.bars) bars.forEach(f => f()); } catch (e) { console.warn('table style', e); }
       return d; }; }
 
   /* ================= pie：比例（甜甜圈以外再兩種：百格圖、百分比長條） ================= */
-  const pct = f => { const v = f * 100; return (v >= 10 ? Math.round(v) : v >= 1 ? +v.toFixed(1) : v > 0 ? +v.toPrecision(2) : 0) + '%'; };
+  const pct = f => { const v = f * 100; return (v < 100 && v > 99 ? +Math.min(99.99, v).toFixed(v > 99.9 ? 2 : 1) : v >= 10 ? Math.round(v) : v >= 1 ? +v.toFixed(1) : v > 0 ? +v.toPrecision(2) : 0) + '%'; };
   const pickPie = (p, L) => { const s = STY(p); if (/waffle|grid|百格/.test(s)) return 'waffle'; if (/bar|stack|條/.test(s)) return 'bar100'; if (/pie|donut|圓/.test(s)) return null;
     if (!auto() || L.length < 2 || L.length > 5 || p.center) return null; return pickBy(L.map(it => it.label).join('|'), [null, 'waffle', 'bar100']); };
   const pieWaffle = (p, L, vals, tot) => {
@@ -520,8 +524,8 @@
   { const f0 = R.timeline; if (f0) R.timeline = async p => { p = p || {};
       /* 年份寫在 year、date、time、when 或寫在事件前面都算：以前直排（縮到旁邊）的那一種只認 t，縮過去年份就不見了（12/26） */
       const L = items(p.items || p.events).map(it => { if (it.t != null && it.label !== String(it.t)) return it; const y = [it.year, it.date, it.time, it.when, it.period, it.t].find(v => v != null && typeof v !== 'object'), nm = [it.event, it.text, it.title, it.name, it.what, it.label].find(v => v != null && String(v) !== String(y)); if (y != null && nm != null) return { ...it, t: y, label: String(nm) }; const m = String(it.label || '').match(/^\s*((?:西元)?前?\s*\d{1,4}(?:\s*[-–~～]\s*\d{1,4})?\s*(?:年代|世紀|年)?)\s*[:：,，]?\s+(\D.*)$/); return y == null && m ? { ...it, t: m[1], label: m[2] } : it; });
-      if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl); if (p._side) return tlSide(p, L, cur);
-      const s = keep('timeline', p, String(L[0].label || ''), () => pickTimeline(p, L)); try { if (s === 'zig' && AW() >= 600) return tlZig(p, L, cur); if (s === 'ribbon' && (AW() - 20) / L.length >= 120) return tlRibbon(p, L, cur); } catch (e) { console.warn('timeline style', s, e); }
+      if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl); if (p._side || L.length >= 7 && AW() < 1250 && L.some(it => W(String(it.label || ''), 20) > (AW() - 60) / L.length * 1.6)) return tlSide(p, L, cur);
+      const s = keep('timeline', p, String(L[0].t ?? L[0].label ?? ''), () => pickTimeline(p, L)); try { if (s === 'zig' && AW() >= 600) return tlZig(p, L, cur); if (s === 'ribbon' && (AW() - 20) / L.length >= 120) return tlRibbon(p, L, cur); } catch (e) { console.warn('timeline style', s, e); }
       return f0(p); }; }
 
   /* ================= tree：心智圖（第七批） =================

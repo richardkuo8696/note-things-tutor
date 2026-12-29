@@ -4,7 +4,7 @@
    2. 旁邊的鍵靠 0.3 秒、0.5 秒輪詢才重排 → 先被膠囊壓住，再跳過去；首頁的線也要等 0.4 秒輪詢才開始動。
    3. 連線那段只有光圈在轉，要等連上才一次換完版面。
    做法：html.lnGo＝「按下去到結束」這整段。按下的當下就換版面，語音鍵用寬度過渡，旁邊的鍵每一格跟著它；換位置的鍵從舊位置滑到新位置。
-   只管外觀，不碰語音連線；連線失敗 0.9 秒內沒進入連線狀態就自己回到首頁。nt_line=0 時整支不跑。 */
+   只管外觀，不碰語音連線；連線失敗 0.9 秒內沒進入連線狀態就自己回到首頁。nt_dev_line=0 時整支不跑。 */
 (() => {
   const LN = window.__ntLine; if (!LN) return;
   const H = document.documentElement, B = document.body, $ = i => document.getElementById(i), RM = matchMedia('(prefers-reduced-motion:reduce)');

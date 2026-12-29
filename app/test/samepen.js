@@ -1,0 +1,29 @@
+// 每種外觀寫起來要一樣：同一批筆畫（含壓力變化、很快的一撇、小字）在五種外觀各畫一次，換算成「墨水蓋住多少」再跟白金逐點比。只有顏色可以不同。
+// node app/test/samepen.js（約 60 秒；APP_ROOT=資料夾 測別的版本）；OUT=資料夾 會存圖
+const { open, sleep } = require('./h'), fs = require('fs'), OUT = process.env.OUT;
+const look = async K => {
+  const a = await open({ w: 1180, h: 820, dpr: 2, touch: true, dark: K === 'dark', ls: { v5_mode: 'N', nt_np_wrote: '1', 'nq:look': JSON.stringify({ style: K === 'dark+' ? 'dark' : K, auto: 'off' }), nt_page: K === 'dark+' ? '{"dark":1}' : '{}' } }), N = a.N(); await sleep(2500);
+  await N.evaluate(() => { const f = window.__ntFiles; f && f.shown && f.shown() && f.hide(); }); await sleep(1200);
+  const box = await N.evaluate(() => { const e = __hnqEditor(), p = e.doc.pages[0]; p.paper = { ...p.paper, pattern: 'blank', lineOpacity: 0 }; p.strokes.length = 0; e.cam = { x: 260, y: 90, scale: 1.2 }; e.cameraChanged && e.cameraChanged(); e.markDirty('paper'); e.markDirty('ink'); const s = e.r.slots[0]; return { x: e.cam.x + s.x * e.cam.scale, y: e.cam.y + s.y * e.cam.scale }; }); await sleep(900);
+  const clip = { x: Math.max(0, box.x), y: Math.max(130, box.y), width: 640, height: 430 }, shot = () => a.pg.screenshot({ clip }), bg = await shot();
+  await N.evaluate(([bx, by, cx, cy]) => { const e = __hnqEditor(), p = e.doc.pages[0], k = e.cam.scale, ox = (cx - bx) / k + 12, oy = (cy - by) / k + 14, B = ['fountain', 'ballpoint', 'brush', 'pencil', 'marker'], S = []; const add = (id, pts, w, b) => S.push({ id, kind: 'pen', points: pts, style: { color: '#1d1d1f', width: w, opacity: 1, thinning: .5, smoothing: .55, streamline: .4, brush: b } });
+    B.forEach((b, i) => { const q = []; for (let t = 0; t < 80; t++) q.push({ x: ox + t * 5, y: oy + i * 36 + Math.sin(t / 7) * 9, p: .08 + .84 * Math.abs(Math.sin(t / 17)) }); add('p' + i, q, b === 'brush' ? 7 : 3, b); });
+    for (let i = 0; i < 8; i++) { const q = []; for (let t = 0; t < 7; t++) q.push({ x: ox + 415 + t * 9, y: oy + i * 22 + t * t * .5, p: .5 }); add('f' + i, q, .6 + i * .4, 'fountain'); }
+    /* 小字：高 9 px 的「2、口、十」 */
+    const G = [[[0, 2], [3, 0], [6, 2], [5, 5], [0, 9], [7, 9]], [[0, 0], [7, 0], [7, 9], [0, 9], [0, 0]], [[3.5, 0], [3.5, 9]], [[0, 4], [7, 4]]]; for (let r = 0; r < 4; r++) for (let c = 0; c < 24; c++) { const g = G[(r + c) % 4], q = []; for (let i = 1; i < g.length; i++) for (let t = 0; t < 5; t++) q.push({ x: ox + c * 19 + g[i - 1][0] + (g[i][0] - g[i - 1][0]) * t / 4, y: oy + 200 + r * 20 + g[i - 1][1] + (g[i][1] - g[i - 1][1]) * t / 4, p: .5 }); add('g' + r + '_' + c, q, .7 + r * .35, 'fountain'); }
+    p.strokes.push(...S); e.markDirty('ink'); }, [box.x, box.y, clip.x, clip.y]); await sleep(900);
+  const im = await shot(); if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(`${OUT}/pen-${K}.png`, im); }
+  /* 墨水蓋住多少＝(畫完−空白)÷(墨色−空白)；墨色取第一條鋼筆線 */
+  const r = await a.pg.evaluate(async ([A, B]) => { const px = async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height); }; const a = await px(A), b = await px(B), n = a.width * a.height; let bi = 0, bd = -1; const d = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let c = 0; c < 3; c++) s += (b.data[i * 4 + c] - a.data[i * 4 + c]) ** 2; d[i] = s; if (s > bd && i < a.width * 50) { bd = s; bi = i; } }
+    const ink = [0, 1, 2].map(c => b.data[bi * 4 + c]), L = v => { const q = v.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; }, out = new Uint8Array(n); for (let i = 0; i < n; i++) { let t = 0, m = 0; for (let c = 0; c < 3; c++) { const g = a.data[i * 4 + c], v = ink[c] - g; t += (b.data[i * 4 + c] - g) * v; m += v * v; } out[i] = Math.max(0, Math.min(255, Math.round(t / m * 255))); }
+    const pb = [0, 1, 2].map(c => a.data[c + 4 * (a.width * 8 + 8)]), l1 = L(ink), l2 = L(pb); let s = ''; for (let i = 0; i < n; i += 8192) s += String.fromCharCode(...out.subarray(i, i + 8192)); return { ink, bg: pb, con: (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05), w: a.width, map: btoa(s) }; }, [bg.toString('base64'), im.toString('base64')]);
+  r.map = Buffer.from(r.map, 'base64'); r.err = a.errs.length; await a.close(); return r;
+};
+(async () => {
+  let bad = 0, ref; const KS = ['light', 'dark', 'dark+', 'midnight', 'chalk', 'paper'], R = {}; R.light = ref = await look('light'); for (let i = 1; i < KS.length; i += 2) await Promise.all(KS.slice(i, i + 2).map(async K => { R[K] = await look(K); }));
+  /* 一種筆一條橫帶分開比。鉛筆的顆粒每次開 App 都重新灑，只比粗細和墨量 */
+  const W = ref.w, H = ref.map.length / W, band = y => { const i = Math.round((y - 33.6) / 86.4); return i > 4 ? 5 : i; }, NM = ['鋼筆', '原子筆', '毛筆', '鉛筆', '馬克筆', '小字'];
+  for (const K of KS) { const r = R[K], Q = NM.map(() => ({ s: 0, t: 0, n: 0, w: 0, w0: 0 })); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = Q[x > 1010 ? 5 : Math.max(0, band(y))], a = r.map[y * W + x], b = ref.map[y * W + x]; q.s += a; q.t += b; q.n += Math.abs(a - b) > 26; q.w += a > 100; q.w0 += b > 100;   /* 不用剛好一半：細線邊緣很多點正好蓋住一半，差一點點就會算錯邊 */  }
+    const o = Q.map((q, i) => { const w = q.w / q.w0, m = q.s / q.t, pc = i === 3; return { ok: q.w0 > 1500 && Math.abs(m - 1) < .02 && (pc || Math.abs(w - 1) < .02 && q.n < q.w0 * .003), t: `${NM[i]} 粗細 ${(w * 100).toFixed(1)} 墨量 ${(m * 100).toFixed(1)} 差很多的點 ${pc ? '-' : q.n}/${q.w0}` }; }), ok = o.every(q => q.ok) && r.con >= 4.5 && !r.err; if (!ok) bad++; console.log(ok ? '過' : '不過', K, `對比 ${r.con.toFixed(1)}｜` + o.map(q => (q.ok ? '' : '✗') + q.t).join('｜')); }
+  console.log(bad ? bad + ' 種外觀不一樣' : '全部通過'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log(e); process.exit(2); });

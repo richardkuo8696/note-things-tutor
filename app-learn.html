@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head><script id="ntMissJs">(()=>{let d=0;const go=u=>{if(d||!/\/mixa\/v\/(learn|notes)\d/.test(u||''))return;d=1;let again=0;try{const k='nt_miss'+location.pathname,t=+sessionStorage.getItem(k)||0;again=Date.now()-t<60000;sessionStorage.setItem(k,Date.now())}catch(e){return}if(!again)location.reload();else if(!/keep=1/.test(location.search)&&navigator.serviceWorker&&navigator.serviceWorker.controller)location.replace(location.pathname+'?keep=1')};
-addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')go(t.src);else if(/Unexpected token '?</.test(e.message||''))go(e.filename)},true)})();</script><script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>v[i]>0?E.style.setProperty("--nts"+k,v[i]+"px"):E.style.removeProperty("--nts"+k));for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script><link rel="expect" href="#ntEnd" blocking="render"><script id="ntSameJs">(()=>{const P=DOMTokenList.prototype;for(const[m,has]of[['add',true],['remove',false]]){const o=P[m];P[m]=function(...a){for(let i=0;i<a.length;i++)if(a[i]===''||this.contains(a[i])!==has)return o.apply(this,a)}}})();</script><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
+addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')go(t.src);else if(/Unexpected token '?</.test(e.message||''))go(e.filename)},true)})();</script><script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;const A=/NotesApp[/]/.test(navigator.userAgent),S=(k,n)=>n>0||A?E.style.setProperty("--nts"+k,(n>0?n:0)+"px"):E.style.removeProperty("--nts"+k);if(A)K.forEach(k=>S(k,0));window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>S(k,v[i]));for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script><link rel="expect" href="#ntEnd" blocking="render"><script id="ntSameJs">(()=>{const P=DOMTokenList.prototype;for(const[m,has]of[['add',true],['remove',false]]){const o=P[m];P[m]=function(...a){for(let i=0;i<a.length;i++)if(a[i]===''||this.contains(a[i])!==has)return o.apply(this,a)}}})();</script><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
 window.setTimeout=function(f,ms,...a){if(!on||typeof f!=='function')return st.call(window,f,ms,...a);const id=st.call(window,()=>{on?q.push([id,f,a]):f(...a)},ms);return id};
 window.clearTimeout=function(id){if(on)q=q.filter(x=>x[0]!==id);return ct.call(window,id)};
 window.setInterval=function(f,ms,...a){return!on||typeof f!=='function'?si.call(window,f,ms,...a):si.call(window,()=>{if(!on)f(...a)},ms)};
@@ -9,7 +9,7 @@ const go=()=>{if(!on)return;on=false;const L=q;q=[];for(const[,f,a]of L)try{f(..
 document.addEventListener('DOMContentLoaded',()=>st.call(window,go,0));st.call(window,go,4000)})();</script><script id="ntCutJs">(()=>{const Z=/^@media[^{]*(?:width|height|orientation|aspect)/;
 const cut=window.__ntCut=css=>{const out=[];let a=0,d=0,b=-1;for(const m of css.matchAll(/\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|[{}]|@media[^{;]*/g)){const t=m[0],i=m.index;if(t[0]==='@'){if(!d&&Z.test(t)){out.push(css.slice(a,i));a=b=i}}else if(t==='{')d++;else if(t==='}'&&!--d&&b>=0){out.push(css.slice(a,i+1));a=i+1;b=-1}}out.push(css.slice(a));return d?[css]:out.filter(x=>x.trim())};
 const ID=new Set(['ntLineCss','ntGoldCss','ntFilesUi','lnMenuCss','lnSetCss','lnTypeCss']);
-new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@keyframes mxVb{50%{opacity:.25}}@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes v15spin{to{transform:rotate(360deg)}}@keyframes v15flow{to{stroke-dashoffset:-52}}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes planSpin{to{transform:rotate(360deg)}}@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxSpin{to{--uxA:360deg}}@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}@keyframes skT{from{opacity:.25}to{opacity:1}}@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}@keyframes nttLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes nttIn{from{opacity:0;translate:0 -6px}}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}@keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}@keyframes ntGeIn{from{outline-color:transparent}to{outline-color:transparent}}</style><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['se',['settings.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['tt',['triThink.on']],['ne',['nttEnd']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
+new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@keyframes mxVb{50%{opacity:.25}}@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes v15spin{to{transform:rotate(360deg)}}@keyframes v15flow{to{stroke-dashoffset:-52}}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes planSpin{to{transform:rotate(360deg)}}@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxSpin{to{--uxA:360deg}}@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}@keyframes skT{from{opacity:.25}to{opacity:1}}@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}@keyframes nttP{to{opacity:.35}}@keyframes nttLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes nttIn{from{opacity:0;translate:0 -6px}}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}@keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}@keyframes osGone{0%,42%{stroke-dashoffset:0}58%,84%{stroke-dashoffset:-1.050}85%{stroke-dashoffset:1.050}100%{stroke-dashoffset:0}}@keyframes osTap1{0%,20%{transform:scale(1.500)}30%,36%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osTap2{0%,12%{transform:scale(1.500)}19%{transform:scale(.82)}27%{transform:scale(1.500)}35%{transform:scale(.82)}46%,100%{transform:scale(1)}}@keyframes osSwipe{0%,18%{transform:none}46%,70%{transform:translateX(-24px)}90%,100%{transform:none}}@keyframes osRun{0%{transform:translate(-11px,0)}42%{transform:translate(-11px,0)}58%,80%{transform:translate(23px,0)}100%{transform:none}}@keyframes osRing{0%{transform:scale(.2)}40%,80%{transform:scale(1.250)}100%{transform:scale(1)}}@keyframes osRub{0%{stroke-dashoffset:1.050}40%{stroke-dashoffset:0}58%,99%{stroke-dashoffset:-1.050}100%{stroke-dashoffset:0}}@keyframes ntGeIn{from{outline-color:transparent}to{outline-color:transparent}}</style><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['se',['settings.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['tt',['triThink.on']],['ne',['nttEnd']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
 const put=w=>{const on=w[1].some(i=>{const e=E[i.id];return e&&e.isConnected&&(i.c?e.classList.contains(i.c):!i.x||e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
 const see=()=>{const N=[];for(const w of W)for(const i of w[1]){const e=document.getElementById(i.id);if(e&&e!==E[i.id]){E[i.id]=e;N.push(i)}}
 for(const i of N)new MutationObserver(()=>{for(const w of W)if(w[1].some(j=>j.id===i.id))put(w)}).observe(E[i.id],i.x?{childList:true}:{attributes:true,attributeFilter:['class']});
@@ -20,9 +20,9 @@ const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:t
    思考時整圈柔光像水一樣慢慢流動、有厚有薄；第一張圖一出來，光沿原路收回線裡。
    筆或游標靠近，那一側的光會湧過去；點一下，光從手指的位置盪到邊框。
    光在按鈕後面，不會把按鈕染色。只用一張低解析度的 WebGL 畫布（放大後自然柔和），顏色跟著風格固定（深色＝金、淺色＝紅）。
-   app/build.py 把 MIX A 的 const WAIT=(()=>{…})() 換成優先用這裡；nt_line=0 或沒有這支時照舊用原本的動畫。
+   app/build.py 把 MIX A 的 const WAIT=(()=>{…})() 換成優先用這裡；nt_dev_line=0 或沒有這支時照舊用原本的動畫。
    介面跟正式版的 WAIT 一樣：start()／end()／on()；什麼時候亮由下面的 tick() 決定。 */
-if ((() => { try { return localStorage.getItem('nt_line') !== '0' && localStorage.getItem('nt_ui2') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
+if ((() => { try { return localStorage.getItem('nt_dev_line') !== '0' && localStorage.getItem('nt_dev_ui2') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
   'use strict';
   const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [206, 72, 46], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [64, 178, 255], chalk: [255, 158, 142], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
@@ -162,7 +162,7 @@ void main(){
       if (el > 4500) return reveal();
       var g = document.getElementById('ntGate');
       if (g && getComputedStyle(g).display !== 'none') return reveal();
-      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_ui2') === '0' || el > 3000);
+      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_dev_ui2') === '0' || el > 3000);
       if (ready && b.classList.contains('v15m') && !document.getElementById('agPlus') && el < 3500) ready = false;
       if (ready) {
         var s = sig();
@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1227.1326）
+/* Note Things Beta：三段式語音轉接層（build 1228.1421）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -414,8 +414,9 @@ const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|�
    現在這幾種直接交給大腦做，先應一聲。深度模式、做成影片更直接：程式馬上做，不用等 AI 決定。mixa_appcmd=0 關。 */
 const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫寫看|來寫|我寫|我練習|我做)|(出|送|傳).{0,8}(練習|題目?).{0,4}(到|在|去).{0,3}(平板|筆記)/, '好，我出題給你。'], [/(看|讀|找|打開|查|列).{0,10}(雲端|硬碟)|(雲端|硬碟).{0,8}(看|讀|找|打開|查|有什麼|有哪些)/, '好，我看一下你的雲端。'], [/(記住|記下|記得).{0,12}(教法|方式|我喜歡|習慣)|以後(都|就|請|也|要).{0,14}(教|講|方式)|做成skill/i, '好，我記下來。'], [/考試範圍|考哪(裡|些|幾章)|(我|之前|上次)(有)?(放|上傳|存|傳)(過|上去)?的.{0,6}(資料|檔案|講義|筆記|投影片|簡報|pdf|考卷|考古題)|(資料夾|檔案)(裡|裏)/i, '好，我看一下你放的資料。', 1]];
 /* 「出一題考我」分鏡老師已經出題問了，大腦不用再出一題（以前會連問兩題）；「給老師看」也是分鏡老師就看完了 */
-const needTool = t => { t = String(t || ''); if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
-const toolLead = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
+const sideOwn = t => { try { return !!(window.__mixSide && window.__mixSide.own(t)); } catch (e) { return false; } };   /* 並排：看筆記頁、把題目寫上去由分鏡老師做完 */
+const needTool = t => { t = String(t || ''); if (sideOwn(t)) return false; if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
+const toolLead = t => { const n = norm(t); if (sideOwn(t)) return ''; if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
 /* 單獨一句就是插話的短詞：老師的稿子裡常常也有同樣的字，不可以當成回音丟掉。真的回音會連前後的字一起收進來 */
 const INTJ_RE = /^(老師|欸|誒|那|可是|啊|等等)*(為什麼(會這樣|這樣|呢)?|為何|不對|不是|不懂|我?(聽|看)不懂|什麼意思|什麼|等一下|等等|再(說|講)一(次|遍)|慢一點|太快了?|怎麼(會|來的)|蛤)(呢|啊|呀|吧|耶|欸|啦|了|老師)*$/, YN_RE = /^(老師)?(不對|不是)(啊|吧|喔|老師)*$/;
 /* 「大聲一點」「太小聲了」：1 變大、-1 變小；聽不出來就 0 */
@@ -2387,7 +2388,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
       tc.requestAccessToken({ prompt: '' });
     });
   }
-  /* 「從其他 App 搬過來」（12/27，app/move.js）：drive.file 看不到別的 App 建的資料夾，要讀 Goodnotes、Notability 的自動備份得另外要「唯讀」。
+  /* 一鍵匯入專案（12/27，app/move.js）：drive.file 看不到別的 App 建的資料夾，要讀 Goodnotes、Notability 的自動備份得另外要「唯讀」。
      跟上面那把權杖完全分開：只有按「連雲端硬碟」才要、只讀不寫，不會拿去做備份。一樣的規則：不是自己按的就絕對不開 Google 視窗（App 外殼的安靜更新不會跳畫面，可以）。 */
   let rtok = null; try { rtok = JSON.parse(SS.get('nt_move_tok') || 'null'); } catch (e) {}
   const readOk = () => ready() && (NAT ? typeof NAT.driveRead === 'function' : !inApp), readLive = () => !!(rtok && rtok.exp > Date.now() + 60000);
@@ -3978,7 +3979,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn6.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn7.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn8.339b40b3fb.js"></script>
+<script charset="utf-8" src="mixa/v/learn8.a74fc10655.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
@@ -4903,7 +4904,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 })();
 
 </script>
-<script id="mixaUi2" charset="utf-8" src="mixa/v/learn10.1ce2e9ade7.js"></script>
+<script id="mixaUi2" charset="utf-8" src="mixa/v/learn10.b1a63ed454.js"></script>
 <script id="mixaSkin">
 /* MIX A 學習頁：每個風格自己的背景、質感、卡片（Richard 12/20 22:50 台灣）
    他說：「每個風格都要有自己的特色與質感，不要每次都通用同樣的半透明」；平板學習頁的外框不要是白色、透明白，要符合各風格的顏色。
@@ -5067,13 +5068,13 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
    點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
    只用 Web Animations，不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
-   localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
+   localStorage nt_dev_ui2=0 或系統「減少動態效果」時不做。 */
 (() => {
   /* 12/21 他手機截圖：按＋之後，＋鍵上蓋一塊淡藍色菱形。根因：Android WebView 預設的點擊藍框（tap highlight）；
      全域只對 button 設了透明，但＋鍵等自訂鍵用 all:unset（id 優先權更高）把它還原成「繼承」→ 一路繼承到預設藍色，
      ＋又轉 45 度變×，藍框跟著轉成菱形。改在最上層 html 設透明，所有元素繼承到的都是透明（點擊回饋由下面的光圈負責） */
   try { document.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); } catch (e) {}
-  try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
+  try { if (localStorage.getItem('nt_dev_ui2') === '0') return; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
@@ -5092,10 +5093,10 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
      做法：按下那一刻就把「壓下去→彈回來」整段交給瀏覽器的合成層跑，手指多快放開都看得完整，
      後面換頁、開面板把主執行緒卡住時也不會跟著停。按住不放就停在壓下去的樣子，放開才彈回。
      全部只動 scale、rotate、translate、opacity，不改大小、陰影、模糊，不換 html／body 的 class。 */
-  const DN = 80, UP = 440;   /* 壓下、彈回各幾毫秒 */
+  const DN0 = 80, UP0 = 440, DN = DN0, UP = UP0;   /* 壓下、彈回各幾毫秒 */
   const spring = t => Math.exp(-6.2 * t) * Math.cos(9.4 * t);   /* 1 → 0，中間越過一次再停 */
   const N = 16, SP = Array.from({ length: N + 1 }, (_, i) => i === N ? 0 : spring(i / N));
-  const seq = f => [{ v: 0, offset: 0 }, ...SP.map((v, i) => ({ v, offset: (DN + UP * i / N) / (DN + UP) }))].map((k, i) => Object.assign(f(k.v), { offset: k.offset, easing: i ? 'linear' : 'cubic-bezier(.3,0,.3,1)' }));
+  const seq = (f, F) => { const DN = F ? F.dn : DN0, UP = F ? F.up : UP0, z = F ? F.z : 1; return [{ v: 0, offset: 0 }, ...SP.map((v, i) => ({ v: z === 1 ? v : v * z + (1 - i / N) ** 3 * (1 - z), offset: (DN + UP * i / N) / (DN + UP) }))].map((k, i) => Object.assign(f(k.v), { offset: k.offset, easing: i ? 'linear' : 'cubic-bezier(.3,0,.3,1)' })); };
   const num = v => v === 'none' ? 1 : parseFloat(v);
 
   /* 圖示照它的意思動：加號、叉叉轉一圈，復原往回擺，下一個往前推，筆晃一下像在寫，其他的彈一下 */
@@ -5122,11 +5123,11 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   function press(t, r, cs, e) {
     free(); const old = run.get(t); old && old.cancel();
     let b = num(cs.scale); if (!(b > 0) || cs.scale.includes(' ')) return null; if (b > .84 && b < 1) b = 1;   /* 上一次還沒彈完，回到原本大小算起 */
-    const M = Math.max(r.width, r.height), S = Math.max(.88, 1 - (4 + M * .012) / M), m = Math.min(e.clientX - r.left, r.right - e.clientX, e.clientY - r.top, r.bottom - e.clientY);
+    const F = window.__ntFeel && window.__ntFeel.press(), dn = F ? F.dn : DN, M = Math.max(r.width, r.height), S = 1 - (1 - Math.max(.88, 1 - (4 + M * .012) / M)) * (F ? F.s : 1), add = F && F.add, m = Math.min(e.clientX - r.left, r.right - e.clientX, e.clientY - r.top, r.bottom - e.clientY);
     /* transform 固定住：筆記的鍵自己也寫了按下縮小，兩個疊在一起會縮太多 */
-    const L = []; if (m > 3 || e.pointerType === 'touch') { const tf = /^matrix\([\d.]+, 0, 0, [\d.]+, 0, 0\)$/.test(cs.transform) ? 'none' : cs.transform, a = t.animate(seq(v => ({ scale: String(b * (1 - (1 - S) * v)), transform: tf })), { duration: DN + UP }); a.hold = 1; L.push(a); run.set(t, a); }   /* 滑鼠或筆按在最邊上就不縮，不然放開時已經在鍵外面，會變成沒按到 */
+    const L = []; if (m > 3 || e.pointerType === 'touch') { const tf = /^matrix\([\d.]+, 0, 0, [\d.]+, 0, 0\)$/.test(cs.transform) ? 'none' : cs.transform, ex = add && Object.keys(add(0, M)).every(k => cs[k] === 'none'), a = t.animate(seq(v => Object.assign({ scale: String(b * (1 - (1 - S) * v)), transform: tf }, ex ? add(v, M) : null), F), { duration: F ? F.dn + F.up : DN + UP }); a.hold = 1; L.push(a); run.set(t, a); }   /* 滑鼠或筆按在最邊上就不縮，不然放開時已經在鍵外面，會變成沒按到 */
     const g = icon(t); g && L.push(g);
-    cur = { L, tm: setTimeout(() => L.forEach(a => { if (a.hold) { a.pause(); a.currentTime = DN; } }), DN - 6) }; return g;
+    cur = { L, tm: setTimeout(() => L.forEach(a => { if (a.hold) { a.pause(); a.currentTime = dn; } }), dn - 6) }; return g;
   }
   addEventListener('pointerup', free, { capture: true, passive: true }); addEventListener('pointercancel', free, { capture: true, passive: true }); addEventListener('blur', free);
 
@@ -5153,7 +5154,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
         put(t, 'transition', 'none'); put(t, 'background', b0[0]); put(t, 'box-shadow', b0[1]); put(t, 'isolation', 'isolate');   /* 還沒滑到：先維持沒選到的樣子 */
         t.append(s);
         const m = { s, end: () => { if (pills.get(t) !== m) return; pills.delete(t); s.remove(); const tr = keep.filter(q => q[1] === 'transition')[0]; keep.forEach(q => q !== tr && (q[2] ? q[0].style.setProperty(q[1], q[2], q[3]) : q[0].style.removeProperty(q[1]))); getComputedStyle(t).backgroundColor; tr[2] ? t.style.setProperty('transition', tr[2], tr[3]) : t.style.removeProperty('transition'); } };
-        pills.set(t, m); const f = play(s, [{ transform: `translate(${dx}px,${dy}px) scale(${a.width / w},${a.height / h})` }, { transform: 'none' }], (window.__ntFluid && window.__ntFluid.ease) || { duration: 300, easing: 'cubic-bezier(.3,.1,.2,1)' }); f.onfinish = f.oncancel = m.end;
+        pills.set(t, m); const f = window.__ntFeel && window.__ntFeel.mark(s) || play(s, [{ transform: `translate(${dx}px,${dy}px) scale(${a.width / w},${a.height / h})` }, { transform: 'none' }], (window.__ntFluid && window.__ntFluid.ease) || { duration: 300, easing: 'cubic-bezier(.3,.1,.2,1)' }); f.onfinish = f.oncancel = m.end;
       });
     };
     t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900); return true;
@@ -5195,10 +5196,11 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e); } catch (x) {}
     if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.dataset.moGhost = n.dataset.nqGhost = '1'; n.append(b); document.body.appendChild(n); rips.push(n);   /* 標記起來，不要被當成新視窗再做一次進場（第一次點會歪掉 5 px，還多算一次） */
     }
-    const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = (rip.__t = t, rip.__off && rip.__off.cancel(), rip.__off = null, rip.firstChild), op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
+    const rd0 = /^0(px|%)?$/.test(rad) ? '12px' : rad, own = window.__ntFeel && window.__ntFeel.tap(r, rd0, e.clientX, e.clientY, !!sl);   /* 每種外觀自己的反應（feel.js）；沒有的才用這圈光 */
+    if (!own) {const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = (rip.__t = t, rip.__off && rip.__off.cancel(), rip.__off = null, rip.firstChild), op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
     /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */
     Object.assign(rip.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: /^0(px|%)?$/.test(rad) ? '12px' : rad }); dot1.style.background = c;
-    rip.__a && rip.__a.cancel(); rip.__a = play(dot1, [{ transform: tr + k * .15 + ')', opacity: op }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
+    rip.__a && rip.__a.cancel(); rip.__a = play(dot1, [{ transform: tr + k * .15 + ')', opacity: op }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ }); }
     if (t.id === 'vbtn') {
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
       const dark = (document.body.dataset.theme || document.documentElement.dataset.theme) === 'ntd';
@@ -5238,16 +5240,42 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* 有空的時間 avail：{ 1:{t:'20:00',min:40}, … }，鍵是星期（0＝日） */
   const okAvail = a => { const o = {}; Object.keys(a || {}).forEach(k => { const x = a[k] || {}, m = /^(\d{1,2}):(\d{2})$/.exec(x.t || ''); if (/^[0-6]$/.test(k) && m && +m[1] < 24 && +m[2] < 60) o[k] = { t: pad(+m[1]) + ':' + m[2], min: Math.max(15, Math.min(120, Math.round(+x.min) || 40)) }; }); return o; };
 
-  /* 今天起到考試前一天，所有可以上課的時段。今天的時段就算過了幾小時也還算（同一天補上）；今天已經上過就不再排今天。 */
-  function slots(P, now) {
-    const today = day0(ymd(now)), end = day0(P.exam), A = okAvail(P.avail), off = new Set(P.off || []), used = new Set(P.days || []), out = [];
+  /* 舊資料只有一場考試（放在最外層）→ 整理成 exams 清單，每堂課記得自己是哪一場的（e）。lessons 的 id 是行事曆上搬動時認人用的 */
+  let seq = 0; const uid = c => c + Date.now().toString(36) + (seq++).toString(36);
+  function upgrade(P) {
+    if (!Array.isArray(P.exams)) P.exams = P.exam && P.subject ? [{ id: uid('e'), exam: P.exam, noExam: P.noExam || 0, subject: P.subject, scope: P.scope || '', level: P.level || '' }] : [];
+    if (!Array.isArray(P.lessons)) P.lessons = [];
+    P.lessons.forEach(x => { if (!x.id) x.id = uid('l'); if (x.e === undefined) x.e = P.exams[0] ? P.exams[0].id : ''; }); return P;
+  }
+  const examOf = (P, x) => P.exams.find(e => e.id === x.e) || null;
+  const limit = (P, x) => { const e = examOf(P, x); return e ? day0(e.exam) : Infinity; };   /* 沒有掛在考試底下的課，哪天都可以 */
+  /* 最近一場還沒到的考試；都過了就給最後一場 */
+  const nearest = (P, now) => { const t = day0(ymd(now)), a = P.exams.slice().sort((x, y) => day0(x.exam) - day0(y.exam)); return a.find(e => day0(e.exam) >= t) || a[a.length - 1] || null; };
+
+  /* 考完的那一科：還沒上的課收進那場考試裡（rest），不再佔時段、也不算排不下；考試日往後改就放回來 */
+  function retire(P, now) {
+    const today = day0(ymd(now));
+    P.exams.forEach(e => { if (day0(e.exam) > today) { if (e.rest) { P.lessons = P.lessons.concat(e.rest); delete e.rest; } return; }
+      const out = P.lessons.filter(x => x.e === e.id && !x.done); if (out.length) { out.forEach(x => { x.at = 0; x.pin = 0; }); e.rest = (e.rest || []).concat(out); P.lessons = P.lessons.filter(x => !out.includes(x)); } });
+  }
+  /* AI 沒回應時也排得出來：照學生說的範圍切開，每段一堂 */
+  function plain(e, max) {
+    let a = String(e.scope || e.subject).split(/[、，,；;。\n]+|以及|還有|(?<=.{2})到(?=.{2})/).map(x => x.trim()).filter(x => x.length > 1); const s = (a[0] || e.subject).slice(0, 14);
+    if (a.length < 2) a = [s + '：觀念', s + '：例題', s + '：練習']; if (a.length > max) a = a.slice(0, max - 1).concat(a.slice(max - 1).join('、'));
+    return a.map(t => ({ t: t.slice(0, 24), secs: STEPS.slice(), sec: 0, done: 0, at: 0, min: 0 }));
+  }
+
+  /* 今天起到（最後一場）考試前一天，所有可以上課的時段。今天的時段就算過了幾小時也還算（同一天補上）；今天已經上過就不再排今天。 */
+  function slots(P, now, until) {
+    const today = day0(ymd(now)), end = until ? day0(until) : Math.max(0, ...P.exams.map(e => day0(e.exam) || 0)), A = okAvail(P.avail), off = new Set(P.off || []), used = new Set(P.days || []), out = [];
     if (!(end > today)) return out;
     for (let d = today, n = 0; d < end && n < 370; d = addDays(d, 1), n++) {
       const a = A[new Date(d).getDay()], k = ymd(d); if (!a || off.has(k) || used.has(k)) continue;
-      const q = a.t.split(':'), t = new Date(d); t.setHours(+q[0], +q[1], 0, 0); out.push({ at: t.getTime(), min: a.min });
+      out.push({ at: at(d, a.t), min: a.min });
     }
     return out;
   }
+  const at = (d, t) => { const q = String(t).split(':'), x = new Date(d); x.setHours(+q[0] || 0, +q[1] || 0, 0, 0); return x.getTime(); };
 
   /* 額度：每月、每日上限各留兩成不排進去。沒有上限就全部能排。rate＝每小時幾點 */
   const KEEP = 0.2;
@@ -5265,15 +5293,77 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* n 個時段最多排幾堂：留約 15% 的時段補課（至少 1 次），三堂以上最後一次做總複習 */
   function shape(n) { const review = n >= 3 ? 1 : 0, spare = n >= 4 ? Math.max(1, Math.round(n * 0.15)) : 0; return { max: Math.min(24, Math.max(n ? 1 : 0, n - review - spare)), review, spare }; }
 
-  /* 把還沒上完的堂依序放進時段：新內容從最早的開始，總複習放最後一個。放不下的 at＝0。漏上的堂會自動往後移，用掉預留的時段。 */
+  /* 重新排：沒釘住的課全部重放。釘住（pin＝使用者自己搬過的）留在原地，過期或超過考試日才放開。
+     每場考試的總複習先佔住考前最後一個時段；其他時段輪流給「剩下的課 ÷ 剩下的時段」最急的那一科，所以幾科會穿插著上。
+     放不下的 at＝0。漏上的課在清單裡排前面，自動往後移並用掉預留的時段。 */
+  function fill(G, S, fair) {
+    const q = G.map(g => ({ g, n: 0 })), put = [];
+    S.forEach((s, i) => { let best = null, top = -1; q.forEach(z => { const left = z.g.con.length - z.n; if (!left || s.at >= z.g.end) return; let room = 0; for (let j = i; j < S.length && S[j].at < z.g.end; j++) room++; const v = fair ? left / room : 1e9 - z.g.end / DAY; if (v > top + 1e-9) { top = v; best = z; } }); if (best) put.push([best.g.con[best.n++], s]); });
+    return { put, miss: q.reduce((a, z) => a + z.g.con.length - z.n, 0) };
+  }
+  function arrange(P, now, list) {
+    const today = day0(ymd(now)), L = P.lessons.filter(x => !x.done); L.forEach(x => { if (x.pin && !(x.at >= today && x.at < limit(P, x))) x.pin = 0; if (!x.pin) x.at = 0; });
+    const held = new Set(L.filter(x => x.pin).map(x => ymd(x.at))), loose = L.filter(x => !x.pin), keys = [...new Set(loose.map(x => x.e))];
+    let S = list.filter(s => !held.has(ymd(s.at))), miss = 0;
+    const G = keys.map(k => { const a = loose.filter(x => x.e === k); return { end: limit(P, a[0]), con: a.filter(x => !x.review), rev: a.filter(x => x.review) }; }).sort((a, b) => a.end - b.end);
+    G.forEach((g, i) => { const need = G.slice(0, i + 1).reduce((a, y) => a + y.con.length, 0); g.rev.forEach(x => { const before = S.filter(s => s.at < g.end); if (before.length > need) { const s = before[before.length - 1]; x.at = s.at; x.min = s.min; S = S.filter(y => y !== s); } else miss++; }); });
+    let r = fill(G, S, true); if (r.miss && G.length > 1) { const z = fill(G, S, false); if (z.miss < r.miss) r = z; }
+    r.put.forEach(([x, s]) => { x.at = s.at; x.min = s.min; }); order(P); return { miss: miss + r.miss, spare: Math.max(0, S.length - r.put.length) };
+  }
+  /* 清單順序＝上課順序：上完的在前，再照日期，排不下的最後 */
+  const order = P => { P.lessons = P.lessons.map((x, i) => [x, i]).sort(([a, i], [b, j]) => a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : (a.at || Infinity) - (b.at || Infinity) || i - j).map(x => x[0]); };
+  /* 目前的安排都還成立就一堂都不動；有課過期、時段沒了才重新排。所以平常打開行事曆，東西不會自己跑掉 */
+  function settled(P, now, list) {
+    const today = day0(ymd(now)), S = new Map(list.map(s => [s.at, s])), seen = new Set(), L = P.lessons.filter(x => !x.done);
+    if (!L.every(x => { if (!x.at) return true; if (x.at < today || x.at >= limit(P, x)) return false; if (x.pin) return true; const s = S.get(x.at); if (!s || seen.has(x.at)) return false; seen.add(x.at); x.min = s.min; return true; })) return false;
+    const busy = new Set(L.filter(x => x.at).map(x => ymd(x.at)));   /* 排不下的：只要還有空的時段放得進去，就重新排 */
+    return L.every(x => x.at || !list.some(s => s.at < limit(P, x) && !busy.has(ymd(s.at))));
+  }
   function assign(P, now, list) {
-    const L = P.lessons.filter(x => !x.done), rev = L.filter(x => x.review), con = L.filter(x => !x.review);
-    P.lessons.forEach(x => { if (!x.done) { x.at = 0; } });
-    const S = list.slice(); let miss = 0;
-    const last = rev.length && S.length > con.length ? S.pop() : null;
-    con.forEach((x, i) => { if (S[i]) { x.at = S[i].at; x.min = S[i].min; } else miss++; });
-    rev.forEach(x => { if (last) { x.at = last.at; x.min = last.min; } else miss++; });
-    return { miss, spare: Math.max(0, S.length - con.length) };
+    if (!settled(P, now, list)) return arrange(P, now, list);
+    order(P); const busy = new Set(P.lessons.filter(x => !x.done).map(x => ymd(x.at))); return { miss: P.lessons.filter(x => !x.done && !x.at).length, spare: list.filter(s => !busy.has(ymd(s.at))).length };
+  }
+  /* 這場考試還能排幾堂（別科已經排好的不能被擠掉） */
+  function room(P, now, list, eid, keep) {
+    const base = JSON.parse(JSON.stringify(P)); base.lessons = base.lessons.filter(x => !x.done && (x.e !== eid || (keep || []).includes(x.id))); const m0 = arrange(JSON.parse(JSON.stringify(base)), now, list).miss;
+    let n = 0; for (; n < 60; n++) { const c = JSON.parse(JSON.stringify(base)); for (let i = 0; i <= n; i++) c.lessons.push({ id: 'z' + i, e: eid, t: '', secs: [], done: 0, at: 0, min: 0 }); if (arrange(c, now, list).miss > m0) break; } return n;
+  }
+
+  /* 使用者把一堂課搬到某一天。那天已經有課就兩堂對調；對調過去會超過那堂的考試日，就排在同一天的後面。 */
+  function canMove(P, now, x, k) { const d = day0(k); return d >= day0(ymd(now)) && d < limit(P, x); }
+  function move(P, now, id, k) {
+    const x = P.lessons.find(y => y.id === id), d = day0(k); if (!x || x.done || !canMove(P, now, x, k)) return false;
+    if (x.at && ymd(x.at) === k) return false;
+    const A = okAvail(P.avail), a = A[new Date(d).getDay()], y = P.lessons.filter(z => !z.done && z.at && ymd(z.at) === k).sort((p, q) => p.at - q.at)[0], old = x.at;
+    if (y && old && canMove(P, now, y, ymd(old))) { x.at = at(d, hm(y.at)); y.at = old; y.pin = 1; }
+    else x.at = after(P, d, a ? a.t : old ? hm(old) : usual(P));
+    if (!x.min) x.min = a ? a.min : 40; x.pin = 1; order(P); return true;
+  }
+  const usual = P => { const a = Object.values(okAvail(P.avail))[0]; return a ? a.t : '20:00'; };
+  /* 那天的 t 開始；已經有課就接在最後一堂之後十分鐘 */
+  const after = (P, d, t) => { const k = ymd(d), E = P.lessons.filter(z => !z.done && z.at && ymd(z.at) === k).map(z => z.at + (z.min || 40) * 6e4 + 6e5), v = Math.max(at(d, t), ...E); return ymd(v) === k ? v : at(d, '23:50'); };
+  /* 自己加一堂：不叫 AI，節用通用的四步，老師上課時照主題講 */
+  const STEPS = ['先看它在說什麼', '為什麼會這樣', '帶一個例子', '自己做一題'];
+  function add(P, now, k, t, eid) {
+    const d = day0(k), a = okAvail(P.avail)[new Date(d).getDay()], x = { id: uid('l'), e: eid || '', t: String(t).replace(/\s+/g, ' ').trim().slice(0, 24), secs: STEPS.slice(), sec: 0, done: 0, at: 0, min: a ? a.min : 40, pin: 1 };
+    if (!x.t || !canMove(P, now, x, k)) return null; x.at = after(P, d, a ? a.t : usual(P)); P.lessons.push(x); order(P); return x;
+  }
+
+  /* 簡單的話直接聽懂，不用叫 AI。聽不懂回 null */
+  const CN = { 零: 0, 〇: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  const num = s => { if (/^\d+$/.test(s)) return +s; const m = /^([一二兩三四五]?)(十?)([一二兩三四五六七八九]?)$/.exec(s); if (!m || !s) return NaN; return m[2] ? (m[1] ? CN[m[1]] : 1) * 10 + (m[3] ? CN[m[3]] : 0) : s.length === 1 ? CN[s] : NaN; };
+  const N = '(\\d{1,2}|[一二兩三四五六七八九十]{1,3})';
+  function date(s, now) { const m = new RegExp('^' + N + '(?:月|/)' + N + '[日號号]?').exec(s); if (!m) return null; const mo = num(m[1]), d = num(m[2]), y = new Date(now).getFullYear(); for (const q of [y, y + 1]) { const t = day0(q + '-' + mo + '-' + d); if (t > day0(ymd(now))) return { k: ymd(t), rest: s.slice(m[0].length) }; } return null; }
+  const cut = s => { const m = /^([^，,、。：:\s]{2,8})[，,、：:\s]+(.{2,300})$/.exec(s.trim()); return m ? { subject: m[1], scope: m[2].trim() } : null; };
+  const wdays = s => { if (/^每天/.test(s)) return [[0, 1, 2, 3, 4, 5, 6], s.slice(2)]; if (/^平日/.test(s)) return [[1, 2, 3, 4, 5], s.slice(2)]; if (/^週末|^周末/.test(s)) return [[6, 0], s.slice(2)]; const m = /^(?:每?(?:週|周|星期|禮拜))([一二三四五六日天](?:[、和跟到]?(?:週|周|星期|禮拜)?[一二三四五六日天])*)/.exec(s); if (!m || /到/.test(m[1])) return null; return [[...new Set(m[1].replace(/天/g, '日').split('').map(c => WK.indexOf(c)).filter(i => i >= 0))], s.slice(m[0].length)]; };
+  function hear(kind, text, now) {
+    let s = String(text || '').replace(/^(我|我們|那|就)+/, '').replace(/[。！!？?]+$/, '').trim(); if (!s) return null;
+    if (kind === 'exam') { if (/^(沒有|沒|不用|不)(要)?考(試)?$/.test(s)) return { no_exam: true }; const d = date(s, now); if (!d) return null; const r = d.rest.replace(/^(要)?(考試?|期末考?|期中考?)/, '').replace(/^[，,\s]+/, ''); if (!r) return { exam: d.k }; const c = cut(r); return c ? Object.assign({ exam: d.k }, c) : /^[^，,、\s]{2,6}$/.test(r) ? { exam: d.k, subject: r } : null; }
+    if (kind === 'scope') return cut(s.replace(/^(要)?考/, ''));
+    if (kind === 'level') return { level: s.slice(0, 80) };
+    if (kind === 'avail') { const w = wdays(s); if (!w) return null; const m = new RegExp('^(?:的)?(早上|上午|中午|下午|傍晚|晚上)?' + N + '(?:點|:)(半|\\d\\d)?(?:左右)?(?:[，,\\s]*(?:一次|每次|上)?(\\d{2,3})分鐘?)?$').exec(w[1]); if (!m) return null; let h = num(m[2]); if (/下午|傍晚|晚上/.test(m[1] || '') && h < 12) h += 12; if (!(h < 24)) return null; return { avail: w[0].map(d => ({ d, t: pad(h) + ':' + (m[3] === '半' ? '30' : m[3] || '00'), min: +m[4] || 40 })) }; }
+    if (kind === 'change') { const no = /^(不行|不可以|沒空|不能|有事|不能上課?|不上課?)$/; const d = date(s, now); if (d && no.test(d.rest)) return { off: [d.k] }; const w = wdays(s); if (w && no.test(w[1])) return { drop: w[0] }; }
+    return null;
   }
   const points = (P, rate) => Math.round(P.lessons.filter(x => !x.done && x.at).reduce((a, x) => a + x.min / 60 * rate, 0));
 
@@ -5283,14 +5373,81 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const a = (j && Array.isArray(j.lessons) ? j.lessons : []).map(x => ({ t: s(x && x.t, 24), secs: (Array.isArray(x && x.secs) ? x.secs : []).map(y => s(y, 24)).filter(Boolean).slice(0, 6), sec: 0, done: 0, at: 0, min: 0 })).filter(x => x.t && x.secs.length >= 2);
     return a.length && a.length <= max ? a : null;
   }
-  const review = P => ({ t: '考前總複習', secs: ['把整份範圍串成一條線', '最容易錯的地方', '綜合題練一遍'], sec: 0, done: 0, at: 0, min: 0, review: 1 });
-  const next = P => P.lessons.filter(x => !x.done).sort((a, b) => (a.review || 0) - (b.review || 0))[0] || null;
+  const review = () => ({ t: '考前總複習', secs: ['把整份範圍串成一條線', '最容易錯的地方', '綜合題練一遍'], sec: 0, done: 0, at: 0, min: 0, review: 1 });
+  const next = P => P.lessons.filter(x => !x.done).sort((a, b) => (a.at || Infinity) - (b.at || Infinity) || (a.review || 0) - (b.review || 0))[0] || null;
 
-  const api = { DAY, ymd, day0, addDays, label, hm, WK, okAvail, slots, afford, shape, assign, points, lessons, review, next };
+  const api = { DAY, STEPS, retire, plain, ymd, day0, addDays, at, label, hm, WK, uid, upgrade, examOf, limit, nearest, okAvail, slots, afford, shape, arrange, settled, assign, order, room, canMove, move, add, hear, points, lessons, review, next };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.a509308148.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.e7dda3f31f.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.a0e1e9a6b9.js"></script><script id="ntMergeL">
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.e3b05b5cc5.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.7232f7fd80.js"></script><script id="ntFeel">
+/* 每種外觀自己的手感（12/28 Richard：加強不同介面各自的交互方式）。
+   根因：五種外觀以前只有顏色和邊框不同，按下去都是同一圈光、選取都是同一塊底滑過去，所以用起來像同一套介面換色。
+   操作的位置、手勢都一樣，換外觀不用重學；變的是「按下去發生什麼」：
+     白金、黑金　整顆鍵原地淡淡暗（亮）一下就退。黑金縮得短而脆，白金會彈。
+     深夜藍　原地亮一下，四個角框從外面鎖進來；按鍵幾乎不縮，像玻璃螢幕。
+     黑板　原地亮一下，粉塵往下掉；按鍵歪一點點，不彈。
+     紙本　按鍵往下陷一點，墨水從手指的位置暈開。
+   不可以有任何東西「掃過去」（12/28 21:44 Richard：點到什麼就有一道金色從左上斜切到右邊、或左滑到右，不要）：
+     白金珠光、黑金上緣金光、深夜藍掃描線、黑板斜刷、黑板和紙本由左畫到右的選取記號、面板打開時的那一道，全部拿掉，不要做回來。
+   規則：只動 transform、opacity，元件重複使用不一直新增；圖案事先畫好，不用濾鏡。面板停下來才放那一下，不跟進場動畫搶。
+   tap.js 呼叫 tap（按下）、mark（選取），fluid.js 呼叫 land（面板到位）。nt_feel=0 關掉。 */
+(() => {
+  'use strict';
+  let off = false; try { off = localStorage.getItem('nt_feel') === '0'; } catch (e) {}
+  if (off || matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+  const D = document, H = D.documentElement;
+  const kind = () => H.dataset.lk || (H.classList.contains('gdK') ? 'dark' : H.classList.contains('gd') ? 'light' : '');
+  const play = (e, k, o) => { const a = new Animation(new KeyframeEffect(e, k, o)); a.play(); return a; };
+  const url = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")', FIX = 'position:fixed;left:0;top:0;pointer-events:none;z-index:2147483000;';
+  const node = (css, up, over) => { const e = D.createElement('div'); if (over) e.dataset.over = '1';   /* 本來就會跑到按鍵外面的（粉塵、角框），檢查光圈的程式不要算 */
+    e.setAttribute('aria-hidden', 'true'); e.dataset.moGhost = e.dataset.nqGhost = '1'; e.style.cssText = css; (up || D.body).append(e); return e; };
+  /* 一組：外框（剛好蓋住按鍵，圓角一樣）＋裡面一塊。兩組輪流用，連按兩顆不會搶 */
+  const pool = {}; let turn = 0;
+  const box = (k, mk) => { const L = pool[k] = pool[k] || []; const i = turn++ % 2; let b = L[i]; if (!b || !b.o.isConnected) { const o = node(FIX + 'overflow:hidden;contain:strict;display:none'); b = L[i] = { o, i: node(mk, o) }; } b.a && b.a.forEach(q => q.cancel()); return b; };
+  const fit = (b, r, rad) => Object.assign(b.o.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: rad });
+  const done = (b, a) => { b.a = a; const l = a[a.length - 1]; l.onfinish = () => { b.o.style.display = 'none'; }; };
+  const EO = 'cubic-bezier(.2,.8,.2,1)';
+
+  /* ---------- 圖案 ---------- */
+  const BLOT = url("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='g'><stop offset='0' stop-color='#2b5490' stop-opacity='.34'/><stop offset='.72' stop-color='#2b5490' stop-opacity='.22'/><stop offset='.9' stop-color='#1f4176' stop-opacity='.36'/><stop offset='1' stop-color='#2b5490' stop-opacity='0'/></radialGradient></defs><path fill='url(#g)' d='M50 3C62 4 66 9 76 12S92 26 94 38 98 52 95 64 84 82 74 88 58 98 46 96 27 92 17 82 3 66 4 53 6 32 14 22 37 2 50 3Z'/></svg>");
+  const corner = c => { const g = `linear-gradient(${c},${c})`, L = []; for (const x of ['0', '100%']) for (const y of ['0', '100%']) L.push(`${g} ${x} ${y}/11px 2px no-repeat`, `${g} ${x} ${y}/2px 11px no-repeat`); return L.join(); };
+
+  /* 粉塵：六顆，往下掉 */
+  const dust = [], puff = (x, y, w, n = 6) => { while (dust.length < 10) dust.push(node(FIX + 'width:4px;height:4px;margin:-2px;border-radius:46% 54% 60% 40%;background:#f3f6ee;opacity:0', 0, 1)); for (let i = 0; i < n; i++) { const e = dust[(turn * 3 + i) % 10], dx = (Math.random() - .5) * w, s = .35 + Math.random() * .6, fall = 20 + Math.random() * 30; e.__a && e.__a.cancel();
+    e.__a = play(e, [{ transform: `translate(${x + dx}px,${y}px) scale(${s})`, opacity: .75 }, { transform: `translate(${x + dx * 1.18}px,${y + fall * .3}px) scale(${s * .9})`, opacity: .55, offset: .4 }, { transform: `translate(${x + dx * 1.25}px,${y + fall}px) scale(${s * .5})`, opacity: 0 }], { duration: 460 + Math.random() * 260, easing: 'cubic-bezier(.35,0,.8,.7)' }); } };
+
+  /* 原地亮（暗）一下：整塊同一個顏色，只有淡入淡出，不移動 */
+  const WASH = { light: 'rgba(127,118,100,.13)', dark: 'rgba(246,232,204,.13)', midnight: 'rgba(150,214,255,.18)', chalk: 'rgba(246,248,240,.15)' };
+  const wash = (c, r, rad, soft) => { const b = box('wash', 'position:absolute;inset:0'); fit(b, r, rad); b.i.style.background = c; const o = soft ? .5 : 1; done(b, [play(b.i, [{ opacity: o }, { opacity: o, offset: .25 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })]); };
+  const TAP = {
+    midnight(r, rad, x, y, soft) { if (soft || r.width > 420) return; const c = pool.cor && pool.cor.isConnected ? pool.cor : pool.cor = node(FIX + `background:${corner('#8fe0ff')};opacity:0`, 0, 1), g = 5; Object.assign(c.style, { left: r.left - g + 'px', top: r.top - g + 'px', width: r.width + g * 2 + 'px', height: r.height + g * 2 + 'px' }); c.__a && c.__a.cancel(); const fx = 1 + 22 / r.width, fy = 1 + 22 / r.height;
+      c.__a = play(c, [{ transform: `scale(${fx},${fy})`, opacity: 0 }, { transform: 'none', opacity: 1, offset: .34, easing: 'linear' }, { transform: 'none', opacity: 1, offset: .62 }, { transform: 'none', opacity: 0 }], { duration: 420, easing: EO }); },
+    chalk(r, rad, x, y, soft) { puff(x, Math.min(r.bottom - 3, y + 8), Math.min(50, r.width * .7), soft ? 3 : 6); },
+    paper(r, rad, x, y, soft) { const S = 100, b = box('paper', `position:absolute;left:0;top:0;width:${S}px;height:${S}px;background:${BLOT} 50% 50%/100% 100% no-repeat`); fit(b, r, rad); const k = Math.min(3.2, Math.max(.5, Math.hypot(r.width, r.height) * .92 / S)), t = `translate(${x - r.left - S / 2}px,${y - r.top - S / 2}px) `;
+      done(b, [play(b.i, [{ transform: t + `scale(${k * .12}) rotate(-20deg)`, opacity: soft ? .5 : 1 }, { transform: t + `scale(${k * .82}) rotate(0deg)`, opacity: soft ? .4 : .8, offset: .45 }, { transform: t + `scale(${k}) rotate(8deg)`, opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.12,.7,.3,1)' })]); }
+  };
+  /* 壓下去的樣子：dn、up＝幾毫秒，s＝縮多少（1＝原本那麼多），z＝彈不彈，add＝另外的動作 */
+  const PRESS = { light: { dn: 80, up: 440, s: 1, z: 1 }, dark: { dn: 46, up: 210, s: 1.05, z: .4 }, midnight: { dn: 40, up: 170, s: .4, z: 0 }, chalk: { dn: 60, up: 190, s: .62, z: 0, add: (v, h) => ({ rotate: (-1.1 * v * Math.min(1, 70 / h)).toFixed(2) + 'deg' }) }, paper: { dn: 60, up: 260, s: .34, z: 0, add: v => ({ translate: `0 ${(1.8 * v).toFixed(2)}px` }) } };
+
+  /* 選到的記號：黑板、紙本在新的位置原地淡進來；深夜藍是鎖定。白金、黑金照舊滑過去 */
+  const fade = s => play(s, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  const MARK = {
+    chalk: fade, paper: fade,
+    midnight: s => play(s, [{ transform: 'scale(1.16,1.3)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .5 }, { transform: 'none', opacity: .55, offset: .66 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EO })
+  };
+
+  /* 面板到位：只有黑板抖一點粉塵，其他外觀不放任何東西 */
+  const LAND = { chalk: r => puff(r.left + r.width / 2, r.bottom - 4, r.width * .8, 8) };
+  window.__ntFeel = {
+    kind, press: () => PRESS[kind()],
+    tap: (r, rad, x, y, soft) => { const k = kind(), f = TAP[k], w = WASH[k]; if (!f && !w) return false; w && wash(w, r, rad, soft); f && f(r, rad, x, y, soft); return true; },
+    mark: s => { const f = MARK[kind()]; return f ? f(s) : null; },
+    land: el => { const f = LAND[kind()]; if (!f || !el.isConnected) return; const r = el.getBoundingClientRect(); if (r.width < 90 || r.height < 60 || r.width > innerWidth * .96) return; f({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, rad: getComputedStyle(el).borderRadius }); }
+  };
+})();
+
+</script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.6a0083f6f3.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };
@@ -5300,13 +5457,13 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   window.__ntToNotes = n => { const x = document.getElementById('clovX'); if (x) x.click(); go(w => w.__ntMerge.openSum(n.id)); };
   /* 設定裡的「打開上課紀錄」「打開雲端空間」→ 都到檔案頁那一頁，不再有第二個畫面 */
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('.mxRecBlk button,.mxCloudBlk .mxBtn.pri'); if (!b || parent === window) return; e.stopPropagation(); e.preventDefault(); go(w => w.__ntFilesApi.go(b.closest('.mxRecBlk') ? 'vid' : 'sync')); }, true);
-  /* 在學習頁加入的 PDF：留一份給筆記頁變成筆記本（拍的題目照片不放） */
+  /* 在學習頁加入的 PDF、Word、PPT：留一份給筆記頁變成筆記本（拍的題目照片不放） */
   const put = async (f, subj) => { const k = (f.name || '') + ':' + f.size; let S = []; try { S = JSON.parse(localStorage.getItem('nt_share_seen') || '[]'); } catch (e) {} if (S.includes(k)) return;
     const d = await new Promise((res, rej) => { const r = indexedDB.open('nt_share', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     await new Promise((res, rej) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').add({ name: f.name || '講義.pdf', subj, blob: f, t: Date.now() }); t.oncomplete = res; t.onerror = () => rej(t.error); }); d.close();
     try { localStorage.setItem('nt_share_seen', JSON.stringify(S.concat(k).slice(-300))); } catch (e) {} };
   let n = 0; const t = setInterval(() => { const C = window.__mixCloud; if (!C || !C.handout) { if (++n > 120) clearInterval(t); return; } clearInterval(t); const old = C.handout;
-    C.handout = function (files, d) { try { [...files || []].forEach(f => { if (f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))) put(f, d && d.subjName && d.subjName !== '未分類' ? d.subjName : '').catch(e => console.warn('[加入筆記]', e)); }); } catch (e) {} return old.apply(this, arguments); }; }, 500);
+    C.handout = function (files, d) { try { [...files || []].forEach(f => { if (f && (f.type === 'application/pdf' || /\.(pdf|docx|pptx)$/i.test(f.name || ''))) put(f, d && d.subjName && d.subjName !== '未分類' ? d.subjName : '').catch(e => console.warn('[加入筆記]', e)); }); } catch (e) {} return old.apply(this, arguments); }; }, 500);
 })();
 
 </script><i id="ntEnd" hidden></i></body>

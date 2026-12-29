@@ -6,14 +6,14 @@
   var open = function (btn) {
     if (!pop) {
       pop = document.createElement('div'); pop.id = 'v5Pop';
-      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="move">' + IC.move + '從其他 App 搬過來</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
+      pop.innerHTML = window.__ntMerge ? '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="any">' + IC.doc + '匯入講義、照片</button><button data-a="move">' + IC.move + '一鍵匯入專案</button><button data-a="dir">' + IC.box + '新資料夾</button>' : '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
         '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="bak">' + IC.box + '匯入備份</button>';
       (document.getElementById('ntFiles') || document.body).appendChild(pop);
       pop.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-a]'); if (!b) return; close();
         var f = document.getElementById('nfFile'), a = b.dataset.a;
         if (a === 'pdf' && f) { f.accept = 'application/pdf'; f.click(); }
-        else if (a === 'any' && f) { f.accept = 'application/pdf,image/*'; f.click(); }
+        else if (a === 'any' && f) { f.accept = window.__ntOffice ? window.__ntOffice.accept() : 'application/pdf,image/*'; f.click(); }
         else if (a === 'move') window.__ntFilesApi.go('move');
         else if (a === 'dir') window.__ntFilesApi.newFolder();
         else if (a === 'img' && f) { f.accept = 'image/*'; f.click(); }
@@ -41,7 +41,7 @@
 /* 外框傳來的整個 App 配色 */
 window.__v5Pal = function (P) {
   var r = document.documentElement.style, set = function (k, v) { r.setProperty(k, v); };
-  set('--v5bg', P.bg); set('--v5s1', P.s1); set('--v5s2', P.s2); set('--v5ink', P.ink); set('--v5mut', P.mut); set('--v5dim', P.dim);
+  set('--v5bg', P.bg); set('--v5bd', P.bg); set('--v5s1', P.s1); set('--v5s2', P.s2); set('--v5ink', P.ink); set('--v5mut', P.mut); set('--v5dim', P.dim);
   set('--v5hair', P.hair); set('--v5g1', P.g1); set('--v5g2', P.g2); set('--v5on', P.on); set('--v5sh', P.sh);
   var f = document.getElementById('ntFiles'); if (!f) return;
   var V = { '--bg': P.bg, '--pane': P.s1, '--ink': P.ink, '--mut': P.mut, '--line': P.hair, '--fill': P.dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.05)',

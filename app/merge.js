@@ -77,7 +77,7 @@
   const shareIn = async () => {
     let ks; try { ks = await tx('readonly', s => s.getAllKeys()); } catch (e) { return false; } if (!ks.length) return false; busy = true;
     try { await locked(async () => { const cur = lib().currentId, key = window.__hnqLibApi.key(); for (const k of ks) { if (!canDraw()) return; const x = await tx('readonly', s => s.get(k)), n = ((x && x.n) || 0) + 1; if (!x) continue; if (n > 3) { await tx('readwrite', s => s.delete(k)); continue; } await tx('readwrite', s => s.put({ ...x, n }, k));   /* 放進去了才拿掉：做到一半被關掉，下次還在 */
-      try { await FA().importToNotes([new File([x.blob], x.name, { type: 'application/pdf' })], x.subj || '講義', true); await tx('readwrite', s => s.delete(k)); FA().toast('「' + x.name.replace(/\.pdf$/i, '') + '」也放進筆記了'); } catch (e) { console.warn('[加入筆記]', x.name, e); } }
+      try { await FA().importToNotes([new File([x.blob], x.name, { type: /\.(docx|pptx)$/i.test(x.name) ? '' : 'application/pdf' })], x.subj || '講義', true); await tx('readwrite', s => s.delete(k)); FA().toast('「' + x.name.replace(/\.(pdf|docx|pptx)$/i, '') + '」也放進筆記了'); } catch (e) { console.warn('[加入筆記]', x.name, e); } }
       if (key === 'library') await reopen(cur); }); } catch (e) { console.warn('[加入筆記]', e); }
     busy = false; return true;
   };
@@ -105,13 +105,15 @@
   const canDrive = () => { try { const d = T().__mixDrive; return !!d && d.ok() && !d.inApp; } catch (e) { return false; } };
   /* 分支測試網址沒有登記在 Google 那邊，按了一定失敗：先說清楚，不要讓人一直重按 */
   const TRY = /\.note-things-tutor\.pages\.dev$/.test(location.hostname);
+  /* 舊安裝檔（2.0.5004 以前）一定要自己選資料夾；系統只告訴我們「沒選」，分不出是按返回還是那個資料夾不准選 */
+  const oldShell = () => { try { const n = window.NTFolder || top.NTFolder; return !!n && typeof n.auto !== 'function'; } catch (e) { return false; } };
   const link = async (k, again) => {
     /* 系統畫面有時不會回話（被系統收掉）：等超過 3 秒再按一次就重來，不會卡在「連接中」怎麼按都沒反應 */
     if (act && Date.now() - actAt < 3000) return; const me = actAt = Date.now(), B = window.__ntBak; act = k; fail = why = ''; if (B) B.why = ''; again(); let ok = false, e0 = '';
     try { if (k === 'dev') { await window.__ntDev.ask(); window.__ntDev.reset(); ok = true; window.__ntDev.backup(false); } else { ok = await window.__ntCloudView.connect(); e0 = (B && B.why) || ''; } } catch (e) { e0 = (e && e.message) || ''; if ((e && e.name === 'AbortError') || /沒有選|取消/.test(e0)) ok = 0; else console.warn('[連接]', e); }
     if (me !== actAt) return;
     /* 12/27 Richard：沒連上卻什麼都不說，看起來就是「一直按都沒效果」。沒選到、沒同意也要講，並說下一步 */
-    act = ''; fail = ok ? '' : k; why = k === 'dev' ? (ok === 0 ? (/Android/.test(navigator.userAgent) ? '沒選到。進 Documents，再按「使用這個資料夾」' : '還沒選資料夾') : '沒連上，再按一次') : ok === 0 ? '還沒同意，再按一次' : /網路|network|（7）/i.test(e0) ? '沒有網路，再按一次' : /（(.+)）/.test(e0) ? '沒連上（' + /（(.+)）/.exec(e0)[1] + '），再按一次' : '沒連上，再按一次'; again();
+    act = ''; fail = ok ? '' : k; why = k === 'dev' ? (/打不開|不能選/.test(e0) ? '這一版打不開選資料夾的畫面' + (oldShell() ? '。裝新版 App，按一下就能備份' : '') : ok === 0 ? (oldShell() ? '還沒選資料夾。裝新版 App，按一下就能備份' : '還沒選資料夾，按一下再選') : '沒連上，再按一次') : ok === 0 ? '還沒同意，再按一次' : /網路|network|（7）/i.test(e0) ? '沒有網路，再按一次' : /（(.+)）/.test(e0) ? '沒連上（' + /（(.+)）/.exec(e0)[1] + '），再按一次' : '沒連上，再按一次'; again();
   };
   /* 這一頁不重建（12/25 Richard：狀態一換就突然跳切，因為以前每次都把整頁換掉，水位、字都從頭開始）：
      杯子從頭到尾是同一個，水位從現在的高度接著漲或退，字疊著淡過去，多出來的一列把下面的推開。 */
@@ -130,7 +132,7 @@
     if (cd && !dr && !TRY) try { T().__mixDrive.warm(); } catch (e) {}   /* Google 登入程式先載好，按下去馬上就開 */
     const st = t ? '上次備份 ' + when(t) : '還沒備份過', kind = 'S' + !!dvk + cd, old = list.__mg === kind && !!list.querySelector(':scope>.mgRow');
     if (!head.querySelector('.mgSt')) { head.innerHTML = '<b>備份與同步</b><span class="mgSt"></span>'; const e = head.lastChild; e.textContent = e.__t = st; } else swap(head.querySelector('.mgSt'), st);
-    if (!old) { list.innerHTML = (dvk || cd ? '<div class="mgCups">' + (dvk ? cup('dev', I.dev, /Android|iPad/.test(navigator.userAgent) ? '平板資料夾' : '電腦資料夾') : '') + (cd ? cup('cloud', I.cloud, 'Google 雲端硬碟') : '') + '</div>' : '') + row('file', I.out, '存成一個備份檔', '含講義圖片，換平板時用這個') + row('back', I.back, '從備份檔還原', '現有的筆記不會不見') + (window.__ntMove ? row('move', I.move, '從其他 App 搬過來', 'Goodnotes、Notability、三星筆記') : ''); list.__mg = kind; }
+    if (!old) { list.innerHTML = (dvk || cd ? '<div class="mgCups">' + (dvk ? cup('dev', I.dev, /Android|iPad/.test(navigator.userAgent) ? '平板資料夾' : '電腦資料夾') : '') + (cd ? cup('cloud', I.cloud, 'Google 雲端硬碟') : '') + '</div>' : '') + row('file', I.out, '存成一個備份檔', '含講義圖片，換平板時用這個') + row('back', I.back, '從備份檔還原', '現有的筆記不會不見') + (window.__ntMove ? row('move', I.move, '一鍵匯入專案', '以前的筆記全部搬進來') : ''); list.__mg = kind; }
     for (const c of list.querySelectorAll('.mgCup')) { const k = c.dataset.s, B = window.__ntBak.get(k), on = k === 'dev' ? dv : dr && !old1, go = act === k, was = c.classList.contains('on'), sp = c.querySelector('span'), sm = c.querySelector('small'), bad = on && !B.run && !!B.err, s = on ? '已連接・' + String(k === 'dev' ? Dv.name() : fn || 'Note Things') : go ? '連接中' : fail === k ? why : TRY && k === 'cloud' ? '正式版才能連' : k === 'cloud' && old1 ? '連線過期，按一下重連' : '未連接，按一下連接',
       s2 = !on ? '' : B.run ? '備份中' : bad ? '備份失敗，按一下再試' : B.t ? '已備份 ' + when(B.t) : '還沒備份'; c.classList.toggle('bad', bad || (!on && !go && fail === k)); if (old) swap(sm, s2); else sm.textContent = sm.__t = s2;
       /* 裝滿以後字的顏色照水的深淺決定：以前沿用按鍵的字色，白金外觀是淺金字疊在金色上，連好了也看不出來（12/27） */
@@ -159,6 +161,6 @@
   @media(prefers-reduced-motion:reduce){#ntFiles#ntFiles .mgCup em,#ntFiles#ntFiles .mgCup em svg{animation:none!important;transition:none}}#ntFiles#ntFiles .mgRow .mgGo{display:grid;place-items:center;opacity:.5;margin-left:auto}#ntFiles#ntFiles #nfHead .mgBack{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:44px;height:44px;margin:-8px 4px -8px -10px;border-radius:22px;vertical-align:middle;color:var(--ink)}#ntFiles#ntFiles #nfHead .mgBack:focus-visible{outline:2px solid var(--accent)}.mgGen{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:48px;margin:0 0 14px;border-radius:24px;text-align:center;font-size:16px;font-weight:650;background:var(--gdM,var(--v5g2,var(--acc)));color:var(--gdOn,var(--v5on,#fff));box-shadow:var(--gdMs,none);transition:scale .16s;-webkit-tap-highlight-color:transparent}.mgGen:active{scale:.98}.mgGen:focus-visible{outline:2px solid currentColor;outline-offset:3px}`; D.head.append(css);
 
   /* 考試日期只有一處：家教模式填的那個（以前寫死學校行事曆） */
-  const exam = () => { const t = get('nt_tutor', {}); if (!/^\d{4}-\d\d-\d\d$/.test(t.exam || '') || t.noExam) return []; const from = new Date(t.exam + 'T00:00:00'), now = new Date(); now.setHours(0, 0, 0, 0); return from >= now ? [{ label: (t.subject || '') + '考試', from, to: from }] : []; };
+  const exam = () => { const t = get('nt_tutor', {}), now = new Date(); now.setHours(0, 0, 0, 0); return (Array.isArray(t.exams) ? t.exams : [t]).filter(e => e && !e.noExam && /^\d{4}-\d\d-\d\d$/.test(e.exam || '')).map(e => ({ label: (e.subject || '') + '考試', from: new Date(e.exam + 'T00:00:00') })).filter(e => e.from >= now).sort((a, b) => a.from - b.from).map(e => ({ label: e.label, from: e.from, to: e.from })); };
   window.__ntMerge = { share, drawSync, paint: () => paint && paint(), linked, books, extras, pageImgs, gen, exam, openSum, toLearn, run, back: '<button type="button" class="mgBack" data-back aria-label="回備份與同步">' + svg('<path d="M15 5l-7 7 7 7"/>') + '</button>' };
 })();

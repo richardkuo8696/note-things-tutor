@@ -110,7 +110,7 @@
       J.S = S; J.t0 = now;
       const p = new Promise(q => { ok = q; }), done = ok, n = J.n = (J.n || 0) + 1; J.api = { finished: p, effect: { getComputedTiming: () => ({ endTime: t + 160 }) } }; set(el, 'pointer-events', dir ? 'none' : null);
       const mv = curve(S, v => v, g); set(el, 'transition', `opacity ${t}ms ${curve(S, see, g)},translate ${t}ms ${mv},scale ${t}ms ${mv}${J.glass ? ',background-color .12s linear' : ''}`); put(dir ? 1 : 0); if (J.glass) { set(el, 'background-color', J.glass); if (out) J.gt ||= setTimeout(() => live.get(el) === J && blur(el, 'none'), 130); } J.fog.run(S);
-      const end = () => { if (live.get(el) !== J || J.n !== n) return; tidy(J, dir); done(); }; clearTimeout(J.tm); J.tm = setTimeout(end, t + 160);   /* 保險：分頁在背景時 transition 不會走 */
+      const end = () => { if (live.get(el) !== J || J.n !== n) return; tidy(J, dir); done(); if (!dir && !J.stay && window.__ntFeel) window.__ntFeel.land(el); }; clearTimeout(J.tm); J.tm = setTimeout(end, t + 160);   /* 保險：分頁在背景時 transition 不會走 */
       Promise.all(el.getAnimations().filter(q => q.transitionProperty).map(q => q.finished)).then(end, () => {});
     };
     put(out ? 0 : 1); void el.offsetWidth; J.run(); return J.api;
