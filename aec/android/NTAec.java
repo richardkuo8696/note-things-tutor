@@ -2,10 +2,7 @@ package tw.richard.notes;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.AudioTimestamp;
@@ -16,13 +13,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.util.Base64;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
+import android.util.Log;
 import android.webkit.WebView;
-import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebMessageCompat;
@@ -37,7 +29,6 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayDeque;
 import java.util.Collections;
-import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -83,17 +74,12 @@ public final class NTAec {
 
     final Activity act;
     final Handler ui = new Handler(Looper.getMainLooper());
-    final SharedPreferences sp;
     final boolean ab = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
     String shim = "";
-    TextView badge;
-    boolean phone, open;                  // 平常只留上方一個小標籤，點開才顯示數字；phone＝手機版（位置不同）
-    final Runnable fold = () -> { open = false; paint(); };
     String why = "";
 
     NTAec(Activity a) {
         act = a;
-        sp = a.getSharedPreferences("aec", 0);
         try (InputStream in = a.getAssets().open("aec/aec-shim.js")) {
             ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
             while ((n = in.read(b)) > 0) o.write(b, 0, n);
@@ -104,13 +90,12 @@ public final class NTAec {
 
     void hook(WebView w) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            why = "WebView 版本太舊（請更新 Android System WebView）"; showBadge(); return;
+            why = "WebView 版本太舊（請更新 Android System WebView）"; Log.w("NTAec", why); return;
         }
-        if (!why.isEmpty()) { showBadge(); return; }
+        if (!why.isEmpty()) { Log.w("NTAec", why); return; }
         Set<String> o = Collections.singleton(ORIGIN);
         WebViewCompat.addWebMessageListener(w, "NTAecPort", o, this::onMsg);
         WebViewCompat.addDocumentStartJavaScript(w, shim, o);
-        showBadge();
     }
 
     /* ======================= 網頁 → 原生 ======================= */
@@ -160,7 +145,7 @@ public final class NTAec {
     Thread th;
     final Object lk = new Object();
 
-    int mode() { return sp.getInt("mode", 0); }  // 0 完整（AEC3＋神經網路）1 只有 AEC3 2 外殼收音但不處理 3 原版（完全照以前：網頁自己收音、不經過外殼）4 手機內建（VOICE_COMMUNICATION 收音，用手機廠商自己的回音消除，不經過我們的）
+    int mode() { return 0; }  // 12/29 Richard：畫面不顯示狀態、一律用效果最好的「完整」（AEC3＋神經網路），以前切到別的模式也不管。其他模式只留給除錯：1 只有 AEC3 2 外殼收音但不處理 3 原版（網頁自己收音）4 手機內建（VOICE_COMMUNICATION）
 
     void start(JavaScriptReplyProxy reply) {
         // 原版模式：告訴網頁改用原本的收音（aec-shim.js 收到 error 就退回原本的 getUserMedia）
@@ -201,7 +186,7 @@ public final class NTAec {
             h = nCreate(LEAD, 0);
             agc = nAgcCreate();
             eng = h;
-            try { dt[0] = new Dtln(act, "aec/dtln_aec_" + (net = 256)); } catch (Throwable e) { dt[0] = null; why = "神經網路載入失敗：" + e.getMessage(); }
+            try { dt[0] = new Dtln(act, "aec/dtln_aec_" + (net = 256)); } catch (Throwable e) { dt[0] = null; why = "神經網路載入失敗：" + e.getMessage(); Log.w("NTAec", why); }
             rec.startRecording();
             ui.post(() -> reply.postMessage("{\"t\":\"started\"}"));
             run(rec, h, agc, dt, reply);
@@ -216,7 +201,6 @@ public final class NTAec {
             if (h != 0) nDestroy(h);
             if (agc != 0) nAgcDestroy(agc);
             if (dt[0] != null) dt[0].close();
-            ui.post(this::paint);
         }
     }
 
@@ -248,7 +232,7 @@ public final class NTAec {
         float w = 0; long convSince = -1;
         int far = 0; float clip = 0, gain = 2f;   // 老師出聲（含 300 ms 尾巴）、爆音比例、老師出聲時的放大倍數
         short[] batch = new short[FRAME * 2]; int bn = 0;
-        long lastPaint = 0; double busy = 0, span = 0; long tLoop = System.nanoTime();
+        double busy = 0, span = 0; long tLoop = System.nanoTime();
         while (running) {
             int r = rec.read(buf, 0, FRAME);
             long readNs = System.nanoTime();
@@ -338,7 +322,6 @@ public final class NTAec {
             long now = System.nanoTime();
             span = now - tLoop;
             if (span > 1e9) { loadPct = (float) (busy / span * 100); busy = 0; tLoop = now; }
-            if (now - lastPaint > 500_000_000L) { lastPaint = now; ui.post(this::paint); }
         }
     }
 
@@ -356,57 +339,4 @@ public final class NTAec {
             } catch (Exception e) { }
         });
     }
-
-    /* ======================= 畫面上的小字（點一下換模式，長按收起） ======================= */
-    void showBadge() { ui.post(this::paint); }
-
-    void paint() {
-        try {
-            if (badge == null) {
-                badge = new TextView(act);
-                badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                badge.setTextColor(Color.WHITE);
-                badge.setPadding(dp(10), dp(5), dp(10), dp(5));
-                GradientDrawable g = new GradientDrawable(); g.setColor(0xB0000000); g.setCornerRadius(dp(10));
-                badge.setBackground(g);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-                lp.bottomMargin = dp(90);
-                ((FrameLayout) act.findViewById(android.R.id.content)).addView(badge, lp);
-                phone = "tw.richard.v15".equals(act.getPackageName()) || "tw.richard.v15.aec".equals(act.getPackageName());
-                badge.setOnClickListener(v -> { ui.removeCallbacks(fold); ui.postDelayed(fold, 12000); if (!open) { open = true; paint(); return; } sp.edit().putInt("mode", (mode() + 1) % 5).apply(); paint(); });
-                badge.setOnLongClickListener(v -> { ui.removeCallbacks(fold); open = false; paint(); return true; });
-            }
-            badge.bringToFront();
-            String[] M = {"完整（AEC3＋神經網路）", "只有 AEC3", "不處理（原始聲音）", "原版（跟以前完全一樣）", "手機內建"};
-            String s;
-            if (!why.isEmpty() && !running) s = "回音消除不能用：" + why;
-            else if (mode() == 3) s = "回音消除・原版（跟以前完全一樣）\n點一下換回回音消除・重新按語音鍵後生效";
-            else if (running && (mode() == 4) != (recMode == 4)) s = "回音消除・" + M[mode()] + "\n重新按語音鍵後生效（點一下換）";
-            else if (running && recMode == 4) s = String.format(Locale.TAIWAN, "回音消除・手機內建（%s）（點一下換）\n麥克風 %.0f dB", hw, micDb);
-            else if (!running) s = "回音消除・" + M[mode()] + "・還沒開麥克風（點一下換模式）";
-            else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路%d %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB%s → 送出 %.0f dB",
-                    M[mode()], totMs, aecMs, net, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, clipping ? "（爆音）" : "", outDb);
-            if (!open) s = "回音・" + (!why.isEmpty() && !running ? "不能用" : new String[]{"完整", "只AEC", "不處理", "原版", "內建"}[mode()]);
-            place();
-            badge.setText(s);
-        } catch (Exception e) { }
-    }
-
-    /** 收起時放在最上排的空位（手機：星芒鍵右邊；平板：學習／筆記切換列右邊，外殼左邊另有 6dp）；點開時放到最上排下面 */
-    void place() {
-        android.view.WindowInsets wi = badge.getRootWindowInsets();
-        android.graphics.Insets a = wi == null ? android.graphics.Insets.NONE : wi.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) badge.getLayoutParams();
-        int g = Gravity.TOP | (open ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT), l = open ? 0 : a.left + dp(phone ? 54 : 298), t = a.top + dp(open ? (phone ? 58 : 68) : phone ? 12 : 20);
-        if (lp.gravity == g && lp.leftMargin == l && lp.topMargin == t) return;
-        lp.gravity = g; lp.leftMargin = l; lp.topMargin = t; lp.bottomMargin = 0;
-        GradientDrawable d = new GradientDrawable(); d.setColor(open ? 0xD9000000 : 0x66000000); d.setCornerRadius(dp(10));
-        // 收起時看起來小、按得到的範圍大（上下多 6dp）
-        badge.setBackground(open ? d : new android.graphics.drawable.InsetDrawable(d, 0, dp(6), 0, dp(6)));
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, open ? 12 : 10);
-        if (open) badge.setPadding(dp(12), dp(8), dp(12), dp(8)); else badge.setPadding(dp(6), dp(9), dp(6), dp(9));
-        badge.setLayoutParams(lp);
-    }
-
-    int dp(int v) { return Math.round(v * act.getResources().getDisplayMetrics().density); }
 }
