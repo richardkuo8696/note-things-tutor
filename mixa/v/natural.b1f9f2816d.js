@@ -73,7 +73,8 @@
   on('check checklist todo', '', p => { const I = first(p, 'items list steps'); return Array.isArray(I) && I.some(x => obj(x) && (x.done === false || x.checked === false) && x.ok == null) ? { ...p, items: I.map(x => { if (!obj(x)) return x; const { done, checked, ...y } = x; return done || checked ? { ...y, ok: true } : y; }) } : null; });
 
   /* 樹：data、{動物:[狗,貓]} */
-  const tnode = v => { if (Array.isArray(v)) return v.map(tnode); if (obj(v)) { const c = v.children ?? v.items ?? v.nodes, l = str(v); if (l || c) return { ...v, label: l, children: kids(c) }; return kids(v)[0]; } return { label: str(v) }; }, kids = c => c == null ? [] : Array.isArray(c) ? c.map(tnode) : obj(c) ? Object.entries(c).map(([label, v]) => ({ label, children: kids(v) })) : list(c).map(tnode);
+  /* null＝這裡沒有小孩（說明書規定的寫法），要原樣留著讓引擎空出位置；以前變成一個沒名字的節點，畫出空白圓圈（12/29） */
+  const tnode = v => { if (v == null) return null; if (Array.isArray(v)) return v.map(tnode); if (obj(v)) { const c = v.children ?? v.items ?? v.nodes, l = str(v); if (l || c) return { ...v, label: l, children: kids(c) }; return kids(v)[0]; } return { label: str(v) }; }, kids = c => c == null ? [] : Array.isArray(c) ? c.map(tnode) : obj(c) ? Object.entries(c).map(([label, v]) => ({ label, children: kids(v) })) : list(c).map(tnode);
   on('tree hierarchy_tree org_chart family_tree', 'data root children', p => { const r = p.root ?? p.data; if (obj(r) && !p.children) { const one = !str(r) && !r.children ? Object.entries(r) : null; const root = one ? (one.length === 1 ? { label: one[0][0], children: kids(one[0][1]) } : { label: str(p.title) || '全部', children: kids(r) }) : tnode(r); const q = { ...p, root }; delete q.data; return q; } if (obj(p.children) || Array.isArray(p.children) && p.children.some(x => obj(x) && obj(x.children))) { const q = { ...p, root: { label: str(p.root ?? p.title), children: kids(p.children) } }; delete q.children; return q; } return null; });
 
   /* 受力圖 */
