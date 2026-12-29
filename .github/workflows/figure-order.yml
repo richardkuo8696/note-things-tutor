@@ -1,0 +1,20 @@
+name: 圖的出現順序
+# 12/29 Richard：「一定要先有線才有點」。改到圖的程式，每個 PR 都自動逐格檢查：軸線畫完之前，看得到刻度數字或點就亮紅燈。
+on:
+  pull_request:
+    paths: ["sbe/**", "mixa/**", ".github/workflows/figure-order.yml"]
+permissions:
+  contents: read
+jobs:
+  axis-first:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: 軸線一定先出現
+        run: node mixa/test/axis.js
+      - name: 底座先出現、換格時軸不閃
+        run: node mixa/test/base.js
