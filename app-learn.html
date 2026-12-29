@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1229.0539）
+/* Note Things Beta：三段式語音轉接層（build 1229.0652）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -852,6 +852,7 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
     close() { want = false; shut(); } }; }
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
+window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快要慢：下一格開始就用新的速度 */
 const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
   const take = () => { const p = warmP || QW.open(); warmP = null; return p; };
   const prewarm = () => { if (warmP || !QW.ready()) return; const p = QW.open(); warmP = p; p.then(w => { w.onclose = () => { if (warmP === p) warmP = null; }; }).catch(() => { if (warmP === p) warmP = null; }); };
@@ -897,7 +898,7 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
 /* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
    千問念稿是一路串流的，沒辦法在中間插停頓，也不知道哪個字念在第幾毫秒 → 每一格開一段自己的念稿（下一段先在背景合成好收著），
    上一段念完、塞一段靜音，再放下一段。靜音的位置就是換格的時刻（不用再估），畫面和聲音對得更準。localStorage mixa_pause（毫秒，0 關）。 */
-const PAUSE = () => { try { if (window.__mixPace && window.__mixPace() === 'fast') return 0; } catch (e) {} const v = +LS.get('mixa_pause', '600'); return isFinite(v) ? Math.max(0, Math.min(2000, v)) : 600; };
+const PAUSE = (k, auto) => { try { const g = window.__mixGap && window.__mixGap(k, auto); if (g != null) return g; } catch (e) {} try { if (window.__mixPace && window.__mixPace() === 'fast') return 0; } catch (e) {} const v = +LS.get('mixa_pause', '600'); return isFinite(v) ? Math.max(0, Math.min(2000, v)) : 600; };
 const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u = new Uint8Array(n); return bytesToB64(u); };
   const MARK = 40;   /* 12/22：停頓設 0（學生要快）時也塞 40 毫秒當記號。以前 0 就不分段，換格改用語速估，講久了差好幾秒 */
   function begin(onAudio, onFinal) { const segs = []; let i = 0, ended = false, dead = false, finSent = false;
@@ -1551,7 +1552,7 @@ class TriLive extends EventTarget {
     q.drop = () => { const i = T.narQ.indexOf(q); if (i >= 0) { T.narQ.splice(i, 1); clearTimeout(q.tm); q.res(''); } }; p.q = q; return p; }
   narSay(T, N, k, d) { if (T.cut || this.turn !== T || N.ended) return; if (!T.narOpen) { N.q.push([k, d]); return; }
     if (N.ack0 && !N.ackDone) { (N.hold = N.hold || []).push([k, d]); if (!N.holdT) N.holdT = setTimeout(() => this.ackFlush(T, N), 1500); return; }   /* A 版：接話還沒念完，第一格的話先等（最多 1.5 秒），不把接話砍半 */
-    if (k !== N.k) { this.say(T, '', true); let bi = null; if ((k > 0 || !N.imm) && T.tts && T.tts.brk && T.tts.brk(PAUSE())) { bi = T.brkN || 0; T.brkN = bi + 1; } if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0, bi }); N.k = k; N.frames[k] = ''; }
+    if (k !== N.k) { this.say(T, '', true); let bi = null; if ((k > 0 || !N.imm) && T.tts && T.tts.brk && T.tts.brk(PAUSE(k, !/學生|打字/.test(T.why || '')))) { bi = T.brkN || 0; T.brkN = bi + 1; } if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0, bi }); N.k = k; N.frames[k] = ''; }
     N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
   /* A 版：分鏡還在思考、畫第一格前，先念的那句接話。第一格的話已經開始就不念（太晚了）；一出聲就不等圖。 */
   narAck(T, N, d, done) { if (T.cut || this.turn !== T || N.ended) return; if (N.k >= 0) { if (d && !N.ackLate) { N.ackLate = true; Log.add('接話', '太晚，第一格已經開始念，這句不念：' + d); } return; } if (!T.narOpen) { N.q.push(() => this.narAck(T, N, d, done)); return; }
@@ -4005,7 +4006,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn6.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn7.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn8.b48fe49ebc.js"></script>
+<script charset="utf-8" src="mixa/v/learn8.51d387380c.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
