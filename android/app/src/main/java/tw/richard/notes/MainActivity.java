@@ -714,9 +714,25 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 29 && android.os.SystemClock.uptimeMillis() - notesTouchT > 1200) setNotesLayer(true);
     }
 
+    /* 正式版整個 App 是一個網頁（mode 一直是 home）：返回鍵交給網頁，先收視窗、再回上一個畫面（app/back.js 的 __ntBack）。
+       網頁說沒有上一個了才離開；離開是退到背景，上到一半的課和寫到一半的筆記都還在。
+       網頁沒有回答（卡住、還沒載入）時，再按一次一定離得開。 */
+    long backAsk;
+    void webBack() {
+        long t = android.os.SystemClock.uptimeMillis();
+        if (backAsk != 0 && t - backAsk > 800) { backAsk = 0; moveTaskToBack(true); return; }
+        if (backAsk != 0) return;
+        backAsk = t;
+        home.evaluateJavascript("(function(){try{return window.__ntBack?window.__ntBack():0}catch(e){return 0}})()", v -> {
+            if (backAsk == 0) return;
+            backAsk = 0;
+            if (!"1".equals(v)) moveTaskToBack(true);
+        });
+    }
+
     @Override
     public void onBackPressed() {
-        if ("home".equals(mode)) { super.onBackPressed(); return; }
+        if ("home".equals(mode)) { webBack(); return; }
         WebView cur = "tutor".equals(mode) ? tutor : notes;
         if (!"split".equals(mode) && cur != null && cur.canGoBack()) cur.goBack();
         else show("home");
