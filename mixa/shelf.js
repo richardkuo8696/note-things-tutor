@@ -1,6 +1,6 @@
 /* 教案庫：找重點、排一堂課、挑角度。純函式，不碰 DOM、不叫 AI；內容在 mixa/shelf/，用到哪一份才抓哪一份。
    S = window.__mixShelf({index, get(id)→Promise<重點>, rnd})
-   find(他說的話, {subj, max=5}) → [{id,name,subj,score,exact}]      找最接近的幾個
+   find(他說的話, {subj, lv, max=5}) → [{id,name,subj,lv,score,exact}]   找最接近的幾個；lv 是他的學習階段（國小、國中、學測、大學、研究所），沒給就聽話裡有沒有「國二」「會考」「微積分」這類字
    plan(ids, {known:[id]}) → [id…]                                 補上一層還不會的先備；先修順序固定，其他隨機
    pick(id, {heard:[角度id], life, stuck}) → 角度id                  沒聽過的先抽；都聽過了抽最久以前的
    lesson(id, {heard, life, stuck, asked:[題目]}) → Promise<{unit,angle,sheet:{facts,beats},terms,life,fresh}>   sheet 可以直接給 mixer 的 put；fresh=false 表示角度都聽過了，要新角度就請 Sonnet 現寫
@@ -24,9 +24,10 @@ const fill=(q,v)=>{const t=deep({ask:q.ask,key:q.key,trap:q.trap},v),r=Object.as
 root.__mixShelf=function(o){const I=o.index||[],by=new Map(I.map(u=>[u.i,u])),rnd=o.rnd||Math.random,C=new Map(),any=L=>L[Math.floor(rnd()*L.length)];
 const nm=x=>String(x||'').toLowerCase().replace(/[\s，。！？、,.!?「」〈〉《》（）()]/g,'');
 const bi=s=>{const r=new Set();for(let i=0;i<s.length-1;i++)r.add(s.slice(i,i+2));return r;};
-function find(text,q){q=q||{};const t=nm(text),B=bi(t),R=[];if(!t)return R;for(const u of I){let s=0,ex=false;const m=t.match(new RegExp(nm2(u.r),'gi'));if(m){const k=Math.max(...m.map(x=>x.length));if(k){s+=10+k*2;ex=true;}}
+const lvOf=t=>/國小|小學|小[一二三四五六]|[一二三四五六]年級/.test(t)?'國小':/國中|會考|國[一二三]|[七八九]年級/.test(t)?'國中':/高中|高職|學測|分科|高[一二三]/.test(t)?'學測':/研究所|考研/.test(t)?'研究所':/大學|大[一二三四]|期末考?|轉學考/.test(t)?'大學':'';
+function find(text,q){q=q||{};const LV=lvOf(String(text))||q.lv||'';const t=nm(text),B=bi(t),R=[];if(!t)return R;for(const u of I){let s=0,ex=false;const m=t.match(new RegExp(nm2(u.r),'gi'));if(m){const k=Math.max(...m.map(x=>x.length));if(k){s+=10+k*2;ex=true;}}
 const n=nm(u.n);if(t.includes(n)){s+=10+n.length*2;ex=true;}for(const g of u.g||[]){const k=nm(g);if(k.length>1&&t.includes(k))s+=4+k.length;}let c=0;for(const x of bi(n))if(B.has(x))c++;s+=c;
-if(s>=3){if(q.subj&&u.s===q.subj)s+=6;if(t.includes(nm(u.s)))s+=6;R.push({id:u.i,name:u.n,subj:u.s,score:s,exact:ex});}}
+if(s>=3){if(q.subj&&u.s===q.subj)s+=6;if(t.includes(nm(u.s)))s+=6;if(LV)s+=(u.l||[]).includes(LV)?12:(u.l||[]).includes('國小')!==(LV==='國小')?-6:0;R.push({id:u.i,name:u.n,subj:u.s,lv:(u.l||[]).join('、'),score:s,exact:ex});}}
 return R.sort((a,b)=>b.score-a.score||(a.id<b.id?-1:1)).slice(0,q.max||5);}
 const nm2=r=>String(r).replace(/\s/g,'')||'(?!)';
 function plan(ids,q){const known=new Set((q||{}).known||[]),want=new Set(ids.filter(i=>by.has(i)));for(const i of [...want])for(const d of by.get(i).d)if(by.has(d)&&!known.has(d))want.add(d);
@@ -42,7 +43,7 @@ let L=P.map(p=>{const F=combos(p).map(v=>fill(p,v));return {p,F,N:F.filter(x=>!A
 async function lesson(id,q){q=q||{};const a=pick(id,q);if(!a)return null;const u=await load(id),g=u.angles.find(x=>x.id===a),beats=JSON.parse(JSON.stringify(g.beats)),e=beats[beats.length-1];
 const x=ask1(u,g,q);if(x)Object.assign(e,x);
 return {unit:u,angle:a,by:g.by,life:g.life||'',sheet:{facts:(g.facts||[]).concat(u.facts||[]).slice(0,8),beats},terms:(u.terms||[]).slice(0,12),fresh:!(q.heard||[]).includes(a)};}
-const brief=L=>L.slice(0,5).map(x=>x.id+'｜'+x.subj+'｜'+x.name).join('\n');
+const brief=L=>L.slice(0,5).map(x=>x.id+'｜'+(x.lv||'')+x.subj+'｜'+x.name).join('\n');
 const quiz=async(id,q)=>ask1(await load(id),null,q||{});
 return {find,plan,pick,load,lesson,quiz,brief,size:I.length};};
 root.__mixShelf.web=async(base,o)=>{o=o||{};const f=o.fetch||((u)=>root.fetch(u)),J=async p=>{const r=await f(base+p);if(!r.ok)throw new Error('讀不到教案 '+p+' '+r.status);return r.json();},index=await J('index.json'),by=new Map(index.map(u=>[u.i,u.k])),P=new Map();
