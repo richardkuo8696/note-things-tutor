@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.0748）
+/* Note Things Beta：三段式語音轉接層（build 1230.0758）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16288,7 +16288,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.db70da02cb.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.ebd0ebd55b.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.adf69c23e3.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.ebd0ebd55b.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -17117,12 +17117,14 @@ const SBV=(()=>{
       try{if(!exprOk(body.replace(/\^/g,'**'),new Set((String(vs||'').match(/const (\w+)=/g)||[]).map(x=>x.slice(6,-1)))))throw 0;const val=new Function(HELP+'return (()=>{'+(vs||'')+'return ('+body.replace(/\^/g,'**')+');})();')();if(typeof val!=='number'||!isFinite(val))throw 0;out+=dg!=null?val.toFixed(dg):(+val.toPrecision(4)).toString();}catch(e){}
       i=k;}
     return out;}
+  /* 「最後要問的」只在 frames 結束之後找：圖裡的讀數也有自己的 ask（式子），12/30 模擬把「3.7-k」念出來 */
+  function frEnd(t,i){i=t.indexOf('[',i);for(let d=0,q=false;i>=0&&i<t.length;i++){const c=t[i];if(q){if(c==='\\')i++;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='['||c==='{')d++;else if((c===']'||c==='}')&&--d===0)return i;}return -1;}
   function says(a,text){if(!a.h)return;text=cleanJ(text);const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
     while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');if(HKL)full=HKL.say(full,done);const had=a.said[k]||'';if(HKL&&done&&!full)a.said[k]=had;
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
     /* 最後要問學生的問題（ask）：寫完整才念，接在最後一格後面；有 ask＝這段念完要停下等他 */
-    if(!a.askSaid&&a.said.length){const am=text.slice(fi).match(/\]\s*,(?:\s*"(?!ask")[\w]+"\s*:\s*(?:true|false|-?\d+|"(?:[^"\\]|\\.)*")\s*,)*\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){let q=unq(am[1]).trim();if(q){if(TCH()&&a.mx)a.qT=qType(q,(text.slice(fi).match(/"qt"\s*:\s*"(\w+)"/)||[])[1]);else if(TCH())q=tcAsk(a,q,(text.slice(fi).match(/"qt"\s*:\s*"(\w+)"/)||[])[1]);if(HKL){const q1=HKL.ask(q);if(q1!==q){a.qCh=1;q=q1;}}a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if((VAR()||HK())&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else qSay(a,q);}}}}
+    if(!a.askSaid&&a.said.length){const fe=frEnd(text,fi),am=fe>0&&text.slice(fe).match(/^\]\s*,(?:\s*"(?!ask")[\w]+"\s*:\s*(?:true|false|-?\d+|"(?:[^"\\]|\\.)*")\s*,)*\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){let q=unq(am[1]).trim();if(q){if(TCH()&&a.mx)a.qT=qType(q,(text.slice(fi).match(/"qt"\s*:\s*"(\w+)"/)||[])[1]);else if(TCH())q=tcAsk(a,q,(text.slice(fi).match(/"qt"\s*:\s*"(\w+)"/)||[])[1]);if(HKL){const q1=HKL.ask(q);if(q1!==q){a.qCh=1;q=q1;}}a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if((VAR()||HK())&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else qSay(a,q);}}}}
   function askSame(x,y){const n=t=>String(t).replace(/[\s，。！？,.!?、「」『』：:；;]/g,'');x=n(x);y=n(y);if(!x||!y)return false;if(x.includes(y)||y.includes(x))return true;const bg=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.substr(i,2));return o;};const A1=bg(x),B1=bg(y);let c=0;A1.forEach(z=>{if(B1.has(z))c++;});return c/Math.max(1,Math.min(A1.size,B1.size))>=0.6;}
   /* 組這次要送給分鏡老師的話（draw 和提早送都用這一份，兩邊才會一樣） */
   let DRY=false;
@@ -17176,7 +17178,7 @@ const SBV=(()=>{
   /* 只有「請老師推導／證明」才應；「不用推導」「剛剛的推導看不懂」「推導要用到什麼」都不應 */
   const DODER=u=>{u=String(u||'').replace(/[，。！？,.!?、\s]/g,'');return u.length<=40&&!/不要|不用|不必|別再?(推|證)|跳過|省略|不想|不懂|看不|哪裡|錯|為什麼(要|會)?(推導|證明)|什麼是.{0,3}(推導|證明)|(推導|證明)(是什麼|完|過了|的(時候|話|目的))/.test(u)&&(/^(老師|那|好|請|可以|能不能|可不可以|能|你|幫我|我想(要|看)?|我要(看)?|想|要|教我|帶我|再|來|直接|給我|怎麼|如何|重新|完整|自己|一起|先)*(推導|證明)/.test(u)||/(推導|證明)(過程)?(一次|一遍|一下|給我(看|聽)|出來|過程)*(嗎|吧|好嗎|好不好|謝謝|老師)?$/.test(u));};
   /* 開課第一句「我想學導數」：先說「好，我們來看導數。」。名稱聽不準（這個、那題、為什麼…）就不說，免得念錯 */
-  const OPENT=u=>{const m=String(u||'').replace(/[，。！？,.!?、\s]/g,'').match(/^(?:老師|你好|嗨|那|今天|請|可以|你|我|想要|想|要|來|先|幫我)*(?:教我|學習|學|複習|了解|認識)(?:一下|關於|好|會)*((?!學|習)[^教]{2,10}?)(?:的?(?:課|內容|部分|觀念|概念|單元))?(?:吧|嗎|好嗎|好不好|謝謝|老師)*$/);return m&&!/[這那哪它他你我第題]|怎麼|為什麼|什麼|如何|東西|新的|一點|多少|作業|功課|考|\d/.test(m[1])?m[1]:'';};
+  const OPENT=u=>{const m=String(u||'').replace(/[，。！？,.!?、\s]/g,'').replace(/(?:就|請|你)?(?:直接(?:開始|教|講|上|來)?|不(?:用|要)(?:給|選|排)?我?路線)(?:就好|吧|了)?$/,'').match(/^(?:老師|你好|嗨|那|今天|請|可以|你|我|想要|想|要|來|先|幫我)*(?:教我|學習|學|複習|了解|認識)(?:一下|關於|好|會)*((?!學|習)[^教]{2,10}?)(?:的?(?:課|內容|部分|觀念|概念|單元))?(?:吧|嗎|好嗎|好不好|謝謝|老師)*$/);return m&&!/[這那哪它他你我第題]|怎麼|為什麼|什麼|如何|東西|新的|一點|多少|作業|功課|考|\d/.test(m[1])?m[1]:'';};
   /* 已經上了一陣子（沒有大綱），又說要學一個還沒講過的主題：跟剛開課一樣先給路線。以前只有整堂課的第一句才給 */
   const newTp=u=>{const t=OPENT(u);return !!t&&!covTxt().includes(t);};
   function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':SDI&&SDI.d===img?(SDI.ask?'好，我看一下。':''):'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
@@ -17491,7 +17493,7 @@ const SBV=(()=>{
   function msUser(a,P0,lead){let u=P0.user;if(lead){const nt='\n\n（老師剛剛已經先說了「'+lead+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話，也不要再說一次他答對了。那幾句要是停在一個問題，就從那個問題接下去講。）',at=u.lastIndexOf(a.mxAt);u=at<0?u+nt:u.slice(0,at)+nt+u.slice(at);}
     const v=msView();return u+(v.s?ML.facts(v.st):'')+(v.todo?'\n這一節還有沒教的，除非他說要跳過，不要加 sec_done。':'');}
   /* 對錯依據（key、trap）：混合時每一次現寫都要它寫，選路線、從頭學、看照片這些照正式版走的也一樣，不然他第一次回答就沒有依據可以判斷 */
-  const msAskAdd=(u,q)=>{if(!ML)return u;const x=/* 剛開課、路線還沒給：要請他選，照平常 */!OL.secs&&!OL.plans&&!HS.slice(HS0).some(y=>y.said.length)?ML.liveAsk:ML.liveFor({asks:ASK_.v,rules:msRules(),stu:q||''});return u.includes(x)?u:u+x;};
+  const msAskAdd=(u,q)=>{if(!ML)return u;const x=/* 剛開課、路線還沒給：要請他選，照平常 */!OL.secs&&!OL.plans&&!HS.slice(HS0).some(y=>y.said.length)?ML.liveAsk+ML.moveFig:ML.liveFor({asks:ASK_.v,rules:msRules(),stu:q||''});return u.includes(x)?u:u+x;};
   /* 這一節教完，往下一節（還沒聽到就被打斷會退回來） */
   function msAdv(a){const s0=OL.secs,k0=OL.cur;OL.cur=k0+1;a.olBk=1;a.olNext=k0+1;a.msAdv=1;MS.pend=null;MS.part=null;a.back=()=>{if(a.cutK>=1||(a.cutK===0&&a.h&&a.h.heard()))return;/* 新的一節已經開始聽了：留在新的一節，沒聽完的那段下次接著講 */if(OL.secs===s0&&OL.cur===k0+1){OL.cur=k0;MS.ex={secs:s0,sec:k0};olDraw();tlog('大綱','新的一節還沒聽到就被打斷，留在第 '+(k0+1)+' 節');}};log('MIX A','大綱：第 '+(k0+1)+' 節教完，'+(OL.cur>=s0.length?'大綱全部教完':'進第 '+(k0+2)+' 節'));olDraw();}
   function msRight(){const l=TC.q[TC.q.length-1];if(l&&!l.ok){l.ok=1;if(l.of===OL.secs&&qDeep(l.qt))TC.why[l.k]=1;}}
