@@ -406,7 +406,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.1255）
+/* Note Things Beta：三段式語音轉接層（build 1230.1331）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -851,6 +851,26 @@ const sayHang = (t, cx) => { t = String(t || ''); if (!t.includes('行')) return
     if (/[不才就也都還很]$/.test(a) && !/^(列|向|數|要|乘|加|減|跟|和|與|換|的)/.test(b) || /不$/.test(a) || /^(嗎|吧|啊|了)/.test(b) && !/[換一兩三幾這那]$/.test(a)) return m
     return '航'; }); }
 
+/* 中文夾英文時多出來的空隙（12/30 Richard：念中文切到 AND 會斷斷續續）
+   根因：千問的複製聲音念完英文、切回中文時自己多停一下（實測「NOT 把」「log 再」0.15～0.28 秒；中文字和字之間平均 0.03 秒）。
+   大小寫、空格、language_hints、instruction、直接標英文發音都試過，沒有用 → 聲音回來後，把這種長度的空隙縮成 90 毫秒。
+   只縮 110～260 毫秒的：更短的是子音本來就有的；更長的是逗號、句號的停頓，要留著（換圖也靠它對時間）。
+   超過 200 毫秒的多留一點（250 → 140）：萬一是念得比較急的逗號，也還聽得出有停。
+   GAPCUT() 一段念稿開一個。push(Int16Array) → 可以送去播的 Int16Array（可能是空的）；end() → 還扣著的。只在安靜時扣住聲音，最多 0.27 秒。 */
+const GAPCUT = (sr = 24000) => { const F = sr / 100, MIN = 11, MAX = 26, KEEP = 9; let rest = new Int16Array(0), hold = [], over = false, peak = 0, heard = false;
+  const cat = L => { const o = new Int16Array(L.reduce((n, x) => n + x.length, 0)); let k = 0; L.forEach(x => { o.set(x, k); k += x.length; }); return o; };
+  const db = f => { let s = 0; for (let i = 0; i < f.length; i++) s += f[i] * f[i]; return 10 * Math.log10(s / f.length + 1); };
+  const cut = H => { if (H.length < MIN || H.length > MAX) return H; const K = KEEP + Math.max(0, H.length - 20), a = Math.floor(K / 2), A = H.slice(0, a), B = H.slice(H.length - (K - a)), x = A[a - 1], y = H[H.length - (K - a) - 1], m = new Int16Array(F);
+    for (let i = 0; i < F; i++) m[i] = x[i] * (1 - i / F) + y[i] * (i / F); A[a - 1] = m; return A.concat(B); };
+  return { push(p) { const all = cat([rest, p]), out = []; let i = 0;
+      for (; i + F <= all.length; i += F) { const f = all.slice(i, i + F), v = db(f); peak = Math.max(v, peak - .02);
+        if (heard && v < peak - 30) { if (over) { out.push(f); continue; } hold.push(f); if (hold.length > MAX) { out.push(...hold); hold = []; over = true; } }
+        else { if (v > 45) heard = true; if (hold.length) { out.push(...cut(hold)); hold = []; } over = false; out.push(f); } }
+      rest = all.slice(i); return cat(out); },
+    end() { const o = cat(hold.concat([rest])); hold = []; rest = new Int16Array(0); return o; } }; };
+/* 有中文又有兩個字母以上的英文才需要；純中文、只有 x、y 這種單一字母的照舊 */
+const gapNeed = t => /[\u3400-\u9fff]/.test(t) && /[A-Za-z]{2,}/.test(t);
+
 /* 這一課自己的讀音：教案或老師寫在 pron 欄位（{"不亦說乎":"bu2 yi4 yue4 hu1"}），送千問時跟共用的讀音表一起帶。只留最近 80 個。localStorage nt_read=0 關掉整個指定讀音 */
 const PRON = (() => { const M = new Map(); let v = 0, at = -1, L = null;
   return { add(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return; let c = 0; Object.entries(o).slice(0, 40).forEach(([w, p]) => { if (sayReadOk(w, p) && M.get(w) !== p) { M.delete(w); M.set(w, p); c++; } }); while (M.size > 80) M.delete(M.keys().next().value); if (c) { v++; try { Log.add('念稿', '這一課的讀音：' + Object.keys(o).slice(0, 8).join('、')); } catch (e) {} } },
@@ -1173,10 +1193,13 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
       noRe() { if (!one) { one = true; Log.add('念稿', '同一條連線不能連著用，改成一段一條', true); } idle.slice().filter(w => w.__used).forEach(drop); }, drop, warm() { if (QW.ready() && !idle.length && !opening) { warm = true; pump(); } }, close() { warm = false; idle.slice().forEach(drop); }, n: () => ({ live, idle: idle.length, wait: wait.length }) }; })();
   const NET = { f: null };
   const prewarm = () => POOL.warm();
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0;
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0, gc = null;
     /* 念完的連線還回去給下一段用；中途不要了的（正在念別的字）就關掉 */
     const free = keep => { clearTimeout(wd); if (unq) { unq(); unq = null; } const o = w; w = null; if (o) { o.onmessage = o.onclose = null; if (keep) POOL.park(o); else POOL.drop(o); } };
-    const fin = (keep, lost) => { if (dead) return; dead = true; const mute = !got && sent.trim(); if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
+    /* 中文夾英文：英文念完切回中文多停的那一下縮短（beta/say-gap.js）。ms 照收到的長度算，語速和斷線接續才不會偏。關掉：localStorage nt_gap=0 */
+    const give = p => { if (p.length) onAudio(bytesToB64(new Uint8Array(p.buffer, p.byteOffset, p.byteLength)), null); };
+    const spill = () => { if (gc) { const g = gc; gc = null; give(g.end()); } };
+    const fin = (keep, lost) => { if (dead) return; dead = true; spill(); const mute = !got && sent.trim(); if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
       free(keep); if (mute || lost) { Log.add('念稿', '這段沒念出來：' + sent.slice(0, 20), true); try { if (NET.f && NET.f('dead', lost || '念稿沒有聲音')) return; } catch (e) {} err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); } onFinal(); };
     const snd = o => { try { w.send(JSON.stringify(o)); } catch (e) {} };
     const put = o => ready ? snd(o) : q.push(o);
@@ -1185,7 +1208,7 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
     const rest = () => { if (!ms) return sent; let n = Math.floor(ms * (rate || 0.0045)), i = 0; for (; i < sent.length && n > 0; i++) if (/\S/.test(sent[i])) n--; if (i >= sent.length) return '';
       let k = i; while (k > 0 && !/[，。！？；,!?;\n]/.test(sent[k - 1])) k--; return sent.slice(k); };
     const again = msg => { if (dead) return; if (re && !ready) { re = false; POOL.noRe(); tries = Math.max(0, tries - 1); } if (tries >= 6) { fin(false, msg); return; }
-      const t = rest(); sent = t; chars = cnt(t); ms = 0; odd = null; ready = false; q = []; id = QW.tid(); free(false);
+      spill(); const t = rest(); sent = t; chars = cnt(t); ms = 0; odd = null; ready = false; q = []; id = QW.tid(); free(false);
       if (ended && cnt(t) < 2) { fin(); return; }
       if (t) q.push({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); if (ended) q.push({ header: QW.hdr('finish-task', id), payload: { input: {} } });
       const d = [0, 500, 1000, 2000, 3000, 4000][tries++]; Log.add('念稿', '連線斷了，第 ' + tries + ' 次接回去' + (t ? '，從「' + t.slice(0, 12) + '」接著念' : ''), true);
@@ -1195,7 +1218,8 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
     const link = () => { unq = POOL.get(sock => { unq = null; w = sock; if (dead) { const o = w; w = null; POOL.park(o); return; } prewarm(); re = !!sock.__used; sock.__used = true; watch(re ? 2500 : 6000, '念稿沒有開始');
       w.onmessage = e => { if (dead) return;
         if (typeof e.data !== 'string') { let u = new Uint8Array(e.data); if (odd) { const v = new Uint8Array(u.length + 1); v[0] = odd; v.set(u, 1); u = v; odd = null; } if (u.length & 1) { odd = u[u.length - 1]; u = u.subarray(0, u.length - 1); } if (!u.length) return;
-          if (!ready) return; if (!got) clearTimeout(wd); got++; ms += u.length / 48; onAudio(bytesToB64(u), null); return; }
+          if (!ready) return; if (!got) clearTimeout(wd); got++; ms += u.length / 48;
+          if (!gc && LS.get('nt_gap', '1') !== '0' && gapNeed(sent)) gc = GAPCUT(); if (gc) give(gc.push(new Int16Array(u.slice().buffer))); else onAudio(bytesToB64(u), null); return; }
         let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {}; if (h.task_id && h.task_id !== id) return;   /* 同一條連線上一段的尾巴 */
         if (h.event === 'task-started') { ready = true; clearTimeout(wd); if (sent.trim()) watch(8000, '字送了沒有聲音'); q.forEach(snd); q = []; }
         else if (h.event === 'task-finished') fin(true);
@@ -1213,7 +1237,7 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
     const ship = () => { if (!pend) return; let t = pend; pend = '';
       if (PRON.on()) { let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} const raw = t; t = sayHang(t, sj + SAIDCX); SAIDCX = (SAIDCX + raw).slice(-300);
         /* 讀音比開工單晚到（第一格的 pron 跟字一起來）：還沒送過字，而且這句真的用得到，就換一張新的工單 */
-        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { ready = false; q = []; id = QW.tid(); pv = -1; free(false); link(); } }
+        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { ready = false; q = []; id = QW.tid(); pv = -1; gc = null; free(false); link(); } }
       sent += t; if (ready && !got) watch(8000, '字送了沒有聲音'); chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },

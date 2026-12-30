@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "隱函數微分和對數微分",
- "re": "隱函數(微分|求導)?|隱微分|對數微分(法)?|implicit differentiation|logarithmic differentiation|x ?的 ?x ?次方",
+ "re": "隱函數(微分|求導)?|隱微分|對數微分(法)?|implicit differentiation|logarithmic differentiation|x的x次方",
  "gives": [
   "不解出 y 也能求斜率",
   "對數微分"
