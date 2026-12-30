@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "組織結構",
- "re": "組織(結構|架構|設計)|功能(式|型|別)(組織|結構)|事業部(制|組織)?|矩陣(式|型)?(組織|結構)|organi[sz]ation(al)? ?structure|divisional|matrix ?(organization|structure)",
+ "re": "組織(結構|架構|設計)|功能(式|型|別)(組織|結構)|事業部(制|組織)?|矩陣(式|型)?(組織|結構)|organi[sz]ation(al)?structure|divisional|matrix(organization|structure)",
  "gives": [
   "功能式和事業部差在哪",
   "矩陣式為什麼有兩個主管",

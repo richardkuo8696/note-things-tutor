@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "目標設定和目標管理",
- "re": "目標設定(理論)?|目標管理|management ?by ?objectives|MBO|goal ?setting|SMART(原則)?",
+ "re": "目標設定(理論)?|目標管理|managementbyobjectives|MBO|goalsetting|SMART(原則)?",
  "gives": [
   "什麼樣的目標有用",
   "SMART 是什麼",

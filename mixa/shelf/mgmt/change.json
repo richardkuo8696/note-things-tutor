@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "組織變革",
- "re": "組織變革|變革管理|(change|resistance) ?(management|to ?change)|變革阻力|抗拒(改變|變革)|解凍|再凍結|力場分析|勒溫|Lewin",
+ "re": "組織變革|變革管理|(change|resistance)(management|tochange)|變革阻力|抗拒(改變|變革)|解凍|再凍結|力場分析|勒溫|Lewin",
  "gives": [
   "為什麼大家會反對改變",
   "解凍改變再凍結",

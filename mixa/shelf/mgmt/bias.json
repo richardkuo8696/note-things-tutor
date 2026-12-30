@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "決策偏誤",
- "re": "決策(的)?(偏誤|偏差|陷阱)|認知(偏誤|偏差)|錨定(效應|偏誤)?|確認偏誤|沉沒成本(謬誤|效應)?|承諾升高|cognitive ?bias|anchoring|confirmation ?bias|sunk ?cost",
+ "re": "決策(的)?(偏誤|偏差|陷阱)|認知(偏誤|偏差)|錨定(效應|偏誤)?|確認偏誤|沉沒成本(謬誤|效應)?|承諾升高|cognitivebias|anchoring|confirmationbias|sunkcost",
  "gives": [
   "錨定是什麼",
   "為什麼捨不得停損",

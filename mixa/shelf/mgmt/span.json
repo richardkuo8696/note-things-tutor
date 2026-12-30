@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "授權、集權、分權和控制幅度",
- "re": "控制幅度|管理幅度|span ?of ?control|集權|分權|授權|decentrali[sz]ation|centrali[sz]ation|delegation|扁平(式|化)?(組織)?|高聳(式)?(組織)?",
+ "re": "控制幅度|管理幅度|spanofcontrol|集權|分權|授權|decentrali[sz]ation|centrali[sz]ation|delegation|扁平(式|化)?(組織)?|高聳(式)?(組織)?",
  "gives": [
   "一個主管該帶幾個人",
   "集權和分權差在哪",

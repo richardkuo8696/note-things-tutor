@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "循序搜尋和二分搜尋",
- "re": "(循序|線性|二分|折半)(式)?(搜尋|查找|找法)|二元搜尋(?!樹)|二分法(找|搜)|binary ?search(?! ?tree)|(sequential|linear) search|\\bbisect",
+ "re": "(循序|線性|二分|折半)(式)?(搜尋|查找|找法)|二元搜尋(?!樹)|二分法(找|搜)|binarysearch(?!tree)|(sequential|linear) search|\\bbisect",
  "gives": [
   "二分搜尋為什麼快、什麼時候能用",
   "自己寫出 low、high、mid",

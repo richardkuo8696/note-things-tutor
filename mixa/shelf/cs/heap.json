@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "堆積：放進去和拿出來",
- "re": "堆積|優先(權)?佇列|(max|min|binary)[- ]?heap|heap ?sort|priority queue",
+ "re": "堆積|優先(權)?佇列|(max|min|binary)[- ]?heap|heapsort|priority queue",
  "gives": [
   "最大堆積怎麼放、怎麼拿",
   "堆積怎麼存進陣列",
