@@ -76,16 +76,806 @@
       "讓它也穿過三角玻璃，你猜會看到什麼？淡一點的彩虹嗎？"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>白光燈泡</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        12
+       ],
+       "y": [
+        0,
+        6.4
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           4.4,
+           3.6
+          ],
+          [
+           6.2,
+           3.6
+          ],
+          [
+           5.3,
+           5.2
+          ]
+         ],
+         "color": "藍",
+         "op": "1-S*2"
+        }
+       ],
+       "curves": [
+        {
+         "x": "7+.7*t",
+         "y": "5.9-.55*(t*(1-h)+floor(t+.001)*h)",
+         "t": [
+          0,
+          4.99
+         ],
+         "color": "黑",
+         "w": 7,
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "x": "11.05+.8*(t%1)",
+         "y": "5.2-1.75*floor(t/3)+.42*(floor(t)%3)*(1+.5*floor(t/3)-.25*(floor(t)%3))/(t%1<.93)",
+         "t": [
+          0,
+          "min(9,3+(q-1)*3)"
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "min(S*2-3,q)"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          1.4,
+          4.4
+         ],
+         "to": [
+          "1.4+3.4*min(1,b)",
+          4.4
+         ],
+         "color": "灰",
+         "w": 5,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          5.6,
+          4.3
+         ],
+         "to": [
+          "5.6+(2.72-5.6)*max(0,b-1)",
+          "4.3-2.3*max(0,b-1)"
+         ],
+         "color": "#d93a2f",
+         "w": 4,
+         "op": "min(1-S*2,1-T)"
+        },
+        {
+         "from": [
+          5.6,
+          4.3
+         ],
+         "to": [
+          "5.6+(5.81-5.6)*max(0,b-1)",
+          "4.3-2.3*max(0,b-1)"
+         ],
+         "color": "#4fb84f",
+         "w": 4,
+         "op": "min(1-S*2,1-T)"
+        },
+        {
+         "from": [
+          5.6,
+          4.3
+         ],
+         "to": [
+          "5.6+(9.94-5.6)*max(0,b-1)",
+          "4.3-2.3*max(0,b-1)"
+         ],
+         "color": "#7b3fc4",
+         "w": 4,
+         "op": "min(1-S*2,1-T)"
+        },
+        {
+         "from": [
+          5.6,
+          4.3
+         ],
+         "to": [
+          "5.6+(3.34-5.6)*max(0,b-1)",
+          "4.3-2.3*max(0,b-1)"
+         ],
+         "color": "#e0322b",
+         "w": 4,
+         "op": "min(1-S*2,T*(L-0))"
+        },
+        {
+         "from": [
+          5.6,
+          4.3
+         ],
+         "to": [
+          "5.6+(7.72-5.6)*max(0,b-1)",
+          "4.3-2.3*max(0,b-1)"
+         ],
+         "color": "#1fb5c9",
+         "w": 4,
+         "op": "min(1-S*2,T*(L-1))"
+        },
+        {
+         "from": [
+          5.6,
+          4.3
+         ],
+         "to": [
+          "5.6+(9.06-5.6)*max(0,b-1)",
+          "4.3-2.3*max(0,b-1)"
+         ],
+         "color": "#5a4be0",
+         "w": 4,
+         "op": "min(1-S*2,T*(L-2))"
+        },
+        {
+         "from": [
+          5.6,
+          4.3
+         ],
+         "to": [
+          "5.6+(9.68-5.6)*max(0,b-1)",
+          "4.3-2.3*max(0,b-1)"
+         ],
+         "color": "#8a3fd0",
+         "w": 4,
+         "op": "min(1-S*2,T*(L-3))"
+        },
+        {
+         "from": [
+          1,
+          3.7
+         ],
+         "to": [
+          1,
+          5.1
+         ],
+         "color": "#f08bb0",
+         "w": 34,
+         "op": "min(T,1-S*2)"
+        },
+        {
+         "from": [
+          2.2,
+          "Y"
+         ],
+         "to": [
+          10.2,
+          "Y"
+         ],
+         "color": "#1c1c24",
+         "w": 84,
+         "op": "max(T,S)"
+        },
+        {
+         "from": [
+          2.2,
+          "Y"
+         ],
+         "to": [
+          3.09,
+          "Y"
+         ],
+         "color": "#d93a2f",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          3.09,
+          "Y"
+         ],
+         "to": [
+          3.98,
+          "Y"
+         ],
+         "color": "#e8762c",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          3.98,
+          "Y"
+         ],
+         "to": [
+          4.87,
+          "Y"
+         ],
+         "color": "#f0b41f",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          4.87,
+          "Y"
+         ],
+         "to": [
+          5.76,
+          "Y"
+         ],
+         "color": "#c5cf2f",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          5.76,
+          "Y"
+         ],
+         "to": [
+          6.64,
+          "Y"
+         ],
+         "color": "#4fb84f",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          6.64,
+          "Y"
+         ],
+         "to": [
+          7.53,
+          "Y"
+         ],
+         "color": "#2fb3a6",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          7.53,
+          "Y"
+         ],
+         "to": [
+          8.42,
+          "Y"
+         ],
+         "color": "#3577d8",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          8.42,
+          "Y"
+         ],
+         "to": [
+          9.31,
+          "Y"
+         ],
+         "color": "#4f4bd0",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          9.31,
+          "Y"
+         ],
+         "to": [
+          10.2,
+          "Y"
+         ],
+         "color": "#7b3fc4",
+         "w": 80,
+         "op": "max(1-T-S*9+min(0,b*2-3),sin(3.14*g)*.5,Q*.25)"
+        },
+        {
+         "from": [
+          3.34,
+          "Y-0.5"
+         ],
+         "to": [
+          3.34,
+          "Y+0.5"
+         ],
+         "color": "#e0322b",
+         "w": 7,
+         "op": "L-0"
+        },
+        {
+         "from": [
+          7.72,
+          "Y-0.5"
+         ],
+         "to": [
+          7.72,
+          "Y+0.5"
+         ],
+         "color": "#1fb5c9",
+         "w": 7,
+         "op": "L-1"
+        },
+        {
+         "from": [
+          9.06,
+          "Y-0.5"
+         ],
+         "to": [
+          9.06,
+          "Y+0.5"
+         ],
+         "color": "#5a4be0",
+         "w": 7,
+         "op": "L-2"
+        },
+        {
+         "from": [
+          9.68,
+          "Y-0.5"
+         ],
+         "to": [
+          9.68,
+          "Y+0.5"
+         ],
+         "color": "#8a3fd0",
+         "w": 7,
+         "op": "L-3"
+        },
+        {
+         "from": [
+          "5.6+-2.26*((u+0.00)%1)",
+          "4.3-2.3*((u+0.00)%1)"
+         ],
+         "to": [
+          "5.6+-2.26*((u+0.00)%1)",
+          "4.3-2.3*((u+0.00)%1)"
+         ],
+         "color": "#e0322b",
+         "w": 24,
+         "op": "min(D,1-S*2)"
+        },
+        {
+         "from": [
+          "5.6+2.12*((u+0.27)%1)",
+          "4.3-2.3*((u+0.27)%1)"
+         ],
+         "to": [
+          "5.6+2.12*((u+0.27)%1)",
+          "4.3-2.3*((u+0.27)%1)"
+         ],
+         "color": "#1fb5c9",
+         "w": 24,
+         "op": "min(D,1-S*2)"
+        },
+        {
+         "from": [
+          "5.6+3.46*((u+0.54)%1)",
+          "4.3-2.3*((u+0.54)%1)"
+         ],
+         "to": [
+          "5.6+3.46*((u+0.54)%1)",
+          "4.3-2.3*((u+0.54)%1)"
+         ],
+         "color": "#5a4be0",
+         "w": 24,
+         "op": "min(D,1-S*2)"
+        },
+        {
+         "from": [
+          "5.6+4.08*((u+0.81)%1)",
+          "4.3-2.3*((u+0.81)%1)"
+         ],
+         "to": [
+          "5.6+4.08*((u+0.81)%1)",
+          "4.3-2.3*((u+0.81)%1)"
+         ],
+         "color": "#8a3fd0",
+         "w": 24,
+         "op": "min(D,1-S*2)"
+        },
+        {
+         "from": [
+          "7.35+.7*n",
+          "6.2-.55*n"
+         ],
+         "to": [
+          "7.35+.7*n",
+          "6.2-.55*n"
+         ],
+         "color": "藍",
+         "w": 26,
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "from": [
+          "8.4-1.5*F",
+          "4.6-.9*F"
+         ],
+         "to": [
+          "7.6-4*F",
+          "4.2-1.9*F"
+         ],
+         "color": "#e0322b",
+         "w": 9,
+         "arrow": true,
+         "op": "min(F*3,3-F*3,1-abs(S-1)*2)*9"
+        },
+        {
+         "from": [
+          2.2,
+          3.2
+         ],
+         "to": [
+          10.2,
+          3.2
+         ],
+         "color": "#1c1c24",
+         "w": 84,
+         "op": "min(S*2-3,q)"
+        },
+        {
+         "from": [
+          5.06,
+          "3.2-0.5"
+         ],
+         "to": [
+          5.06,
+          "3.2+0.5"
+         ],
+         "color": "#f2b90f",
+         "w": 10,
+         "op": "min(S*2-3,q)"
+        },
+        {
+         "from": [
+          2.2,
+          1.3
+         ],
+         "to": [
+          10.2,
+          1.3
+         ],
+         "color": "#1c1c24",
+         "w": 84,
+         "op": "min(S*2-3,q-1)"
+        },
+        {
+         "from": [
+          3.03,
+          "1.3-0.5"
+         ],
+         "to": [
+          3.03,
+          "1.3+0.5"
+         ],
+         "color": "#e0322b",
+         "w": 7,
+         "op": "min(S*2-3,q-1)"
+        },
+        {
+         "from": [
+          5.09,
+          "1.3-0.5"
+         ],
+         "to": [
+          5.09,
+          "1.3+0.5"
+         ],
+         "color": "#f2b90f",
+         "w": 7,
+         "op": "min(S*2-3,q-1)"
+        },
+        {
+         "from": [
+          7.31,
+          "1.3-0.5"
+         ],
+         "to": [
+          7.31,
+          "1.3+0.5"
+         ],
+         "color": "#35c06a",
+         "w": 7,
+         "op": "min(S*2-3,q-1)"
+        },
+        {
+         "from": [
+          8.73,
+          "1.3-0.5"
+         ],
+         "to": [
+          8.73,
+          "1.3+0.5"
+         ],
+         "color": "#4457e0",
+         "w": 7,
+         "op": "min(S*2-3,q-1)"
+        },
+        {
+         "from": [
+          2.6799999999999997,
+          "z"
+         ],
+         "to": [
+          9.08,
+          "z"
+         ],
+         "color": "#fff3c4",
+         "w": 34,
+         "op": "min(S*2-3,N)"
+        },
+        {
+         "from": [
+          3.03,
+          "z-0.75"
+         ],
+         "to": [
+          3.03,
+          "z+0.75"
+         ],
+         "color": "#e0322b",
+         "w": 5,
+         "op": "min(S*2-3,N)*(1-.6*B)"
+        },
+        {
+         "from": [
+          5.09,
+          "z-0.75"
+         ],
+         "to": [
+          5.09,
+          "z+0.75"
+         ],
+         "color": "#f2b90f",
+         "w": 5,
+         "op": "min(S*2-3,N)*(1-.6*B)"
+        },
+        {
+         "from": [
+          7.31,
+          "z-0.75"
+         ],
+         "to": [
+          7.31,
+          "z+0.75"
+         ],
+         "color": "#35c06a",
+         "w": 5,
+         "op": "min(S*2-3,N)*(1-.6*B)"
+        },
+        {
+         "from": [
+          8.73,
+          "z-0.75"
+         ],
+         "to": [
+          8.73,
+          "z+0.75"
+         ],
+         "color": "#4457e0",
+         "w": 5,
+         "op": "min(S*2-3,N)*(1-.6*B)"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          1.1,
+          4.4
+         ],
+         "name": "燈泡",
+         "size": 100,
+         "op": "min(1-T,1-S*2)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          8.6,
+          4.6
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 52,
+         "op": "min(Q,1-S*2)"
+        },
+        {
+         "at": [
+          1,
+          3.2
+         ],
+         "t": "氫氣燈",
+         "color": "#d05a88",
+         "size": 22,
+         "op": "min(T,1-S*2)"
+        },
+        {
+         "at": [
+          3.34,
+          "Y-.95"
+         ],
+         "t": "656",
+         "color": "黑",
+         "size": 20,
+         "op": "min(k,1-S*.9)"
+        },
+        {
+         "at": [
+          7.72,
+          "Y-.95"
+         ],
+         "t": "486",
+         "color": "黑",
+         "size": 20,
+         "op": "min(k,1-S*.9)"
+        },
+        {
+         "at": [
+          9.06,
+          "Y-.95"
+         ],
+         "t": "434",
+         "color": "黑",
+         "size": 20,
+         "op": "min(k,1-S*.9)"
+        },
+        {
+         "at": [
+          9.83,
+          "Y-.95"
+         ],
+         "t": "410",
+         "color": "黑",
+         "size": 20,
+         "op": "min(k,1-S*.9)"
+        },
+        {
+         "at": [
+          1.2,
+          "Y"
+         ],
+         "t": "氫",
+         "color": "黑",
+         "size": 28,
+         "op": "S*2-3"
+        },
+        {
+         "at": [
+          1.2,
+          3.2
+         ],
+         "t": "鈉",
+         "color": "黃",
+         "size": 28,
+         "op": "min(S*2-3,q)"
+        },
+        {
+         "at": [
+          1.2,
+          1.3
+         ],
+         "t": "氦",
+         "color": "綠",
+         "size": 28,
+         "op": "min(S*2-3,q-1)"
+        },
+        {
+         "at": [
+          5.06,
+          2.27
+         ],
+         "t": "589",
+         "color": "黃",
+         "size": 20,
+         "op": "min(S*2-3,q)"
+        },
+        {
+         "at": [
+          10.45,
+          "z"
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 36,
+         "op": "min(S*2-3,N)"
+        },
+        {
+         "at": [
+          8.7,
+          3.3
+         ],
+         "t": "能階",
+         "color": "黑",
+         "size": 26,
+         "op": "min(h*2-1,1-abs(S-1)*2)"
+        }
+       ],
+       "v": {
+        "S": 0,
+        "b": 2,
+        "T": 0,
+        "Q": 0,
+        "L": 0,
+        "g": 0,
+        "k": 0,
+        "u": 0,
+        "D": 0,
+        "Y": 1.4,
+        "h": 0,
+        "n": 0,
+        "F": 0,
+        "q": 0,
+        "z": 5.2,
+        "N": 0,
+        "B": 0
+       },
+       "start": {
+        "b": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 0.5,
+         "T": 1,
+         "Q": 0,
+         "L": 0,
+         "g": 0,
+         "k": 0,
+         "u": 0,
+         "D": 0,
+         "Y": 1.4,
+         "h": 0,
+         "n": 0,
+         "F": 0,
+         "q": 0,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "T": 1,
+         "Q": 1,
+         "L": 0,
+         "g": 0,
+         "k": 0,
+         "u": 0,
+         "D": 0,
+         "Y": 1.4,
+         "h": 0,
+         "n": 0,
+         "F": 0,
+         "q": 0,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -96,16 +886,79 @@
       "這種把光照顏色排開的圖叫光譜，這幾條亮的叫譜線。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>白光燈泡</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='145' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='145' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='145' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='145' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='145' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='557.7' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>656</text><text x='239.6' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>486</text><text x='142.3' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>434</text><text x='97.4' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>410</text>",
-       "cap": "數字是波長（奈米）"
+      "g": {
+       "v": {
+        "S": 0,
+        "b": 2,
+        "T": 1,
+        "Q": 0,
+        "L": 4,
+        "g": 0,
+        "k": 0,
+        "u": 0,
+        "D": 0,
+        "Y": 1.4,
+        "h": 0,
+        "n": 0,
+        "F": 0,
+        "q": 0,
+        "z": 5.2,
+        "N": 0,
+        "B": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "T": 1,
+         "Q": 0,
+         "L": 4,
+         "g": 1,
+         "k": 0,
+         "u": 0,
+         "D": 0,
+         "Y": 1.4,
+         "h": 0,
+         "n": 0,
+         "F": 0,
+         "q": 0,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "T": 1,
+         "Q": 0,
+         "L": 4,
+         "g": 1,
+         "k": 1,
+         "u": 0,
+         "D": 0,
+         "Y": 1.4,
+         "h": 0,
+         "n": 0,
+         "F": 0,
+         "q": 0,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 2.5
+       }
+      }
      ]
     },
     {
@@ -116,29 +969,79 @@
       "電子像站在樓梯上，不像在斜坡上，只能停在某幾階，這些固定的能量叫能階。"
      ],
      "fig": {
-      "r": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
-        {
-         "id": "a",
-         "icon": "斜坡",
-         "label": "斜坡",
-         "note": "停在哪個高度都行"
-        },
-        {
-         "id": "b",
-         "icon": "樓梯",
-         "label": "樓梯",
-         "note": "只能站在某幾階"
-        }
-       ]
+      "g": {
+       "v": {
+        "S": 0,
+        "b": 2,
+        "T": 1,
+        "Q": 0,
+        "L": 4,
+        "g": 1,
+        "k": 1,
+        "u": 3,
+        "D": 1,
+        "Y": 1.4,
+        "h": 0,
+        "n": 0,
+        "F": 0,
+        "q": 0,
+        "z": 5.2,
+        "N": 0,
+        "B": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "b": 2,
+         "T": 1,
+         "Q": 0,
+         "L": 4,
+         "g": 1,
+         "k": 1,
+         "u": 3,
+         "D": 0,
+         "Y": 1.4,
+         "h": 1,
+         "n": 2,
+         "F": 1,
+         "q": 0,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "b": 2,
+         "T": 1,
+         "Q": 0,
+         "L": 4,
+         "g": 1,
+         "k": 1,
+         "u": 3,
+         "D": 0,
+         "Y": 1.4,
+         "h": 1,
+         "n": 4,
+         "F": 0,
+         "q": 0,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -149,20 +1052,77 @@
       "氦又是另一組，像每個人的指紋一樣。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>鈉燈</text><rect x='60' y='145' width='580' height='60' fill='#111' stroke='none'/><rect x='429.8' y='145' width='5' height='60' fill='#ffdb00' stroke='none'/>",
-       "cap": ""
+      "g": {
+       "v": {
+        "S": 2,
+        "b": 2,
+        "T": 1,
+        "Q": 0,
+        "L": 4,
+        "g": 1,
+        "k": 0,
+        "u": 3,
+        "D": 0,
+        "Y": 5.2,
+        "h": 1,
+        "n": 4,
+        "F": 0,
+        "q": 1,
+        "z": 5.2,
+        "N": 0,
+        "B": 0
+       },
+       "sec": 3.5
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>鈉燈</text><rect x='60' y='145' width='580' height='60' fill='#111' stroke='none'/><rect x='429.8' y='145' width='5' height='60' fill='#ffdb00' stroke='none'/><text x='60' y='240' font-size='19' text-anchor='start' fill='#333' stroke='none'>氦氣燈</text><rect x='60' y='250' width='580' height='60' fill='#111' stroke='none'/><rect x='164.1' y='250' width='5' height='60' fill='#0023ff' stroke='none'/><rect x='209.0' y='250' width='5' height='60' fill='#009eff' stroke='none'/><rect x='248.3' y='250' width='5' height='60' fill='#00ffe5' stroke='none'/><rect x='267.0' y='250' width='5' height='60' fill='#00ff66' stroke='none'/><rect x='428.0' y='250' width='5' height='60' fill='#ffdf00' stroke='none'/><rect x='577.6' y='250' width='5' height='60' fill='#fb0205' stroke='none'/>",
-        "cap": ""
+       "g": {
+        "v": {
+         "S": 2,
+         "b": 2,
+         "T": 1,
+         "Q": 0,
+         "L": 4,
+         "g": 1,
+         "k": 0,
+         "u": 3,
+         "D": 0,
+         "Y": 5.2,
+         "h": 1,
+         "n": 4,
+         "F": 0,
+         "q": 1.5,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 2,
+         "b": 2,
+         "T": 1,
+         "Q": 0,
+         "L": 4,
+         "g": 1,
+         "k": 0,
+         "u": 3,
+         "D": 0,
+         "Y": 5.2,
+         "h": 1,
+         "n": 4,
+         "F": 0,
+         "q": 2,
+         "z": 5.2,
+         "N": 0,
+         "B": 0
+        },
+        "sec": 3
        }
       }
      ]
@@ -175,13 +1135,54 @@
      ],
      "fig": {
       "g": {
-       "kind": "graph",
-       "src": "flowchart LR\n A[把光拆開] --> B[看亮線在哪些位置]\n B --> C[對照每種元素]\n C --> D[知道裡面有什麼]"
+       "v": {
+        "S": 2,
+        "b": 2,
+        "T": 1,
+        "Q": 0,
+        "L": 4,
+        "g": 1,
+        "k": 0,
+        "u": 3,
+        "D": 0,
+        "Y": 5.2,
+        "h": 1,
+        "n": 4,
+        "F": 0,
+        "q": 2,
+        "z": 1.3,
+        "N": 1,
+        "B": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 2,
+         "b": 2,
+         "T": 1,
+         "Q": 0,
+         "L": 4,
+         "g": 1,
+         "k": 0,
+         "u": 3,
+         "D": 0,
+         "Y": 5.2,
+         "h": 1,
+         "n": 4,
+         "F": 0,
+         "q": 2,
+         "z": 1.31,
+         "N": 1,
+         "B": 1
+        },
+        "sec": 3
+       }
+      }
      ],
      "ask": "一支不知道裝了什麼的燈管，把光拆開以後，看到656、486、434、410奈米的線，另外在589奈米附近還有一條很亮的黃線。裡面可能有哪些元素？",
      "qt": "val",
@@ -218,34 +1219,551 @@
       "你猜，電子從第三階掉到第二階，會發生什麼事？"
      ],
      "fig": {
-      "l": {
-       "kind": "levels",
-       "levels": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        12
+       ],
+       "y": [
+        -14.6,
+        1.2
+       ],
+       "eq": false,
+       "axes": false,
+       "curves": [
         {
-         "label": "n=1",
-         "E": -13.6
+         "x": "2+4.4*(t%1)",
+         "y": "-13.6/(floor(t)+5)^2/(t%1<.9)",
+         "t": [
+          0,
+          "max(.01,M*9)"
+         ],
+         "color": "灰",
+         "w": 3,
+         "op": "M"
         },
         {
-         "label": "n=2",
-         "E": -3.4
+         "x": "7+5.4*u+t",
+         "y": "-2.45+0.42*cos(6.2832*t/0.36)*2.718^(-(t/.75)^2)",
+         "t": [
+          -1.5,
+          1.5
+         ],
+         "color": "#e0322b",
+         "w": 6,
+         "op": "min(u*9,9-u*9)"
         },
         {
-         "label": "n=3",
-         "E": -1.51
+         "x": "7+5.4*w+t",
+         "y": "-8.5+1.3*cos(6.2832*t/0.12)*2.718^(-(t/.75)^2)",
+         "t": [
+          -1.5,
+          1.5
+         ],
+         "color": "#7b3fc4",
+         "w": 6,
+         "op": "min(w*9,9-w*9)"
         },
         {
-         "label": "n=4",
-         "E": -0.85
+         "x": "7.6+t",
+         "y": "-2.9+.3*cos(6.2832*t/1.4-g*15)",
+         "t": [
+          0,
+          4
+         ],
+         "color": "#e0322b",
+         "w": 7,
+         "op": "W"
+        },
+        {
+         "x": "7.6+t",
+         "y": "-9.5+.9*cos(6.2832*t/.26)",
+         "t": [
+          0,
+          4
+         ],
+         "color": "#7b3fc4",
+         "w": 4,
+         "op": "V"
+        },
+        {
+         "x": "8.6-4*k+t",
+         "y": "-6.5+1.3*cos(6.2832*t/0.28)*2.718^(-(t/.75)^2)",
+         "t": [
+          -1.5,
+          1.5
+         ],
+         "color": "#8a8a95",
+         "w": 6,
+         "op": "min(k*9,9-k*4)*(k<1.6)"
+        },
+        {
+         "x": "8.6-3.2*min(1,j)+t",
+         "y": "-10.5+1.3*cos(6.2832*t/0.12)*2.718^(-(t/.75)^2)",
+         "t": [
+          -1.5,
+          1.5
+         ],
+         "color": "#7b3fc4",
+         "w": 6,
+         "op": "min(j*9,9-j*9)"
         }
        ],
-       "unit": "eV"
+       "segs": [
+        {
+         "from": [
+          2,
+          -13.6
+         ],
+         "to": [
+          6.4,
+          -13.6
+         ],
+         "color": "黑",
+         "w": 7,
+         "op": "L-0"
+        },
+        {
+         "from": [
+          2,
+          -3.4
+         ],
+         "to": [
+          6.4,
+          -3.4
+         ],
+         "color": "黑",
+         "w": 7,
+         "op": "L-1"
+        },
+        {
+         "from": [
+          2,
+          -1.51
+         ],
+         "to": [
+          6.4,
+          -1.51
+         ],
+         "color": "黑",
+         "w": 7,
+         "op": "L-2"
+        },
+        {
+         "from": [
+          2,
+          -0.85
+         ],
+         "to": [
+          6.4,
+          -0.85
+         ],
+         "color": "黑",
+         "w": 7,
+         "op": "L-3"
+        },
+        {
+         "from": [
+          2,
+          0
+         ],
+         "to": [
+          6.4,
+          0
+         ],
+         "color": "紅",
+         "w": 3,
+         "dash": true,
+         "op": "Z"
+        },
+        {
+         "from": [
+          5.6,
+          "min(0,n)-.1"
+         ],
+         "to": [
+          5.6,
+          -0.05
+         ],
+         "color": "紅",
+         "w": 7,
+         "arrow": true,
+         "op": "min(Z,-n*2-1)"
+        },
+        {
+         "from": [
+          4.2,
+          "n+10.2*max(0,j-1)"
+         ],
+         "to": [
+          4.2,
+          "n+10.2*max(0,j-1)"
+         ],
+         "color": "藍",
+         "w": 32,
+         "op": "q"
+        },
+        {
+         "from": [
+          5.9,
+          -3.4
+         ],
+         "to": [
+          5.9,
+          -1.51
+         ],
+         "color": "橘",
+         "w": 9,
+         "op": "g"
+        },
+        {
+         "from": [
+          5.9,
+          -13.6
+         ],
+         "to": [
+          5.9,
+          -3.4
+         ],
+         "color": "紫",
+         "w": 9,
+         "op": "f"
+        },
+        {
+         "from": [
+          7.6,
+          -3.2
+         ],
+         "to": [
+          11,
+          -3.2
+         ],
+         "color": "#1c1c24",
+         "w": 70,
+         "op": "H"
+        },
+        {
+         "from": [
+          8.18,
+          -3.45
+         ],
+         "to": [
+          8.18,
+          -2.95
+         ],
+         "color": "#e0322b",
+         "w": 9,
+         "op": "H"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          1.85,
+          -13.6
+         ],
+         "t": "第一階 −13.6",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "L-0"
+        },
+        {
+         "at": [
+          1.85,
+          -3.4
+         ],
+         "t": "第二階 −3.4",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "L-1"
+        },
+        {
+         "at": [
+          1.85,
+          -1.51
+         ],
+         "t": "第三階 −1.51",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "L-2"
+        },
+        {
+         "at": [
+          6.55,
+          -0.85
+         ],
+         "t": "第四階 −0.85",
+         "color": "黑",
+         "size": 24,
+         "anchor": "start",
+         "op": "L-3"
+        },
+        {
+         "at": [
+          6.6,
+          0.15
+         ],
+         "t": "完全離開",
+         "color": "紅",
+         "size": 22,
+         "anchor": "start",
+         "op": "Z"
+        },
+        {
+         "at": [
+          5.1,
+          -1.9
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 44,
+         "op": "Q"
+        },
+        {
+         "at": [
+          6.1,
+          -2.2
+         ],
+         "t": "差 1.89",
+         "color": "橘",
+         "size": 28,
+         "anchor": "start",
+         "op": "g*2-1"
+        },
+        {
+         "at": [
+          6.1,
+          -11
+         ],
+         "t": "差 10.2",
+         "color": "紫",
+         "size": 28,
+         "anchor": "start",
+         "op": "f"
+        },
+        {
+         "at": [
+          9.7,
+          -1.6
+         ],
+         "t": "1240 ÷ 1.89 ＝ 656 奈米",
+         "color": "紅",
+         "size": 28,
+         "op": "min(W,1-H,9-g*10,1-V)"
+        },
+        {
+         "at": [
+          9.7,
+          -1.6
+         ],
+         "t": "1240 ÷ 1.89 ＝ ？",
+         "color": "黑",
+         "size": 28,
+         "op": "min(W,g*10-9)"
+        },
+        {
+         "at": [
+          9.7,
+          -2
+         ],
+         "t": "算出來 656，看到的也是 656",
+         "color": "黑",
+         "size": 26,
+         "op": "H"
+        },
+        {
+         "at": [
+          8.18,
+          -3.95
+         ],
+         "t": "656",
+         "color": "紅",
+         "size": 24,
+         "op": "H"
+        },
+        {
+         "at": [
+          9.7,
+          -7.6
+         ],
+         "t": "1240 ÷ 10.2 ＝ 122 奈米",
+         "color": "紫",
+         "size": 28,
+         "op": "V"
+        },
+        {
+         "at": [
+          9.7,
+          -4.8
+         ],
+         "t": "紅光 656",
+         "color": "紅",
+         "size": 24,
+         "op": "min(W,V)"
+        },
+        {
+         "at": [
+          6.6,
+          -13.6
+         ],
+         "t": "基態",
+         "color": "綠",
+         "size": 28,
+         "anchor": "start",
+         "op": "min(G,2-j)"
+        },
+        {
+         "at": [
+          8.6,
+          -4.6
+         ],
+         "t": "太少，跳不上去",
+         "color": "黑",
+         "size": 24,
+         "op": "min(k*2,1-B)"
+        },
+        {
+         "at": [
+          8.6,
+          -8.7
+         ],
+         "t": "剛好 10.2",
+         "color": "紫",
+         "size": 24,
+         "op": "min(j*4,1-B)"
+        },
+        {
+         "at": [
+          9,
+          -6
+         ],
+         "t": "上面 − 下面 ＝ 光子能量",
+         "color": "黑",
+         "size": 28,
+         "op": "B"
+        },
+        {
+         "at": [
+          9,
+          -8
+         ],
+         "t": "1240 ÷ 能量 ＝ 波長",
+         "color": "黑",
+         "size": 28,
+         "op": "B-1"
+        }
+       ],
+       "v": {
+        "L": 4,
+        "M": 0,
+        "n": -3.4,
+        "q": 0,
+        "Z": 0,
+        "Q": 0,
+        "g": 0,
+        "u": 0,
+        "W": 0,
+        "H": 0,
+        "f": 0,
+        "w": 0,
+        "V": 0,
+        "G": 0,
+        "k": 0,
+        "j": 0,
+        "B": 0
+       },
+       "start": {
+        "L": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "y": [
+         -4,
+         0.6
+        ],
+        "v": {
+         "L": 4,
+         "M": 1,
+         "n": -3.4,
+         "q": 0,
+         "Z": 0,
+         "Q": 0,
+         "g": 0,
+         "u": 0,
+         "W": 0,
+         "H": 0,
+         "f": 0,
+         "w": 0,
+         "V": 0,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 3.5
+       }
+      },
+      {
+       "g": {
+        "y": [
+         -4.4,
+         1
+        ],
+        "v": {
+         "L": 4,
+         "M": 1,
+         "n": 0.3,
+         "q": 1,
+         "Z": 1,
+         "Q": 0,
+         "g": 0,
+         "u": 0,
+         "W": 0,
+         "H": 0,
+         "f": 0,
+         "w": 0,
+         "V": 0,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 1,
+         "n": -1.51,
+         "q": 1,
+         "Z": 0,
+         "Q": 1,
+         "g": 0,
+         "u": 0,
+         "W": 0,
+         "H": 0,
+         "f": 0,
+         "w": 0,
+         "V": 0,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -255,39 +1773,55 @@
       "−1.51減掉−3.4，差1.89電子伏特，這顆光子就剛好帶1.89。"
      ],
      "fig": {
-      "l": {
-       "kind": "levels",
-       "levels": [
-        {
-         "label": "n=1",
-         "E": -13.6
-        },
-        {
-         "label": "n=2",
-         "E": -3.4
-        },
-        {
-         "label": "n=3",
-         "E": -1.51
-        },
-        {
-         "label": "n=4",
-         "E": -0.85
-        }
-       ],
-       "unit": "eV",
-       "transitions": [
-        [
-         "n=3",
-         "n=2",
-         "1.89 eV"
-        ]
-       ]
+      "g": {
+       "v": {
+        "L": 4,
+        "M": 1,
+        "n": -3.4,
+        "q": 1,
+        "Z": 0,
+        "Q": 0,
+        "g": 0,
+        "u": 1,
+        "W": 0,
+        "H": 0,
+        "f": 0,
+        "w": 0,
+        "V": 0,
+        "G": 0,
+        "k": 0,
+        "j": 0,
+        "B": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 1,
+         "n": -3.4,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 1,
+         "u": 1,
+         "W": 0,
+         "H": 0,
+         "f": 0,
+         "w": 0,
+         "V": 0,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 2.5
+       }
+      }
      ],
      "calc": [
       [
@@ -305,44 +1839,103 @@
       "算出來的跟看到的一樣，表示電子真的是一階一階的。"
      ],
      "fig": {
-      "d": {
-       "kind": "derive",
-       "steps": [
-        {
-         "l": "\\lambda",
-         "r": "\\dfrac{1240}{1.89}",
-         "note": "波長（奈米）約 1240 ÷ 能量"
-        }
-       ]
+      "g": {
+       "v": {
+        "L": 4,
+        "M": 1,
+        "n": -3.4,
+        "q": 1,
+        "Z": 0,
+        "Q": 0,
+        "g": 1,
+        "u": 1,
+        "W": 1,
+        "H": 0,
+        "f": 0,
+        "w": 0,
+        "V": 0,
+        "G": 0,
+        "k": 0,
+        "j": 0,
+        "B": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
       {
-       "d": {
-        "kind": "derive",
-        "steps": [
-         {
-          "l": "\\lambda",
-          "r": "\\dfrac{1240}{1.89}",
-          "note": "波長（奈米）約 1240 ÷ 能量"
-         },
-         {
-          "r": "656",
-          "op": "\\approx",
-          "note": "奈米，紅色"
-         }
-        ]
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 1,
+         "n": -3.4,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 0.5,
+         "u": 1,
+         "W": 1,
+         "H": 0,
+         "f": 0,
+         "w": 0,
+         "V": 0,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 2.5
        }
       },
       {
-       "s": {
-        "kind": "svg",
-        "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='557.7' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>656</text><text x='239.6' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>486</text><text x='142.3' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>434</text><text x='97.4' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>410</text>",
-        "cap": "數字是波長（奈米）"
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 1,
+         "n": -3.4,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 0.5,
+         "u": 1,
+         "W": 0,
+         "H": 1,
+         "f": 0,
+         "w": 0,
+         "V": 0,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 2.5
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 1,
+         "n": -1.51,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 0,
+         "u": 1,
+         "W": 0,
+         "H": 1,
+         "f": 0,
+         "w": 0,
+         "V": 0,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 2.5
+       }
+      }
      ],
      "calc": [
       [
@@ -360,46 +1953,107 @@
       "要跳上去，得吃一顆能量剛好的光子，太少不行，多一點也不行。"
      ],
      "fig": {
-      "l": {
-       "kind": "levels",
-       "levels": [
-        {
-         "label": "n=1",
-         "E": -13.6
-        },
-        {
-         "label": "n=2",
-         "E": -3.4
-        },
-        {
-         "label": "n=3",
-         "E": -1.51
-        },
-        {
-         "label": "n=4",
-         "E": -0.85
-        }
+      "g": {
+       "y": [
+        -14.6,
+        1.2
        ],
-       "unit": "eV",
-       "transitions": [
-        [
-         "n=2",
-         "n=1",
-         "10.2 eV"
-        ],
-        [
-         "n=3",
-         "n=2",
-         "1.89 eV"
-        ]
-       ]
+       "v": {
+        "L": 4,
+        "M": 0,
+        "n": -13.6,
+        "q": 1,
+        "Z": 0,
+        "Q": 0,
+        "g": 0,
+        "u": 1,
+        "W": 0,
+        "H": 0,
+        "f": 1,
+        "w": 1,
+        "V": 0,
+        "G": 0,
+        "k": 0,
+        "j": 0,
+        "B": 0
+       },
+       "sec": 4.5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 0,
+         "n": -13.6,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 0,
+         "u": 1,
+         "W": 1,
+         "H": 0,
+         "f": 1,
+         "w": 1,
+         "V": 1,
+         "G": 0,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 0,
+         "n": -13.6,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 0,
+         "u": 1,
+         "W": 0,
+         "H": 0,
+         "f": 0,
+         "w": 1,
+         "V": 0,
+         "G": 1,
+         "k": 0,
+         "j": 0,
+         "B": 0
+        },
+        "sec": 2.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 0,
+         "n": -13.6,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 0,
+         "u": 1,
+         "W": 0,
+         "H": 0,
+         "f": 0,
+         "w": 1,
+         "V": 0,
+         "G": 1,
+         "k": 2,
+         "j": 2,
+         "B": 0
+        },
+        "sec": 6.5
+       }
+      }
      ],
      "calc": [
       [
@@ -419,39 +2073,55 @@
       "要問顏色，再拿1240去除。"
      ],
      "fig": {
-      "l": {
-       "kind": "levels",
-       "levels": [
-        {
-         "label": "n=1",
-         "E": -13.6
-        },
-        {
-         "label": "n=2",
-         "E": -3.4
-        },
-        {
-         "label": "n=3",
-         "E": -1.51
-        },
-        {
-         "label": "n=4",
-         "E": -0.85
-        }
-       ],
-       "unit": "eV",
-       "transitions": [
-        [
-         "n=4",
-         "n=2",
-         "?"
-        ]
-       ]
+      "g": {
+       "v": {
+        "L": 4,
+        "M": 0,
+        "n": -11.71,
+        "q": 1,
+        "Z": 0,
+        "Q": 0,
+        "g": 1,
+        "u": 1,
+        "W": 0,
+        "H": 0,
+        "f": 0,
+        "w": 1,
+        "V": 0,
+        "G": 0,
+        "k": 2,
+        "j": 2,
+        "B": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "L": 4,
+         "M": 0,
+         "n": -13.6,
+         "q": 1,
+         "Z": 0,
+         "Q": 0,
+         "g": 1,
+         "u": 1,
+         "W": 0,
+         "H": 0,
+         "f": 0,
+         "w": 1,
+         "V": 0,
+         "G": 0,
+         "k": 2,
+         "j": 2,
+         "B": 2
+        },
+        "sec": 3.5
+       }
+      }
      ],
      "ask": "電子從第四階掉到第二階，放出的光子能量是多少電子伏特？這個光的波長，比656奈米長還是短？",
      "qt": "val",
@@ -490,15 +2160,956 @@
       "線索在陽光裡。陽光穿過三角玻璃，你會覺得是一條完整的彩虹。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>太陽光</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        12
+       ],
+       "y": [
+        0,
+        6.4
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           6.1,
+           4.4
+          ],
+          [
+           7.3,
+           4.4
+          ],
+          [
+           6.7,
+           5.5
+          ]
+         ],
+         "color": "藍",
+         "op": "1-S*2"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          4.6,
+          4.9
+         ],
+         "r": 1,
+         "color": "紫",
+         "op": "min(G,1-S*2)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "9.9+1.7*(t%1)",
+         "y": "4+.62*floor(t)*(1.25-.1*floor(t))/(t%1<.9)",
+         "t": [
+          0,
+          3.99
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "min(M,1-S*2)"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          1.7,
+          4.9
+         ],
+         "to": [
+          "1.7+5*min(1,b)",
+          4.9
+         ],
+         "color": "#e6b93c",
+         "w": 9,
+         "op": "min(b*9,1-S*2)"
+        },
+        {
+         "from": [
+          6.7,
+          4.9
+         ],
+         "to": [
+          "6.7+2*max(0,b-1)*0-4.5*max(0,b-1)",
+          "4.9-2.9*max(0,b-1)"
+         ],
+         "color": "#d93a2f",
+         "w": 4,
+         "op": "min(b*2-2,1-S*2)"
+        },
+        {
+         "from": [
+          6.7,
+          4.9
+         ],
+         "to": [
+          "6.7+3.5*max(0,b-1)",
+          "4.9-2.9*max(0,b-1)"
+         ],
+         "color": "#7b3fc4",
+         "w": 4,
+         "op": "min(b*2-2,1-S*2)"
+        },
+        {
+         "from": [
+          2.2,
+          1.45
+         ],
+         "to": [
+          3.09,
+          1.45
+         ],
+         "color": "#d93a2f",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          3.09,
+          1.45
+         ],
+         "to": [
+          3.98,
+          1.45
+         ],
+         "color": "#e8762c",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          3.98,
+          1.45
+         ],
+         "to": [
+          4.87,
+          1.45
+         ],
+         "color": "#f0b41f",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          4.87,
+          1.45
+         ],
+         "to": [
+          5.76,
+          1.45
+         ],
+         "color": "#c5cf2f",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          5.76,
+          1.45
+         ],
+         "to": [
+          6.64,
+          1.45
+         ],
+         "color": "#4fb84f",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          6.64,
+          1.45
+         ],
+         "to": [
+          7.53,
+          1.45
+         ],
+         "color": "#2fb3a6",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          7.53,
+          1.45
+         ],
+         "to": [
+          8.42,
+          1.45
+         ],
+         "color": "#3577d8",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          8.42,
+          1.45
+         ],
+         "to": [
+          9.31,
+          1.45
+         ],
+         "color": "#4f4bd0",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          9.31,
+          1.45
+         ],
+         "to": [
+          10.2,
+          1.45
+         ],
+         "color": "#7b3fc4",
+         "w": 80,
+         "op": "min(b*2-3,1-S*2)"
+        },
+        {
+         "from": [
+          2.6,
+          0.95
+         ],
+         "to": [
+          2.6,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-0,1-S*2)"
+        },
+        {
+         "from": [
+          3.5,
+          0.95
+         ],
+         "to": [
+          3.5,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-1,1-S*2)"
+        },
+        {
+         "from": [
+          4.3,
+          0.95
+         ],
+         "to": [
+          4.3,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-2,1-S*2)"
+        },
+        {
+         "from": [
+          5.7,
+          0.95
+         ],
+         "to": [
+          5.7,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-3,1-S*2)"
+        },
+        {
+         "from": [
+          6.5,
+          0.95
+         ],
+         "to": [
+          6.5,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-4,1-S*2)"
+        },
+        {
+         "from": [
+          7.3,
+          0.95
+         ],
+         "to": [
+          7.3,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-5,1-S*2)"
+        },
+        {
+         "from": [
+          8.4,
+          0.95
+         ],
+         "to": [
+          8.4,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-6,1-S*2)"
+        },
+        {
+         "from": [
+          9.5,
+          0.95
+         ],
+         "to": [
+          9.5,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 5,
+         "op": "min(D-7,1-S*2)"
+        },
+        {
+         "from": [
+          5.06,
+          0.95
+         ],
+         "to": [
+          5.06,
+          1.95
+         ],
+         "color": "#141418",
+         "w": 9,
+         "op": "min(N,1-S*2)"
+        },
+        {
+         "from": [
+          "1.7+5*((u+0.00)%1)",
+          5.25
+         ],
+         "to": [
+          "1.7+5*((u+0.00)%1)",
+          5.25
+         ],
+         "color": "#d93a2f",
+         "w": 22,
+         "op": "min(u*9,1-S*2)"
+        },
+        {
+         "from": [
+          "1.7+5*((u+0.33)%1)",
+          4.550000000000001
+         ],
+         "to": [
+          "1.7+5*((u+0.33)%1)",
+          4.550000000000001
+         ],
+         "color": "#35a060",
+         "w": 22,
+         "op": "min(u*9,1-S*2)"
+        },
+        {
+         "from": [
+          "1.7+2.9*(u%1)",
+          4.9
+         ],
+         "to": [
+          "1.7+2.9*(u%1)",
+          4.9
+         ],
+         "color": "#f2b90f",
+         "w": 22,
+         "op": "min(u*9,1-S*2)"
+        },
+        {
+         "from": [
+          "4.6+2.4*Z*1",
+          "4.9+2*Z*0"
+         ],
+         "to": [
+          "4.6+2.4*Z*1",
+          "4.9+2*Z*0"
+         ],
+         "color": "#f2b90f",
+         "w": 22,
+         "op": "min(Z*4,4.4-Z*4,1-S*2)"
+        },
+        {
+         "from": [
+          "4.6+2.4*Z*0.5",
+          "4.9+2*Z*0.87"
+         ],
+         "to": [
+          "4.6+2.4*Z*0.5",
+          "4.9+2*Z*0.87"
+         ],
+         "color": "#f2b90f",
+         "w": 22,
+         "op": "min(Z*4,4.4-Z*4,1-S*2)"
+        },
+        {
+         "from": [
+          "4.6+2.4*Z*-0.5",
+          "4.9+2*Z*0.87"
+         ],
+         "to": [
+          "4.6+2.4*Z*-0.5",
+          "4.9+2*Z*0.87"
+         ],
+         "color": "#f2b90f",
+         "w": 22,
+         "op": "min(Z*4,4.4-Z*4,1-S*2)"
+        },
+        {
+         "from": [
+          "4.6+2.4*Z*-1",
+          "4.9+2*Z*0"
+         ],
+         "to": [
+          "4.6+2.4*Z*-1",
+          "4.9+2*Z*0"
+         ],
+         "color": "#f2b90f",
+         "w": 22,
+         "op": "min(Z*4,4.4-Z*4,1-S*2)"
+        },
+        {
+         "from": [
+          "4.6+2.4*Z*-0.5",
+          "4.9+2*Z*-0.87"
+         ],
+         "to": [
+          "4.6+2.4*Z*-0.5",
+          "4.9+2*Z*-0.87"
+         ],
+         "color": "#f2b90f",
+         "w": 22,
+         "op": "min(Z*4,4.4-Z*4,1-S*2)"
+        },
+        {
+         "from": [
+          "4.6+2.4*Z*0.5",
+          "4.9+2*Z*-0.87"
+         ],
+         "to": [
+          "4.6+2.4*Z*0.5",
+          "4.9+2*Z*-0.87"
+         ],
+         "color": "#f2b90f",
+         "w": 22,
+         "op": "min(Z*4,4.4-Z*4,1-S*2)"
+        },
+        {
+         "from": [
+          10.75,
+          "n+1"
+         ],
+         "to": [
+          10.75,
+          "n+1"
+         ],
+         "color": "藍",
+         "w": 28,
+         "op": "min(M,1-S*2)"
+        },
+        {
+         "from": [
+          2.2,
+          5
+         ],
+         "to": [
+          10.2,
+          5
+         ],
+         "color": "#1c1c24",
+         "w": 84,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          5.06,
+          "5-0.5"
+         ],
+         "to": [
+          5.06,
+          "5+0.5"
+         ],
+         "color": "#f2b90f",
+         "w": 10,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          2.2,
+          3.1
+         ],
+         "to": [
+          3.09,
+          3.1
+         ],
+         "color": "#d93a2f",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          3.09,
+          3.1
+         ],
+         "to": [
+          3.98,
+          3.1
+         ],
+         "color": "#e8762c",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          3.98,
+          3.1
+         ],
+         "to": [
+          4.87,
+          3.1
+         ],
+         "color": "#f0b41f",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          4.87,
+          3.1
+         ],
+         "to": [
+          5.76,
+          3.1
+         ],
+         "color": "#c5cf2f",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          5.76,
+          3.1
+         ],
+         "to": [
+          6.64,
+          3.1
+         ],
+         "color": "#4fb84f",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          6.64,
+          3.1
+         ],
+         "to": [
+          7.53,
+          3.1
+         ],
+         "color": "#2fb3a6",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          7.53,
+          3.1
+         ],
+         "to": [
+          8.42,
+          3.1
+         ],
+         "color": "#3577d8",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          8.42,
+          3.1
+         ],
+         "to": [
+          9.31,
+          3.1
+         ],
+         "color": "#4f4bd0",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          9.31,
+          3.1
+         ],
+         "to": [
+          10.2,
+          3.1
+         ],
+         "color": "#7b3fc4",
+         "w": 80,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          5.06,
+          2.55
+         ],
+         "to": [
+          5.06,
+          3.65
+         ],
+         "color": "#141418",
+         "w": 10,
+         "op": "S*2-1"
+        },
+        {
+         "from": [
+          5.06,
+          4.4
+         ],
+         "to": [
+          5.06,
+          3.8
+         ],
+         "color": "紅",
+         "w": 4,
+         "dash": true,
+         "op": "min(S*2-1,max(H,W))"
+        },
+        {
+         "from": [
+          2.4,
+          0.5
+         ],
+         "to": [
+          5.0,
+          0.5
+         ],
+         "color": "黑",
+         "w": 6,
+         "op": "min(S*2-1,V,1-W)"
+        },
+        {
+         "from": [
+          2.4,
+          1.9
+         ],
+         "to": [
+          5.0,
+          1.9
+         ],
+         "color": "黑",
+         "w": 6,
+         "op": "min(S*2-1,V,1-W)"
+        },
+        {
+         "from": [
+          7.4,
+          0.5
+         ],
+         "to": [
+          10.0,
+          0.5
+         ],
+         "color": "黑",
+         "w": 6,
+         "op": "min(S*2-1,V,1-W)"
+        },
+        {
+         "from": [
+          7.4,
+          1.9
+         ],
+         "to": [
+          10.0,
+          1.9
+         ],
+         "color": "黑",
+         "w": 6,
+         "op": "min(S*2-1,V,1-W)"
+        },
+        {
+         "from": [
+          3.7,
+          1.75
+         ],
+         "to": [
+          3.7,
+          "1.75-1.1*j"
+         ],
+         "color": "黃",
+         "w": 9,
+         "arrow": true,
+         "op": "min(S*2-1,V,1-W)"
+        },
+        {
+         "from": [
+          8.7,
+          0.65
+         ],
+         "to": [
+          8.7,
+          ".65+1.1*j"
+         ],
+         "color": "黑",
+         "w": 9,
+         "arrow": true,
+         "op": "min(S*2-1,V,1-W)"
+        },
+        {
+         "from": [
+          2.2,
+          3.1
+         ],
+         "to": [
+          10.2,
+          3.1
+         ],
+         "color": "#1c1c24",
+         "w": 84,
+         "op": "W"
+        },
+        {
+         "from": [
+          5.359999999999999,
+          2.6
+         ],
+         "to": [
+          5.359999999999999,
+          3.6
+         ],
+         "color": "#f2b90f",
+         "w": 9,
+         "op": "W"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          1.1,
+          4.9
+         ],
+         "name": "太陽",
+         "size": 130,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          "2+7.6*max(0,Y)",
+          1.35
+         ],
+         "name": "望遠鏡",
+         "size": 90,
+         "op": "min(W,1)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          4.6,
+          6.2
+         ],
+         "t": "比較冷的氣體",
+         "color": "紫",
+         "size": 22,
+         "op": "min(G,1-S*2)"
+        },
+        {
+         "at": [
+          6.2,
+          3.1
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 56,
+         "op": "min(Q,1-S*2)"
+        },
+        {
+         "at": [
+          10.75,
+          6.25
+         ],
+         "t": "能階",
+         "color": "黑",
+         "size": 24,
+         "op": "min(M,1-S*2)"
+        },
+        {
+         "at": [
+          5.06,
+          0.45
+         ],
+         "t": "589 不見了",
+         "color": "黑",
+         "size": 24,
+         "op": "min(N,1-S*2)"
+        },
+        {
+         "at": [
+          1.5,
+          5
+         ],
+         "t": "鈉燈",
+         "color": "黃",
+         "size": 24,
+         "anchor": "end",
+         "op": "S*2-1"
+        },
+        {
+         "at": [
+          1.5,
+          3.1
+         ],
+         "t": "穿過鈉",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "min(S*2-1,1-W*2)"
+        },
+        {
+         "at": [
+          1.5,
+          3.1
+         ],
+         "t": "太陽",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "W*2-1"
+        },
+        {
+         "at": [
+          5.3,
+          1.2
+         ],
+         "t": "掉下來，放出",
+         "color": "黃",
+         "size": 22,
+         "op": "min(S*2-1,V,1-W)",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          10.2,
+          1.2
+         ],
+         "t": "跳上去，吃掉",
+         "color": "黑",
+         "size": 22,
+         "op": "min(S*2-1,V,1-W)",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          10.95,
+          5
+         ],
+         "t": "發射",
+         "color": "黑",
+         "size": 26,
+         "anchor": "start",
+         "op": "min(S*2-1,V-1)"
+        },
+        {
+         "at": [
+          10.95,
+          3.1
+         ],
+         "t": "吸收",
+         "color": "黑",
+         "size": 26,
+         "anchor": "start",
+         "op": "min(S*2-1,V-1)"
+        },
+        {
+         "at": [
+          "2+7.6*max(0,Y)",
+          0.25
+         ],
+         "t": "{1868+27*max(0,Y)|0} 年",
+         "color": "黑",
+         "size": 28,
+         "op": "W"
+        },
+        {
+         "at": [
+          5.359999999999999,
+          1.95
+         ],
+         "t": "沒對上，是新元素？",
+         "color": "紅",
+         "size": 26,
+         "op": "min(W,1-Y*2)"
+        },
+        {
+         "at": [
+          5.359999999999999,
+          1.95
+         ],
+         "t": "氦",
+         "color": "綠",
+         "size": 34,
+         "op": "Y*2-1"
+        }
+       ],
+       "v": {
+        "S": 0,
+        "b": 0,
+        "D": 0,
+        "M": 0,
+        "G": 0,
+        "u": 0,
+        "N": 0,
+        "Z": 0,
+        "n": 3,
+        "Q": 1,
+        "H": 0,
+        "V": 0,
+        "j": 0,
+        "W": 0,
+        "Y": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "D": 0,
+         "M": 0,
+         "G": 0,
+         "u": 0,
+         "N": 0,
+         "Z": 0,
+         "n": 3,
+         "Q": 0,
+         "H": 0,
+         "V": 0,
+         "j": 0,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      }
      ]
     },
     {
@@ -509,16 +3120,73 @@
       "先記住一件事：電子只能待在幾個固定的能量，叫做能階。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>太陽光（只畫幾條）</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='429.8' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#111' stroke='none'/>",
-       "cap": ""
+      "g": {
+       "v": {
+        "S": 0,
+        "b": 2,
+        "D": 8,
+        "M": 0,
+        "G": 0,
+        "u": 0,
+        "N": 0,
+        "Z": 0,
+        "n": 3,
+        "Q": 0,
+        "H": 0,
+        "V": 0,
+        "j": 0,
+        "W": 0,
+        "Y": 0
+       },
+       "sec": 4.5
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "D": 8,
+         "M": 0,
+         "G": 0,
+         "u": 0,
+         "N": 0,
+         "Z": 0,
+         "n": 3,
+         "Q": 1,
+         "H": 0,
+         "V": 0,
+         "j": 0,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 2
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "D": 8,
+         "M": 1,
+         "G": 0,
+         "u": 0,
+         "N": 0,
+         "Z": 0,
+         "n": 3.71,
+         "Q": 0,
+         "H": 0,
+         "V": 0,
+         "j": 0,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 3.5
+       }
+      }
      ]
     },
     {
@@ -530,33 +3198,95 @@
       "電子掉回來也會放光，可是往四面八方亂飛，直直過來的就少了。"
      ],
      "fig": {
-      "l": {
-       "kind": "levels",
-       "levels": [
-        {
-         "label": "底下",
-         "E": 0
-        },
-        {
-         "label": "上面",
-         "E": 2.1
-        }
-       ],
-       "transitions": [
-        [
-         "底下",
-         "上面",
-         "吸收 2.1 eV"
-        ]
-       ],
-       "unit": "eV"
+      "g": {
+       "v": {
+        "S": 0,
+        "b": 2,
+        "D": 0,
+        "M": 0,
+        "G": 1,
+        "u": 2,
+        "N": 0,
+        "Z": 0,
+        "n": 3.71,
+        "Q": 0,
+        "H": 0,
+        "V": 0,
+        "j": 0,
+        "W": 0,
+        "Y": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "D": 0,
+         "M": 1,
+         "G": 1,
+         "u": 3,
+         "N": 0.5,
+         "Z": 0,
+         "n": 4.3,
+         "Q": 0,
+         "H": 0,
+         "V": 0,
+         "j": 0,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "D": 0,
+         "M": 1,
+         "G": 1,
+         "u": 4,
+         "N": 1,
+         "Z": 0,
+         "n": 3,
+         "Q": 0,
+         "H": 0,
+         "V": 0,
+         "j": 0,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "b": 2,
+         "D": 0,
+         "M": 1,
+         "G": 1,
+         "u": 6,
+         "N": 1,
+         "Z": 1.1,
+         "n": 3,
+         "Q": 0,
+         "H": 0,
+         "V": 0,
+         "j": 0,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      }
      ],
      "calc": [
       [
@@ -573,16 +3303,73 @@
       "所以亮線叫發射光譜，暗線叫吸收光譜，都可以拿來認元素。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>鈉燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='429.8' y='40' width='5' height='60' fill='#ffdb00' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>白光穿過冷的鈉氣體</text><rect x='60.0' y='145' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='145' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='145' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='145' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='145' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='145' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='145' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='145' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='145' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='145' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='145' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='145' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='145' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='145' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='145' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='145' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='145' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='145' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='145' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='145' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='145' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='145' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='145' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='145' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='145' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='145' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='145' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='145' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='145' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='145' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='145' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='145' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='145' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='145' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='145' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='145' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='145' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='145' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='145' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='145' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='145' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='145' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='145' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='145' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='145' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='145' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='145' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='145' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='145' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='145' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='145' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='429.8' y='145' width='5' height='60' fill='#111' stroke='none'/><text x='432.3' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>589</text>",
-       "cap": "數字是波長（奈米）"
+      "g": {
+       "v": {
+        "S": 1,
+        "b": 2,
+        "D": 0,
+        "M": 1,
+        "G": 1,
+        "u": 0,
+        "N": 1,
+        "Z": 1.1,
+        "n": 3,
+        "Q": 0,
+        "H": 1,
+        "V": 0,
+        "j": 0,
+        "W": 0,
+        "Y": 0
+       },
+       "sec": 3.5
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "b": 2,
+         "D": 0,
+         "M": 1,
+         "G": 1,
+         "u": 0,
+         "N": 1,
+         "Z": 1.1,
+         "n": 3,
+         "Q": 0,
+         "H": 1,
+         "V": 1,
+         "j": 1,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "b": 2,
+         "D": 0,
+         "M": 1,
+         "G": 1,
+         "u": 0,
+         "N": 1,
+         "Z": 1.1,
+         "n": 3,
+         "Q": 0,
+         "H": 1,
+         "V": 2,
+         "j": 1,
+         "W": 0,
+         "Y": 0
+        },
+        "sec": 2.5
+       }
+      }
      ]
     },
     {
@@ -592,23 +3379,51 @@
       "他們說是新元素，取名叫氦，過了二十七年，才在地球上找到它。"
      ],
      "fig": {
-      "t": {
-       "kind": "timeline",
-       "items": [
-        {
-         "t": "1868 年",
-         "label": "太陽的光裡有一條不認識的黃線"
-        },
-        {
-         "t": "1895 年",
-         "label": "在地球上找到氦"
-        }
-       ]
+      "g": {
+       "v": {
+        "S": 1,
+        "b": 2,
+        "D": 0,
+        "M": 1,
+        "G": 1,
+        "u": 0,
+        "N": 1,
+        "Z": 1.1,
+        "n": 3,
+        "Q": 0,
+        "H": 0,
+        "V": 0,
+        "j": 1,
+        "W": 1,
+        "Y": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "b": 2,
+         "D": 0,
+         "M": 1,
+         "G": 1,
+         "u": 0,
+         "N": 1,
+         "Z": 1.1,
+         "n": 3,
+         "Q": 0,
+         "H": 0,
+         "V": 0,
+         "j": 1,
+         "W": 1,
+         "Y": 1
+        },
+        "sec": 5
+       }
+      }
      ],
      "calc": [
       [

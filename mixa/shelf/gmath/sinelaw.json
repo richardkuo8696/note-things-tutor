@@ -327,7 +327,7 @@
          "color": "黑",
          "size": 24,
          "anchor": "start",
-         "op": "min(A*2-1,1-h*2)"
+         "op": "min(A*2-1,1-h*2,1-k*2)"
         },
         {
          "at": [

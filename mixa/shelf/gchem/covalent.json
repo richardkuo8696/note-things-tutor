@@ -65,16 +65,460 @@
       "旁邊那個氯也是7個，也缺1個。兩個都缺，你猜怎麼辦？"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='200' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='191' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='209' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='191' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='209' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='160' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='160' cy='189' r='6' fill='#2f6fd6' stroke='none'/><circle cx='240' cy='180' r='6' fill='#2f6fd6' stroke='none'/><text x='500' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='491' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='509' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='491' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='509' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='540' cy='171' r='6' fill='#e0662a' stroke='none'/><circle cx='540' cy='189' r='6' fill='#e0662a' stroke='none'/><circle cx='460' cy='180' r='6' fill='#e0662a' stroke='none'/><text x='200' y='290' font-size='20' text-anchor='middle' fill='#2f6fd6' stroke='none'>外層 7 個</text><text x='500' y='290' font-size='20' text-anchor='middle' fill='#e0662a' stroke='none'>外層 7 個</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "axes": false,
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "circles": [
+        {
+         "c": [
+          "(4.8-a)",
+          4.2
+         ],
+         "r": 0.95,
+         "color": "綠",
+         "fill": true,
+         "op": "1-w"
+        },
+        {
+         "c": [
+          "(9.2+a)",
+          4.2
+         ],
+         "r": 0.95,
+         "color": "#1d6b3a",
+         "fill": true,
+         "op": "1-w"
+        },
+        {
+         "c": [
+          "(4.8-a)",
+          4.2
+         ],
+         "r": 2.2,
+         "color": "灰",
+         "op": "(1-w)*k"
+        },
+        {
+         "c": [
+          "(9.2+a)",
+          4.2
+         ],
+         "r": 2.2,
+         "color": "灰",
+         "op": "(1-w)*k"
+        },
+        {
+         "c": [
+          "(4.8-a)+2.2-1.6*s",
+          "4.2+.24-.24*m"
+         ],
+         "r": 0.2,
+         "color": "綠",
+         "fill": true,
+         "op": "k*(1-w)"
+        },
+        {
+         "c": [
+          "(9.2+a)-2.2+1.6*m*0-u",
+          "4.2-.24"
+         ],
+         "r": 0.2,
+         "color": "#1d6b3a",
+         "fill": true,
+         "op": "k*(1-w)"
+        },
+        {
+         "c": [
+          "(4.8-a)",
+          4.2
+         ],
+         "r": 2.6,
+         "color": "藍",
+         "op": "l"
+        },
+        {
+         "c": [
+          "(9.2+a)",
+          4.2
+         ],
+         "r": 2.6,
+         "color": "藍",
+         "op": "r"
+        },
+        {
+         "c": [
+          8,
+          4.2
+         ],
+         "r": 1,
+         "color": "紅",
+         "fill": true,
+         "op": "w*o"
+        },
+        {
+         "c": [
+          "8-2.05-3.4*h",
+          4.2
+         ],
+         "r": 0.62,
+         "color": "灰",
+         "fill": true,
+         "op": "w"
+        },
+        {
+         "c": [
+          "8+2.05+3.4*h",
+          4.2
+         ],
+         "r": 0.62,
+         "color": "灰",
+         "fill": true,
+         "op": "w*o"
+        },
+        {
+         "c": [
+          "5.95-3.4*h+.95",
+          4.37
+         ],
+         "r": 0.15,
+         "color": "灰",
+         "fill": true,
+         "op": "w"
+        },
+        {
+         "c": [
+          "10.05+3.4*h-.95",
+          4.37
+         ],
+         "r": 0.15,
+         "color": "灰",
+         "fill": true,
+         "op": "w*o"
+        },
+        {
+         "c": [
+          7,
+          4.03
+         ],
+         "r": 0.15,
+         "color": "紅",
+         "fill": true,
+         "op": "w*o"
+        },
+        {
+         "c": [
+          9,
+          4.03
+         ],
+         "r": 0.15,
+         "color": "紅",
+         "fill": true,
+         "op": "w*o"
+        },
+        {
+         "c": [
+          8,
+          5.7
+         ],
+         "r": 0.62,
+         "color": "藍",
+         "op": "q"
+        },
+        {
+         "c": [
+          8,
+          2.7
+         ],
+         "r": 0.62,
+         "color": "藍",
+         "op": "q"
+        },
+        {
+         "c": [
+          "(4.8-a)+2.2",
+          4.2
+         ],
+         "r": 0.42,
+         "color": "紅",
+         "op": "j*(1-w)"
+        },
+        {
+         "c": [
+          "(9.2+a)-2.2",
+          4.2
+         ],
+         "r": 0.42,
+         "color": "紅",
+         "op": "g*(1-w)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "(4.8-a)+2.2*cos((1.5708*floor(floor(t)/2)+1.5708+(floor(t)-2*floor(floor(t)/2)-.5)*.36))",
+         "y": "(4.2+2.2*sin((1.5708*floor(floor(t)/2)+1.5708+(floor(t)-2*floor(floor(t)/2)-.5)*.36)))/((t-floor(t)<.975)*(floor(t)<n))",
+         "t": [
+          0.0001,
+          6.0001
+         ],
+         "color": "綠",
+         "w": 20,
+         "op": "k*(1-w)"
+        },
+        {
+         "x": "(9.2+a)-2.2*cos((1.5708*floor(floor(t)/2)+1.5708+(floor(t)-2*floor(floor(t)/2)-.5)*.36))",
+         "y": "(4.2+2.2*sin((1.5708*floor(floor(t)/2)+1.5708+(floor(t)-2*floor(floor(t)/2)-.5)*.36)))/((t-floor(t)<.975))",
+         "t": [
+          0.0001,
+          6.0001
+         ],
+         "color": "#1d6b3a",
+         "w": 20,
+         "op": "k*(1-w)"
+        },
+        {
+         "x": "7.82+.36*(floor(t)-2*floor(floor(t)/2))",
+         "y": "(5.7-3*floor(floor(t)/2))/((t-floor(t)<.983))",
+         "t": [
+          0.0001,
+          4.0001
+         ],
+         "color": "紅",
+         "w": 15,
+         "op": "w*o"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          7,
+          7.3
+         ],
+         "name": "冰箱",
+         "size": 92,
+         "op": "f"
+        },
+        {
+         "at": [
+          4,
+          7.2
+         ],
+         "name": "人",
+         "size": 80,
+         "op": "f"
+        },
+        {
+         "at": [
+          10,
+          7.2
+         ],
+         "name": "學生",
+         "size": 80,
+         "op": "f"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          "(4.8-a)",
+          4.02
+         ],
+         "t": "Cl",
+         "color": "綠",
+         "size": 38,
+         "op": "1-w"
+        },
+        {
+         "at": [
+          "(9.2+a)",
+          4.02
+         ],
+         "t": "Cl",
+         "color": "#1d6b3a",
+         "size": 38,
+         "op": "1-w"
+        },
+        {
+         "at": [
+          8,
+          4.02
+         ],
+         "t": "O",
+         "color": "紅",
+         "size": 38,
+         "op": "w*o"
+        },
+        {
+         "at": [
+          "5.95-3.4*h",
+          4.02
+         ],
+         "t": "H",
+         "size": 28,
+         "op": "w"
+        },
+        {
+         "at": [
+          "10.05+3.4*h",
+          4.02
+         ],
+         "t": "H",
+         "size": 28,
+         "op": "w*o"
+        },
+        {
+         "at": [
+          "(4.8-a)",
+          1.1
+         ],
+         "t": "7 個，還缺 1 個",
+         "color": "紅",
+         "size": 28,
+         "op": "j*(1-g*0)*(1-z)"
+        },
+        {
+         "at": [
+          "(9.2+a)",
+          1.1
+         ],
+         "t": "7 個，還缺 1 個",
+         "color": "紅",
+         "size": 28,
+         "op": "g*(1-z)"
+        },
+        {
+         "at": [
+          "(4.8-a)",
+          1
+         ],
+         "t": "6 ＋ 2 ＝ 8",
+         "color": "藍",
+         "size": 32,
+         "op": "l"
+        },
+        {
+         "at": [
+          "(9.2+a)",
+          1
+         ],
+         "t": "6 ＋ 2 ＝ 8",
+         "color": "藍",
+         "size": 32,
+         "op": "r"
+        },
+        {
+         "at": [
+          8,
+          7
+         ],
+         "t": "孤對電子",
+         "color": "藍",
+         "size": 28,
+         "op": "q"
+        },
+        {
+         "at": [
+          8,
+          1
+         ],
+         "t": "外層 6 個，缺 2 個",
+         "color": "紅",
+         "size": 30,
+         "op": "w*o*h"
+        },
+        {
+         "at": [
+          "5.95-3.4*h",
+          2.9
+         ],
+         "t": "缺 1 個",
+         "size": 26,
+         "op": "w*h"
+        }
+       ],
+       "v": {
+        "p": 2.2,
+        "a": 0.0,
+        "k": 0,
+        "n": 6,
+        "s": 0,
+        "u": 0,
+        "m": 0,
+        "l": 0,
+        "r": 0,
+        "w": 0,
+        "o": 0,
+        "h": 1,
+        "q": 0,
+        "j": 0,
+        "g": 0,
+        "f": 0,
+        "z": 0
+       },
+       "sec": 3,
+       "start": {
+        "a": 3.2,
+        "p": 1
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 3.64,
+         "a": 2,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 0,
+         "o": 0,
+         "h": 1,
+         "q": 0,
+         "j": 1,
+         "g": 0,
+         "f": 0,
+         "z": 0
+        },
+        "sec": 3.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 4.68,
+         "a": 2,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 0,
+         "o": 0,
+         "h": 1,
+         "q": 0,
+         "j": 1,
+         "g": 1,
+         "f": 0,
+         "z": 0
+        },
+        "sec": 2.6
+       }
+      }
      ]
     },
     {
@@ -85,16 +529,79 @@
       "像兩個室友各出一半的錢買一台冰箱，兩個人都說家裡有冰箱。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<text x='290' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='281' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='281' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='189' r='6' fill='#2f6fd6' stroke='none'/><text x='410' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='401' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='401' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='171' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='189' r='6' fill='#e0662a' stroke='none'/><circle cx='350' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='350' cy='189' r='6' fill='#e0662a' stroke='none'/><text x='350' y='300' font-size='20' text-anchor='middle' fill='#333' stroke='none'>中間這一對，兩個都算</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "p": 5.88,
+        "a": 2,
+        "k": 1,
+        "n": 6,
+        "s": 0,
+        "u": 1.4,
+        "m": 0,
+        "l": 0,
+        "r": 0,
+        "w": 0,
+        "o": 0,
+        "h": 1,
+        "q": 0,
+        "j": 1,
+        "g": 1,
+        "f": 0,
+        "z": 1
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 7.48,
+         "a": 0,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 0,
+         "o": 0,
+         "h": 1,
+         "q": 0,
+         "j": 1,
+         "g": 1,
+         "f": 0,
+         "z": 1
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 8.44,
+         "a": 0,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 0,
+         "o": 0,
+         "h": 1,
+         "q": 0,
+         "j": 1,
+         "g": 1,
+         "f": 1,
+         "z": 1
+        },
+        "sec": 2.4
+       }
+      }
      ]
     },
     {
@@ -105,16 +612,79 @@
       "兩個原子都要靠這一對，就拆不開了，這種共用電子的連法叫共價鍵。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='290' cy='180' r='85' fill='none' stroke='#2f6fd6' stroke-width='3' stroke-dasharray='8 6'/><circle cx='410' cy='180' r='85' fill='none' stroke='#e0662a' stroke-width='3' stroke-dasharray='8 6'/><text x='290' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='281' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='281' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='189' r='6' fill='#2f6fd6' stroke='none'/><text x='410' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='401' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='401' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='171' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='189' r='6' fill='#e0662a' stroke='none'/><circle cx='350' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='350' cy='189' r='6' fill='#e0662a' stroke='none'/><text x='200' y='320' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>左邊圈起來 8 個</text><text x='500' y='320' font-size='19' text-anchor='middle' fill='#e0662a' stroke='none'>右邊圈起來 8 個</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "p": 9.48,
+        "a": 0,
+        "k": 1,
+        "n": 6,
+        "s": 0,
+        "u": 0,
+        "m": 0,
+        "l": 1,
+        "r": 0,
+        "w": 0,
+        "o": 0,
+        "h": 1,
+        "q": 0,
+        "j": 0,
+        "g": 0,
+        "f": 0,
+        "z": 1
+       },
+       "sec": 2.6
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 10.52,
+         "a": 0,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 1,
+         "w": 0,
+         "o": 0,
+         "h": 1,
+         "q": 0,
+         "j": 0,
+         "g": 0,
+         "f": 0,
+         "z": 1
+        },
+        "sec": 2.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 11.72,
+         "a": 0.5,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 0,
+         "o": 0,
+         "h": 1,
+         "q": 0,
+         "j": 0,
+         "g": 0,
+         "f": 0,
+         "z": 1
+        },
+        "sec": 3
+       }
+      }
      ],
      "calc": [
       [
@@ -131,32 +701,79 @@
       "沒有拿去共用的那幾對，叫孤對電子，水的氧上面有兩對。"
      ],
      "fig": {
-      "t": {
-       "kind": "table",
-       "head": [
-        "原子",
-        "最外層電子",
-        "還缺幾個"
-       ],
-       "rows": [
-        [
-         "氫 H",
-         "1",
-         "1"
-        ]
-       ]
+      "g": {
+       "v": {
+        "p": 12.92,
+        "a": 0,
+        "k": 1,
+        "n": 6,
+        "s": 0,
+        "u": 0,
+        "m": 0,
+        "l": 0,
+        "r": 0,
+        "w": 1,
+        "o": 0,
+        "h": 1,
+        "q": 0,
+        "j": 0,
+        "g": 0,
+        "f": 0,
+        "z": 1
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<text x='350' y='164' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='341' cy='110' r='6' fill='#2f6fd6' stroke='none'/><circle cx='359' cy='110' r='6' fill='#2f6fd6' stroke='none'/><text x='230' y='164' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>H</text><text x='470' y='164' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>H</text><circle cx='290' cy='141' r='6' fill='#2f6fd6' stroke='none'/><circle cx='290' cy='159' r='6' fill='#e0662a' stroke='none'/><circle cx='410' cy='141' r='6' fill='#2f6fd6' stroke='none'/><circle cx='410' cy='159' r='6' fill='#e0662a' stroke='none'/><circle cx='341' cy='190' r='6' fill='#2f6fd6' stroke='none'/><circle cx='359' cy='190' r='6' fill='#2f6fd6' stroke='none'/><text x='350' y='280' font-size='20' text-anchor='middle' fill='#333' stroke='none'>O 拿出 2 個，各跟一個 H 配成一對</text>",
-        "cap": "只看電子怎麼配，真的水分子是彎的"
+       "g": {
+        "v": {
+         "p": 14.12,
+         "a": 0,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 1,
+         "o": 1,
+         "h": 1,
+         "q": 0,
+         "j": 0,
+         "g": 0,
+         "f": 0,
+         "z": 1
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 15.72,
+         "a": 0,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 1,
+         "o": 1,
+         "h": 0,
+         "q": 1,
+         "j": 0,
+         "g": 0,
+         "f": 0,
+         "z": 1
+        },
+        "sec": 4
+       }
+      }
      ],
      "calc": [
       [
@@ -172,45 +789,55 @@
       "差幾個，通常就會連幾條線，這樣就猜得出誰跟誰會怎麼配。"
      ],
      "fig": {
-      "t": {
-       "kind": "table",
-       "head": [
-        "原子",
-        "最外層電子",
-        "還缺幾個"
-       ],
-       "rows": [
-        [
-         "氫 H",
-         "1",
-         "1"
-        ],
-        [
-         "碳 C",
-         "4",
-         "4"
-        ],
-        [
-         "氮 N",
-         "5",
-         "?"
-        ],
-        [
-         "氧 O",
-         "6",
-         "2"
-        ],
-        [
-         "氯 Cl",
-         "7",
-         "1"
-        ]
-       ]
+      "g": {
+       "v": {
+        "p": 17.08,
+        "a": 0,
+        "k": 1,
+        "n": 6,
+        "s": 0,
+        "u": 0,
+        "m": 0,
+        "l": 0,
+        "r": 0,
+        "w": 1,
+        "o": 1,
+        "h": 1,
+        "q": 0,
+        "j": 0,
+        "g": 0,
+        "f": 0,
+        "z": 1
+       },
+       "sec": 3.4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 18.68,
+         "a": 0,
+         "k": 1,
+         "n": 6,
+         "s": 0,
+         "u": 0,
+         "m": 0,
+         "l": 0,
+         "r": 0,
+         "w": 1,
+         "o": 1,
+         "h": 0,
+         "q": 0,
+         "j": 0,
+         "g": 0,
+         "f": 0,
+         "z": 1
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "氮原子最外層有5個電子。一個氮要跟幾個氫連在一起，才會剛好滿？氮上面還會剩下幾對沒有共用的電子？",
      "qt": "val",
@@ -246,16 +873,374 @@
       "我們照著規矩一步一步畫一次，看看只畫一條會卡在哪裡。"
      ],
      "fig": {
-      "m": {
-       "kind": "svg",
-       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>一共 16 個電子要放</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "axes": false,
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           2.8,
+           0.55
+          ],
+          [
+           13,
+           0.55
+          ],
+          [
+           13,
+           1.25
+          ],
+          [
+           2.8,
+           1.25
+          ]
+         ],
+         "color": "灰",
+         "op": "n*(1-y)",
+         "line": true
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          5.35,
+          4.2
+         ],
+         "to": [
+          6.85,
+          4.2
+         ],
+         "color": "黑",
+         "op": "max(l,0)",
+         "w": 5
+        },
+        {
+         "from": [
+          9.15,
+          4.2
+         ],
+         "to": [
+          10.65,
+          4.2
+         ],
+         "color": "黑",
+         "op": "l",
+         "w": 5
+        },
+        {
+         "from": [
+          5.35,
+          3.75
+         ],
+         "to": [
+          6.85,
+          3.75
+         ],
+         "color": "藍",
+         "op": "max(v,0)",
+         "w": 5
+        },
+        {
+         "from": [
+          9.15,
+          3.75
+         ],
+         "to": [
+          10.65,
+          3.75
+         ],
+         "color": "藍",
+         "op": "v",
+         "w": 5
+        }
+       ],
+       "curves": [
+        {
+         "x": "(3.2+.6*floor(t)+((5.85+4.3*floor(floor(t)/2))-(3.2+.6*floor(t)))*(min(1,max(0,b*4-floor(t)))))",
+         "y": "((.9+(((4.2-.2+.4*(floor(t)-2*floor(floor(t)/2))+d*(.35-.7*0)))-.9)*min(1,max(0,b*4-floor(t)))))/((t-floor(t)<.983))",
+         "t": [
+          0.0001,
+          4.0001
+         ],
+         "color": "黑",
+         "w": 19,
+         "op": "n"
+        },
+        {
+         "x": "((5.6+.6*floor(t))+(((8+(8*floor(floor(t)/4)-4)*1.2-(floor(floor(t)/2)-2*floor(floor(t)/4)<.5)*(9.6*floor(floor(t)/4)-4.8)*.21+(floor(floor(t)/2)-2*floor(floor(t)/4)<.5)*((floor(t)-2*floor(floor(t)/2))*.4-.2)))-((5.6+.6*floor(t))))*min(1,max(0,c*12-floor(t))))",
+         "y": "((.9+(((4.2+(floor(floor(t)/2)-2*floor(floor(t)/4)<.5)*1.25-(floor(floor(t)/2)-2*floor(floor(t)/4)>.5)*(.2-.4*(floor(t)-2*floor(floor(t)/2)))))-.9)*min(1,max(0,c*12-floor(t)))))/((t-floor(t)<.967))",
+         "t": [
+          0.0001,
+          8.0001
+         ],
+         "color": "紅",
+         "w": 19,
+         "op": "n"
+        },
+        {
+         "x": "((10.4+.6*floor(t))+(((4.2+7.6*floor(floor(t)/2)+(floor(t)-2*floor(floor(t)/2))*.4-.2+(d*(floor(floor(t)/2)<.5)+f*(floor(floor(t)/2)>.5))*(1.65-3.3*floor(floor(t)/2))))-((10.4+.6*floor(t))))*min(1,max(0,c*12-8-floor(t))))",
+         "y": "((.9+(((2.95+(d*(floor(floor(t)/2)<.5)+f*(floor(floor(t)/2)>.5))*.8))-.9)*min(1,max(0,c*12-8-floor(t)))))/((t-floor(t)<.983))",
+         "t": [
+          0.0001,
+          4.0001
+         ],
+         "color": "藍",
+         "w": 19,
+         "op": "n"
+        },
+        {
+         "x": "2+.5*sin(floor(t)*5)",
+         "y": "(7.6+1*(p+floor(t)*.37-floor(p+floor(t)*.37)))/((t-floor(t)<.975))",
+         "t": [
+          0.0001,
+          6.0001
+         ],
+         "color": "#8fc3ee",
+         "w": 10,
+         "op": "i"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          8,
+          4.2
+         ],
+         "r": 1.05,
+         "color": "黑",
+         "fill": true
+        },
+        {
+         "c": [
+          "4.2-1.5*s",
+          4.2
+         ],
+         "r": 1.05,
+         "color": "紅",
+         "fill": true
+        },
+        {
+         "c": [
+          "11.8+1.5*s",
+          4.2
+         ],
+         "r": 1.05,
+         "color": "紅",
+         "fill": true
+        },
+        {
+         "c": [
+          8,
+          4.2
+         ],
+         "r": 2.35,
+         "color": "藍",
+         "op": "r"
+        },
+        {
+         "c": [
+          4.2,
+          4.2
+         ],
+         "r": 1.95,
+         "color": "藍",
+         "op": "o"
+        },
+        {
+         "c": [
+          11.8,
+          4.2
+         ],
+         "r": 1.95,
+         "color": "藍",
+         "op": "u"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          2,
+          7.2
+         ],
+         "name": "汽水",
+         "size": 80,
+         "op": "i"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          8,
+          3.98
+         ],
+         "t": "C",
+         "size": 44
+        },
+        {
+         "at": [
+          "4.2-1.5*s",
+          3.98
+         ],
+         "t": "O",
+         "color": "紅",
+         "size": 44
+        },
+        {
+         "at": [
+          "11.8+1.5*s",
+          3.98
+         ],
+         "t": "O",
+         "color": "紅",
+         "size": 44
+        },
+        {
+         "at": [
+          8,
+          0.02
+         ],
+         "t": "手上還有 {16-4*b-12*c|0} 個",
+         "size": 28,
+         "op": "n*(1-y)"
+        },
+        {
+         "at": [
+          8,
+          7
+         ],
+         "t": "碳旁邊 {4+2*d+2*f|0} 個",
+         "color": "藍",
+         "size": 32,
+         "op": "r"
+        },
+        {
+         "at": [
+          4.2,
+          6.5
+         ],
+         "t": "8 個",
+         "color": "藍",
+         "size": 30,
+         "op": "o"
+        },
+        {
+         "at": [
+          11.8,
+          6.5
+         ],
+         "t": "8 個",
+         "color": "藍",
+         "size": 30,
+         "op": "u"
+        },
+        {
+         "at": [
+          8,
+          7
+         ],
+         "t": "為什麼是兩條線？",
+         "color": "灰",
+         "size": 28,
+         "op": "v*i"
+        },
+        {
+         "at": [
+          8,
+          0.7
+         ],
+         "t": "雙鍵",
+         "color": "藍",
+         "size": 32,
+         "op": "y"
+        },
+        {
+         "at": [
+          8,
+          7
+         ],
+         "t": "碳 4、氧 6、氧 6",
+         "size": 28,
+         "op": "h"
+        }
+       ],
+       "v": {
+        "p": 2.2,
+        "n": 0,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "f": 0,
+        "s": 0,
+        "r": 0,
+        "o": 0,
+        "u": 0,
+        "l": 1,
+        "v": 1,
+        "i": 1,
+        "y": 0,
+        "h": 0
+       },
+       "sec": 3,
+       "start": {
+        "p": 1
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 3.24,
+         "n": 0,
+         "b": 0,
+         "c": 0,
+         "d": 0,
+         "f": 0,
+         "s": 0,
+         "r": 0,
+         "o": 0,
+         "u": 0,
+         "l": 1,
+         "v": 0,
+         "i": 1,
+         "y": 0,
+         "h": 0
+        },
+        "sec": 2.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 4.44,
+         "n": 0,
+         "b": 0,
+         "c": 0,
+         "d": 0,
+         "f": 0,
+         "s": 1,
+         "r": 0,
+         "o": 0,
+         "u": 0,
+         "l": 0,
+         "v": 0,
+         "i": 0,
+         "y": 0,
+         "h": 0
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -266,16 +1251,73 @@
       "一條線用掉2個，兩條就是4個，手上還剩12個。"
      ],
      "fig": {
-      "m": {
-       "kind": "svg",
-       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><line x1='200' y1='170' x2='305' y2='170' stroke='#444' stroke-width='5'/><line x1='395' y1='170' x2='500' y2='170' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>用掉 4 個，還有 12 個</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "p": 5.64,
+        "n": 1,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "f": 0,
+        "s": 1,
+        "r": 0,
+        "o": 0,
+        "u": 0,
+        "l": 0,
+        "v": 0,
+        "i": 0,
+        "y": 0,
+        "h": 1
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 6.84,
+         "n": 1,
+         "b": 0,
+         "c": 0,
+         "d": 0,
+         "f": 0,
+         "s": 0,
+         "r": 0,
+         "o": 0,
+         "u": 0,
+         "l": 0.3,
+         "v": 0,
+         "i": 0,
+         "y": 0,
+         "h": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 8.44,
+         "n": 1,
+         "b": 1,
+         "c": 0,
+         "d": 0,
+         "f": 0,
+         "s": 0,
+         "r": 0,
+         "o": 0,
+         "u": 0,
+         "l": 0.3,
+         "v": 0,
+         "i": 0,
+         "y": 0,
+         "h": 0
+        },
+        "sec": 4
+       }
+      }
      ],
      "calc": [
       [
@@ -300,16 +1342,73 @@
       "手上已經一個都不剩了，怎麼辦？先想一下。"
      ],
      "fig": {
-      "m": {
-       "kind": "svg",
-       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='141' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='141' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='110' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='110' cy='179' r='6' fill='#2f6fd6' stroke='none'/><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='541' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='541' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='590' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='590' cy='179' r='6' fill='#2f6fd6' stroke='none'/><line x1='200' y1='170' x2='305' y2='170' stroke='#444' stroke-width='5'/><line x1='395' y1='170' x2='500' y2='170' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#c0392b' stroke='none'>O 都有 8 個了，C 只有 4 個</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "p": 10.44,
+        "n": 1,
+        "b": 1,
+        "c": 1,
+        "d": 0,
+        "f": 0,
+        "s": 0,
+        "r": 0,
+        "o": 0,
+        "u": 0,
+        "l": 0.3,
+        "v": 0,
+        "i": 0,
+        "y": 0,
+        "h": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 11.48,
+         "n": 1,
+         "b": 1,
+         "c": 1,
+         "d": 0,
+         "f": 0,
+         "s": 0,
+         "r": 1,
+         "o": 0,
+         "u": 0,
+         "l": 0.3,
+         "v": 0,
+         "i": 0,
+         "y": 0,
+         "h": 0
+        },
+        "sec": 2.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 12.52,
+         "n": 1,
+         "b": 1,
+         "c": 1,
+         "d": 0,
+         "f": 0,
+         "s": 0,
+         "r": 0.35,
+         "o": 0.6,
+         "u": 0.6,
+         "l": 0.3,
+         "v": 0,
+         "i": 0,
+         "y": 0,
+         "h": 0
+        },
+        "sec": 2.6
+       }
+      }
      ],
      "calc": [
       [
@@ -330,16 +1429,73 @@
       "兩邊的氧都挪一對，碳就滿8個，中間也變成兩條線，這叫雙鍵。"
      ],
      "fig": {
-      "m": {
-       "kind": "svg",
-       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='141' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='141' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='210' r='6' fill='#2f6fd6' stroke='none'/><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='541' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='541' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='210' r='6' fill='#2f6fd6' stroke='none'/><line x1='200' y1='161' x2='305' y2='161' stroke='#444' stroke-width='5'/><line x1='200' y1='179' x2='305' y2='179' stroke='#444' stroke-width='5'/><line x1='395' y1='161' x2='500' y2='161' stroke='#444' stroke-width='5'/><line x1='395' y1='179' x2='500' y2='179' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>C 和 O 都剛好 8 個</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "p": 14.12,
+        "n": 1,
+        "b": 1,
+        "c": 1,
+        "d": 1,
+        "f": 0,
+        "s": 0,
+        "r": 1,
+        "o": 0,
+        "u": 0,
+        "l": 0.3,
+        "v": 0,
+        "i": 0,
+        "y": 0,
+        "h": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 15.16,
+         "n": 1,
+         "b": 1,
+         "c": 1,
+         "d": 1,
+         "f": 0,
+         "s": 0,
+         "r": 1,
+         "o": 1,
+         "u": 0,
+         "l": 0.3,
+         "v": 0,
+         "i": 0,
+         "y": 0,
+         "h": 0
+        },
+        "sec": 2.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 16.76,
+         "n": 1,
+         "b": 1,
+         "c": 1,
+         "d": 1,
+         "f": 1,
+         "s": 0,
+         "r": 1,
+         "o": 1,
+         "u": 1,
+         "l": 0.3,
+         "v": 0.35,
+         "i": 0,
+         "y": 1,
+         "h": 0
+        },
+        "sec": 4
+       }
+      }
      ],
      "calc": [
       [
@@ -356,18 +1512,50 @@
      ],
      "fig": {
       "g": {
-       "kind": "steps",
-       "items": [
-        "外層電子全部加起來",
-        "先各連一條線",
-        "剩下的補滿外圍",
-        "中間不夠，就把外圍的一對挪進來"
-       ]
+       "v": {
+        "p": 17.96,
+        "n": 1,
+        "b": 1,
+        "c": 1,
+        "d": 1,
+        "f": 1,
+        "s": 0,
+        "r": 0,
+        "o": 0,
+        "u": 0,
+        "l": 1,
+        "v": 1,
+        "i": 0,
+        "y": 1,
+        "h": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 19.16,
+         "n": 1,
+         "b": 1,
+         "c": 1,
+         "d": 1,
+         "f": 1,
+         "s": 0,
+         "r": 1,
+         "o": 1,
+         "u": 1,
+         "l": 1,
+         "v": 1,
+         "i": 0,
+         "y": 1,
+         "h": 0
+        },
+        "sec": 3
+       }
+      }
      ],
      "ask": "氰化氫的順序是氫、碳、氮，外層電子一共10個。先各連一條線，再照同樣的方法補，碳和氮中間最後會有幾條線？",
      "qt": "do",
@@ -407,31 +1595,654 @@
       "空氣裡明明這麼多，氮氣到底為什麼這麼難跟別的東西反應？"
      ],
      "fig": {
-      "p": {
-       "kind": "pie",
-       "items": [
+      "g": {
+       "kind": "live",
+       "axes": false,
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "segs": [
         {
-         "label": "氮氣",
-         "v": 78,
-         "color": "藍"
+         "from": [
+          "8-(1.55+.12*min(1,a)+1.6*max(0,a-1))+.8",
+          "6.9+0"
+         ],
+         "to": [
+          "8+(1.55+.12*min(1,a)+1.6*max(0,a-1))-.8",
+          "6.9+0"
+         ],
+         "color": "黑",
+         "op": "f*(1-m)*(1-9*max(0,a-1))",
+         "w": 5
         },
         {
-         "label": "氧氣",
-         "v": 21,
-         "color": "紅"
+         "from": [
+          "8-(1.55+.12*min(1,a)+1.6*max(0,a-1))-.95",
+          6.9
+         ],
+         "to": [
+          "8-(1.55+.12*min(1,a)+1.6*max(0,a-1))-.95-.93*min(1,a)",
+          6.9
+         ],
+         "color": "橘",
+         "op": "f*(1-m)*min(1,a*5)*(1-3*max(0,a-1))",
+         "arrow": true,
+         "w": 8
         },
         {
-         "label": "其他",
-         "v": 1,
-         "color": "灰"
+         "from": [
+          "8+(1.55+.12*min(1,a)+1.6*max(0,a-1))+.95",
+          6.9
+         ],
+         "to": [
+          "8+(1.55+.12*min(1,a)+1.6*max(0,a-1))+.95+.93*min(1,a)",
+          6.9
+         ],
+         "color": "橘",
+         "op": "f*(1-m)*min(1,a*5)*(1-3*max(0,a-1))",
+         "arrow": true,
+         "w": 8
+        },
+        {
+         "from": [
+          "8-(1.35+.12*min(1,b)+1.6*max(0,b-1))+.8",
+          "4.4-.19"
+         ],
+         "to": [
+          "8+(1.35+.12*min(1,b)+1.6*max(0,b-1))-.8",
+          "4.4-.19"
+         ],
+         "color": "黑",
+         "op": "f*(1-m)*(1-9*max(0,b-1))",
+         "w": 5
+        },
+        {
+         "from": [
+          "8-(1.35+.12*min(1,b)+1.6*max(0,b-1))+.8",
+          "4.4+.19"
+         ],
+         "to": [
+          "8+(1.35+.12*min(1,b)+1.6*max(0,b-1))-.8",
+          "4.4+.19"
+         ],
+         "color": "黑",
+         "op": "f*(1-m)*(1-9*max(0,b-1))",
+         "w": 5
+        },
+        {
+         "from": [
+          "8-(1.35+.12*min(1,b)+1.6*max(0,b-1))-.95",
+          4.4
+         ],
+         "to": [
+          "8-(1.35+.12*min(1,b)+1.6*max(0,b-1))-.95-1.9*min(1,b)",
+          4.4
+         ],
+         "color": "橘",
+         "op": "f*(1-m)*min(1,b*5)*(1-3*max(0,b-1))",
+         "arrow": true,
+         "w": 8
+        },
+        {
+         "from": [
+          "8+(1.35+.12*min(1,b)+1.6*max(0,b-1))+.95",
+          4.4
+         ],
+         "to": [
+          "8+(1.35+.12*min(1,b)+1.6*max(0,b-1))+.95+1.9*min(1,b)",
+          4.4
+         ],
+         "color": "橘",
+         "op": "f*(1-m)*min(1,b*5)*(1-3*max(0,b-1))",
+         "arrow": true,
+         "w": 8
+        },
+        {
+         "from": [
+          "8-(1.2+.12*min(1,d)+1.6*max(0,d-1))+.8",
+          "(1.7+2.6*m)-.38"
+         ],
+         "to": [
+          "8+(1.2+.12*min(1,d)+1.6*max(0,d-1))-.8",
+          "(1.7+2.6*m)-.38"
+         ],
+         "color": "黑",
+         "op": "f*1*(1-9*max(0,d-1))",
+         "w": 5
+        },
+        {
+         "from": [
+          "8-(1.2+.12*min(1,d)+1.6*max(0,d-1))+.8",
+          "(1.7+2.6*m)+0"
+         ],
+         "to": [
+          "8+(1.2+.12*min(1,d)+1.6*max(0,d-1))-.8",
+          "(1.7+2.6*m)+0"
+         ],
+         "color": "黑",
+         "op": "f*1*(1-9*max(0,d-1))",
+         "w": 5
+        },
+        {
+         "from": [
+          "8-(1.2+.12*min(1,d)+1.6*max(0,d-1))+.8",
+          "(1.7+2.6*m)+.38"
+         ],
+         "to": [
+          "8+(1.2+.12*min(1,d)+1.6*max(0,d-1))-.8",
+          "(1.7+2.6*m)+.38"
+         ],
+         "color": "黑",
+         "op": "f*1*(1-9*max(0,d-1))",
+         "w": 5
+        },
+        {
+         "from": [
+          "8-(1.2+.12*min(1,d)+1.6*max(0,d-1))-.95",
+          "(1.7+2.6*m)"
+         ],
+         "to": [
+          "8-(1.2+.12*min(1,d)+1.6*max(0,d-1))-.95-3.6*min(1,d)",
+          "(1.7+2.6*m)"
+         ],
+         "color": "橘",
+         "op": "f*1*min(1,d*5)*(1-3*max(0,d-1))",
+         "arrow": true,
+         "w": 8
+        },
+        {
+         "from": [
+          "8+(1.2+.12*min(1,d)+1.6*max(0,d-1))+.95",
+          "(1.7+2.6*m)"
+         ],
+         "to": [
+          "8+(1.2+.12*min(1,d)+1.6*max(0,d-1))+.95+3.6*min(1,d)",
+          "(1.7+2.6*m)"
+         ],
+         "color": "橘",
+         "op": "f*1*min(1,d*5)*(1-3*max(0,d-1))",
+         "arrow": true,
+         "w": 8
+        },
+        {
+         "from": [
+          7.1,
+          3.6500000000000004
+         ],
+         "to": [
+          8.9,
+          3.6500000000000004
+         ],
+         "color": "黑",
+         "op": "q*z",
+         "w": 6
+        },
+        {
+         "from": [
+          7.1,
+          4.2
+         ],
+         "to": [
+          8.9,
+          4.2
+         ],
+         "color": "黑",
+         "op": "q*z",
+         "w": 6
+        },
+        {
+         "from": [
+          7.1,
+          4.75
+         ],
+         "to": [
+          8.9,
+          4.75
+         ],
+         "color": "黑",
+         "op": "q*z",
+         "w": 6
         }
-       ]
+       ],
+       "curves": [
+        {
+         "x": "(1+(12.6)*abs((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))-2*floor((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))/2)-1))+.17*cos(p+floor(t))",
+         "y": "((.8+(6.6)*abs((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))-2*floor((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))/2)-1))+.17*sin(p+floor(t)))/((t-floor(t)<.812)*(floor(t)<39))",
+         "t": [
+          0.0001,
+          45.0001
+         ],
+         "color": "藍",
+         "w": 15,
+         "op": "k"
+        },
+        {
+         "x": "(1+(12.6)*abs((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))-2*floor((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))/2)-1))+.17*cos(p+floor(t))",
+         "y": "((.8+(6.6)*abs((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))-2*floor((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))/2)-1))+.17*sin(p+floor(t)))/((t-floor(t)<.812)*(floor(t)>38.5))",
+         "t": [
+          0.0001,
+          45.0001
+         ],
+         "color": "紅",
+         "w": 15,
+         "op": "k"
+        },
+        {
+         "x": "(1+(12.6)*abs((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))-2*floor((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))/2)-1))-.17*cos(p+floor(t))",
+         "y": "((.8+(6.6)*abs((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))-2*floor((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))/2)-1))-.17*sin(p+floor(t)))/((t-floor(t)<.812)*(floor(t)<39))",
+         "t": [
+          0.0001,
+          45.0001
+         ],
+         "color": "藍",
+         "w": 15,
+         "op": "k"
+        },
+        {
+         "x": "(1+(12.6)*abs((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))-2*floor((p*(.5+.2*sin(9*floor(t)))+1.6*floor(t))/2)-1))-.17*cos(p+floor(t))",
+         "y": "((.8+(6.6)*abs((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))-2*floor((p*(.4-.2*sin(9*floor(t)))+.73*floor(t))/2)-1))-.17*sin(p+floor(t)))/((t-floor(t)<.812)*(floor(t)>38.5))",
+         "t": [
+          0.0001,
+          45.0001
+         ],
+         "color": "紅",
+         "w": 15,
+         "op": "k"
+        },
+        {
+         "x": "(8-(1.9+1.6*(1-w)))-1.35",
+         "y": "(4+.4*floor(t))/((t-floor(t)<.992))",
+         "t": [
+          0.0001,
+          2.0001
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "z"
+        },
+        {
+         "x": "(8-(1.9+1.6*(1-w)))+(1.35+.35*w)",
+         "y": "(4.2+.55*(floor(t)-1))/((t-floor(t)<.988))",
+         "t": [
+          0.0001,
+          3.0001
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "z*(1-q)"
+        },
+        {
+         "x": "(8+(1.9+1.6*(1-w)))+1.35",
+         "y": "(4+.4*floor(t))/((t-floor(t)<.992))",
+         "t": [
+          0.0001,
+          2.0001
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "z"
+        },
+        {
+         "x": "(8+(1.9+1.6*(1-w)))-(1.35+.35*w)",
+         "y": "(4.2+.55*(floor(t)-1))/((t-floor(t)<.988))",
+         "t": [
+          0.0001,
+          3.0001
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "z*(1-q)"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          "8-(1.55+.12*min(1,a)+1.6*max(0,a-1))",
+          6.9
+         ],
+         "r": 0.8,
+         "color": "綠",
+         "fill": true,
+         "op": "f*(1-m)"
+        },
+        {
+         "c": [
+          "8+(1.55+.12*min(1,a)+1.6*max(0,a-1))",
+          6.9
+         ],
+         "r": 0.8,
+         "color": "綠",
+         "fill": true,
+         "op": "f*(1-m)"
+        },
+        {
+         "c": [
+          "8-(1.35+.12*min(1,b)+1.6*max(0,b-1))",
+          4.4
+         ],
+         "r": 0.8,
+         "color": "紅",
+         "fill": true,
+         "op": "f*(1-m)"
+        },
+        {
+         "c": [
+          "8+(1.35+.12*min(1,b)+1.6*max(0,b-1))",
+          4.4
+         ],
+         "r": 0.8,
+         "color": "紅",
+         "fill": true,
+         "op": "f*(1-m)"
+        },
+        {
+         "c": [
+          "8-(1.2+.12*min(1,d)+1.6*max(0,d-1))",
+          "(1.7+2.6*m)"
+         ],
+         "r": 0.8,
+         "color": "藍",
+         "fill": true,
+         "op": "f*1"
+        },
+        {
+         "c": [
+          "8+(1.2+.12*min(1,d)+1.6*max(0,d-1))",
+          "(1.7+2.6*m)"
+         ],
+         "r": 0.8,
+         "color": "藍",
+         "fill": true,
+         "op": "f*1"
+        },
+        {
+         "c": [
+          "(8-(1.9+1.6*(1-w)))",
+          4.2
+         ],
+         "r": 1,
+         "color": "藍",
+         "fill": true,
+         "op": "z"
+        },
+        {
+         "c": [
+          "(8+(1.9+1.6*(1-w)))",
+          4.2
+         ],
+         "r": 1,
+         "color": "藍",
+         "fill": true,
+         "op": "z"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          14.6,
+          3
+         ],
+         "name": "人",
+         "size": 110,
+         "op": "k*(1-u)"
+        },
+        {
+         "at": [
+          14.6,
+          2.2
+         ],
+         "name": "植物",
+         "size": 120,
+         "op": "k*u"
+        },
+        {
+         "at": [
+          2.6,
+          4.3
+         ],
+         "name": "細菌",
+         "size": 80,
+         "op": "i*m"
+        },
+        {
+         "at": [
+          13.6,
+          7.1
+         ],
+         "name": "工廠",
+         "size": 110,
+         "op": "i*m"
+        },
+        {
+         "at": [
+          8,
+          7.3
+         ],
+         "name": "閃電",
+         "size": 120,
+         "op": "o"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          "8-(1.55+.12*min(1,a)+1.6*max(0,a-1))",
+          "6.9-.2"
+         ],
+         "t": "Cl",
+         "color": "綠",
+         "size": 32,
+         "op": "f*(1-m)"
+        },
+        {
+         "at": [
+          "8+(1.55+.12*min(1,a)+1.6*max(0,a-1))",
+          "6.9-.2"
+         ],
+         "t": "Cl",
+         "color": "綠",
+         "size": 32,
+         "op": "f*(1-m)"
+        },
+        {
+         "at": [
+          14.9,
+          "6.9-.15"
+         ],
+         "t": "243",
+         "color": "綠",
+         "size": 32,
+         "op": "f*(1-m)*(a*2-1)"
+        },
+        {
+         "at": [
+          "8-(1.35+.12*min(1,b)+1.6*max(0,b-1))",
+          "4.4-.2"
+         ],
+         "t": "O",
+         "color": "紅",
+         "size": 32,
+         "op": "f*(1-m)"
+        },
+        {
+         "at": [
+          "8+(1.35+.12*min(1,b)+1.6*max(0,b-1))",
+          "4.4-.2"
+         ],
+         "t": "O",
+         "color": "紅",
+         "size": 32,
+         "op": "f*(1-m)"
+        },
+        {
+         "at": [
+          14.9,
+          "4.4-.15"
+         ],
+         "t": "498",
+         "color": "紅",
+         "size": 32,
+         "op": "f*(1-m)*(b*2-1)"
+        },
+        {
+         "at": [
+          "8-(1.2+.12*min(1,d)+1.6*max(0,d-1))",
+          "(1.7+2.6*m)-.2"
+         ],
+         "t": "N",
+         "color": "藍",
+         "size": 32,
+         "op": "f*1"
+        },
+        {
+         "at": [
+          "8+(1.2+.12*min(1,d)+1.6*max(0,d-1))",
+          "(1.7+2.6*m)-.2"
+         ],
+         "t": "N",
+         "color": "藍",
+         "size": 32,
+         "op": "f*1"
+        },
+        {
+         "at": [
+          14.9,
+          "(1.7+2.6*m)-.15"
+         ],
+         "t": "945",
+         "color": "藍",
+         "size": 32,
+         "op": "f*1*(d*2-1)"
+        },
+        {
+         "at": [
+          14.6,
+          7.95
+         ],
+         "t": "拆開要幾千焦",
+         "color": "灰",
+         "size": 22,
+         "op": "f*(a*2-1)*(1-m)"
+        },
+        {
+         "at": [
+          "(8-(1.9+1.6*(1-w)))",
+          3.98
+         ],
+         "t": "N",
+         "color": "藍",
+         "size": 40,
+         "op": "z"
+        },
+        {
+         "at": [
+          "(8+(1.9+1.6*(1-w)))",
+          3.98
+         ],
+         "t": "N",
+         "color": "藍",
+         "size": 40,
+         "op": "z"
+        },
+        {
+         "at": [
+          8,
+          6.7
+         ],
+         "t": "各有 5 個，缺 3 個",
+         "color": "藍",
+         "size": 30,
+         "op": "z*(1-w)"
+        },
+        {
+         "at": [
+          8,
+          6.7
+         ],
+         "t": "共用 3 對：參鍵",
+         "color": "藍",
+         "size": 32,
+         "op": "z*q"
+        },
+        {
+         "at": [
+          7.3,
+          0.05
+         ],
+         "t": "藍色是氮氣，大約 78%",
+         "color": "藍",
+         "size": 26,
+         "op": "k*(1-u)"
+        }
+       ],
+       "v": {
+        "p": 3.4,
+        "k": 1,
+        "u": 0,
+        "z": 0,
+        "w": 0,
+        "q": 0,
+        "f": 0,
+        "a": 0,
+        "b": 0,
+        "d": 0,
+        "m": 0,
+        "i": 0,
+        "o": 0
+       },
+       "sec": 4,
+       "start": {
+        "p": 1
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 5.8,
+         "k": 1,
+         "u": 1,
+         "z": 0,
+         "w": 0,
+         "q": 0,
+         "f": 0,
+         "a": 0,
+         "b": 0,
+         "d": 0,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 8.2,
+         "k": 1,
+         "u": 1,
+         "z": 0,
+         "w": 0,
+         "q": 0,
+         "f": 0,
+         "a": 0,
+         "b": 0,
+         "d": 0,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -443,29 +2254,87 @@
       "這種靠共用電子連起來的，都叫共價鍵。"
      ],
      "fig": {
-      "n": {
-       "kind": "svg",
-       "src": "<text x='210' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='170' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='170' cy='179' r='6' fill='#2f6fd6' stroke='none'/><circle cx='210' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='170' r='6' fill='#2f6fd6' stroke='none'/><circle cx='210' cy='210' r='6' fill='#2f6fd6' stroke='none'/><text x='490' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='530' cy='161' r='6' fill='#e0662a' stroke='none'/><circle cx='530' cy='179' r='6' fill='#e0662a' stroke='none'/><circle cx='490' cy='130' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='170' r='6' fill='#e0662a' stroke='none'/><circle cx='490' cy='210' r='6' fill='#e0662a' stroke='none'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>每個 N 外層 5 個，還缺 3 個</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "p": 10.0,
+        "k": 0,
+        "u": 1,
+        "z": 1,
+        "w": 0,
+        "q": 0,
+        "f": 0,
+        "a": 0,
+        "b": 0,
+        "d": 0,
+        "m": 0,
+        "i": 0,
+        "o": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
       {
-       "n": {
-        "kind": "svg",
-        "src": "<text x='270' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='230' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='230' cy='179' r='6' fill='#2f6fd6' stroke='none'/><text x='430' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='470' cy='161' r='6' fill='#e0662a' stroke='none'/><circle cx='470' cy='179' r='6' fill='#e0662a' stroke='none'/><circle cx='341' cy='150' r='6' fill='#2f6fd6' stroke='none'/><circle cx='341' cy='170' r='6' fill='#2f6fd6' stroke='none'/><circle cx='341' cy='190' r='6' fill='#2f6fd6' stroke='none'/><circle cx='359' cy='150' r='6' fill='#e0662a' stroke='none'/><circle cx='359' cy='170' r='6' fill='#e0662a' stroke='none'/><circle cx='359' cy='190' r='6' fill='#e0662a' stroke='none'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>三對一起共用，叫參鍵</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "p": 12.4,
+         "k": 0,
+         "u": 1,
+         "z": 1,
+         "w": 1,
+         "q": 0,
+         "f": 0,
+         "a": 0,
+         "b": 0,
+         "d": 0,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 4
        }
       },
       {
-       "n": {
-        "kind": "svg",
-        "src": "<text x='270' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='230' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='230' cy='179' r='6' fill='#2f6fd6' stroke='none'/><text x='430' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='470' cy='161' r='6' fill='#e0662a' stroke='none'/><circle cx='470' cy='179' r='6' fill='#e0662a' stroke='none'/><line x1='315' y1='156' x2='385' y2='156' stroke='#444' stroke-width='5'/><line x1='315' y1='170' x2='385' y2='170' stroke='#444' stroke-width='5'/><line x1='315' y1='184' x2='385' y2='184' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>一條線 = 一對共用的電子</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "p": 13.6,
+         "k": 0,
+         "u": 1,
+         "z": 1,
+         "w": 1,
+         "q": 1,
+         "f": 0,
+         "a": 0,
+         "b": 0,
+         "d": 0,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 2
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 15.4,
+         "k": 0,
+         "u": 1,
+         "z": 0,
+         "w": 1,
+         "q": 1,
+         "f": 1,
+         "a": 0,
+         "b": 0,
+         "d": 0,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 3
+       }
+      }
      ],
      "calc": [
       [
@@ -482,54 +2351,65 @@
       "要945千焦，快要是氧的兩倍。"
      ],
      "fig": {
-      "b": {
-       "kind": "bars",
-       "items": [
-        {
-         "label": "氯 Cl–Cl",
-         "v": 243,
-         "color": "綠",
-         "note": "1 對"
-        },
-        {
-         "label": "氧 O=O",
-         "v": 498,
-         "color": "紅",
-         "note": "2 對"
-        }
-       ],
-       "unit": " kJ",
-       "cap": "拆開一莫耳要多少能量"
+      "g": {
+       "v": {
+        "p": 17.2,
+        "k": 0,
+        "u": 1,
+        "z": 0,
+        "w": 1,
+        "q": 1,
+        "f": 1,
+        "a": 0.6,
+        "b": 0.6,
+        "d": 0.6,
+        "m": 0,
+        "i": 0,
+        "o": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
       {
-       "b": {
-        "kind": "bars",
-        "items": [
-         {
-          "label": "氯 Cl–Cl",
-          "v": 243,
-          "color": "綠",
-          "note": "1 對"
-         },
-         {
-          "label": "氧 O=O",
-          "v": 498,
-          "color": "紅",
-          "note": "2 對"
-         },
-         {
-          "label": "氮 N≡N",
-          "v": 945,
-          "color": "藍",
-          "note": "3 對"
-         }
-        ],
-        "unit": " kJ",
-        "cap": "拆開一莫耳要多少能量"
+       "g": {
+        "v": {
+         "p": 20.2,
+         "k": 0,
+         "u": 1,
+         "z": 0,
+         "w": 1,
+         "q": 1,
+         "f": 1,
+         "a": 2,
+         "b": 2,
+         "d": 0.6,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 22.6,
+         "k": 0,
+         "u": 1,
+         "z": 0,
+         "w": 1,
+         "q": 1,
+         "f": 1,
+         "a": 2,
+         "b": 2,
+         "d": 1,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 4
        }
       }
      ],
@@ -549,14 +2429,66 @@
      ],
      "fig": {
       "g": {
-       "kind": "graph",
-       "src": "flowchart LR\n A[要反應] --> B[得先把氮氣拆開]\n B --> C[參鍵太牢，要很多能量]\n C --> D[平常就不反應]"
+       "v": {
+        "p": 24.4,
+        "k": 0,
+        "u": 1,
+        "z": 0,
+        "w": 1,
+        "q": 1,
+        "f": 1,
+        "a": 2,
+        "b": 2,
+        "d": 0.3,
+        "m": 1,
+        "i": 0,
+        "o": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 26.8,
+         "k": 0,
+         "u": 1,
+         "z": 0,
+         "w": 1,
+         "q": 1,
+         "f": 1,
+         "a": 2,
+         "b": 2,
+         "d": 2,
+         "m": 1,
+         "i": 1,
+         "o": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 28.6,
+         "k": 0,
+         "u": 1,
+         "z": 0,
+         "w": 1,
+         "q": 1,
+         "f": 1,
+         "a": 2,
+         "b": 2,
+         "d": 2.01,
+         "m": 1,
+         "i": 0,
+         "o": 1
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -566,36 +2498,47 @@
       "同樣兩種原子，共用越多對，拉得越近，也越難拆開。"
      ],
      "fig": {
-      "c": {
-       "kind": "compare",
-       "cols": [
-        {
-         "title": "單鍵",
-         "color": "綠",
-         "items": [
-          "共用 1 對"
-         ]
-        },
-        {
-         "title": "雙鍵",
-         "color": "橘",
-         "items": [
-          "共用 2 對"
-         ]
-        },
-        {
-         "title": "參鍵",
-         "color": "藍",
-         "items": [
-          "共用 3 對"
-         ]
-        }
-       ]
+      "g": {
+       "v": {
+        "p": 31.0,
+        "k": 0,
+        "u": 1,
+        "z": 0,
+        "w": 1,
+        "q": 1,
+        "f": 1,
+        "a": 0,
+        "b": 0,
+        "d": 0,
+        "m": 0,
+        "i": 0,
+        "o": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 33.4,
+         "k": 0,
+         "u": 1,
+         "z": 0,
+         "w": 1,
+         "q": 1,
+         "f": 1,
+         "a": 1.1,
+         "b": 0.6,
+         "d": 0.6,
+         "m": 0,
+         "i": 0,
+         "o": 0
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "碳和碳之間，可以是單鍵、雙鍵，或參鍵。哪一種的兩個碳靠得最近？哪一種最容易拆開？",
      "qt": "val",
