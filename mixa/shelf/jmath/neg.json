@@ -1,0 +1,649 @@
+{
+ "id": "jmath/neg",
+ "subj": "數學",
+ "lv": [
+  "國中"
+ ],
+ "gr": "7",
+ "name": "負數和絕對值",
+ "re": "負數|絕對值|零下|正負數|比零小",
+ "gives": [
+  "負數",
+  "絕對值",
+  "負數比大小"
+ ],
+ "need": [],
+ "terms": [
+  "負數",
+  "正數",
+  "絕對值",
+  "數線",
+  "零下",
+  "負號"
+ ],
+ "sym": {
+  "|a|": "a 離 0 多遠"
+ },
+ "facts": [
+  {
+   "n": "負數",
+   "v": "比 0 小的數，在數線上 0 的左邊"
+  },
+  {
+   "n": "比大小",
+   "v": "數線上愈右邊愈大；兩個負數，離 0 比較遠的比較小"
+  },
+  {
+   "n": "絕對值",
+   "v": "到 0 的距離，不管左邊右邊，最小是 0，不會是負的"
+  },
+  {
+   "n": "絕對值一樣",
+   "v": "除了 0，會有兩個數，一正一負，像 5 和 −5"
+  }
+ ],
+ "angles": [
+  {
+   "id": "temp",
+   "by": "從溫度計零度下面還有刻度看",
+   "fit": [
+    "第一次學",
+    "老是覺得 −5 比 −2 大"
+   ],
+   "life": "temp",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "零度下面",
+     "core": [
+      "冬天早上，平地十度，高山上剛好零度，水開始結冰。",
+      "再冷下去呢？溫度計不會停在零，會繼續往下掉。",
+      "往下掉一格，叫零下一度，寫成負一。",
+      "像這樣比零還小的數，都叫負數，把溫度計橫著放，它們都在零的左邊。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "numline",
+       "from": -6,
+       "to": 10,
+       "marks": [
+        {
+         "x": 0,
+         "label": "結冰"
+        },
+        {
+         "x": 10,
+         "label": "平地"
+        }
+       ],
+       "cap": "把溫度計橫著放（度）"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "n": {
+        "marks": [
+         {
+          "x": -1,
+          "label": "−1"
+         },
+         {
+          "x": 0,
+          "label": "0"
+         },
+         {
+          "x": 10,
+          "label": "平地"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "誰比較冷",
+     "core": [
+      "一個地方負五度，一個地方負二度，先猜，哪裡比較冷？",
+      "從零往左走，負二走兩格，負五要走五格，掉得更低，所以負五比較冷。",
+      "愈冷，數字就愈小，所以負五比負二小。",
+      "你可能會想，五不是比二大嗎？那是在零的右邊，到了左邊，順序剛好反過來。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "numline",
+       "from": -6,
+       "to": 6,
+       "marks": [
+        {
+         "x": -5,
+         "label": "−5"
+        },
+        {
+         "x": -2,
+         "label": "−2"
+        },
+        {
+         "x": 0,
+         "label": "0"
+        }
+       ],
+       "cap": "愈往左愈冷"
+      }
+     },
+     "move": [
+      null,
+      {
+       "n": {
+        "arrows": [
+         {
+          "from": 0,
+          "to": -2,
+          "label": "2 格"
+         },
+         {
+          "from": 0,
+          "to": -5,
+          "label": "5 格"
+         }
+        ]
+       }
+      },
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "離零幾格",
+     "core": [
+      "換一個問法，不問冷熱，只問離零度差幾度。",
+      "負五離零五格，正五離零也是五格，兩個一樣遠。",
+      "這個離零多遠，叫絕對值，左右各畫一條直線夾起來。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "numline",
+       "from": -6,
+       "to": 6,
+       "marks": [
+        {
+         "x": -5,
+         "label": "−5"
+        },
+        {
+         "x": 0,
+         "label": "0"
+        },
+        {
+         "x": 5,
+         "label": "5"
+        }
+       ],
+       "cap": "離零多遠"
+      }
+     },
+     "move": [
+      null,
+      {
+       "n": {
+        "arrows": [
+         {
+          "from": 0,
+          "to": -5,
+          "label": "5 格"
+         },
+         {
+          "from": 0,
+          "to": 5,
+          "label": "5 格"
+         }
+        ]
+       }
+      },
+      {
+       "e": {
+        "kind": "tex",
+        "src": [
+         "|-5|=5",
+         "|5|=5"
+        ]
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "往左走七格",
+     "core": [
+      "用同一條線算算看，傍晚三度，半夜一共降了七度。",
+      "從三往左走，走三格就到零，還剩四格沒走。",
+      "再走四格，停在負四，所以三減七等於負四。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "numline",
+       "from": -6,
+       "to": 6,
+       "marks": [
+        {
+         "x": 0,
+         "label": "0"
+        },
+        {
+         "x": 3,
+         "label": "傍晚"
+        }
+       ],
+       "cap": "從 3 度降 7 度"
+      }
+     },
+     "move": [
+      null,
+      {
+       "n": {
+        "arrows": [
+         {
+          "from": 3,
+          "to": 0,
+          "label": "3 格"
+         }
+        ]
+       }
+      },
+      {
+       "n": {
+        "marks": [
+         {
+          "x": -4,
+          "label": "半夜 −4"
+         },
+         {
+          "x": 0,
+          "label": "0"
+         },
+         {
+          "x": 3,
+          "label": "傍晚"
+         }
+        ],
+        "arrows": [
+         {
+          "from": 3,
+          "to": 0,
+          "label": "3 格"
+         },
+         {
+          "from": 0,
+          "to": -4,
+          "label": "4 格"
+         }
+        ]
+       }
+      }
+     ],
+     "calc": [
+      [
+       "3-7",
+       "-4"
+      ],
+      [
+       "7-3",
+       "4"
+      ]
+     ]
+    },
+    {
+     "goal": "左邊右邊和多遠",
+     "core": [
+      "所以看到負數，先在心裡畫一條線，負號說它在零的左邊，絕對值說它離零多遠。",
+      "要是兩個都是負的，離零比較遠的那個，反而比較小。",
+      "有一天半夜，玉山負六度，合歡山負三度。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "numline",
+       "from": -10,
+       "to": 4,
+       "marks": [
+        {
+         "x": -6,
+         "label": "玉山"
+        },
+        {
+         "x": -3,
+         "label": "合歡山"
+        },
+        {
+         "x": 0,
+         "label": "0"
+        }
+       ],
+       "cap": "半夜的溫度（度）"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "玉山負六度，合歡山負三度。哪裡比較冷？兩個地方離零度各差幾度？",
+     "qt": "do",
+     "pt": "負數比大小和絕對值",
+     "key": [
+      "玉山比較冷，−6 比 −3 小",
+      "離零度各差 6 度和 3 度"
+     ],
+     "trap": "看到 6 比 3 大就說玉山比較暖：在零的左邊，走得愈遠愈小"
+    }
+   ]
+  },
+  {
+   "id": "debt",
+   "by": "從欠同學幾張十元，一張抵一張看",
+   "fit": [
+    "負數加法老是算錯",
+    "覺得絕對值只是把負號拿掉"
+   ],
+   "life": "debt",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "比零元還少",
+     "core": [
+      "你口袋空空的，跟同學借了三張十元買飲料。",
+      "你可能會說，現在是零元。可是零元是誰也不欠，你還欠三張，比零還少。",
+      "手上有一張，畫一個藍的，欠一張，畫一個紅的，你現在有三個紅的，寫成負三。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx=\"80\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"80\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"150\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"150\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"220\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"220\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><text x=\"310\" y=\"197\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">3 張（欠）</text>",
+       "cap": "一個圓圈是一張十元"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "一張抵一張",
+     "core": [
+      "回到家，拿到五張零用錢，多了五個藍的。",
+      "拿去還同學，一張藍的抵掉一張紅的，一共抵掉三對。",
+      "最後剩兩張藍的，所以負三加五等於二。",
+      "不用背規則，看哪一種顏色剩下來，剩幾個就好。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx=\"80\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"80\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"150\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"150\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"220\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"220\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><text x=\"310\" y=\"197\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">3 張（欠）</text>",
+       "cap": "負三加五"
+      }
+     },
+     "move": [
+      {
+       "s": {
+        "src": "<circle cx=\"80\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"80\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"150\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"150\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"220\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"220\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"290\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"290\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"360\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"360\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"80\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"80\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"150\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"150\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"220\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"220\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><text x=\"450\" y=\"97\" text-anchor=\"start\" font-size=\"20\" fill=\"#3b6fb5\">5 張（有）</text><text x=\"310\" y=\"197\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">3 張（欠）</text>"
+       }
+      },
+      {
+       "s": {
+        "src": "<circle cx=\"80\" cy=\"90\" r=\"27\" fill=\"#eef1f5\" stroke=\"#9aa5b1\" stroke-width=\"2\"/><text x=\"80\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#9aa5b1\">＋</text><circle cx=\"150\" cy=\"90\" r=\"27\" fill=\"#eef1f5\" stroke=\"#9aa5b1\" stroke-width=\"2\"/><text x=\"150\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#9aa5b1\">＋</text><circle cx=\"220\" cy=\"90\" r=\"27\" fill=\"#eef1f5\" stroke=\"#9aa5b1\" stroke-width=\"2\"/><text x=\"220\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#9aa5b1\">＋</text><circle cx=\"290\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"290\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"360\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"360\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"80\" cy=\"190\" r=\"27\" fill=\"#eef1f5\" stroke=\"#9aa5b1\" stroke-width=\"2\"/><text x=\"80\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#9aa5b1\">－</text><line x1=\"80\" y1=\"120\" x2=\"80\" y2=\"160\" stroke=\"#9aa5b1\" stroke-width=\"3\"/><circle cx=\"150\" cy=\"190\" r=\"27\" fill=\"#eef1f5\" stroke=\"#9aa5b1\" stroke-width=\"2\"/><text x=\"150\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#9aa5b1\">－</text><line x1=\"150\" y1=\"120\" x2=\"150\" y2=\"160\" stroke=\"#9aa5b1\" stroke-width=\"3\"/><circle cx=\"220\" cy=\"190\" r=\"27\" fill=\"#eef1f5\" stroke=\"#9aa5b1\" stroke-width=\"2\"/><text x=\"220\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#9aa5b1\">－</text><line x1=\"220\" y1=\"120\" x2=\"220\" y2=\"160\" stroke=\"#9aa5b1\" stroke-width=\"3\"/><text x=\"450\" y=\"97\" text-anchor=\"start\" font-size=\"20\" fill=\"#3b6fb5\">5 張（有）</text><text x=\"310\" y=\"197\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">3 張（欠）</text>"
+       }
+      },
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "-3+5",
+       "2"
+      ]
+     ]
+    },
+    {
+     "goal": "欠比較多的",
+     "core": [
+      "小華欠三張，小明欠五張，先猜，負三和負五哪個比較大？",
+      "小明要多還兩張，才追得上小華，所以小明比較窮，負五比較小。",
+      "欠的張數愈多，這個數反而愈小。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "小華",
+         "color": "orange",
+         "items": [
+          "欠 3 張",
+          "寫成 −3"
+         ]
+        },
+        {
+         "title": "小明",
+         "color": "red",
+         "items": [
+          "欠 5 張",
+          "寫成 −5"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "只數幾張",
+     "core": [
+      "那如果不管是有還是欠，只問一共幾張呢？",
+      "負五是五張，正五也是五張，這個張數，就叫絕對值。",
+      "所以絕對值是五的數有兩個，五和負五。",
+      "張數最少就是零張，不會有負的張數，絕對值也就不可能是負的。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx=\"80\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"80\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"150\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"150\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"220\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"220\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"290\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"290\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"360\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"360\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"80\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"80\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"150\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"150\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"220\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"220\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"290\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"290\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"360\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"360\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><text x=\"450\" y=\"97\" text-anchor=\"start\" font-size=\"20\" fill=\"#3b6fb5\">5 張（有）</text><text x=\"450\" y=\"197\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">5 張（欠）</text>",
+       "cap": "不管有還是欠，只數張數"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "顏色和張數分開看",
+     "core": [
+      "所以一個數有兩件事，正負號說的是有還是欠，絕對值說的是幾張。",
+      "加在一起的時候，先一張抵一張，再看剩下哪一種。",
+      "阿明本來欠七張，後來收到四張，全部拿去還。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx=\"80\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"80\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"150\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"150\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"220\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"220\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"290\" cy=\"90\" r=\"27\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"290\" y=\"98\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">＋</text><circle cx=\"80\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"80\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"150\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"150\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"220\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"220\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"290\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"290\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"360\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"360\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"430\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"430\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><circle cx=\"500\" cy=\"190\" r=\"27\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"500\" y=\"198\" text-anchor=\"middle\" font-size=\"26\" fill=\"#c0392b\">－</text><text x=\"380\" y=\"97\" text-anchor=\"start\" font-size=\"20\" fill=\"#3b6fb5\">4 張（有）</text><text x=\"590\" y=\"197\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">7 張（欠）</text>",
+       "cap": "負七加四"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "阿明本來是負七，加上收到的四張，變成多少？這個數的絕對值是多少？",
+     "qt": "val",
+     "pt": "負數加正數",
+     "key": [
+      "變成 −3",
+      "絕對值是 3"
+     ],
+     "trap": "算成 −11：收到錢是拿去抵掉欠的，不會愈欠愈多"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "冷凍庫是零下 {a} 度，冷藏室是 {b} 度。兩個地方差幾度？",
+   "qt": "val",
+   "pt": "跨過 0 的距離",
+   "key": [
+    "{d} 度",
+    "從零下 {a} 到 0 是 {a} 度，再到 {b} 還要 {b} 度"
+   ],
+   "trap": "拿 {a} 減 {b}：中間隔著 0，兩段要加起來",
+   "miss": "跨過零卻用減的",
+   "var": {
+    "a": [
+     8,
+     10,
+     12,
+     15,
+     18
+    ],
+    "b": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "let": {
+    "d": "a+b"
+   }
+  },
+  {
+   "ask": "−{a} 和 −{b}，哪一個比較大？為什麼？",
+   "qt": "why",
+   "pt": "負數比大小",
+   "key": [
+    "−{a} 比較大",
+    "它離 0 比較近，在 −{b} 的右邊"
+   ],
+   "trap": "因為 {b} 比 {a} 大就選 −{b}：0 的左邊，離得愈遠愈小",
+   "miss": "負數大小弄反",
+   "var": {
+    "a": [
+     2,
+     3,
+     4
+    ],
+    "b": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "ask": "絕對值是 {a} 的數有哪幾個？",
+   "qt": "val",
+   "pt": "絕對值一樣的兩個數",
+   "key": [
+    "{a} 和 −{a}"
+   ],
+   "trap": "只寫 {a}：0 的左邊，也有一個離 0 同樣遠",
+   "miss": "漏掉負的那個",
+   "var": {
+    "a": [
+     3,
+     4,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "ask": "同學說：「絕對值就是把正負號換掉，所以 −4 的絕對值是 4，4 的絕對值是 −4。」哪裡不對？",
+   "qt": "spot",
+   "pt": "絕對值是距離",
+   "key": [
+    "絕對值是離 0 多遠，不是換正負號",
+    "4 離 0 也是 4 格，絕對值是 4，不會是負的"
+   ],
+   "trap": "覺得沒問題：距離不可能是負的",
+   "miss": "以為是換正負號"
+  },
+  {
+   "ask": "看表格，哪兩個城市的氣溫差最多？差幾度？",
+   "qt": "do",
+   "pt": "讀表比較負數",
+   "key": [
+    "臺北和莫斯科",
+    "16 到 −9，差 25 度"
+   ],
+   "trap": "拿 16 減 9 得到 7：−9 在 0 的另一邊，要 16 加 9",
+   "miss": "跨過零卻用減的",
+   "fig": {
+    "t": {
+     "kind": "table",
+     "head": [
+      "城市",
+      "早上氣溫（度）"
+     ],
+     "rows": [
+      [
+       "臺北",
+       "16"
+      ],
+      [
+       "東京",
+       "3"
+      ],
+      [
+       "首爾",
+       "−5"
+      ],
+      [
+       "莫斯科",
+       "−9"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "ask": "把海面當成 0 公尺，海鳥在 12 公尺，潛水員在 −15 公尺。誰離海面比較遠？你比的是這兩個數的什麼？",
+   "qt": "why",
+   "pt": "用絕對值比距離",
+   "key": [
+    "潛水員，離海面 15 公尺",
+    "比的是絕對值"
+   ],
+   "trap": "因為 12 比 −15 大就選海鳥：題目問多遠，不是問誰比較高",
+   "miss": "把大小當成距離"
+  },
+  {
+   "ask": "有一個負數 a，它的絕對值會等於 a 自己嗎？拿 −3 試試看。",
+   "qt": "if",
+   "pt": "負數的絕對值",
+   "key": [
+    "不會",
+    "−3 的絕對值是 3，不是 −3"
+   ],
+   "trap": "說會、絕對值就是它自己：那只有 0 和正數才成立",
+   "miss": "以為絕對值不變"
+  }
+ ]
+}

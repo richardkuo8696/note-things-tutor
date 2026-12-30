@@ -80,27 +80,9 @@
      ],
      "fig": {
       "s": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
-        {
-         "id": "c",
-         "icon": "馬車",
-         "label": "車"
-        },
-        {
-         "id": "h",
-         "icon": "馬",
-         "label": "馬"
-        }
-       ],
-       "arrows": [
-        {
-         "from": "c",
-         "to": "h",
-         "label": "繩子拉車"
-        }
-       ]
+       "kind": "svg",
+       "src": "<path d=\"M0,173 H400\" stroke=\"#999\" stroke-width=\"3\"/><path d=\"M160,108 H278\" stroke=\"#333\" stroke-width=\"4\"/><rect x=\"20\" y=\"70\" width=\"140\" height=\"55\" rx=\"6\" fill=\"#c98a4b\" stroke=\"#6d4524\" stroke-width=\"3\"/><path d=\"M20,88 H160 M20,106 H160\" stroke=\"#6d4524\" stroke-width=\"2\"/><circle cx=\"55\" cy=\"145\" r=\"27\" fill=\"#f3e3bd\" stroke=\"#5c3a1c\" stroke-width=\"6\"/><path d=\"M31,145 h48 M55,121 v48\" stroke=\"#8a5a33\" stroke-width=\"4\"/><circle cx=\"55\" cy=\"145\" r=\"6\" fill=\"#5c3a1c\"/><circle cx=\"125\" cy=\"145\" r=\"27\" fill=\"#f3e3bd\" stroke=\"#5c3a1c\" stroke-width=\"6\"/><path d=\"M101,145 h48 M125,121 v48\" stroke=\"#8a5a33\" stroke-width=\"4\"/><circle cx=\"125\" cy=\"145\" r=\"6\" fill=\"#5c3a1c\"/><g transform=\"translate(210,20) scale(1.7)\"><path d=\"M24,48 Q30,36 50,38 L66,38 Q70,22 78,14 L84,18 Q92,24 90,34 L84,36 Q80,44 76,50 Q74,60 66,62 L30,62 Q20,60 24,48 Z\" fill=\"#a8693a\"/><path d=\"M68,36 Q72,22 80,16 Q74,28 74,40 Z\" fill=\"#5a3a22\"/><path d=\"M24,50 Q10,54 12,72\" stroke=\"#5a3a22\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"30\" y=\"58\" width=\"6\" height=\"32\" rx=\"2\" fill=\"#8a5530\"/><rect x=\"40\" y=\"58\" width=\"6\" height=\"32\" rx=\"2\" fill=\"#8a5530\"/><rect x=\"58\" y=\"58\" width=\"6\" height=\"32\" rx=\"2\" fill=\"#8a5530\"/><rect x=\"68\" y=\"56\" width=\"6\" height=\"34\" rx=\"2\" fill=\"#8a5530\"/><circle cx=\"84\" cy=\"26\" r=\"1.8\" fill=\"#2a2120\"/></g><path d=\"M170,90 H222\" stroke=\"#d64545\" stroke-width=\"5\"/><path d=\"M238,90 L220,81 L220,99 Z\" fill=\"#d64545\"/><text x=\"178\" y=\"76\" font-size=\"17\" fill=\"#d64545\" text-anchor=\"middle\">繩子拉車</text><text x=\"90\" y=\"205\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">車</text><text x=\"300\" y=\"205\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">馬</text>",
+       "viewBox": "0 20 400 220"
       }
      },
      "move": [
@@ -271,28 +253,9 @@
      ],
      "fig": {
       "s2": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
-        {
-         "id": "c",
-         "icon": "馬車",
-         "label": "車"
-        },
-        {
-         "id": "h",
-         "icon": "馬",
-         "label": "馬",
-         "note": "站在很滑的冰上"
-        }
-       ],
-       "arrows": [
-        {
-         "from": "c",
-         "to": "h",
-         "label": "繩子拉車"
-        }
-       ]
+       "kind": "svg",
+       "src": "<path d=\"M0,173 H400\" stroke=\"#8fc9ea\" stroke-width=\"8\"/><path d=\"M160,108 H278\" stroke=\"#333\" stroke-width=\"4\"/><rect x=\"20\" y=\"70\" width=\"140\" height=\"55\" rx=\"6\" fill=\"#c98a4b\" stroke=\"#6d4524\" stroke-width=\"3\"/><path d=\"M20,88 H160 M20,106 H160\" stroke=\"#6d4524\" stroke-width=\"2\"/><circle cx=\"55\" cy=\"145\" r=\"27\" fill=\"#f3e3bd\" stroke=\"#5c3a1c\" stroke-width=\"6\"/><path d=\"M31,145 h48 M55,121 v48\" stroke=\"#8a5a33\" stroke-width=\"4\"/><circle cx=\"55\" cy=\"145\" r=\"6\" fill=\"#5c3a1c\"/><circle cx=\"125\" cy=\"145\" r=\"27\" fill=\"#f3e3bd\" stroke=\"#5c3a1c\" stroke-width=\"6\"/><path d=\"M101,145 h48 M125,121 v48\" stroke=\"#8a5a33\" stroke-width=\"4\"/><circle cx=\"125\" cy=\"145\" r=\"6\" fill=\"#5c3a1c\"/><g transform=\"translate(210,20) scale(1.7)\"><path d=\"M24,48 Q30,36 50,38 L66,38 Q70,22 78,14 L84,18 Q92,24 90,34 L84,36 Q80,44 76,50 Q74,60 66,62 L30,62 Q20,60 24,48 Z\" fill=\"#a8693a\"/><path d=\"M68,36 Q72,22 80,16 Q74,28 74,40 Z\" fill=\"#5a3a22\"/><path d=\"M24,50 Q10,54 12,72\" stroke=\"#5a3a22\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"30\" y=\"58\" width=\"6\" height=\"32\" rx=\"2\" fill=\"#8a5530\"/><rect x=\"40\" y=\"58\" width=\"6\" height=\"32\" rx=\"2\" fill=\"#8a5530\"/><rect x=\"58\" y=\"58\" width=\"6\" height=\"32\" rx=\"2\" fill=\"#8a5530\"/><rect x=\"68\" y=\"56\" width=\"6\" height=\"34\" rx=\"2\" fill=\"#8a5530\"/><circle cx=\"84\" cy=\"26\" r=\"1.8\" fill=\"#2a2120\"/></g><path d=\"M170,90 H222\" stroke=\"#d64545\" stroke-width=\"5\"/><path d=\"M238,90 L220,81 L220,99 Z\" fill=\"#d64545\"/><text x=\"178\" y=\"76\" font-size=\"17\" fill=\"#d64545\" text-anchor=\"middle\">繩子拉車</text><text x=\"90\" y=\"205\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">車</text><text x=\"300\" y=\"205\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">馬</text><text x=\"200\" y=\"232\" font-size=\"18\" fill=\"#2b7fb0\" text-anchor=\"middle\">很滑的冰</text>",
+       "viewBox": "0 20 400 220"
       }
      },
      "move": [
