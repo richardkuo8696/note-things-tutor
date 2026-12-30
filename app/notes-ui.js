@@ -13,6 +13,9 @@
   const NV = 'main > nav[aria-label="工具列"]', AN = ':is([data-side],:not([data-side]))', TB = NV + AN + AN, TT = NV + ':not([data-side=left]):not([data-side=right])', TV = NV + ':is([data-side=left],[data-side=right])';   /* TB 不管放哪邊、TT 放上方、TV 放左右側 */
   const PB = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
   const css = el('style', 'ntLineCss');
+  /* k 深或淺的墨水、c 細邊的顏色、base 外觀本來就會撞色的那種、no 玻璃翻面後不撞的、yes 翻面後才撞的 */
+  const INK = (k, c, base, no, yes) => { const A = [base, 'html.lnN ' + yes], L = `#lnBead[data-ik=${k}] svg`, M = `.nqHlS[data-ik=${k}]`, D = `.pbd i[data-ik=${k}]`, N = 'html.lnN ' + no, all = q => A.map(a => `${a} ${q}`).join();
+    return `${all(L)},${all(M)}{filter:drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c})}${N} :is(${L},${M}){filter:none}${all(D)}{box-shadow:0 0 0 1px ${c}!important}${N} ${D}{box-shadow:none!important}`; };
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
   html{--lnS:env(safe-area-inset-top,0px)}html.lnN{--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
@@ -75,9 +78,13 @@
   html.lnN.gd #nqAI{box-sizing:border-box!important;background:var(--gdMic)!important;color:var(--gdMicOn)!important;border:2px solid transparent!important;box-shadow:var(--gdMicS)!important}
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_preview_"]){background:var(--gc)!important;border-radius:14px!important}
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"]):is([aria-pressed=true],[class*="_on_"],[class*="_active_"]){background:var(--gdA)!important;box-shadow:var(--gdAs)!important;border-color:transparent!important}
-  html.lnN.lnDk .pbd i{outline:1.5px solid rgba(255,240,210,.45);outline-offset:0}
-  /* 選到的那顆外圈用亮的字色：原本用筆自己的顏色，黑筆在深色工具列上等於沒有圈，看不出選了哪一支（12/28） */
-  html.lnN.lnDk .pbd.on i{outline-color:transparent;box-shadow:0 0 0 2px var(--gdPanF,#1c1c1d),0 0 0 4px var(--lnI)!important}html.lnN.lnDk .pbd.on[style*="#1d1d1f"] i{outline-color:rgba(255,240,210,.45)}
+  /* 代表墨水的線、色點、預覽：顏色就是紙上看到的，不跟著介面變。只有和底色太近的才加一圈很細的邊：深墨水在深底上是淺邊，淺墨水在淺底上是深邊。
+     底是深是淺看玻璃當下（data-lq-t），沒翻的看外觀（12/30） */
+  ${INK('d', 'rgba(255,246,228,.95)', 'html.lnN.lnDk', '[data-lq-t=l]', '[data-lq-t=d]')}
+  ${INK('l', 'rgba(40,30,12,.62)', 'html.lnN:not(.lnDk)', '[data-lq-t=d]', '[data-lq-t=l]')}
+  /* 面板裡的筆跡預覽：面板和紙一深一淺時，底下墊一小塊真正的紙，看到的就是寫出來的樣子 */
+  :is(html.lnN.lnDk aside canvas[data-pp=l],html.lnN:not(.lnDk) aside canvas[data-pp=d]){background:var(--pp);border-radius:9px}
+  html.lnN .pbd i{outline:0;box-shadow:none!important}html.lnN .pbd.on i{outline:2px solid var(--lnI);outline-offset:2.5px}
   html.lnN.lnR2{--lnH:calc(126px + var(--lnS));--lnT:calc(68px + var(--lnS))}
   /* 工具列 */
   html.lnN ${TB}{${GL}}
@@ -98,6 +105,7 @@
   html.lnN ${TB} .ib{background:none!important;box-shadow:none!important;color:var(--lnI)!important;opacity:.66;transition:opacity .2s,scale .15s}
   html.lnN ${TB} .ib svg{transition:translate .35s cubic-bezier(.2,.9,.3,1.2)}
   html.lnN ${TB} .ib:hover,html.lnN ${TB} .ib[aria-pressed=true]{opacity:1}html.lnN ${TB} .ib:disabled{opacity:.24}
+  html.lnN ${TB} .ib:has(.nqHlS){opacity:1}html.lnN ${TB} .ib:not([aria-pressed=true],:hover) .nqHlS~path{opacity:.66}   /* 沒選到時只有圖示變淡，顏色那條不變淡 */
   html.lnN ${TB} button[class*="_tool_"][aria-pressed=true] svg{translate:0 -4px}
   html.lnN ${TB}
   #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 0 0 1px var(--gdFl,rgba(127,127,127,.2));transition:translate .32s cubic-bezier(.3,.1,.2,1),box-shadow .3s,opacity .2s}
@@ -329,17 +337,16 @@
     lasso: () => '<path d="M4 6H24" stroke-width="2.4" stroke-dasharray="3.2 4.6"/>',
     ai: () => '<path d="M4 6H18" stroke-width="2.4"/><path d="M24 6h.01" stroke-width="4.6"/>'
   };
-  const inkOn = c => { try { if (window.__ntInk) return window.__ntInk(c, '#171718'); } catch (e) {} return lum(c) < 70 ? '#ebebeb' : c; };
   function follow() {
     let U, S; try { U = window.__hnqUI.get(); S = window.__hnqSet.get(); } catch (e) { return; } const n = bar(); if (!n) return;
     if (H.classList.contains('lnShp') !== (U.tool === 'shape')) { H.classList.toggle('lnShp', U.tool === 'shape'); [90, 200, 340].forEach(t => setTimeout(follow, t)); }
     const b = NAME[U.tool] && n.querySelector('button[class*="_tool_"][aria-label="' + NAME[U.tool] + '"]'); if (!b) { bead.style.opacity = 0; key = ''; bx = null; return; }
     const r = b.getBoundingClientRect(), q = n.getBoundingClientRect(), V = H.classList.contains('lnV'), x = V ? Math.round(r.top + r.height / 2 - q.top - n.clientTop + n.scrollTop) : Math.round(r.left + r.width / 2 - q.left - n.clientLeft + n.scrollLeft), at = V ? '0 ' + x + 'px' : x + 'px 0', s = getComputedStyle(H), dk = H.classList.contains('lnDk');
     const p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0], t = U.tool;
-    let c = t === 'pen' ? p.style.color : t === 'highlighter' ? h.style.color : t === 'ai' ? s.getPropertyValue('--lnA').trim() : dk ? '#f2f1ee' : '#1b1b1b'; const w = clamp(p.style.width * .95, 1.8, 4.6).toFixed(1);
+    const I = window.__ntPage, real = t === 'pen' || t === 'highlighter', c = real ? I.show((t === 'pen' ? p : h).style.color) : t === 'ai' ? s.getPropertyValue('--lnA').trim() : 'var(--lnI)'; const w = clamp(p.style.width * .95, 1.8, 4.6).toFixed(1);
+    { const e = n.querySelector('.nqHlS'), q = I.show(h.style.color); if (e && e.dataset.c !== q) { e.dataset.c = q; e.style.stroke = q; e.dataset.ik = I.near(q); } }   /* 螢光筆圖示底下那條：也是真正的顏色 */
     const k = [t, x, c, w, dk, V].join(); if (k === key) return; key = k; if (V !== bv) { bv = V; bx = null; }
-    if (dk && t !== 'ai') c = inkOn(c);   /* 深色介面上的黑筆：和寫在深色紙上一樣，顯示成淺色 */
-    bead.style.setProperty('--bc', c); const m = MARK[t](w);
+    bead.dataset.ik = real ? I.near(c) : ''; bead.style.setProperty('--bc', c); const m = MARK[t](w);
     bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
     const d = bx === null ? 0 : Math.abs(x - bx), F = window.__ntFeel, draw = F && /^(chalk|paper)$/.test(F.kind());   /* 黑板、紙本：記號在新的筆上原地淡進來，不是滑過去 */
     if (bx === null || draw) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;

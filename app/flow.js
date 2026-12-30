@@ -19,6 +19,7 @@
   ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `html.lnGo body[data-ux=conn] #vbtn .v15wv i:nth-child(${i}){animation-delay:${(i * .09).toFixed(2)}s}`).join('')}
   @keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}
   html.ln body :is(#mxKb,#mxMicP){transition:opacity .28s ease,visibility .28s,translate .42s ${EZ},scale .42s ${EZ},background-color .25s,color .25s!important}
+  html.ln.lnGo body #mxMicP#mxMicP{transition-delay:.15s,0s,0s,0s,0s,0s!important}   /* 等語音鍵拉開、位置空出來再淡進來，兩顆不疊在一起 */
   html.ln body.u2home:not(.v15m) #mxMicP{translate:-62px 0;scale:.5}
   html.ln body #cvBar{transition:opacity .35s ease,visibility .35s,translate .42s ${EZ}}
   html.ln body.u2home:not(.v15m) #cvBar{translate:18px 0}
