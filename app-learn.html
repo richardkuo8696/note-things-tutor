@@ -183,7 +183,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.1441）
+/* Note Things Beta：三段式語音轉接層（build 1230.1505）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -947,6 +947,11 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
     close() { want = false; shut(); } }; }
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
+/* 12/30 Richard：不要慢放、也不要快放，要產生的時候就講得慢。根因：以前慢是把千問的 rate 調低，0.78、0.66 的聲音量起來比較悶、字頭比較糊。
+   現在：慢＝用一句指示請老師自己放慢，rate 留在 1；快＝rate 最多 1（不把聲音念趕），快的感覺靠停頓短、話少（mix-voice 的 __mixGap、節奏提示）。平常 0.9 量不出影響，照舊。
+   回到以前的做法：localStorage nt_slow=0（只給測試） */
+const SLOWSAY = ['請用中文說話，放慢語速，句子連貫，語氣自然親切。', '請用中文慢慢講，像在教第一次學的人，語氣自然。'];
+const paceP = r => LS.get('nt_slow', '1') === '0' ? { rate: r } : r < 0.72 ? { rate: 1, instruction: SLOWSAY[1] } : r < 0.87 ? { rate: 1, instruction: SLOWSAY[0] } : { rate: Math.min(1, r) };
 window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快要慢：下一格開始就用新的速度 */
 const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
   /* 念稿連線池（12/30 真課：40 秒完全沒聲音）。根因：以前每一格、每一次重試都各開一條新連線；瀏覽器對同一台主機的 WebSocket 是一條接好才接下一條，
@@ -970,7 +975,7 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
       noRe() { if (!one) { one = true; Log.add('念稿', '同一條連線不能連著用，改成一段一條', true); } idle.slice().filter(w => w.__used).forEach(drop); }, drop, warm() { if (QW.ready() && !idle.length && !opening) { warm = true; pump(); } }, close() { warm = false; idle.slice().forEach(drop); }, n: () => ({ live, idle: idle.length, wait: wait.length }) }; })();
   const NET = { f: null };
   const prewarm = () => POOL.warm();
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0, gc = null;
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0, gc = null, slow = false;
     /* 念完的連線還回去給下一段用；中途不要了的（正在念別的字）就關掉 */
     const free = keep => { clearTimeout(wd); if (unq) { unq(); unq = null; } const o = w; w = null; if (o) { o.onmessage = o.onclose = null; if (keep) POOL.park(o); else POOL.drop(o); } };
     /* 中文夾英文：英文念完切回中文多停的那一下縮短（beta/say-gap.js）。ms 照收到的長度算，語速和斷線接續才不會偏。關掉：localStorage nt_gap=0 */
@@ -996,15 +1001,16 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
       w.onmessage = e => { if (dead) return;
         if (typeof e.data !== 'string') { let u = new Uint8Array(e.data); if (odd) { const v = new Uint8Array(u.length + 1); v[0] = odd; v.set(u, 1); u = v; odd = null; } if (u.length & 1) { odd = u[u.length - 1]; u = u.subarray(0, u.length - 1); } if (!u.length) return;
           if (!ready) return; if (!got) clearTimeout(wd); got++; ms += u.length / 48;
-          if (!gc && LS.get('nt_gap', '1') !== '0' && gapNeed(sent)) gc = GAPCUT(); if (gc) give(gc.push(new Int16Array(u.slice().buffer))); else onAudio(bytesToB64(u), null); return; }
+          if (!gc && !slow && LS.get('nt_gap', '1') !== '0' && gapNeed(sent)) gc = GAPCUT(); if (gc) give(gc.push(new Int16Array(u.slice().buffer))); else onAudio(bytesToB64(u), null); return; }
         let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {}; if (h.task_id && h.task_id !== id) return;   /* 同一條連線上一段的尾巴 */
         if (h.event === 'task-started') { ready = true; clearTimeout(wd); if (sent.trim()) watch(8000, '字送了沒有聲音'); q.forEach(snd); q = []; }
         else if (h.event === 'task-finished') fin(true);
         else if (h.event === 'task-failed' && re && !got) { ready = false; again('同一條連線不能再念'); }
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); if (/clone|voice/i.test(h.error_message || '')) err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(false, '千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); } };
       w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { fin(false, '語音：' + QW.why(ev)); return; } again('千問念稿連線中斷'); } };
+      const pm = paceP((+LS.get('tri_speed', '1') || 1) * VRATE); slow = !!pm.instruction;
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
-        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); },
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), ...pm, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); },
       e => { unq = null; fin(false, e.message || '連線失敗'); }); };
     link();
     /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
