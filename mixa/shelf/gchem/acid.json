@@ -77,23 +77,668 @@
       "所以粉本身還沒有酸的本事，要有水才行，水做了什麼？"
      ],
      "fig": {
-      "b": {
-       "kind": "svg",
-       "src": "<path d='M200,90 L200,310 L440,310 L440,90' fill='none' stroke='#6b7683' stroke-width='5'/><circle cx='222.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='259.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='296.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='333.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='370.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='407.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='244.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='281.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='318.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='355.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='392.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='229.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='266.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='303.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='340.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='377.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='414.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='251.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='288.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='325.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='362.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='399.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='236.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='273.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='310.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='347.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='384.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='421.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='258.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='295.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='332.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='369.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='406.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='243.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='280.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='317.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='354.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='391.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='228.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='265.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/>",
-       "cap": "檸檬酸粉和小蘇打粉"
+      "g": {
+       "kind": "live",
+       "axes": false,
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           1,
+           0.7
+          ],
+          [
+           7,
+           0.7
+          ],
+          [
+           7,
+           ".7+5.2*y"
+          ],
+          [
+           1,
+           ".7+5.2*y"
+          ]
+         ],
+         "color": "#7db7ea",
+         "op": "y*(1-k)"
+        },
+        {
+         "pts": [
+          [
+           1.2,
+           0.7
+          ],
+          [
+           2.8,
+           0.7
+          ],
+          [
+           2.8,
+           3.2
+          ],
+          [
+           1.2,
+           3.2
+          ]
+         ],
+         "color": "綠",
+         "op": "k"
+        },
+        {
+         "pts": [
+          [
+           5.2,
+           0.7
+          ],
+          [
+           6.8,
+           0.7
+          ],
+          [
+           6.8,
+           3.2
+          ],
+          [
+           5.2,
+           3.2
+          ]
+         ],
+         "color": "#3b4fb8",
+         "op": "k"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          1,
+          7
+         ],
+         "to": [
+          1,
+          0.7
+         ],
+         "color": "黑",
+         "op": "1-k",
+         "w": 4
+        },
+        {
+         "from": [
+          1,
+          0.7
+         ],
+         "to": [
+          7,
+          0.7
+         ],
+         "color": "黑",
+         "op": "1-k",
+         "w": 4
+        },
+        {
+         "from": [
+          7,
+          0.7
+         ],
+         "to": [
+          7,
+          7
+         ],
+         "color": "黑",
+         "op": "1-k",
+         "w": 4
+        }
+       ],
+       "curves": [
+        {
+         "x": "((1.5+.28*(floor(t)-18*floor(floor(t)/18)))+(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4)))-((1.5+.28*(floor(t)-18*floor(floor(t)/18)))))*z)",
+         "y": "(((.95+.24*floor(floor(t)/18)+6*(1-f))+(((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))-((.95+.24*floor(floor(t)/18)+6*(1-f))))*z))/((t-floor(t)<.7)*(abs(floor(t)-2*floor(floor(t)/2)-0)<.5))",
+         "t": [
+          0.0001,
+          72.0001
+         ],
+         "color": "#9a9aa6",
+         "w": 14,
+         "op": "1-j"
+        },
+        {
+         "x": "((1.5+.28*(floor(t)-18*floor(floor(t)/18)))+(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4)))-((1.5+.28*(floor(t)-18*floor(floor(t)/18)))))*z)",
+         "y": "(((.95+.24*floor(floor(t)/18)+6*(1-f))+(((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))-((.95+.24*floor(floor(t)/18)+6*(1-f))))*z))/((t-floor(t)<.7)*(abs(floor(t)-2*floor(floor(t)/2)-1)<.5))",
+         "t": [
+          0.0001,
+          72.0001
+         ],
+         "color": "橘",
+         "w": 14,
+         "op": "1-j"
+        },
+        {
+         "x": "4+2.6*sin(floor(t)*9)",
+         "y": "(1+5*(p+sin(floor(t)*5)-floor(p+sin(floor(t)*5))))/((t-floor(t)<.9))",
+         "t": [
+          0.0001,
+          24.0001
+         ],
+         "color": "#8fc3ee",
+         "w": 14,
+         "op": "b"
+        },
+        {
+         "x": "(3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))",
+         "y": "((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))/((t-floor(t)<.938))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "綠",
+         "w": 22,
+         "op": "g*(1-k)"
+        },
+        {
+         "x": "(3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))",
+         "y": "((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))/((t-floor(t)<.938))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "紫",
+         "w": 24,
+         "op": "a"
+        },
+        {
+         "x": "(3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))",
+         "y": "((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))/((t-floor(t)<.938))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "黃",
+         "w": 22,
+         "op": "n"
+        },
+        {
+         "x": "(3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))",
+         "y": "((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))/((t-floor(t)<.938))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "#3b4fb8",
+         "w": 24,
+         "op": "u*(1-k)"
+        },
+        {
+         "x": "(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))+.3)+(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*1.3)))-(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))+.3)))*s*(floor(t)<m))",
+         "y": "(((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7))+(((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*3.1)))-((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7))))*s*(floor(t)<m)))/((t-floor(t)<.938))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "紅",
+         "w": 13,
+         "op": "r*(1-k)"
+        },
+        {
+         "x": "(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*3.9)))+((((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*1.3))+.25))-(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*3.9)))))*q)",
+         "y": "((((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*.8)))+(((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*3.1)))-(((3.2+2.2*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*.8)))))*q))/((t-floor(t)<.938)*(floor(t)<w))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "藍",
+         "w": 19,
+         "op": "o"
+        },
+        {
+         "x": "2+2*(p*.6+floor(t)/15-floor(p*.6+floor(t)/15))",
+         "y": "(3.4+2.4*sin(1.57*(p*.6+floor(t)/15-floor(p*.6+floor(t)/15)))+.25*sin(floor(t)*7+p*4))/((t-floor(t)<.938))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "綠",
+         "w": 13,
+         "op": "k"
+        },
+        {
+         "x": "6-2*(p*.6+floor(t)/15-floor(p*.6+floor(t)/15))",
+         "y": "(3.4+2.4*sin(1.57*(p*.6+floor(t)/15-floor(p*.6+floor(t)/15)))+.25*sin(floor(t)*7+p*4))/((t-floor(t)<.938))",
+         "t": [
+          0.0001,
+          15.0001
+         ],
+         "color": "#3b4fb8",
+         "w": 13,
+         "op": "k"
+        },
+        {
+         "x": "4+1.1*sin(floor(t)*2.4+p*.5)",
+         "y": "(6+.8*cos(floor(t)*1.7+p*.4))/((t-floor(t)<.9))",
+         "t": [
+          0.0001,
+          24.0001
+         ],
+         "color": "#cfd0d8",
+         "w": "8+34*l",
+         "op": "l*.8"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          9.6,
+          4.2
+         ],
+         "r": 1,
+         "color": "綠",
+         "fill": true,
+         "op": "c*g"
+        },
+        {
+         "c": [
+          9.6,
+          4.2
+         ],
+         "r": 1,
+         "color": "紫",
+         "fill": true,
+         "op": "c*a"
+        },
+        {
+         "c": [
+          9.6,
+          4.2
+         ],
+         "r": 1,
+         "color": "黃",
+         "fill": true,
+         "op": "c*n"
+        },
+        {
+         "c": [
+          9.6,
+          4.2
+         ],
+         "r": 1,
+         "color": "藍",
+         "fill": true,
+         "op": "c*d"
+        },
+        {
+         "c": [
+          8.7,
+          5.1
+         ],
+         "r": 0.42,
+         "color": "灰",
+         "fill": true,
+         "op": "c*d"
+        },
+        {
+         "c": [
+          "10.95+2*o*v",
+          4.2
+         ],
+         "r": 0.8,
+         "color": "藍",
+         "fill": true,
+         "op": "c*v"
+        },
+        {
+         "c": [
+          13.9,
+          4.2
+         ],
+         "r": 1,
+         "color": "#3b4fb8",
+         "fill": true,
+         "op": "c*u"
+        },
+        {
+         "c": [
+          13.9,
+          5.6
+         ],
+         "r": 0.42,
+         "color": "灰",
+         "fill": true,
+         "op": "c*u"
+        },
+        {
+         "c": [
+          15.2,
+          4.2
+         ],
+         "r": 0.42,
+         "color": "灰",
+         "fill": true,
+         "op": "c*u"
+        },
+        {
+         "c": [
+          13.9,
+          2.8
+         ],
+         "r": 0.42,
+         "color": "灰",
+         "fill": true,
+         "op": "c*u"
+        },
+        {
+         "c": [
+          "10.95+.85*h",
+          "4.2+.9*h*(2-h)"
+         ],
+         "r": 0.45,
+         "color": "紅",
+         "fill": true,
+         "op": "c*r+c*d"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          9.6,
+          4.05
+         ],
+         "t": "Cl",
+         "color": "綠",
+         "size": 34,
+         "op": "c*g"
+        },
+        {
+         "at": [
+          9.6,
+          4.05
+         ],
+         "t": "醋酸根",
+         "color": "紫",
+         "size": 26,
+         "op": "c*a"
+        },
+        {
+         "at": [
+          9.6,
+          4.05
+         ],
+         "t": "Na",
+         "color": "黃",
+         "size": 34,
+         "op": "c*n"
+        },
+        {
+         "at": [
+          9.6,
+          4.05
+         ],
+         "t": "O",
+         "color": "藍",
+         "size": 34,
+         "op": "c*d"
+        },
+        {
+         "at": [
+          13.9,
+          4.05
+         ],
+         "t": "N",
+         "color": "#3b4fb8",
+         "size": 34,
+         "op": "c*u"
+        },
+        {
+         "at": [
+          "10.95+.85*h",
+          "4.07+.9*h*(2-h)"
+         ],
+         "t": "H⁺",
+         "color": "紅",
+         "size": 24,
+         "op": "c*r+c*d"
+        },
+        {
+         "at": [
+          "10.95+2*o*v",
+          4.05
+         ],
+         "t": "OH⁻",
+         "color": "藍",
+         "size": 28,
+         "op": "c*v"
+        },
+        {
+         "at": [
+          9.6,
+          2.5
+         ],
+         "t": "給 H⁺ → 酸",
+         "color": "紅",
+         "size": 28,
+         "op": "c*i"
+        },
+        {
+         "at": [
+          13.6,
+          1.6
+         ],
+         "t": "收 H⁺ → 鹼",
+         "color": "藍",
+         "size": 28,
+         "op": "c*i"
+        },
+        {
+         "at": [
+          9.6,
+          6.3
+         ],
+         "t": "剩下 OH⁻",
+         "color": "藍",
+         "size": 28,
+         "op": "c*d*w/2"
+        },
+        {
+         "at": [
+          11.6,
+          1.6
+         ],
+         "t": "沒有 OH",
+         "color": "#3b4fb8",
+         "size": 28,
+         "op": "c*u*(1-d)*(1-k)"
+        },
+        {
+         "at": [
+          4,
+          7.5
+         ],
+         "t": "白煙＝小顆粒",
+         "color": "灰",
+         "size": 26,
+         "op": "l*2-1"
+        },
+        {
+         "at": [
+          2,
+          0.15
+         ],
+         "t": "濃鹽酸",
+         "color": "綠",
+         "size": 24,
+         "op": "k"
+        },
+        {
+         "at": [
+          6,
+          0.15
+         ],
+         "t": "濃氨水",
+         "color": "#3b4fb8",
+         "size": 24,
+         "op": "k"
+        },
+        {
+         "at": [
+          10.6,
+          2.6
+         ],
+         "t": "放 H⁺：酸",
+         "color": "紅",
+         "size": 26,
+         "op": "c*r*v*(1-q)"
+        },
+        {
+         "at": [
+          13.9,
+          2.6
+         ],
+         "t": "放 OH⁻：鹼",
+         "color": "藍",
+         "size": 26,
+         "op": "c*r*v*(1-q)"
+        },
+        {
+         "at": [
+          11.75,
+          6
+         ],
+         "t": "H⁺ ＋ OH⁻ → 水",
+         "color": "藍",
+         "size": 28,
+         "op": "c*q"
+        }
+       ],
+       "v": {
+        "p": 2.44,
+        "f": 1,
+        "z": 0,
+        "y": 0,
+        "b": 0,
+        "j": 0,
+        "g": 0,
+        "a": 0,
+        "n": 0,
+        "u": 0,
+        "r": 0,
+        "s": 0,
+        "m": 15,
+        "o": 0,
+        "w": 15,
+        "q": 0,
+        "c": 0,
+        "h": 0,
+        "v": 0,
+        "d": 0,
+        "i": 0,
+        "k": 0,
+        "l": 0
+       },
+       "sec": 3.6,
+       "start": {
+        "f": 0,
+        "p": 1
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "b": {
-        "kind": "svg",
-        "src": "<path d='M200,90 L200,310 L440,310 L440,90' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='203' y='170' width='234' height='137' rx='0' fill='#dcebf9' stroke='none' stroke-width='2'/><circle cx='222.0' cy='188.0' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='370.0' cy='246.1' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='321.9' cy='202.2' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='273.9' cy='260.4' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='225.8' cy='216.5' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='373.8' cy='274.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='325.8' cy='230.7' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='277.7' cy='288.8' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='229.7' cy='245.0' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='377.6' cy='201.1' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='329.6' cy='259.2' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='281.6' cy='215.3' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='233.5' cy='273.4' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='381.5' cy='229.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='333.4' cy='287.7' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='285.4' cy='243.8' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='237.4' cy='199.9' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='385.3' cy='258.0' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='337.3' cy='214.2' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='289.2' cy='272.3' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='241.2' cy='228.4' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='389.2' cy='286.5' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='341.1' cy='242.6' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='293.1' cy='198.8' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='245.0' cy='256.9' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='393.0' cy='213.0' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/>",
-        "cap": "加水以後"
+       "g": {
+        "v": {
+         "p": 3.64,
+         "f": 1,
+         "z": 0,
+         "y": 0,
+         "b": 0,
+         "j": 0,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 0,
+         "r": 0,
+         "s": 0,
+         "m": 15,
+         "o": 0,
+         "w": 15,
+         "q": 0,
+         "c": 0,
+         "h": 0,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 5.24,
+         "f": 1,
+         "z": 0,
+         "y": 1,
+         "b": 1,
+         "j": 0,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 0,
+         "r": 0,
+         "s": 0,
+         "m": 15,
+         "o": 0,
+         "w": 15,
+         "q": 0,
+         "c": 0,
+         "h": 0,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 6.84,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 1,
+         "j": 0,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 0,
+         "r": 0,
+         "s": 0,
+         "m": 15,
+         "o": 0,
+         "w": 15,
+         "q": 0,
+         "c": 0,
+         "h": 0,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -105,24 +750,127 @@
       "那鹼呢？它們放出來的，會不會也是同一種東西？"
      ],
      "fig": {
-      "e": {
-       "kind": "tex",
-       "src": [
-        "\\ce{HCl -> H+ + Cl-}"
-       ]
+      "g": {
+       "v": {
+        "p": 8.04,
+        "f": 1,
+        "z": 1,
+        "y": 1,
+        "b": 0,
+        "j": 1,
+        "g": 1,
+        "a": 0,
+        "n": 0,
+        "u": 0,
+        "r": 1,
+        "s": 0,
+        "m": 15,
+        "o": 0,
+        "w": 15,
+        "q": 0,
+        "c": 1,
+        "h": 0,
+        "v": 0,
+        "d": 0,
+        "i": 0,
+        "k": 0,
+        "l": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
       {
-       "e": {
-        "+src": [
-         "\\ce{CH3COOH <=> CH3COO- + H+}"
-        ]
+       "g": {
+        "v": {
+         "p": 9.64,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 1,
+         "a": 0,
+         "n": 0,
+         "u": 0,
+         "r": 1,
+         "s": 1,
+         "m": 15,
+         "o": 0,
+         "w": 15,
+         "q": 0,
+         "c": 1,
+         "h": 1,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 11.24,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 1,
+         "n": 0,
+         "u": 0,
+         "r": 1,
+         "s": 1,
+         "m": 2,
+         "o": 0,
+         "w": 15,
+         "q": 0,
+         "c": 1,
+         "h": 1,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 12.44,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0.25,
+         "n": 0,
+         "u": 0,
+         "r": 0.25,
+         "s": 1,
+         "m": 2,
+         "o": 0,
+         "w": 15,
+         "q": 0,
+         "c": 1,
+         "h": 1,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -134,27 +882,125 @@
       "可是氨，化學式只有氮和氫，沒有氫氧根，它的水溶液卻是鹼性。"
      ],
      "fig": {
-      "e": {
-       "kind": "tex",
-       "src": [
-        "\\ce{NaOH -> Na+ + OH-}"
-       ]
+      "g": {
+       "v": {
+        "p": 14.04,
+        "f": 1,
+        "z": 1,
+        "y": 1,
+        "b": 0,
+        "j": 1,
+        "g": 0,
+        "a": 0,
+        "n": 1,
+        "u": 0,
+        "r": 0,
+        "s": 1,
+        "m": 2,
+        "o": 1,
+        "w": 15,
+        "q": 0,
+        "c": 1,
+        "h": 1,
+        "v": 1,
+        "d": 0,
+        "i": 0,
+        "k": 0,
+        "l": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "e": {
-        "+src": [
-         "\\ce{H+ + OH- -> H2O}"
-        ]
+       "g": {
+        "v": {
+         "p": 15.64,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 0,
+         "r": 1,
+         "s": 1,
+         "m": 15,
+         "o": 1,
+         "w": 15,
+         "q": 1,
+         "c": 1,
+         "h": 1,
+         "v": 1,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 4
        }
       },
-      null,
       {
-       "m": {
-        "kind": "molecule",
-        "formula": "NH3"
+       "g": {
+        "v": {
+         "p": 16.84,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 0,
+         "r": 1,
+         "s": 1,
+         "m": 15,
+         "o": 1,
+         "w": 15,
+         "q": 0,
+         "c": 1,
+         "h": 0.1,
+         "v": 1,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 18.04,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 1,
+         "r": 0,
+         "s": 1,
+         "m": 15,
+         "o": 0,
+         "w": 15,
+         "q": 0,
+         "c": 1,
+         "h": 0.1,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 3
        }
       }
      ]
@@ -168,18 +1014,127 @@
       "在這裡，水是給的，所以水是酸，這是布忍斯特和洛瑞的說法。"
      ],
      "fig": {
-      "e": {
-       "kind": "tex",
-       "src": [
-        "\\ce{NH3 + H2O <=> NH4+ + OH-}"
-       ]
+      "g": {
+       "v": {
+        "p": 20.04,
+        "f": 1,
+        "z": 1,
+        "y": 1,
+        "b": 0,
+        "j": 1,
+        "g": 0,
+        "a": 0,
+        "n": 0,
+        "u": 1,
+        "r": 0,
+        "s": 1,
+        "m": 15,
+        "o": 1,
+        "w": 0,
+        "q": 0,
+        "c": 1,
+        "h": 2,
+        "v": 0,
+        "d": 1,
+        "i": 0,
+        "k": 0,
+        "l": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 21.24,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 1,
+         "r": 0,
+         "s": 1,
+         "m": 15,
+         "o": 1,
+         "w": 2,
+         "q": 0,
+         "c": 1,
+         "h": 2,
+         "v": 0,
+         "d": 1,
+         "i": 0,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 22.84,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 1,
+         "r": 0,
+         "s": 1,
+         "m": 15,
+         "o": 1,
+         "w": 2,
+         "q": 0,
+         "c": 1,
+         "h": 0,
+         "v": 0,
+         "d": 1,
+         "i": 1,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 24.44,
+         "f": 1,
+         "z": 1,
+         "y": 1,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 1,
+         "r": 0,
+         "s": 1,
+         "m": 15,
+         "o": 1,
+         "w": 2,
+         "q": 0,
+         "c": 1,
+         "h": 2,
+         "v": 0,
+         "d": 1,
+         "i": 1,
+         "k": 0,
+         "l": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -191,30 +1146,127 @@
       "一滴水都沒有，也分得出酸和鹼，以後就看誰給、誰收。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x='60' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><rect x='420' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><text x='140' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃氨水</text><text x='500' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃鹽酸</text>",
-       "cap": "兩個瓶口靠近，液體沒有碰到"
+      "g": {
+       "v": {
+        "p": 26.04,
+        "f": 1,
+        "z": 1,
+        "y": 0,
+        "b": 0,
+        "j": 1,
+        "g": 0,
+        "a": 0,
+        "n": 0,
+        "u": 0,
+        "r": 0,
+        "s": 1,
+        "m": 15,
+        "o": 0,
+        "w": 2,
+        "q": 0,
+        "c": 0,
+        "h": 0,
+        "v": 0,
+        "d": 0,
+        "i": 0,
+        "k": 1,
+        "l": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<rect x='60' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><rect x='420' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><text x='140' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃氨水</text><text x='500' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃鹽酸</text><circle cx='255.0' cy='95.0' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='335.3' cy='119.6' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='285.7' cy='144.2' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='366.0' cy='168.8' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='316.4' cy='108.4' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='266.7' cy='133.0' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='347.0' cy='157.6' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='297.4' cy='97.3' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='377.7' cy='121.9' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='328.1' cy='146.5' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='278.4' cy='171.1' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='358.7' cy='110.7' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='309.1' cy='135.3' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='259.4' cy='159.9' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='339.8' cy='99.5' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='290.1' cy='124.1' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='370.4' cy='148.7' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='320.8' cy='173.3' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='271.1' cy='112.9' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='351.5' cy='137.5' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='301.8' cy='162.1' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='382.1' cy='101.8' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='332.5' cy='126.4' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='282.8' cy='151.0' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='363.2' cy='175.6' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='313.5' cy='115.2' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><text x='320' y='65' font-size='22' text-anchor='middle' fill='#333' stroke='none'>白煙</text>",
-        "cap": "兩個瓶口靠近，液體沒有碰到"
+       "g": {
+        "v": {
+         "p": 27.64,
+         "f": 1,
+         "z": 1,
+         "y": 0,
+         "b": 0,
+         "j": 1,
+         "g": 0,
+         "a": 0,
+         "n": 0,
+         "u": 0,
+         "r": 0,
+         "s": 1,
+         "m": 15,
+         "o": 0,
+         "w": 2,
+         "q": 0,
+         "c": 0,
+         "h": 0,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 1,
+         "l": 1
+        },
+        "sec": 4
        }
       },
       {
-       "e": {
-        "kind": "tex",
-        "src": [
-         "\\ce{NH3 + HCl -> NH4Cl}"
-        ]
+       "g": {
+        "v": {
+         "p": 29.64,
+         "f": 1,
+         "z": 1,
+         "y": 0,
+         "b": 0,
+         "j": 1,
+         "g": 1,
+         "a": 0,
+         "n": 0,
+         "u": 1,
+         "r": 1,
+         "s": 1,
+         "m": 15,
+         "o": 0,
+         "w": 2,
+         "q": 0,
+         "c": 1,
+         "h": 2,
+         "v": 0,
+         "d": 0,
+         "i": 0,
+         "k": 1,
+         "l": 1
+        },
+        "sec": 5
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 30.84,
+         "f": 1,
+         "z": 1,
+         "y": 0,
+         "b": 0,
+         "j": 1,
+         "g": 1,
+         "a": 0,
+         "n": 0,
+         "u": 1,
+         "r": 1,
+         "s": 1,
+         "m": 15,
+         "o": 0,
+         "w": 2,
+         "q": 0,
+         "c": 1,
+         "h": 2,
+         "v": 0,
+         "d": 0,
+         "i": 1,
+         "k": 1,
+         "l": 0.6
+        },
+        "sec": 3
+       }
+      }
      ],
      "ask": "醋酸在水裡：CH₃COOH + H₂O 變成 CH₃COO⁻ + H₃O⁺。這裡的水是酸還是鹼？跟氨溶在水裡時一樣嗎？",
      "qt": "if",
@@ -255,23 +1307,670 @@
       "水裡要有離子才導電，所以醋酸那杯，離子比較少。"
      ],
      "fig": {
-      "b": {
-       "kind": "svg",
-       "src": "<path d='M70,170 L70,310 L250,310 L250,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='73' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='115.0' y1='280.0' x2='115.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='205.0' y1='280.0' x2='205.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='115.0' y1='90.0' x2='138.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='205.0' y1='90.0' x2='182.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='160.0' cy='72.0' r='22' fill='#fff' stroke='#555' stroke-width='3'/><text x='160' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 0.1 M</text><path d='M380,170 L380,310 L560,310 L560,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='383' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='425.0' y1='280.0' x2='425.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='515.0' y1='280.0' x2='515.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='425.0' y1='90.0' x2='448.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='515.0' y1='90.0' x2='492.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='470.0' cy='72.0' r='22' fill='#fff' stroke='#555' stroke-width='3'/><text x='470' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 0.1 M</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "axes": false,
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           1.0,
+           0.6
+          ],
+          [
+           7.0,
+           0.6
+          ],
+          [
+           7.0,
+           4.9
+          ],
+          [
+           1.0,
+           4.9
+          ]
+         ],
+         "color": "#7db7ea"
+        },
+        {
+         "pts": [
+          [
+           8.7,
+           0.6
+          ],
+          [
+           14.7,
+           0.6
+          ],
+          [
+           14.7,
+           4.9
+          ],
+          [
+           8.7,
+           4.9
+          ]
+         ],
+         "color": "#7db7ea"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          1.0,
+          5.4
+         ],
+         "to": [
+          1.0,
+          0.6
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          1.0,
+          0.6
+         ],
+         "to": [
+          7.0,
+          0.6
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          7.0,
+          0.6
+         ],
+         "to": [
+          7.0,
+          5.4
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          2.2,
+          2.2
+         ],
+         "to": [
+          2.2,
+          6.6
+         ],
+         "color": "黑",
+         "op": "1-c-k",
+         "w": 6
+        },
+        {
+         "from": [
+          5.8,
+          2.2
+         ],
+         "to": [
+          5.8,
+          6.6
+         ],
+         "color": "黑",
+         "op": "1-c-k",
+         "w": 6
+        },
+        {
+         "from": [
+          2.2,
+          6.6
+         ],
+         "to": [
+          5.8,
+          6.6
+         ],
+         "color": "黑",
+         "op": "1-c-k",
+         "w": 3
+        },
+        {
+         "from": [
+          4.0,
+          8.3
+         ],
+         "to": [
+          4.0,
+          6.8
+         ],
+         "color": "灰",
+         "op": "c",
+         "w": 14
+        },
+        {
+         "from": [
+          8.7,
+          5.4
+         ],
+         "to": [
+          8.7,
+          0.6
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          8.7,
+          0.6
+         ],
+         "to": [
+          14.7,
+          0.6
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          14.7,
+          0.6
+         ],
+         "to": [
+          14.7,
+          5.4
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          9.899999999999999,
+          2.2
+         ],
+         "to": [
+          9.899999999999999,
+          6.6
+         ],
+         "color": "黑",
+         "op": "1-c-k",
+         "w": 6
+        },
+        {
+         "from": [
+          13.5,
+          2.2
+         ],
+         "to": [
+          13.5,
+          6.6
+         ],
+         "color": "黑",
+         "op": "1-c-k",
+         "w": 6
+        },
+        {
+         "from": [
+          9.899999999999999,
+          6.6
+         ],
+         "to": [
+          13.5,
+          6.6
+         ],
+         "color": "黑",
+         "op": "1-c-k",
+         "w": 3
+        },
+        {
+         "from": [
+          11.7,
+          8.3
+         ],
+         "to": [
+          11.7,
+          6.8
+         ],
+         "color": "灰",
+         "op": "c",
+         "w": 14
+        }
+       ],
+       "curves": [
+        {
+         "x": "(3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))/((t-floor(t)<.625)*(floor(t)<90*n))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "綠",
+         "w": 11,
+         "op": "1-k"
+        },
+        {
+         "x": "(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))+.17)+(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*1.3)))-(((3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))+.17)))*s)",
+         "y": "(((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7))+(((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*3.1)))-((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7))))*s))/((t-floor(t)<.625)*((floor(t)<90*n)*(floor(t)>=90*u)))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "紅",
+         "w": "9",
+         "op": "1-k"
+        },
+        {
+         "x": "4+.08*sin(9*floor(t))",
+         "y": "(6.6-1.7*(p*1.5+floor(t)/6-floor(p*1.5+floor(t)/6)))/((t-floor(t)<.975))",
+         "t": [
+          0.0001,
+          6.0001
+         ],
+         "color": "藍",
+         "w": 16,
+         "op": "c*(1-i)"
+        },
+        {
+         "x": "(3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.9))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*5.3)))/((t-floor(t)<.625)*(floor(t)<90*v))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "藍",
+         "w": 12,
+         "op": "k"
+        },
+        {
+         "x": "(3.9+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*1.3))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*3.1)))/((t-floor(t)<.625)*(floor(t)<60*(1-v)))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "紅",
+         "w": 11,
+         "op": "k"
+        },
+        {
+         "x": "(11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7)))/((t-floor(t)<.625)*(floor(t)<90))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "紫",
+         "w": 11,
+         "op": "1-k"
+        },
+        {
+         "x": "(((11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))+.17)+(((11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*1.3)))-(((11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.4))+.17)))*max((floor(t)<1)*g,max(0,min(1,u*90-floor(t)))))",
+         "y": "(((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7))+(((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*3.1)))-((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*1.7))))*max((floor(t)<1)*g,max(0,min(1,u*90-floor(t))))))/((t-floor(t)<.625)*((floor(t)<90)*(floor(t)>=90*u-1)))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "紅",
+         "w": 9,
+         "op": "1-k"
+        },
+        {
+         "x": "(11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*4.1))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*.6)))/((t-floor(t)<.625))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "紫",
+         "w": 11,
+         "op": "d"
+        },
+        {
+         "x": "((11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*4.1))+.17)",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*.6)))/((t-floor(t)<.625))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "紅",
+         "w": 9,
+         "op": "d"
+        },
+        {
+         "x": "11.7+.08*sin(9*floor(t))",
+         "y": "(6.6-1.7*(p*1.5+floor(t)/6-floor(p*1.5+floor(t)/6)))/((t-floor(t)<.975))",
+         "t": [
+          0.0001,
+          6.0001
+         ],
+         "color": "藍",
+         "w": 16,
+         "op": "c*(1-i)"
+        },
+        {
+         "x": "(11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*2.9))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*5.3)))/((t-floor(t)<.625)*(floor(t)<5*r))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "藍",
+         "w": 12,
+         "op": "k"
+        },
+        {
+         "x": "(11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*1.3))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*3.1)))/((t-floor(t)<.625)*(floor(t)<60*(1-r)))",
+         "t": [
+          0.0001,
+          90.0001
+         ],
+         "color": "紅",
+         "w": 11,
+         "op": "k"
+        },
+        {
+         "x": "(11.6+2.6*sin(p*(.9+.5*sin(9*floor(t)))+floor(t)*1.3))",
+         "y": "((2.7+1.8*sin(p*(.8-.4*sin(7*floor(t)))+floor(t)*3.1)))/((t-floor(t)<.996))",
+         "t": [
+          0.0001,
+          1.0001
+         ],
+         "color": "紅",
+         "w": 20,
+         "op": "g*(1-c-k)"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          4.0,
+          7
+         ],
+         "r": "1.1*a+.01",
+         "color": "黃",
+         "fill": true,
+         "op": "a*(1-c-k)"
+        },
+        {
+         "c": [
+          11.7,
+          7
+         ],
+         "r": "1.1*b+.01",
+         "color": "黃",
+         "fill": true,
+         "op": "b*(1-c-k)"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          4.0,
+          7.1
+         ],
+         "name": "燈泡",
+         "size": 64,
+         "op": "1-c-k"
+        },
+        {
+         "at": [
+          11.7,
+          7.1
+         ],
+         "name": "燈泡",
+         "size": 64,
+         "op": "1-c-k"
+        },
+        {
+         "at": [
+          7.85,
+          6.9
+         ],
+         "name": "胃",
+         "size": 80,
+         "op": "k"
+        },
+        {
+         "at": [
+          4,
+          "6-3.4*z"
+         ],
+         "name": "藥",
+         "size": 60,
+         "op": "k*(1-v*2)"
+        },
+        {
+         "at": [
+          11.7,
+          "6-3.4*z"
+         ],
+         "name": "藥",
+         "size": 60,
+         "op": "k*(1-r*2)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          4.0,
+          0.02
+         ],
+         "t": "鹽酸",
+         "color": "綠",
+         "size": 26,
+         "op": "1-k-h-w"
+        },
+        {
+         "at": [
+          6.0,
+          7.5
+         ],
+         "t": "{10*u|0} 毫升",
+         "color": "藍",
+         "size": 28,
+         "op": "c"
+        },
+        {
+         "at": [
+          11.7,
+          0.02
+         ],
+         "t": "醋酸",
+         "color": "紫",
+         "size": 26,
+         "op": "1-k-d-w"
+        },
+        {
+         "at": [
+          13.7,
+          7.5
+         ],
+         "t": "{10*u|0} 毫升",
+         "color": "藍",
+         "size": 28,
+         "op": "c"
+        },
+        {
+         "at": [
+          4,
+          0.02
+         ],
+         "t": "氫氧化鈉",
+         "color": "藍",
+         "size": 26,
+         "op": "k"
+        },
+        {
+         "at": [
+          11.7,
+          0.02
+         ],
+         "t": "小蘇打",
+         "color": "藍",
+         "size": 26,
+         "op": "k"
+        },
+        {
+         "at": [
+          4,
+          0.02
+         ],
+         "t": "鹽酸 pH 1",
+         "color": "紅",
+         "size": 30,
+         "op": "w"
+        },
+        {
+         "at": [
+          11.7,
+          0.02
+         ],
+         "t": "醋酸 pH 2.9",
+         "color": "紅",
+         "size": 30,
+         "op": "w"
+        },
+        {
+         "at": [
+          4,
+          0.02
+         ],
+         "t": "稀，可是全拆：強酸",
+         "color": "綠",
+         "size": 26,
+         "op": "h"
+        },
+        {
+         "at": [
+          11.7,
+          0.02
+         ],
+         "t": "濃，可是只拆一點：弱酸",
+         "color": "紫",
+         "size": 26,
+         "op": "d"
+        },
+        {
+         "at": [
+          4,
+          5.55
+         ],
+         "t": "OH⁻ 一次全跑出來",
+         "color": "藍",
+         "size": 26,
+         "op": "k*(v*2-1)"
+        },
+        {
+         "at": [
+          11.7,
+          5.55
+         ],
+         "t": "OH⁻ 一點一點給",
+         "color": "藍",
+         "size": 26,
+         "op": "k*(r*2-1)"
+        }
+       ],
+       "v": {
+        "p": 2.44,
+        "n": 1,
+        "s": 0,
+        "g": 0,
+        "u": 0,
+        "a": 0,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "k": 0,
+        "v": 0,
+        "w": 0,
+        "h": 0,
+        "i": 0,
+        "z": 0,
+        "r": 0
+       },
+       "sec": 3.6,
+       "start": {
+        "p": 1
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "b": {
-        "kind": "svg",
-        "src": "<path d='M70,170 L70,310 L250,310 L250,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='73' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='115.0' y1='280.0' x2='115.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='205.0' y1='280.0' x2='205.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='115.0' y1='90.0' x2='138.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='205.0' y1='90.0' x2='182.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='160.0' cy='72.0' r='34' fill='#ffe27a' stroke='none' stroke-width='2'/><circle cx='160.0' cy='72.0' r='22' fill='#ffc400' stroke='#555' stroke-width='3'/><text x='160' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 0.1 M</text><path d='M380,170 L380,310 L560,310 L560,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='383' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='425.0' y1='280.0' x2='425.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='515.0' y1='280.0' x2='515.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='425.0' y1='90.0' x2='448.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='515.0' y1='90.0' x2='492.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='470.0' cy='72.0' r='27' fill='#fdf6dc' stroke='none' stroke-width='2'/><circle cx='470.0' cy='72.0' r='22' fill='#fbe9a8' stroke='#555' stroke-width='3'/><text x='470' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 0.1 M</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "p": 3.64,
+         "n": 1,
+         "s": 0,
+         "g": 0,
+         "u": 0,
+         "a": 0,
+         "b": 0,
+         "c": 0,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 5.24,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 6.84,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -283,30 +1982,121 @@
       "所以氫離子差很多，鹽酸 pH 是一，醋酸大約二點九。"
      ],
      "fig": {
-      "b": {
-       "kind": "svg",
-       "src": "<path d='M70,170 L70,310 L250,310 L250,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='73' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='115.0' y1='280.0' x2='115.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='205.0' y1='280.0' x2='205.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='115.0' y1='90.0' x2='138.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='205.0' y1='90.0' x2='182.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='160.0' cy='72.0' r='34' fill='#ffe27a' stroke='none' stroke-width='2'/><circle cx='160.0' cy='72.0' r='22' fill='#ffc400' stroke='#555' stroke-width='3'/><text x='160' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 0.1 M</text><path d='M380,170 L380,310 L560,310 L560,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='383' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='425.0' y1='280.0' x2='425.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='515.0' y1='280.0' x2='515.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='425.0' y1='90.0' x2='448.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='515.0' y1='90.0' x2='492.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='470.0' cy='72.0' r='27' fill='#fdf6dc' stroke='none' stroke-width='2'/><circle cx='470.0' cy='72.0' r='22' fill='#fbe9a8' stroke='#555' stroke-width='3'/><text x='470' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 0.1 M</text><circle cx='100.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='124.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='148.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='172.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='196.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='220.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='100.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='124.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='148.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='172.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='196.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='220.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='410.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='434.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='458.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='482.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='506.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='530.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='410.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='458.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='482.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='506.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='530.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='434.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/>",
-       "cap": "紅點是 H⁺，藍點是還沒拆開的醋酸；數量只是示意"
+      "g": {
+       "x": [
+        0,
+        8
+       ],
+       "y": [
+        0.2,
+        4.4
+       ],
+       "v": {
+        "p": 8.44,
+        "n": 1,
+        "s": 1,
+        "g": 1,
+        "u": 0,
+        "a": 1,
+        "b": 0.22,
+        "c": 0,
+        "d": 0,
+        "k": 0,
+        "v": 0,
+        "w": 0,
+        "h": 0,
+        "i": 0,
+        "z": 0,
+        "r": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null,
       {
-       "p": {
-        "kind": "phscale",
-        "items": [
-         [
-          "鹽酸 0.1 M",
-          1
-         ],
-         [
-          "醋酸 0.1 M",
-          2.9
-         ]
+       "g": {
+        "x": [
+         7.9,
+         15.9
         ],
-        "note": ""
+        "y": [
+         0.2,
+         4.9
+        ],
+        "v": {
+         "p": 10.04,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "x": [
+         0,
+         16
+        ],
+        "y": [
+         0,
+         8.4
+        ],
+        "v": {
+         "p": 11.48,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 3.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 12.68,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 1,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 3
        }
       }
      ],
@@ -330,74 +2120,203 @@
       "鹽酸加水沖到很淡，還是全部拆開，是稀的強酸。"
      ],
      "fig": {
-      "c": {
-       "kind": "compare",
-       "cols": [
-        {
-         "title": "濃或稀",
-         "color": "藍",
-         "items": [
-          "放了多少下去"
-         ]
-        },
-        {
-         "title": "強或弱",
-         "color": "紅",
-         "items": [
-          "放下去的拆開多少"
-         ]
-        }
-       ]
+      "g": {
+       "v": {
+        "p": 14.12,
+        "n": 1,
+        "s": 1,
+        "g": 1,
+        "u": 0,
+        "a": 1,
+        "b": 0.22,
+        "c": 0,
+        "d": 1,
+        "k": 0,
+        "v": 0,
+        "w": 0,
+        "h": 0,
+        "i": 0,
+        "z": 0,
+        "r": 0
+       },
+       "sec": 3.6
       }
      },
      "move": [
       null,
-      null,
       {
-       "c": {
-        "cols": [
-         {
-          "title": "濃或稀",
-          "color": "藍",
-          "items": [
-           "放了多少下去",
-           "濃醋酸：放很多"
-          ]
-         },
-         {
-          "title": "強或弱",
-          "color": "紅",
-          "items": [
-           "放下去的拆開多少",
-           "濃醋酸：還是弱酸"
-          ]
-         }
-        ]
+       "g": {
+        "v": {
+         "p": 15.72,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 1,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 17.32,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 1,
+         "b": 0.3,
+         "c": 0,
+         "d": 1,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 18.92,
+         "n": 0.12,
+         "s": 1,
+         "g": 1,
+         "u": 0,
+         "a": 0.5,
+         "b": 0.3,
+         "c": 0,
+         "d": 1,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 1,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
      "goal": "中和要用多少鹼",
      "core": [
-      "兩杯各一百毫升，慢慢滴氫氧化鈉，中和掉要用的量會一樣嗎？",
+      "兩杯換回一樣濃，各一百毫升，慢慢滴氫氧化鈉，中和掉的用量會一樣嗎？",
       "你可能會想，醋酸的氫離子少，滴幾滴就夠了。",
       "可是氫離子被用掉，還沒拆的醋酸就再拆一些補上來，一直補到全部拆完。",
       "兩杯總共拿得出來的一樣多，所以用的氫氧化鈉也一樣多。"
      ],
      "fig": {
-      "b": {
-       "kind": "svg",
-       "src": "<path d='M90,130 L90,290 L230,290 L230,130' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='93' y='190' width='134' height='97' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='160' y='325' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 100 毫升</text><rect x='152' y='30' width='16' height='70' rx='0' fill='#dcebf9' stroke='#2f6fd6' stroke-width='2'/><circle cx='160.0' cy='118.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><path d='M390,130 L390,290 L530,290 L530,130' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='393' y='190' width='134' height='97' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='460' y='325' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 100 毫升</text><rect x='452' y='30' width='16' height='70' rx='0' fill='#dcebf9' stroke='#2f6fd6' stroke-width='2'/><circle cx='460.0' cy='118.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='310' y='60' font-size='20' text-anchor='middle' fill='#2f6fd6' stroke='none'>氫氧化鈉</text>",
-       "cap": "兩杯都是 0.1 M"
+      "g": {
+       "v": {
+        "p": 20.52,
+        "n": 1,
+        "s": 1,
+        "g": 1,
+        "u": 0.02,
+        "a": 1,
+        "b": 0.22,
+        "c": 1,
+        "d": 0,
+        "k": 0,
+        "v": 0,
+        "w": 0,
+        "h": 0,
+        "i": 0,
+        "z": 0,
+        "r": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 22.12,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0.05,
+         "a": 1,
+         "b": 0.22,
+         "c": 1,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 24.12,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 0.6,
+         "a": 1,
+         "b": 0.22,
+         "c": 1,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 0,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 25.72,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 1,
+         "a": 1,
+         "b": 0.22,
+         "c": 1,
+         "d": 0,
+         "k": 0,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 1,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      }
      ],
      "calc": [
       [
@@ -415,30 +2334,99 @@
       "像小蘇打這種弱的鹼，中和得掉酸，又不會一下子太鹼，所以先看拆多少。"
      ],
      "fig": {
-      "p": {
-       "kind": "phscale",
-       "items": [
-        [
-         "胃酸",
-         1.5
-        ],
-        [
-         "小蘇打水",
-         8.3
-        ],
-        [
-         "氫氧化鈉 0.1 M",
-         13
-        ]
-       ],
-       "note": ""
+      "g": {
+       "v": {
+        "p": 27.16,
+        "n": 1,
+        "s": 1,
+        "g": 1,
+        "u": 1,
+        "a": 1,
+        "b": 0.22,
+        "c": 0,
+        "d": 0,
+        "k": 1,
+        "v": 0,
+        "w": 0,
+        "h": 0,
+        "i": 1,
+        "z": 0,
+        "r": 0
+       },
+       "sec": 3.6
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 28.36,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 1,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 1,
+         "v": 0,
+         "w": 0,
+         "h": 0,
+         "i": 1,
+         "z": 1,
+         "r": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 29.16,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 1,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 1,
+         "v": 1,
+         "w": 0,
+         "h": 0,
+         "i": 1,
+         "z": 1,
+         "r": 0
+        },
+        "sec": 2
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 31.16,
+         "n": 1,
+         "s": 1,
+         "g": 1,
+         "u": 1,
+         "a": 1,
+         "b": 0.22,
+         "c": 0,
+         "d": 0,
+         "k": 1,
+         "v": 1,
+         "w": 0,
+         "h": 0,
+         "i": 1,
+         "z": 1,
+         "r": 1
+        },
+        "sec": 5
+       }
+      }
      ],
      "ask": "濃度都是 0.01 M 的硝酸和碳酸，誰的燈泡比較亮？把硝酸加水稀釋 10 倍，它會變成弱酸嗎？",
      "qt": "if",
