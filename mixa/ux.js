@@ -21,7 +21,7 @@
   const css = [
     /* ---------- 按下去馬上有反應 ---------- */
     'html body.ux button,html body.ux [role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
-    'html body.ux button:active:not(:disabled),html body.ux [role=button]:active{scale:.9}',
+    '',
     /* ---------- 語音鍵：狀態 = 顏色 + 動態 ---------- */
     'html body.ux #vbtn#vbtn#vbtn{position:relative!important;overflow:visible!important;transition:background-color .2s ease,box-shadow .25s ease,scale .08s ease!important}',
     'html body.ux #vbtn#vbtn#vbtn .uxR{display:block!important;position:absolute;inset:-8px;border-radius:999px;pointer-events:none;border:3px solid transparent;will-change:transform;transition:border-color .2s ease;--sx:1.2;--sy:1.2}',
@@ -100,18 +100,17 @@
        不用 CSS 的 :hover：觸控螢幕點一下會讓 :hover 黏住（PR 82 遇過），而平板的 S Pen 懸停在 (hover:hover) 判斷裡又常被當成沒有。
        改用指標事件：只有滑鼠或筆（pointerType mouse／pen）移上來才加 .uxHov，手指點的不加，移開或按下去就拿掉。 ---------- */
     'html body.ux #vbtn#vbtn#vbtn{transition:background-color .2s ease,box-shadow .25s ease,scale .18s cubic-bezier(.3,1.5,.5,1)!important}',
-    'html body.ux #vbtn#vbtn#vbtn.uxHov{scale:1.07}',
-    'html body.ux #vbtn#vbtn#vbtn.uxHov:active{scale:.92}',
+    '',
     'html body.ux[data-ux=idle] #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--ink,#111) 10%,transparent),0 10px 26px color-mix(in srgb,var(--ink,#111) 30%,transparent)!important}',
     ...['conn', 'think', 'speak', 'listen'].map(k => `html body.ux[data-ux=${k}] #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,${C[k === 'listen' ? 'go' : k]} 22%,transparent),0 10px 26px color-mix(in srgb,${C[k === 'listen' ? 'go' : k]} 50%,transparent)!important}`),
     /* 待機時那圈呼吸光在懸停時加快，像在說「按我」 */
     'html body.ux[data-ux=idle] #vbtn#vbtn#vbtn.uxHov .uxR::before{animation-duration:1.1s}',
     /* 其他按鈕：浮起 1px＋陰影加深；工具列的彩色底加深一點 */
-    'html body.ux .uxHov:not(#vbtn):not(:disabled){translate:0 -1px;box-shadow:0 6px 16px rgba(0,0,0,.14)!important;transition:translate .16s ease,box-shadow .2s ease,background-color .2s ease,color .2s ease,border-color .2s ease,scale .08s ease!important}',
+    'html body.ux .uxHov:not(#vbtn):not(:disabled){box-shadow:0 6px 16px rgba(0,0,0,.14)!important;transition:translate .16s ease,box-shadow .2s ease,background-color .2s ease,color .2s ease,border-color .2s ease,scale .08s ease!important}',
     'html body.ux .uxHov:not(#vbtn):active{translate:0 0}',
     ...[['add', 'go'], ['pen', 'pen'], ['eraser', 'er'], ['clear', 'del']].map(([t, k]) => `html body.ux #inkBar button[data-t=${t}].uxHov:not(.act):not(:disabled){background:color-mix(in srgb,${C[k]} 24%,var(--pane,#fff))!important}`),
     'html body.ux #inkBar button.uxHov,html body.ux #rail button.uxHov{box-shadow:none!important}',
-    'html body.ux #rail button.uxHov .ic{box-shadow:0 4px 12px rgba(0,0,0,.14);translate:0 -1px;transition:translate .16s ease,box-shadow .2s ease}',
+    'html body.ux #rail button.uxHov .ic{box-shadow:0 4px 12px rgba(0,0,0,.14);transition:translate .16s ease,box-shadow .2s ease}',
     'html body.ux:not(.v15deep) #v15depth.uxHov,html body.ux:not(.quiet) #qTog.uxHov,html body.ux #ntq.uxHov{border-color:color-mix(in srgb,var(--ink) 45%,var(--line))!important}',
     '@media (prefers-reduced-motion:reduce){html body.ux .uxHov{translate:none!important}html body.ux #vbtn#vbtn#vbtn.uxHov{scale:1}}',
     /* ---------- 還沒填金鑰：鑰匙圖示＋一閃一閃 ---------- */

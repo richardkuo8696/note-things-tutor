@@ -64,12 +64,12 @@
     /* 12/21 他：手機＋很卡。根因之一：選項同時有兩套進場（engine 的 opacity/translate 過渡＋這裡的 u2Pop），兩個位移疊在一起會抖；只留 engine 那套，提早開始 */
     'body.ui2 #agMenu .gr button{transition-delay:calc(.06s + var(--i,0) * 30ms),calc(.06s + var(--i,0) * 30ms),0s}',
     'body.ui2:not(.agmenu) #agMenu .gr button{transition-delay:0s!important;transition-duration:.2s!important}',
-    `@media (hover:hover){body.ui2 :is(#agModes,#chips) button{transition:translate .25s ${SP},box-shadow .25s ease!important}body.ui2 :is(#agModes,#chips) button:hover{translate:0 -2px;box-shadow:0 6px 16px rgba(0,0,0,.08)}}`,
+    `@media (hover:hover){body.ui2 :is(#agModes,#chips) button{transition:translate .25s ${SP},box-shadow .25s ease!important}body.ui2 :is(#agModes,#chips) button:hover{box-shadow:0 6px 16px rgba(0,0,0,.08)}}`,
     /* ---------- 左側欄：黑白圖示 ---------- */
     'html body.ux.ui2 #rail button[title] .ic{color:var(--ink,#111)!important;background:transparent!important}',
     'html body.ux.ui2 #rail button[title] .ic svg{stroke:var(--ink,#111)!important}',
     'html body.ux.ui2 #rail button[title] .ic .dots i{background:var(--ink,#111)!important}html body.ux.ui2 #rail .dots i:nth-child(2),html body.ux.ui2 #rail .dots i:nth-child(3){opacity:.45}',
-    'html body.ui2 #rail button:hover .ic{transform:scale(1.12);transition:transform .25s ' + SP + '}',
+    'html body.ui2 #rail button:hover .ic{transition:transform .25s ' + SP + '}',
     /* ---------- 右側工具列：沒筆跡時收起橡皮擦和清除 ---------- */
     `html body.ui2 #inkBar button:is([data-t=eraser],[data-t=clear]){transition:max-height .35s ${EZ},margin .35s ${EZ},opacity .25s ease,transform .35s ${SP}!important;max-height:52px;overflow:hidden}`,
     'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button[data-t=eraser],html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button[data-t=clear]{max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
@@ -115,7 +115,7 @@
     /* 深色時設定裡的勾選框、單選、下拉、捲軸用深色原生樣式（原本白方塊很刺眼）；只套面板，不套整頁以免 iframe 底色變不透明 */
     'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
     /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
-    'html body.ui2 #cvBtn{color:var(--ink)!important;background:var(--pane,#fff)!important;border:1px solid rgba(127,127,127,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important;transition:transform .2s,box-shadow .2s!important}html body.ui2 #cvBtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.12)!important}html body.ui2 #cvBtn svg,html body.ui2 #cvBtn svg *{stroke:currentColor!important}html body.ui2 #cvAll{color:var(--ink)!important;opacity:.65;transition:opacity .2s}html body.ui2 #cvAll:hover{opacity:1}',
+    'html body.ui2 #cvBtn{color:var(--ink)!important;background:var(--pane,#fff)!important;border:1px solid rgba(127,127,127,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important;transition:transform .2s,box-shadow .2s!important}html body.ui2 #cvBtn:hover{box-shadow:0 8px 20px rgba(0,0,0,.12)!important}html body.ui2 #cvBtn svg,html body.ui2 #cvBtn svg *{stroke:currentColor!important}html body.ui2 #cvAll{color:var(--ink)!important;opacity:.65;transition:opacity .2s}html body.ui2 #cvAll:hover{opacity:1}',
     /* 語音鍵狀態（連線／聽／想／說）原本橘、綠、紫、藍：改成跟主題同色（淺色黑、深色金），狀態靠光圈動態分辨，不靠顏色 */
     ...['conn', 'listen', 'think', 'speak'].map(k => `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn{background:var(--accent)!important;border-color:var(--accent)!important;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)!important}` +
       `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn svg{stroke:var(--on-accent,#fff)!important}html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn :is(.bar,.v15wv i){background:var(--on-accent,#fff)!important}` +

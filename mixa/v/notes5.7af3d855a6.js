@@ -1161,7 +1161,7 @@ ${ans}`;
     if (!b2) { swDel = false; drawSw(); return; }
     if (b2.dataset.add) { bump(k, curColor(k), 0.5); drawSw(); return; }
     if (swDel) { swData.hide.push(k + b2.dataset.c); swData[k] = swData[k].filter((x) => x.c !== b2.dataset.c); swSave(); anim(b2, [{ transform: "none" }, { transform: "scale(0)" }], { k: 0.5 }); setTimeout(drawSw, 160); return; }
-    setColor(k, b2.dataset.c); anim(b2, [{ transform: "scale(.7)" }, { transform: "scale(1.08)" }]); swFlash(1800); });
+    setColor(k, b2.dataset.c); anim(b2, [{ opacity: .5 }, { opacity: 1 }]); swFlash(1800); });
   document.addEventListener("pointerdown", (e) => { if (swDel && !e.target.closest?.("#nqSw")) { swDel = false; drawSw(); } }, true);
   { const s2 = settings(); if (s2 && !swData.pen.length) { s2.pens.slice(0, 4).forEach((p2) => bump("pen", p2.style?.color?.toLowerCase(), 0)); s2.highlighters.slice(0, 3).forEach((p2) => bump("hl", p2.style?.color?.toLowerCase(), 0)); } }
   const hookSw = () => { if (hookSw.done || !window.__hnqUI || !window.__hnqSet) return; hookSw.done = true; swTool = curTool();
@@ -2251,7 +2251,7 @@ html[data-nqico=spring] button._tool_f8zd9_13[aria-pressed=true] svg{transform:t
     const icoGlow = () => `rgba(${(getComputedStyle(de).getPropertyValue("--nqAr") || "10,132,255").trim()},`;
     function icoDraw(sv, dl = 0) { [...sv.querySelectorAll("path,circle,rect,line,polyline,ellipse")].forEach((p, i) => { let L = 0; try { L = p.getTotalLength(); } catch (e) {} if (!L) return;
       p.animate([{ strokeDasharray: L + " " + L, strokeDashoffset: L }, { strokeDasharray: L + " " + L, strokeDashoffset: 0 }], { duration: 440, delay: dl + i * 70, easing: "cubic-bezier(.28,.4,.1,1)", fill: "backwards" }); }); }
-    function icoTap(sv, fam) {
+    function icoTap(sv, fam) { return;
       if (fam === "spring") sv.animate([{ transform: "scale(1)" }, { transform: "scale(.7)", offset: 0.3 }, { transform: "scale(1.14)", offset: 0.65 }, { transform: "scale(.97)", offset: 0.85 }, { transform: "scale(1)" }], { duration: 460, easing: "ease-out" });
       else if (fam === "draw") sv.animate([{ transform: "rotate(0)" }, { transform: "rotate(-16deg) translate(-1px,1px)", offset: 0.4 }, { transform: "rotate(5deg)", offset: 0.75 }, { transform: "rotate(0)" }], { duration: 400, easing: "ease-out", composite: "add" });
       else if (fam === "glow") { const g = icoGlow(); sv.animate([{ filter: `drop-shadow(0 0 0px ${g}0))`, transform: "scale(1)" }, { filter: `drop-shadow(0 0 9px ${g}1))`, transform: "scale(1.12)", offset: 0.35 }, { filter: `drop-shadow(0 0 0px ${g}0))`, transform: "scale(1)" }], { duration: 520, easing: "ease-out" }); }
