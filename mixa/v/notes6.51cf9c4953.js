@@ -430,8 +430,9 @@
     }); });
   };
   /* 離開：底下的編輯頁先恢復顯示，檔案頁在上面淡出（不是硬切） */
-  var hide = function () {
+  var hide = function (now) {
     if (!shown) return; shown = false;
+    if (now) { clearTimeout(inT); inT = 0; clearTimeout(outT); veil(false); document.documentElement.classList.remove('nt-files', 'nt-org', 'nt-files-in', 'nt-files-hold', 'nt-files-out'); return; }
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
     clearTimeout(inT); inT = 0; veil(false); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
     clearTimeout(outT);

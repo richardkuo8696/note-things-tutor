@@ -1,0 +1,26 @@
+// 檔案頁是獨立的一頁：切過去、切回來中間不可以露出筆記；點檔案直接到那一本。node app/test/filespage.js [情境…]（不給就全跑，同時開，約 40 秒）
+// 每一格量「筆記露出多少」＝筆記那格的不透明度 ×（1－檔案頁的不透明度）
+const { open, sleep } = require('./h');
+const rec = () => { window.__rec = ms => new Promise(ok => { const t0 = performance.now(), o = []; const f = () => { const n = document.getElementById('fN'), w = n.contentWindow, cs = getComputedStyle(n), vis = cs.visibility === 'hidden' ? 0 : +cs.opacity; let fo = 0, root = 0, nb = '';
+  try { const F = w.document.getElementById('ntFiles'), R = w.document.getElementById('root'), c = F && w.getComputedStyle(F); fo = !c || c.display === 'none' || c.visibility === 'hidden' ? 0 : +c.opacity; root = R && w.getComputedStyle(R).visibility !== 'hidden' ? 1 : 0; const s = w.__hnqLib().get(), b = s.index.notebooks.find(x => x.id === s.currentId); nb = b && b.title; } catch (e) {}
+  o.push({ t: Math.round(performance.now() - t0), note: vis * root * (1 - fo), files: vis * fo, nb }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(o); }; f(); }); };
+async function start(o = {}) { const a = await open({ page: 'app.html', wait: 1200, ...o }), pg = a.pg; await pg.evaluate(rec); a.bad = 0;
+  a.ready = async () => { for (let i = 0; i < 100 && !(a.N() && await a.N().evaluate(() => !!(window.__hnqLib && __hnqLib().get().ready && window.__ntFiles)).catch(() => 0)); i++) await sleep(200); await sleep(1500); };
+  a.sel = { 檔案: '#bFolder', 學習: '#seg button[data-m=L]', 筆記: '#seg button[data-m=N]', 並排: '#bSplit' };
+  a.go = async (k, ms = 1300) => { const p = pg.evaluate(m => __rec(m), ms); await pg.evaluate(s => document.querySelector(s).click(), a.sel[k]); return p; };
+  a.at = () => pg.evaluate(() => { const c = document.body.classList, w = document.getElementById('fN').contentWindow; return (c.contains('S') ? '並排' : c.contains('L') ? '學習' : '筆記') + (!c.contains('L') && w.__ntFiles.shown() ? '/檔案' : '') + '|' + (document.getElementById('bFolder').classList.contains('on') ? '檔' : '') ; });
+  a.ok = (v, why) => { if (!v) a.bad++; console.log((v ? '  過 ' : '  錯 ') + why); };
+  a.max = (o, k) => Math.max(...o.map(x => x[k])); a.nonote = (o, why) => a.ok(a.max(o, 'note') < .02 && o[o.length - 1].files > .98, why + '：筆記露出 ' + a.max(o, 'note').toFixed(2) + '，檔案頁 ' + o.find(x => x.files > .02)?.t + ' ms 開始出現'); return a; }
+const C = {
+  switch: async () => { const a = await start(); await a.ready(); for (let i = 1; i < 4; i++) { a.nonote(await a.go('檔案'), '學習→檔案 第 ' + i + ' 次'); a.ok(await a.at() === '筆記/檔案|檔', '停在檔案頁'); const b = await a.go('學習'); a.ok(a.max(b, 'note') < .02, '檔案→學習'); }
+    const n = await a.go('筆記'); a.ok(a.max(n, 'files') < .02 && n[n.length - 1].note > .98, '學習→筆記：不閃檔案頁 ' + a.max(n, 'files').toFixed(2)); return a; },
+  cold: async () => { const a = await start(); const o = await a.go('檔案', 7000); a.nonote(o, '筆記還沒載好就按檔案'); a.ok(await a.at() === '筆記/檔案|檔', '停在檔案頁'); return a; },
+  cancel: async () => { const a = await start(); await a.go('檔案', 50); await a.go('學習', 50); await a.ready(); a.ok(await a.at() === '學習|', '等的時候改按學習：不會跳走 ' + await a.at());
+    for (const [x, y, w] of [['檔案', '學習', '學習|'], ['檔案', '筆記', '筆記|'], ['筆記', '檔案', '筆記/檔案|檔'], ['學習', '檔案', '筆記/檔案|檔'], ['檔案', '學習', '學習|']]) for (const d of [0, 20, 60, 150]) { await a.pg.evaluate(([x, y, d]) => { document.querySelector(x).click(); setTimeout(() => document.querySelector(y).click(), d); }, [a.sel[x], a.sel[y], d]); await sleep(1500); const g = await a.at(); a.ok(g === w, '連按 ' + x + '、' + y + ' 隔 ' + d + '：' + g); } return a; },
+  file: async () => { const a = await start(); await a.ready(); await a.N().evaluate(async () => { for (const t of ['甲', '乙']) await __hnqNewNb({ title: t, subjectId: null }); }); await sleep(800); await a.go('檔案');
+    const f = await a.go('檔案'); a.ok(a.max(f, 'note') < .02, '在檔案頁再按檔案：不會跳回筆記'); a.ok(await a.at() === '筆記/檔案|檔', '還在檔案頁');
+    for (const t of ['甲', '乙']) { const p = a.pg.evaluate(() => __rec(2500)); await a.N().evaluate(t => [...document.querySelectorAll('#nfList .nfItem')].find(e => e.querySelector('b').textContent === t).click(), t); const o = await p; const seen = [...new Set(o.filter(x => x.note > .02).map(x => x.nb))]; a.ok(seen.join() === t, '點「' + t + '」直接到那一本，露出過的：' + seen); a.ok(await a.at() === '筆記|', '停在筆記'); await a.go('學習'); a.nonote(await a.go('檔案'), '再回檔案頁'); } return a; },
+  split: async () => { const a = await start(); await a.ready(); await a.go('並排', 1800); await a.go('檔案', 2200); a.ok(await a.at() === '筆記/檔案|檔', '並排→檔案：' + await a.at()); await a.go('並排', 1800); a.ok(/^並排/.test(await a.at()), '檔案→並排：' + await a.at()); await a.go('檔案', 2200); a.ok(await a.at() === '筆記/檔案|檔', '再按檔案：' + await a.at()); return a; },
+};
+(async () => { const L = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(C); let bad = 0; const run = async k => { try { const a = await C[k](); if (a.errs.length) { a.bad++; console.log('  錯 程式錯誤', a.errs); } bad += a.bad; console.log('== ' + k + (a.bad ? ' 錯 ' + a.bad : ' 全過')); await a.close(); } catch (e) { bad++; console.log('== ' + k + ' 中斷：' + e.message); } };
+  const q = L.slice(); await Promise.all([0, 1].map(async () => { while (q.length) await run(q.shift()); })); console.log(bad ? '有 ' + bad + ' 個錯' : '全部通過'); process.exit(bad ? 1 : 0); })();
