@@ -756,12 +756,14 @@
         try { await d.fonts.ready; } catch (e) {}
         fitSvg(root);
         await new Promise(function (r) { setTimeout(r, 60); });
-        /* 畫質（12/20 Richard 說太糊）：筆記頁的講義底圖最長邊 2560（bundle.py 調的），這裡就畫到剛好 2560，不再被縮一次 */
-        var pages = paginate(d, lay), out = [], sc = opt.scale || 2560 / 1123, kNow = 0, N = opt.first ? 1 : pages.length;
+        /* 畫質（12/20 Richard 說太糊）：至少 2560（螢幕上講義底圖的長邊）。12/29 起 24 頁以內畫 300 dpi，匯出、列印才清楚；超過 20 MB 的 PDF 匯入時會被重新壓縮，所以太大就退回 2560 */
+        var HI = 3508 / 1123;
+        var pages = paginate(d, lay), out = [], sc = opt.scale || (pages.length <= 24 ? HI : 2560 / 1123), kNow = 0, sum = 0, N = opt.first ? 1 : pages.length;
         for (var i = 0; i < N; i++) {
           var ph = pages[i].join(''), ks = ph.match(/data-k="(\d+)"/g); if (ks) kNow = +ks[ks.length - 1].match(/\d+/)[0];
           onp && onp(i + 1, pages.length);
-          out.push(await renderPage(ph, i + 1, pages.length, title, sc, lay, lay.rail ? railHtml(plan, kNow) : ''));
+          out.push(await renderPage(ph, i + 1, pages.length, title, sc, lay, lay.rail ? railHtml(plan, kNow) : '')); sum += out[i].size;
+          if (sc === HI && !opt.scale && sum > 18e6) { sc = 2560 / 1123; out = []; sum = kNow = 0; i = -1; }
         }
         if (opt.first) return { jpgs: out };
         return { jpgs: out, pdf: await makePdf(out, sc) };

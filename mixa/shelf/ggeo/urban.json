@@ -1,0 +1,670 @@
+{
+ "id": "ggeo/urban",
+ "subj": "地理",
+ "lv": [
+  "學測"
+ ],
+ "name": "都市內部結構",
+ "re": "都市(內部)?結構|同心圓(模式)?|扇形(模式)?|多核心(模式)?|競租|地租|中心商業區|CBD|過渡帶|蒲吉斯|霍伊特|都市更新|縉紳化|仕紳化",
+ "gives": [
+  "地價怎麼決定土地怎麼用",
+  "同心圓、扇形、多核心",
+  "都市為什麼會重新變化"
+ ],
+ "need": [],
+ "terms": [
+  "中心商業區",
+  "CBD",
+  "競租",
+  "地租",
+  "同心圓模式",
+  "扇形模式",
+  "多核心模式",
+  "過渡帶",
+  "蒲吉斯",
+  "霍伊特",
+  "都市更新",
+  "仕紳化"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "競租",
+   "v": "同一塊地給願意出最多錢的人用，越靠市中心通常越貴"
+  },
+  {
+   "n": "同心圓模式",
+   "v": "看離市中心的距離；市中心、過渡帶、勞工住宅、較好的住宅、通勤帶"
+  },
+  {
+   "n": "扇形模式",
+   "v": "看方向，沿著交通線往外延伸"
+  },
+  {
+   "n": "多核心模式",
+   "v": "大都市有好幾個中心，合得來的聚在一起"
+  }
+ ],
+ "angles": [
+  {
+   "id": "rent",
+   "by": "從商店、公寓、農田搶同一塊地看",
+   "fit": [
+    "第一次學",
+    "知道市中心貴但說不出為什麼"
+   ],
+   "life": "rent",
+   "facts": [
+    {
+     "n": "例子的租金",
+     "v": "商店 100−20x、公寓 70−10x、農田 10（x 是離市中心幾公里，假設的數字）"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "市中心一塊地",
+     "core": [
+      "市中心有一塊地要出租，開店的人願意出一百，因為每天有好多人經過。",
+      "離市中心越遠，經過的人越少，每遠一公里，他就少出二十。",
+      "到了五公里外，他一毛都不想付。這條線很陡，因為開店最怕沒人經過。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "curves": [
+        {
+         "id": "s",
+         "f": "100-20*x",
+         "label": "商店",
+         "color": "紅"
+        }
+       ],
+       "x": [
+        0,
+        8
+       ],
+       "y": [
+        0,
+        110
+       ],
+       "xlabel": "離市中心幾公里",
+       "ylabel": "願意付的租金"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "想住的人也來搶",
+     "core": [
+      "蓋公寓的人也想要地，在市中心他只出得起七十。",
+      "不過住遠一點還可以，頂多通勤久一點，所以每遠一公里只少十塊。",
+      "那市中心這塊地，會租給誰？租給出一百的店家。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "curves": [
+        {
+         "id": "s",
+         "f": "100-20*x",
+         "label": "商店",
+         "color": "紅"
+        }
+       ],
+       "x": [
+        0,
+        8
+       ],
+       "y": [
+        0,
+        110
+       ],
+       "xlabel": "離市中心幾公里",
+       "ylabel": "願意付的租金"
+      }
+     },
+     "move": [
+      {
+       "p": {
+        "kind": "plot",
+        "curves": [
+         {
+          "id": "s",
+          "f": "100-20*x",
+          "label": "商店",
+          "color": "紅"
+         },
+         {
+          "id": "h",
+          "f": "70-10*x",
+          "label": "公寓",
+          "color": "藍"
+         }
+        ],
+        "x": [
+         0,
+         8
+        ],
+        "y": [
+         0,
+         110
+        ],
+        "xlabel": "離市中心幾公里",
+        "ylabel": "願意付的租金"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "換手的地方",
+     "core": [
+      "往外走，兩條線會在哪裡碰到？你先看圖猜一下。",
+      "在三公里的地方，兩邊都出四十。",
+      "三公里以內店家出得比較高，過了三公里，就換公寓贏，地也就換人用了。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "curves": [
+        {
+         "id": "s",
+         "f": "100-20*x",
+         "label": "商店",
+         "color": "紅"
+        },
+        {
+         "id": "h",
+         "f": "70-10*x",
+         "label": "公寓",
+         "color": "藍"
+        }
+       ],
+       "x": [
+        0,
+        8
+       ],
+       "y": [
+        0,
+        110
+       ],
+       "xlabel": "離市中心幾公里",
+       "ylabel": "願意付的租金"
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "kind": "plot",
+        "curves": [
+         {
+          "id": "s",
+          "f": "100-20*x",
+          "label": "商店",
+          "color": "紅"
+         },
+         {
+          "id": "h",
+          "f": "70-10*x",
+          "label": "公寓",
+          "color": "藍"
+         }
+        ],
+        "x": [
+         0,
+         8
+        ],
+        "y": [
+         0,
+         110
+        ],
+        "xlabel": "離市中心幾公里",
+        "ylabel": "願意付的租金",
+        "points": [
+         {
+          "on": "s",
+          "on2": "h",
+          "label": "3 公里"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "100-20*3",
+       "40"
+      ],
+      [
+       "70-10*3",
+       "40"
+      ]
+     ]
+    },
+    {
+     "goal": "再外面是農田",
+     "core": [
+      "種田的人到哪裡都只出十塊，六公里以外才輪到他。",
+      "現在把這條線繞著市中心轉一圈，看到什麼？",
+      "一圈一圈的，中間是商店，外面是住宅，再外面是農田。",
+      "沒有人規定這樣排，是大家出價搶出來的。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "curves": [
+        {
+         "id": "s",
+         "f": "100-20*x",
+         "label": "商店",
+         "color": "紅"
+        },
+        {
+         "id": "h",
+         "f": "70-10*x",
+         "label": "公寓",
+         "color": "藍"
+        }
+       ],
+       "x": [
+        0,
+        8
+       ],
+       "y": [
+        0,
+        110
+       ],
+       "xlabel": "離市中心幾公里",
+       "ylabel": "願意付的租金"
+      }
+     },
+     "move": [
+      {
+       "p": {
+        "kind": "plot",
+        "curves": [
+         {
+          "id": "s",
+          "f": "100-20*x",
+          "label": "商店",
+          "color": "紅"
+         },
+         {
+          "id": "h",
+          "f": "70-10*x",
+          "label": "公寓",
+          "color": "藍"
+         },
+         {
+          "id": "f",
+          "f": "10+0*x",
+          "label": "農田",
+          "color": "綠"
+         }
+        ],
+        "x": [
+         0,
+         8
+        ],
+        "y": [
+         0,
+         110
+        ],
+        "xlabel": "離市中心幾公里",
+        "ylabel": "願意付的租金",
+        "points": [
+         {
+          "on": "s",
+          "on2": "h",
+          "label": "3 公里"
+         },
+         {
+          "on": "h",
+          "on2": "f",
+          "label": "6 公里"
+         }
+        ]
+       }
+      },
+      null,
+      {
+       "r": {
+        "kind": "layers",
+        "style": "ring",
+        "items": [
+         "農田",
+         "住宅",
+         "商店"
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "換一個條件",
+     "core": [
+      "最裡面那一圈，叫中心商業區。用誰出得起多少錢，來解釋一塊地拿來做什麼，叫競租。",
+      "看到一塊地蓋了什麼，就想，還有誰想要它，為什麼那個人搶輸了。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "curves": [
+        {
+         "id": "s",
+         "f": "100-20*x",
+         "label": "商店",
+         "color": "紅"
+        },
+        {
+         "id": "h",
+         "f": "70-10*x",
+         "label": "公寓",
+         "color": "藍"
+        },
+        {
+         "id": "f",
+         "f": "10+0*x",
+         "label": "農田",
+         "color": "綠"
+        }
+       ],
+       "x": [
+        0,
+        8
+       ],
+       "y": [
+        0,
+        110
+       ],
+       "xlabel": "離市中心幾公里",
+       "ylabel": "願意付的租金"
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "五公里外新開了一個捷運站，每天很多人在那裡進出。那附近的店家願意出的租金會怎麼變？那一圈還會都是公寓嗎？",
+     "qt": "if",
+     "pt": "人潮改變出價",
+     "key": [
+      "店家願意出更多，可能高過公寓",
+      "捷運站旁邊會冒出一塊商業區"
+     ],
+     "trap": "以為離市中心遠就一定只能蓋住宅；店家看的是人潮，不只是距離。"
+    }
+   ]
+  },
+  {
+   "id": "maps",
+   "by": "從三個人畫出三張不同的都市地圖看",
+   "fit": [
+    "三種模式的圖會搞混",
+    "想知道模式為什麼一直換"
+   ],
+   "life": "threemaps",
+   "facts": [
+    {
+     "n": "三種模式",
+     "v": "同心圓 1920 年代、扇形 1939 年、多核心 1945 年"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "一圈一圈長大",
+     "core": [
+      "1920年代的芝加哥，人一直湧進來，社會學家蒲吉斯把城市畫成一圈一圈的。",
+      "中間是市中心，外面一圈很亂，舊房子、小工廠、剛來的移民擠在一起，叫過渡帶。",
+      "再往外，房子越來越好，最外面住的是每天通勤的人。",
+      "有錢一點就往外搬，一圈推一圈，這叫同心圓模式。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<circle cx='350' cy='180' r='34' fill='#e0662a' stroke='#fff' stroke-width='3'/><text x='350' y='188' font-size='20' text-anchor='middle' fill='#fff' stroke='none'>市中心</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<circle cx='350' cy='180' r='170' fill='#d9e8c8' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='135' fill='#cfe0f5' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='100' fill='#f3d9b1' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='66' fill='#c9b3dd' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='34' fill='#e0662a' stroke='#fff' stroke-width='3'/><text x='350' y='188' font-size='20' text-anchor='middle' fill='#fff' stroke='none'>市中心</text><text x='350' y='138' font-size='18' text-anchor='middle' fill='#333' stroke='none'>過渡帶</text><text x='350' y='105' font-size='18' text-anchor='middle' fill='#333' stroke='none'>勞工住宅</text><text x='350' y='70' font-size='18' text-anchor='middle' fill='#333' stroke='none'>較好的住宅</text><text x='350' y='36' font-size='18' text-anchor='middle' fill='#333' stroke='none'>通勤的人</text>",
+        "cap": "同心圓"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "可是有鐵路",
+     "core": [
+      "那真的城市是圓圓的一圈嗎？你家附近的工廠，會平均繞著市中心一圈嗎？",
+      "不會，工廠會沿著鐵路排，因為運貨方便。",
+      "有錢人就挑另一個方向住，離工廠遠遠的。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<circle cx='350' cy='180' r='170' fill='#d9e8c8' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='135' fill='#cfe0f5' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='100' fill='#f3d9b1' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='66' fill='#c9b3dd' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='34' fill='#e0662a' stroke='#fff' stroke-width='3'/><text x='350' y='188' font-size='20' text-anchor='middle' fill='#fff' stroke='none'>市中心</text><text x='350' y='138' font-size='18' text-anchor='middle' fill='#333' stroke='none'>過渡帶</text><text x='350' y='105' font-size='18' text-anchor='middle' fill='#333' stroke='none'>勞工住宅</text><text x='350' y='70' font-size='18' text-anchor='middle' fill='#333' stroke='none'>較好的住宅</text><text x='350' y='36' font-size='18' text-anchor='middle' fill='#333' stroke='none'>通勤的人</text>",
+       "cap": "同心圓"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<path d='M350,180 L448,319 A170,170 0 0 0 519,195 Z' fill='#c9b3dd' stroke='#fff' stroke-width='3'/><path d='M350,180 L519,195 A170,170 0 0 0 435,33 Z' fill='#f3d9b1' stroke='#fff' stroke-width='3'/><path d='M350,180 L435,33 A170,170 0 0 0 265,33 Z' fill='#cfe8f5' stroke='#fff' stroke-width='3'/><path d='M350,180 L265,33 A170,170 0 1 0 448,319 Z' fill='#dbe7c9' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='34' fill='#e0662a' stroke='#fff' stroke-width='3'/><line x1='388' y1='202' x2='540' y2='290' stroke='#444' stroke-width='5' stroke-dasharray='12 7'/><text x='350' y='188' font-size='20' text-anchor='middle' fill='#fff' stroke='none'>市中心</text><text x='440' y='250' font-size='20' text-anchor='middle' fill='#333' stroke='none'>工廠</text><text x='445' y='135' font-size='18' text-anchor='middle' fill='#333' stroke='none'>勞工住宅</text><text x='350' y='65' font-size='18' text-anchor='middle' fill='#333' stroke='none'>高級住宅</text><text x='255' y='220' font-size='18' text-anchor='middle' fill='#333' stroke='none'>中等住宅</text><text x='585' y='310' font-size='20' text-anchor='middle' fill='#444' stroke='none'>鐵路</text>",
+        "cap": "扇形"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "切成一片一片",
+     "core": [
+      "1939年，霍伊特畫出第二張圖，像切蛋糕一樣，從市中心往外切成一片一片。",
+      "高級住宅沿著一個方向一路往外長，工廠順著鐵路往另一個方向長。",
+      "所以看這張圖，重點是方向，不是離市中心多遠。這是扇形模式。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<path d='M350,180 L448,319 A170,170 0 0 0 519,195 Z' fill='#c9b3dd' stroke='#fff' stroke-width='3'/><path d='M350,180 L519,195 A170,170 0 0 0 435,33 Z' fill='#f3d9b1' stroke='#fff' stroke-width='3'/><path d='M350,180 L435,33 A170,170 0 0 0 265,33 Z' fill='#cfe8f5' stroke='#fff' stroke-width='3'/><path d='M350,180 L265,33 A170,170 0 1 0 448,319 Z' fill='#dbe7c9' stroke='#fff' stroke-width='3'/><circle cx='350' cy='180' r='34' fill='#e0662a' stroke='#fff' stroke-width='3'/><line x1='388' y1='202' x2='540' y2='290' stroke='#444' stroke-width='5' stroke-dasharray='12 7'/><text x='350' y='188' font-size='20' text-anchor='middle' fill='#fff' stroke='none'>市中心</text><text x='440' y='250' font-size='20' text-anchor='middle' fill='#333' stroke='none'>工廠</text><text x='445' y='135' font-size='18' text-anchor='middle' fill='#333' stroke='none'>勞工住宅</text><text x='350' y='65' font-size='18' text-anchor='middle' fill='#333' stroke='none'>高級住宅</text><text x='255' y='220' font-size='18' text-anchor='middle' fill='#333' stroke='none'>中等住宅</text><text x='585' y='310' font-size='20' text-anchor='middle' fill='#444' stroke='none'>鐵路</text>",
+       "cap": "扇形"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "不只一個中心",
+     "core": [
+      "車子越來越多以後，還是人人都擠到同一個市中心嗎？",
+      "不用了，大學旁邊自己熱鬧起來，機場旁邊長出旅館和倉庫，郊區也有新的商圈。",
+      "1945年，哈里斯和烏爾曼說，大城市有好幾個中心，這叫多核心模式。",
+      "合得來的會聚在一起，合不來的會分開，像重工業和高級住宅就很少當鄰居。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<circle cx='350' cy='180' r='34' fill='#e0662a' stroke='#fff' stroke-width='3'/><text x='350' y='188' font-size='20' text-anchor='middle' fill='#fff' stroke='none'>市中心</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<rect x='90' y='15' width='520' height='330' rx='40' fill='#e9efe1' stroke='none'/><circle cx='250' cy='170' r='50' fill='#f2a27e' stroke='#fff' stroke-width='3'/><text x='250' y='177' font-size='18' text-anchor='middle' fill='#333' stroke='none'>老市中心</text><circle cx='470' cy='110' r='46' fill='#f2a27e' stroke='#fff' stroke-width='3'/><text x='470' y='117' font-size='18' text-anchor='middle' fill='#333' stroke='none'>新商圈</text><circle cx='200' cy='290' r='42' fill='#cfe0f5' stroke='#fff' stroke-width='3'/><text x='200' y='297' font-size='18' text-anchor='middle' fill='#333' stroke='none'>大學城</text><circle cx='470' cy='265' r='50' fill='#c9b3dd' stroke='#fff' stroke-width='3'/><text x='470' y='272' font-size='18' text-anchor='middle' fill='#333' stroke='none'>工業區</text><circle cx='350' cy='55' r='38' fill='#f3d9b1' stroke='#fff' stroke-width='3'/><text x='350' y='62' font-size='18' text-anchor='middle' fill='#333' stroke='none'>機場旁</text>",
+        "cap": "多核心"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "拿去看真的城市",
+     "core": [
+      "三張圖都沒有錯，只是各抓住一件事：距離、方向、中心有幾個。",
+      "看一個城市，先問它的店和工廠是照哪一種排的，常常三種都看得到一點。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "rows": [
+        "看什麼",
+        "長成什麼樣"
+       ],
+       "cols": [
+        {
+         "title": "同心圓",
+         "color": "橘",
+         "items": [
+          "離市中心多遠",
+          "一圈一圈"
+         ]
+        },
+        {
+         "title": "扇形",
+         "color": "藍",
+         "items": [
+          "沿著哪條路",
+          "一片一片"
+         ]
+        },
+        {
+         "title": "多核心",
+         "color": "綠",
+         "items": [
+          "有幾個中心",
+          "一塊一塊"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "一個城市的工廠全部沿著一條河排成長長一條，高級住宅在河的另一邊往山上延伸。最像哪一種模式？你看的是什麼？",
+     "qt": "why",
+     "pt": "沿交通線延伸",
+     "key": [
+      "扇形模式，土地利用順著河和某個方向往外延伸"
+     ],
+     "trap": "看到有市中心就說同心圓；同心圓看的是距離，這裡看的是方向。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "商店願意出的租金是 {a} 減 20 乘距離，公寓是 {b} 減 10 乘距離，距離用公里算。離市中心幾公里以外，會換成公寓？",
+   "qt": "val",
+   "pt": "兩條出價線相等",
+   "key": [
+    "{x} 公里以外"
+   ],
+   "trap": "拿市中心的租金直接比；要找兩邊出價一樣的地方。",
+   "miss": "沒找出價相等的點",
+   "var": {
+    "a": [
+     90,
+     100,
+     110,
+     120
+    ],
+    "b": [
+     60,
+     70,
+     80
+    ]
+   },
+   "let": {
+    "x": "(a-b)/10"
+   },
+   "ok": "x>=1 && a-20*x>0"
+  },
+  {
+   "ask": "同樣一坪地，為什麼在市中心蓋三十層大樓，在郊外卻蓋兩層樓的房子？",
+   "qt": "why",
+   "pt": "地價高就往上蓋",
+   "key": [
+    "市中心地價高，要蓋高樓把土地成本分攤給更多人",
+    "郊外地便宜，不用蓋那麼高"
+   ],
+   "trap": "說因為市中心的人喜歡住高樓；主要是地價在推。",
+   "miss": "用喜好解釋高度"
+  },
+  {
+   "ask": "老街旁的舊公寓翻新以後，咖啡店開進來，房租漲了，原來住的人搬走，這叫仕紳化。用誰付得起租金來想，誰得到好處，誰受影響？",
+   "qt": "val",
+   "pt": "仕紳化的兩面",
+   "key": [
+    "屋主和新店家得到好處",
+    "原來的租客付不起新的租金，被迫搬走"
+   ],
+   "trap": "只說變漂亮、是好事；要看原來的居民去了哪裡。",
+   "miss": "只看翻新的好處"
+  },
+  {
+   "ask": "有人說：「多核心模式比較新，所以同心圓模式是錯的。」錯在哪裡？",
+   "qt": "spot",
+   "pt": "模式各有重點",
+   "key": [
+    "模式是簡化，各抓一個重點，同心圓看距離，多核心看中心有幾個，都能拿來解釋一部分"
+   ],
+   "trap": "以為新的就把舊的推翻；要看城市的大小和交通。",
+   "miss": "新模式推翻舊的"
+  },
+  {
+   "ask": "一個城市過渡帶的房子又舊又擠，離市中心卻很近。為什麼剛到城市、收入低的人常常先住在這裡？",
+   "qt": "why",
+   "pt": "近工作又租得起",
+   "key": [
+    "離工作的地方近，省交通錢，房子舊租金相對低，很多人分租"
+   ],
+   "trap": "以為離市中心近就一定住有錢人；市中心旁的舊住宅環境差，有錢人往外搬。",
+   "miss": "近市中心就是富人"
+  },
+  {
+   "ask": "城市把舊鐵路拆掉，改成地下，上面變公園。原本沿著鐵路的倉庫會怎麼變？跟哪一種模式的想法最有關？",
+   "qt": "if",
+   "pt": "交通線改變土地利用",
+   "key": [
+    "倉庫沒有鐵路的好處會搬走，改成住宅或商業",
+    "扇形模式，因為它重視交通線"
+   ],
+   "trap": "以為土地用途定了就不變；交通一變，誰願意出錢也跟著變。",
+   "miss": "以為土地用途不變"
+  },
+  {
+   "ask": "臺北有西門町、東區、信義計畫區好幾個熱鬧的地方。用一張只有一個市中心的圖來解釋，會漏掉什麼？",
+   "qt": "why",
+   "pt": "都市有多個中心",
+   "key": [
+    "漏掉其他也有百貨、辦公室的中心，用多核心模式比較適合"
+   ],
+   "trap": "硬把一個當市中心，其他說成郊區；它們自己也吸引人潮。",
+   "miss": "以為只有一個中心"
+  }
+ ]
+}

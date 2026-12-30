@@ -122,7 +122,7 @@
     });
     return out.sort(function (a, b) { return a.last < b.last ? 1 : -1; });
   };
-  var marksOn = function (p) { var b = p.paper.template && p.paper.template.blocks || []; return p.strokes.some(function (s) { return !mine(s); }) || b.some(function (x) { return x.ai; }) ? '，上面已有 Claude 的紅色批改' : ''; };
+  var marksOn = function (p) { var b = p.paper.template && p.paper.template.blocks || []; return p.strokes.some(function (s) { return s.style && s.style.ai === 1; }) || b.some(function (x) { return x.ai; }) ? '，上面已有 Claude 的紅色批改' : ''; };
   /* 一個批改 → 紅筆筆跡或紅字文字框。座標是頁面的百分比 */
   var draw = function (m, p, st, bx) {
     var PW = p.width || 794, PH = p.height || 1123, small = m.type === 'check' || m.type === 'cross', x = m.x / 100 * PW, y = m.y / 100 * PH;
@@ -165,17 +165,21 @@
       return { text: '已在裝置的筆記畫面打開「' + clip(f.n.title) + '」' + (a.page ? '第 ' + k + ' 頁' : '') + '。' };
     },
     update_notebook: async function (a) {
-      var f = alive(await find(a.notebook)), p = {}; if (a.title === undefined && a.folder === undefined) throw new Error('沒有要改的內容');
+      var f = alive(await find(a.notebook)), p = {}; if (a.title === undefined && a.folder === undefined && a.description === undefined) throw new Error('沒有要改的內容');
       if (a.title !== undefined) { p.title = clip(a.title); if (!p.title) throw new Error('名稱不能空白'); }
       if (a.folder !== undefined) { var nm = clip(a.folder, 20); p.subjectId = nm ? await folderId(f.lib, nm) : null; p.folder = null; }
+      if (a.description !== undefined) p.description = String(a.description).trim().slice(0, 500);
       await patch(f.lib, a.notebook, p); return { text: '已更新「' + (p.title || clip(f.n.title)) + '」' + (a.folder !== undefined ? '，在「' + (clip(a.folder, 20) || '未分類') + '」' : '') + '。', say: '已更新「' + (p.title || clip(f.n.title)) + '」' };
     },
     update_folder: async function (a) {
       var nm = clip(a.name, 20), to = clip(a.rename_to, 20);
-      if (a.rename_to === undefined) { await folderId('note', nm); return { text: '已有資料夾「' + nm + '」。', say: '已建立資料夾「' + nm + '」' }; }
-      var L = await libs(), lib = ['note', 'quiz'].find(function (k) { return L[k] && (L[k].subjects || []).some(function (x) { return x.name === nm; }); });
+      if (a.color !== undefined && !/^#[0-9a-f]{6}$/i.test(a.color)) throw new Error('color 要寫成 #rrggbb');
+      var paint = function (k, n1) { return a.color ? index(k, function (ix) { return Object.assign({}, ix, { subjects: ix.subjects.map(function (x) { return x.name === n1 ? Object.assign({}, x, { color: a.color }) : x; }) }); }) : null; };
+      var L = await libs(), has = ['note', 'quiz'].filter(function (k) { return L[k] && (L[k].subjects || []).some(function (x) { return x.name === nm; }); });
+      if (a.rename_to === undefined) { if (!has.length) { await folderId('note', nm); has = ['note']; } for (var i = 0; i < has.length; i++) await paint(has[i], nm); return { text: '已有資料夾「' + nm + '」' + (a.color ? '，顏色改好了' : '') + '。', say: a.color ? '資料夾「' + nm + '」換了顏色' : '已建立資料夾「' + nm + '」' }; }
+      var lib = ['note', 'quiz'].find(function (k) { return L[k] && (L[k].subjects || []).some(function (x) { return x.name === nm; }); });
       if (!lib) throw new Error('沒有「' + nm + '」這個資料夾'); if (L[lib].subjects.some(function (x) { return x.name === to; })) throw new Error('已經有「' + to + '」了');
-      await index(lib, function (ix) { return Object.assign({}, ix, { subjects: ix.subjects.map(function (x) { return x.name === nm ? Object.assign({}, x, { name: to }) : x; }) }); });
+      await index(lib, function (ix) { return Object.assign({}, ix, { subjects: ix.subjects.map(function (x) { return x.name === nm ? Object.assign({}, x, { name: to }) : x; }) }); }); await paint(lib, to);
       return { text: '資料夾「' + nm + '」改名為「' + to + '」。', say: '資料夾改名為「' + to + '」' };
     },
     add_pages: async function (a) {
@@ -292,7 +296,7 @@
       await edit(f.lib, a.notebook, function (ps) {
         if (a.page) pick1(ps, a.page);
         var out = ps.map(function (p, i) {
-          if (a.page && a.page !== i + 1) return p; var tpl = p.paper.template, bl = tpl && tpl.blocks || [], keep = p.strokes.filter(mine), kb = bl.filter(function (b) { return !b.ai; }), d = p.strokes.length - keep.length + bl.length - kb.length;
+          if (a.page && a.page !== i + 1) return p; var tpl = p.paper.template, bl = tpl && tpl.blocks || [], keep = p.strokes.filter(function (s) { return !(s.style && s.style.ai === 1 || s.style && s.style.ai === true); }), kb = bl.filter(function (b) { return !b.ai; }), d = p.strokes.length - keep.length + bl.length - kb.length;
           if (!d) return p; n += d; var q = Object.assign({}, p); if (keep.length !== p.strokes.length) q.strokes = keep;
           if (kb.length !== bl.length) q.paper = Object.assign({}, p.paper, { template: kb.length ? Object.assign({}, tpl, { blocks: kb }) : null }); return q;
         });
@@ -353,5 +357,5 @@
   var run = function () { if (!navigator.locks) return pull(); return navigator.locks.request('nt-inbox', { ifAvailable: true }, function (l) { return l ? pull() : null; }); };   /* 同一台開兩個分頁也只收一次 */
   var due = function () { if (Date.now() - last >= (linked ? (Date.now() - hotT < 60000 ? HOT : FAST) : EVERY)) run(); };
   setInterval(due, 1000); addEventListener('pointerup', due, { capture: true, passive: true });   /* 一直寫的時候靠每次提筆來問 */
-  window.__ntInbox = { pull: run, op: OP };
+  window.__ntInbox = { pull: run, op: OP, h: { T: T, srv: srv, wait: wait, clip: clip, find: find, alive: alive, edit: edit, pagesOf: pagesOf, pick1: pick1, folderId: folderId, index: index, patch: patch, libs: libs, LK: LK, curId: curId, penUp: penUp, ED: ED, filesOn: filesOn, b64: b64, say: say } };
 })();

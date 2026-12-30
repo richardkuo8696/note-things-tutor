@@ -137,8 +137,9 @@ final class SmokeTests: XCTestCase {
         Thread.sleep(forTimeInterval: 6)
         shot("pencil-landscape-later")
         let look = try more("pencil-landscape", js: """
-        const E = document.getElementById('fN').contentWindow.__hnqEditor(), R = E.r, c = R.paper, px = (x, y) => [...R.pctx.getImageData(x, y, 1, 1).data].slice(0, 3);
-        return JSON.stringify({ desk: String(E.desk), side: px(2, c.height >> 1), mid: px(c.width >> 1, c.height >> 1), canvas: c.width + 'x' + c.height, view: R.w + 'x' + R.h, fast: E.__glOn || 0, layer: E.__gl ? E.__gl.style.display : null });
+        const E = document.getElementById('fN').contentWindow.__hnqEditor(), R = E.r, c = R.paper, rd = (x, y) => [...R.pctx.getImageData(x, y, 1, 1).data], px = (x, y) => { const d = rd(x, y); return d[3] < 8 ? [0, 0, 0] : d.slice(0, 3); };
+        const first = rd(2, c.height >> 1); if (!(px(2, c.height >> 1)[0] > 100)) await new Promise(r => setTimeout(r, 6000));   // 畫布被系統弄丟時 app/heal.js 會補畫，給它時間；補了幾次記在 healed
+        return JSON.stringify({ first, healed: document.getElementById('fN').contentWindow.__ntHeal?.fixed ?? -1, desk: String(E.desk), side: px(2, c.height >> 1), mid: px(c.width >> 1, c.height >> 1), canvas: c.width + 'x' + c.height, view: R.w + 'x' + R.h, fast: E.__glOn || 0, layer: E.__gl ? E.__gl.style.display : null });
         """)
         XCTAssertGreaterThan((look["side"] as? [Int] ?? []).reduce(0, +), 300, "紙的四周是黑的：\(look)")
         XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")
@@ -324,7 +325,7 @@ final class SmokeTests: XCTestCase {
         func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
         play([[[0, x, y], [0.08, x, y]]])
         // 聽寫的連線還沒接上時，說的話沒有人聽到：說到有人聽到為止
-        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); for (let i = 0; i < 240 && !T.__say('我想學導數'); i++) await new Promise(r => setTimeout(r, 250)); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY, free: (() => { const Y = T.__ntLine.st().LY, on = x => (T.document.elementFromPoint(x, Y) || {}).id === 'lnHit'; for (let x = 40; x < T.innerWidth - 40; x += 4) if ([-28, -14, 0, 14, 28].every(d => on(x + d))) return x; return -1; })() });", wait: 170)
+        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); let heard = false; for (const t0 = performance.now(); performance.now() - t0 < 60000 && !(heard = T.__say('我想學導數'));) await new Promise(r => setTimeout(r, 250)); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ heard, ux: T.document.body.dataset.ux, live: T.document.body.classList.contains('live'), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY, free: (() => { const Y = T.__ntLine.st().LY, on = x => (T.document.elementFromPoint(x, Y) || {}).id === 'lnHit'; for (let x = 40; x < T.innerWidth - 40; x += 4) if ([-28, -14, 0, 14, 28].every(d => on(x + d))) return x; return -1; })() });", wait: 260)   // 三段各等一分鐘左右，加起來會超過原本的 170 秒，超過時只看得到「檔案不存在」，不知道卡在哪一段
         XCTAssertEqual(b["live"] as? Bool, true, "按語音鍵沒有開始上課")
         let ly = try XCTUnwrap(b["y"] as? Double) + top, lx = try XCTUnwrap(b["free"] as? Double)   // 線上沒有按鍵的地方：按鍵的位置會跟著版面改
         XCTAssertGreaterThan(lx, 0, "線上找不到可以點的地方")

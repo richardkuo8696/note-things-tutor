@@ -30,7 +30,9 @@
   const tapes = () => { const E = ED(); return E ? E.doc.pages.flatMap(p => X().of(p).filter(b => b.kind === 'tape')) : []; };
   bar.draw = () => { if (!X() || !bar.isConnected) return; bar.querySelectorAll('.c').forEach((b, i) => { b.style.setProperty('--c', X().C[i]); b.setAttribute('aria-pressed', i === col('tape')); }); const T = tapes(), a = bar.querySelector('[data-a=all]'); a.hidden = !T.length; a.textContent = T.some(b => !X().open.has(b.nid)) ? '全部露出' : '全部蓋上'; };
   bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) return color('tape', b.dataset.c); if (b.dataset.a === 'ok') return tape(false); const T = tapes(), o = T.some(t => !X().open.has(t.nid)); T.forEach(t => o ? X().open.add(t.nid) : X().open.delete(t.nid)); X().touch(); bar.draw(); };
-  function tape(on = !arm) { if (on === arm) return; if (on) { if (H.classList.contains('nq-laser')) window.__nqLaserSet(false); ED()?.clearSelection(); } arm = on; H.classList.toggle('nt-tape', on); bar.draw(); window.__ntGest?.lit(); }
+  function tape(on = !arm) { if (on === arm) return; if (on) { if (H.classList.contains('nq-laser')) window.__nqLaserSet(false); ED()?.clearSelection(); } arm = on; H.classList.toggle('nt-tape', on); bar.draw(); window.__ntGest?.lit(); clearInterval(tape.t); if (on) { lift(); tape.t = setInterval(lift, 300); } }
+  /* AI 對話列開著：色盤往上移，不要疊在輸入框上 */
+  const lift = () => { const f = document.querySelector('main [class*="_dock_"] form'), d = f && f.offsetWidth && f.closest('[class*="_dock_"]'); let top = 1e9; if (d) for (const c of d.children) { const r = c.getBoundingClientRect(); if (r.height > 20 && getComputedStyle(c).visibility !== 'hidden') top = Math.min(top, r.top); } const v = top < innerHeight - 20 ? Math.round(innerHeight - top + 10) + 'px' : ''; if (bar.style.bottom !== v) bar.style.bottom = v; };
 
   /* 便利貼：放在畫面中間，錯開已經有的 */
   function note() {

@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "dark.js", "dark")}"></script><script src="{versioned(D / "look.js", "look")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "figs.js", "figs")}"></script><script src="{versioned(D / "figs2.js", "figs2")}"></script><script src="{versioned(D / "figs3.js", "figs3")}"></script><script src="{versioned(D / "mathin.js", "mathin")}"></script><script src="{versioned(D / "calcs.js", "calcs")}"></script><script src="{versioned(D / "calcpics.js", "calcpics")}"></script><script src="{versioned(D / "figs4.js", "figs4")}"></script><script src="{versioned(D / "figs5.js", "figs5")}"></script><script src="{versioned(D / "figs6.js", "figs6")}"></script><script src="{versioned(D / "figs7.js", "figs7")}"></script><script src="{versioned(D / "figs8.js", "figs8")}"></script><script src="{versioned(D / "figs9.js", "figs9")}"></script><script src="{versioned(D / "figs10.js", "figs10")}"></script><script src="{versioned(D / "figs11.js", "figs11")}"></script><script src="{versioned(D / "figs12.js", "figs12")}"></script><script src="{versioned(D / "figs13.js", "figs13")}"></script><script src="{versioned(D / "figs14.js", "figs14")}"></script><script src="{versioned(D / "figs15.js", "figs15")}"></script><script src="{versioned(D / "figs16.js", "figs16")}"></script><script src="{versioned(D / "figs17.js", "figs17")}"></script><script src="{versioned(D / "figs18.js", "figs18")}"></script><script src="{versioned(D / "figs19.js", "figs19")}"></script><script src="{versioned(D / "figs20.js", "figs20")}"></script><script src="{versioned(D / "chem.js", "chem")}"></script><script src="{versioned(D / "names.js", "names")}"></script><script src="{versioned(D / "ee.js", "ee")}"></script><script src="{versioned(D / "ee2.js", "ee2")}"></script><script src="{versioned(D / "sch.js", "sch")}"></script><script src="{versioned(D / "cs.js", "cs")}"></script><script src="{versioned(D / "calx.js", "calx")}"></script><script src="{versioned(D / "phy.js", "phy")}"></script><script src="{versioned(D / "lin.js", "lin")}"></script><script src="{versioned(D / "stat.js", "stat")}"></script><script src="{versioned(D / "namein.js", "namein")}"></script><script src="{versioned(D / "topics.js", "topics")}"></script><script src="{versioned(D / "asked.js", "asked")}"></script><script src="{versioned(D / "samples.js", "samples")}"></script><script src="{versioned(D / "bigtext.js", "bigtext")}"></script><script src="{versioned(D / "units.js", "units")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "move.js", "move")}"></script><script src="{versioned(D / "figs21.js", "figs21")}"></script><script src="{versioned(D / "figs22.js", "figs22")}"></script><script src="{versioned(D / "figs23.js", "figs23")}"></script><script src="{versioned(D / "figs24.js", "figs24")}"></script><script src="{versioned(D / "figs25.js", "figs25")}"></script><script src="{versioned(D / "draw.js", "draw")}"></script><script src="{versioned(D / "natural.js", "natural")}"></script><script src="{versioned(D / "act.js", "act")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "dark.js", "dark")}"></script><script src="{versioned(D / "look.js", "look")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "figs.js", "figs")}"></script><script src="{versioned(D / "figs2.js", "figs2")}"></script><script src="{versioned(D / "figs3.js", "figs3")}"></script><script src="{versioned(D / "mathin.js", "mathin")}"></script><script src="{versioned(D / "surf.js", "surf")}"></script><script src="{versioned(D / "calcs.js", "calcs")}"></script><script src="{versioned(D / "calcpics.js", "calcpics")}"></script><script src="{versioned(D / "figs4.js", "figs4")}"></script><script src="{versioned(D / "figs5.js", "figs5")}"></script><script src="{versioned(D / "figs6.js", "figs6")}"></script><script src="{versioned(D / "figs7.js", "figs7")}"></script><script src="{versioned(D / "figs8.js", "figs8")}"></script><script src="{versioned(D / "figs9.js", "figs9")}"></script><script src="{versioned(D / "figs10.js", "figs10")}"></script><script src="{versioned(D / "figs11.js", "figs11")}"></script><script src="{versioned(D / "figs12.js", "figs12")}"></script><script src="{versioned(D / "figs13.js", "figs13")}"></script><script src="{versioned(D / "figs14.js", "figs14")}"></script><script src="{versioned(D / "figs15.js", "figs15")}"></script><script src="{versioned(D / "figs16.js", "figs16")}"></script><script src="{versioned(D / "figs17.js", "figs17")}"></script><script src="{versioned(D / "figs18.js", "figs18")}"></script><script src="{versioned(D / "figs19.js", "figs19")}"></script><script src="{versioned(D / "figs20.js", "figs20")}"></script><script src="{versioned(D / "chem.js", "chem")}"></script><script src="{versioned(D / "names.js", "names")}"></script><script src="{versioned(D / "ee.js", "ee")}"></script><script src="{versioned(D / "ee2.js", "ee2")}"></script><script src="{versioned(D / "sch.js", "sch")}"></script><script src="{versioned(D / "cs.js", "cs")}"></script><script src="{versioned(D / "calx.js", "calx")}"></script><script src="{versioned(D / "phy.js", "phy")}"></script><script src="{versioned(D / "lin.js", "lin")}"></script><script src="{versioned(D / "stat.js", "stat")}"></script><script src="{versioned(D / "namein.js", "namein")}"></script><script src="{versioned(D / "topics.js", "topics")}"></script><script src="{versioned(D / "asked.js", "asked")}"></script><script src="{versioned(D / "samples.js", "samples")}"></script><script src="{versioned(D / "bigtext.js", "bigtext")}"></script><script src="{versioned(D / "units.js", "units")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "move.js", "move")}"></script><script src="{versioned(D / "figs21.js", "figs21")}"></script><script src="{versioned(D / "figs22.js", "figs22")}"></script><script src="{versioned(D / "figs23.js", "figs23")}"></script><script src="{versioned(D / "figs24.js", "figs24")}"></script><script src="{versioned(D / "figs25.js", "figs25")}"></script><script src="{versioned(D / "draw.js", "draw")}"></script><script src="{versioned(D / "natural.js", "natural")}"></script><script src="{versioned(D / "live.js", "live")}"></script><script src="{versioned(D / "act.js", "act")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -143,6 +143,14 @@ def mic_sv(s):
              "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};", '人聲偵測：閘門門檻')
     s = sub1(s, "if(r>thr){G.hot+=d;if(G.hot>=200)",
              "if(r>thr){if(svOn()){if(performance.now()-window.__sv.lastMine()>=300)return true;G.open=now+1200;Gate.pre=G.ring.slice(0);G.ring=[];G.hot=0;G.chk=null;try{Ev.add('麥克風開啟','人聲偵測：你在說話，直接停老師');}catch(e){}return false;}G.hot+=d;if(G.hot>=200)", '人聲偵測：閘門只認人聲')
+    # 12/28 Richard：「我太早說，他就沒有辨識到」。根因：老師停下的前 0.45 秒，麥克風的聲音整段丟掉（擋喇叭尾音），畫面卻已經是「換你說」→「負二減四 i」只剩「減四 i」。
+    # 混合測試版：這段先留著，人聲偵測確認是他在講就從他開口前 0.3 秒補送、馬上開閘；不是他的聲音才丟。正式版照舊。
+    s = sub1(s, "if(spk)G.lastSpk=now;else if(G.lastSpk&&now-G.lastSpk<450&&!(now<G.open)){return true;}",
+             "if(spk){G.lastSpk=now;G.tail=null;}else if(G.lastSpk&&(G.tail||now-G.lastSpk<450)&&!(now<G.open)){if(!tailOn())return true;const L=G.tail||(G.tail=[]),el=now-G.lastSpk,t0=G.lastSpk+40,M=t=>window.__sv.mineMs(t0,t),me=M(now+99);L.push([now,acc.slice()]);"
+             "if(me<96&&(el<450||el<650&&(me>0||r>base())))return true;const k=me>=96?Math.max(0,L.findIndex(x=>M(x[0])>0)-3):L.findIndex(x=>x[0]-G.lastSpk>=350),pre=L.slice(Math.max(0,k),-1).map(x=>x[1]);G.tail=null;G.lastSpk=0;if(pre.length)Gate.pre=pre;"
+             "if(me>=96)try{Ev.add('麥克風開啟','老師一停你就開口，前面 '+pre.length+' 小段補送');}catch(e){}}", '老師剛停就開口：先留著再補送')
+    s = sub1(s, "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};",
+             "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}},tailOn=()=>{try{return sessionStorage.getItem('mixa_mix2')==='1'&&svOn();}catch(e){return false;}};", '補送只在混合測試版')
     # 12/20 18:05 Richard：不要先壓低老師音量，偵測到他說話就直接停 → 人聲偵測開著時，超過回音門檻＋確認是人聲就直接開閘（不壓低、不做 0.5 秒回音檢查），轉接層收到聲音就停老師。
     # 12/20 19:00 Richard：「我一說話老師完全不停」。根因：上面那行原本寫成 r>thr 且「人聲偵測已確認」才累計，否則落到下一行的 else，
     # 那裡會把這一格的音量當成回音學起來（eco＝音量×1.5）。人聲偵測要約 0.1～0.3 秒才確認，你一開口的那幾格就被當回音，
@@ -287,6 +295,15 @@ def report_fix(s):
     s = sub1(s, "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>80)a=a.slice(-80);save();},",
              "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>300)a=a.slice(-300);save();},", '報告：事件留 300 筆')
     s = sub1(s, "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-80)))", "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-300)))", '報告：事件存 300 筆')
+    # 12/28：自己取消的（他還在說、用不到了）不算逾時；開頭「你說了 2 句」是舊路線的計數，走語音橋時不寫
+    s = sub1(s, "l:lab(o),ok:ok?1:0,", "l:lab(o),ok:ok===2?2:ok?1:0,", '報告：取消另外記')
+    s = sub1(s, "e.l+(ok?' 成功 ':' 失敗 ')", "e.l+(ok===2?' 取消 ':ok?' 成功 ':' 失敗 ')", '報告：取消的字')
+    s = sub1(s, "const ok=L.filter(e=>e.ok),av=", "const ok=L.filter(e=>e.ok===1),cn=L.filter(e=>e.ok===2).length,av=", '報告：成功不含取消')
+    s = sub1(s, "+ok.length+' 次、成功的平均 '", "+ok.length+' 次、'+(cn?'不用了先取消 '+cn+' 次、':'')+'成功的平均 '", '報告：取消次數')
+    s = sub1(s, "+(e.ok?'成功':'失敗')+'｜'+e.s", "+(e.ok===2?'取消':e.ok?'成功':'失敗')+'｜'+e.s", '報告：清單的字')
+    s = sub1(s, "const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,true,r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,false,String(e&&e.message||e));throw e;}",
+             "const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,o.meta&&o.meta.aborted?2:true,o.meta&&o.meta.aborted?'他還在說，或用不到了':r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,o.meta&&o.meta.aborted?2:false,o.meta&&o.meta.aborted?'他還在說，或用不到了':String(e&&e.message||e));throw e;}", '報告：取消不寫逾時')
+    s = sub1(s, "return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", "if(window.__triReport&&/\\[學生\\]/.test(((window.__triLog||{}).lines||[]).join('\\n')))return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・說了幾句、等多久、被打斷幾次，看下面「語音橋」那一段';return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", '報告：開頭句數')
     s = sub1(s, "text(){return a.slice(-60).map(", "text(){return a.slice(-300).map(", '報告：事件顯示 300 筆')
     return s
 
@@ -394,18 +411,29 @@ def usage_fix(s):
     return s
 
 
+def haiku_think(s):
+    s = sub1(s, "if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};", "if(/haiku/.test(m)&&(!window.__hkThink||task==='mxtalk')&&!(window.__hkOn&&/^(sbdraw|sbredo|sbwarm|figlist|mixkin|hkprep)$/.test(task||'')))body.thinking={type:'disabled'};", 'Haiku 上課要先想')
+    # 混合上課開口那次被退（400）就改現寫；不要因此把整頁的 Haiku 都改成先想（開口會慢好幾秒）
+    return sub1(s, "if(/haiku/.test(m)){if(!window.__hkThink){", "if(/haiku/.test(m)){if(task!=='mxtalk'&&!window.__hkThink){", '混合開口的 400 不影響整頁')
+
+
+MIXON = """\n<script id="ntMixOn">try{if(sessionStorage.getItem('mixa_mix2')===null)sessionStorage.setItem('mixa_mix2',localStorage.getItem('nt_dev_mix')==='0'?'0':'1')}catch(e){}</script>"""
+
+
 def page():
     s = mic_guard(sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
     s = v15b.kinema_beta(s)
+    # Haiku 上課測試版：講課、排階梯、備課、填圖要先想（adaptive），其他小工作照舊不想
+    s = haiku_think(s)
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things：MIX A 引擎</title>', '標題')
     hud = (ROOT / 'vcmp' / 'hud.js').read_text(encoding='utf8').replace('@@ENGINE@@', 'MIX A')
     br = vb.bridge_js('sb').replace("'語音對照 · '", "'MIX A · '").replace("'分鏡引擎＋'", "'MIX A＋'")
     # Beta 規則會把「後面的 Kinema 畫圖」改成 Sonnet；MIX A 的 kin 面板照計畫用 Haiku 填（Sonnet 已經在分鏡裡規劃好了），不要被改
-    br = sub1(br, "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
-              "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
+    br = sub1(br, "if (b && !HKON() && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
+              "if (b && !HKON() && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
     # 語音靈敏版（vlab.html 那套：0.25 秒人聲即停、搶先回答、專有名詞提示、不轉簡＋念法修正、即時顯示聽到的字）也開在 MIX A（Richard 12/19 10:38）
     br = learner_hooks(br)
     br = lesson_hooks(br)
@@ -527,6 +555,17 @@ def page():
                    ('（國名用英文 Natural Earth 名稱）', '（國名中英文都可；內建查不到的地名才給 lon、lat）')]:
         assert p['AP'].count(_o) == 1, '地圖說明錨點變了：' + _o
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
+    # Haiku 上課測試版的手冊（haiku.html 才載入）：圖的說明書 kinds.txt 塞進去，單獨一支檔案
+    import json as _jk
+    _kt = _jk.dumps((D / 'kinds.txt').read_text(encoding='utf8'), ensure_ascii=False).encode('utf8')
+    js = sub1(js, '@@HAIKU@@', versioned(D / 'haiku.js', 'haiku', lambda b: b.replace(b'__KINDS__', _kt, 1)), 'Haiku 手冊')
+    # 混合上課（mix.html 才載入）
+    js = sub1(js, '@@MIXER@@', versioned(D / 'mixer.js', 'mixer'), '混合層')
+    # 課前備好的教案：mixa/ready/主題.json 合成一支（混合上課才載入）
+    _rd = b','.join(json.dumps(json.loads(f.read_text(encoding='utf8')), ensure_ascii=False, separators=(',', ':')).encode('utf8') for f in sorted((D / 'ready').glob('*.json')))
+    js = sub1(js, '@@READY@@', versioned(D / 'ready.js', 'ready', lambda b: b.replace(b'__READY__', b'[' + _rd + b']', 1)), '備好的教案')
+    # 教案庫的挑選程式（內容在 mixa/shelf/，用到哪一份才抓）
+    js = sub1(js, '@@SHELF@@', versioned(D / 'shelf.js', 'shelf'), '教案庫')
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
     js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
@@ -545,6 +584,9 @@ def page():
     bt = (D / 'boot.js').read_text(encoding='utf8')
     if '</script' in bt:
         sys.exit('[mixa] boot.js 不可含 </script')
+    # 12/30 Richard：「把目前的合作測試版列為正式版」→ 上課預設走合作上課（mixa/mixer.js）。要整個退回：把 '1' 改成 '0' 重建，或還原那次合併。
+    # 單一分頁看之前的上課方式：prev.html；測試用：localStorage nt_dev_mix=0（畫面上沒有入口）
+    s = s[:i] + MIXON + s[i:]
     s = s[:i] + '\n<script id="ntSrv">\n' + sv + '\n</script>\n<script id="ntBootJs">\n' + bt + '\n</script>' + s[i:]
     if 'ntSrv' not in s[:20000]:
         sys.exit('[mixa] server.js 沒放在最前面')
@@ -553,6 +595,7 @@ def page():
     # 兩個測試版（Richard 12/20 晚）：跟 mixa.html 完全同一份，只多一個 window.__mixVar；正式版不受影響
     for var, fn, ttl in (('s', 'mixa-s.html', 'A 測試版（Sonnet＋先接話）'),):
         v = sub1(s, 'window.__vlab=1;', "window.__vlab=1;window.__mixVar='" + var + "';", '測試版旗標 ' + var)
+        v = sub1(v, MIXON, '', '這個測試版不走合作上課')
         v = sub1(v, '<title>Note Things：MIX A 引擎</title>', '<title>Note Things：' + ttl + '</title>', '測試版標題 ' + var)
         (ROOT / fn).write_text(v, encoding='utf8')
         print(fn, len(v))

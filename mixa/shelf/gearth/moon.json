@@ -1,0 +1,464 @@
+{
+ "id": "gearth/moon",
+ "subj": "地球科學",
+ "lv": [
+  "學測"
+ ],
+ "name": "月相、日食和月食",
+ "re": "月相|月食|日食|日蝕|月蝕|滿月|新月|上弦月?|下弦月?|朔|朢|望月|盈虧",
+ "gives": [
+  "月相怎麼來的",
+  "看月相推時間",
+  "日食月食為什麼不是每月都有"
+ ],
+ "need": [],
+ "terms": [
+  "月相",
+  "新月",
+  "上弦月",
+  "滿月",
+  "下弦月",
+  "日食",
+  "月食",
+  "本影",
+  "eclipse"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "月相",
+   "v": "月球永遠有一半被太陽照亮，我們看到的亮面多寡會變，不是地球的影子"
+  },
+  {
+   "n": "升起的時間",
+   "v": "新月跟太陽一起升，上弦約中午升，滿月約傍晚升，下弦約半夜升；過大約 6 小時最高"
+  },
+  {
+   "n": "一個循環",
+   "v": "新月到下次新月約 29.5 天；月球每天約晚 50 分鐘升起"
+  },
+  {
+   "n": "日食和月食",
+   "v": "日食在新月，月球擋住太陽；月食在滿月，月球走進地球的影子"
+  },
+  {
+   "n": "不是每月都有",
+   "v": "月球的軌道斜了約 5 度，多半從影子上面或下面錯過"
+  }
+ ],
+ "angles": [
+  {
+   "id": "lamp",
+   "by": "從檯燈照一顆球看",
+   "fit": [
+    "第一次學",
+    "以為缺角是地球的影子"
+   ],
+   "life": "lamp",
+   "facts": [
+    {
+     "n": "上弦月",
+     "v": "中午升起、傍晚最高、半夜落下"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "球永遠亮一半",
+     "core": [
+      "房間只開一盞檯燈，手拿一顆球伸直，繞著自己轉。",
+      "不管轉到哪，球永遠有一半亮，就是朝檯燈的那一半。",
+      "球在你和檯燈中間時，亮的那半背對你，看到的是黑的。",
+      "轉到背後呢？亮的那一半整個朝著你，變成圓圓的。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='200.0' cy='185.0' r='26' fill='#d9a679' stroke='#7d5a3a' stroke-width='2'/><text x='200' y='235' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你的頭</text><path d='M560,120 L600,120 L625,185 L535,185 Z' fill='#ffd24d' stroke='#b07f00' stroke-width='3'/><line x1='580.0' y1='185.0' x2='580.0' y2='280.0' stroke='#555' stroke-width='5'/><text x='580' y='310' font-size='20' text-anchor='middle' fill='#333' stroke='none'>檯燈</text><line x1='520.0' y1='160.0' x2='448.0' y2='160.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,160.0 L451.7,165.7 L451.7,154.3 Z' fill='#e0a800' stroke='none'/><line x1='520.0' y1='200.0' x2='448.0' y2='200.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,200.0 L451.7,205.7 L451.7,194.3 Z' fill='#e0a800' stroke='none'/><circle cx='200.0' cy='185.0' r='130' fill='none' stroke='#9aa3ad' stroke-width='1'/><circle cx='330.0' cy='185.0' r='24' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M330,161 A24,24 0 0 1 330,209 Z' fill='#fff3c4' stroke='none'/><text x='400' y='40' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你看到的球</text><circle cx='400.0' cy='85.0' r='30' fill='#3b4356' stroke='#222' stroke-width='2'/>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<circle cx='200.0' cy='185.0' r='26' fill='#d9a679' stroke='#7d5a3a' stroke-width='2'/><text x='200' y='235' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你的頭</text><path d='M560,120 L600,120 L625,185 L535,185 Z' fill='#ffd24d' stroke='#b07f00' stroke-width='3'/><line x1='580.0' y1='185.0' x2='580.0' y2='280.0' stroke='#555' stroke-width='5'/><text x='580' y='310' font-size='20' text-anchor='middle' fill='#333' stroke='none'>檯燈</text><line x1='520.0' y1='160.0' x2='448.0' y2='160.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,160.0 L451.7,165.7 L451.7,154.3 Z' fill='#e0a800' stroke='none'/><line x1='520.0' y1='200.0' x2='448.0' y2='200.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,200.0 L451.7,205.7 L451.7,194.3 Z' fill='#e0a800' stroke='none'/><circle cx='200.0' cy='185.0' r='130' fill='none' stroke='#9aa3ad' stroke-width='1'/><circle cx='70.0' cy='185.0' r='24' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M70,161 A24,24 0 0 1 70,209 Z' fill='#fff3c4' stroke='none'/><text x='400' y='40' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你看到的球</text><circle cx='400.0' cy='85.0' r='30' fill='#3b4356' stroke='#222' stroke-width='2'/><circle cx='400.0' cy='85.0' r='30' fill='#fff3c4' stroke='#222' stroke-width='2'/>",
+        "cap": ""
+       }
+      }
+     ]
+    },
+    {
+     "goal": "轉到旁邊亮一半",
+     "core": [
+      "轉到旁邊，亮的一半你只看得到一半，像切開的餅。",
+      "檯燈是太陽，頭是地球，球是月球，月亮就是這樣變形狀。",
+      "很多人說，缺掉的地方是地球的影子，對嗎？",
+      "不對，球在旁邊時碰不到頭的影子，缺的只是沒被照亮的那面。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='200.0' cy='185.0' r='26' fill='#d9a679' stroke='#7d5a3a' stroke-width='2'/><text x='200' y='235' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你的頭</text><path d='M560,120 L600,120 L625,185 L535,185 Z' fill='#ffd24d' stroke='#b07f00' stroke-width='3'/><line x1='580.0' y1='185.0' x2='580.0' y2='280.0' stroke='#555' stroke-width='5'/><text x='580' y='310' font-size='20' text-anchor='middle' fill='#333' stroke='none'>檯燈</text><line x1='520.0' y1='160.0' x2='448.0' y2='160.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,160.0 L451.7,165.7 L451.7,154.3 Z' fill='#e0a800' stroke='none'/><line x1='520.0' y1='200.0' x2='448.0' y2='200.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,200.0 L451.7,205.7 L451.7,194.3 Z' fill='#e0a800' stroke='none'/><circle cx='200.0' cy='185.0' r='130' fill='none' stroke='#9aa3ad' stroke-width='1'/><circle cx='200.0' cy='55.0' r='24' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M200,31 A24,24 0 0 1 200,79 Z' fill='#fff3c4' stroke='none'/><text x='400' y='40' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你看到的球</text><circle cx='400.0' cy='85.0' r='30' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M400,55 A30,30 0 0 1 400,115 A0.0,30 0 0 1 400,55 Z' fill='#fff3c4' stroke='none'/>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "四個位置四種月",
+     "core": [
+      "太陽光從右邊來，月球在中間，看不到，是新月。",
+      "逆時針走四分之一圈，亮右邊一半，是上弦月，再走到對面，是滿月。",
+      "再走四分之一圈，亮左邊一半，是下弦月。",
+      "整個輪一次大約二十九天半，農曆的一個月就是跟著它。"
+     ],
+     "fig": {
+      "o": {
+       "kind": "svg",
+       "src": "<circle cx='280.0' cy='185.0' r='125' fill='none' stroke='#9aa3ad' stroke-width='2'/><circle cx='280.0' cy='185.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='280' y='230' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><line x1='620.0' y1='60.0' x2='548.0' y2='60.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,60.0 L551.7,65.7 L551.7,54.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='185.0' x2='548.0' y2='185.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,185.0 L551.7,190.7 L551.7,179.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='310.0' x2='548.0' y2='310.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,310.0 L551.7,315.7 L551.7,304.3 Z' fill='#e0a800' stroke='none'/><text x='580' y='35' font-size='20' text-anchor='middle' fill='#b07f00' stroke='none'>太陽光</text><circle cx='405.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M405,165 A20,20 0 0 1 405,205 Z' fill='#fff3c4' stroke='none'/><text x='450' y='160' font-size='21' text-anchor='middle' fill='#333' stroke='none'>新月</text>",
+       "cap": "從北極上空往下看，太陽在右邊很遠"
+      }
+     },
+     "move": [
+      null,
+      {
+       "o": {
+        "kind": "svg",
+        "src": "<circle cx='280.0' cy='185.0' r='125' fill='none' stroke='#9aa3ad' stroke-width='2'/><circle cx='280.0' cy='185.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='280' y='230' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><line x1='620.0' y1='60.0' x2='548.0' y2='60.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,60.0 L551.7,65.7 L551.7,54.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='185.0' x2='548.0' y2='185.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,185.0 L551.7,190.7 L551.7,179.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='310.0' x2='548.0' y2='310.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,310.0 L551.7,315.7 L551.7,304.3 Z' fill='#e0a800' stroke='none'/><text x='580' y='35' font-size='20' text-anchor='middle' fill='#b07f00' stroke='none'>太陽光</text><circle cx='405.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M405,165 A20,20 0 0 1 405,205 Z' fill='#fff3c4' stroke='none'/><text x='450' y='160' font-size='21' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='280.0' cy='60.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M280,40 A20,20 0 0 1 280,80 Z' fill='#fff3c4' stroke='none'/><text x='340' y='45' font-size='21' text-anchor='middle' fill='#333' stroke='none'>上弦</text><circle cx='155.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M155,165 A20,20 0 0 1 155,205 Z' fill='#fff3c4' stroke='none'/><text x='95' y='175' font-size='21' text-anchor='middle' fill='#333' stroke='none'>滿月</text>",
+        "cap": "從北極上空往下看，太陽在右邊很遠"
+       }
+      },
+      {
+       "o": {
+        "kind": "svg",
+        "src": "<circle cx='280.0' cy='185.0' r='125' fill='none' stroke='#9aa3ad' stroke-width='2'/><circle cx='280.0' cy='185.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='280' y='230' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><line x1='620.0' y1='60.0' x2='548.0' y2='60.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,60.0 L551.7,65.7 L551.7,54.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='185.0' x2='548.0' y2='185.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,185.0 L551.7,190.7 L551.7,179.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='310.0' x2='548.0' y2='310.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,310.0 L551.7,315.7 L551.7,304.3 Z' fill='#e0a800' stroke='none'/><text x='580' y='35' font-size='20' text-anchor='middle' fill='#b07f00' stroke='none'>太陽光</text><circle cx='405.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M405,165 A20,20 0 0 1 405,205 Z' fill='#fff3c4' stroke='none'/><text x='450' y='160' font-size='21' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='280.0' cy='60.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M280,40 A20,20 0 0 1 280,80 Z' fill='#fff3c4' stroke='none'/><text x='340' y='45' font-size='21' text-anchor='middle' fill='#333' stroke='none'>上弦</text><circle cx='155.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M155,165 A20,20 0 0 1 155,205 Z' fill='#fff3c4' stroke='none'/><text x='95' y='175' font-size='21' text-anchor='middle' fill='#333' stroke='none'>滿月</text><circle cx='280.0' cy='310.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M280,290 A20,20 0 0 1 280,330 Z' fill='#fff3c4' stroke='none'/><text x='340' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>下弦</text>",
+        "cap": "從北極上空往下看，太陽在右邊很遠"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "round(29.5/4)",
+       "7"
+      ]
+     ]
+    },
+    {
+     "goal": "傍晚的半個月亮",
+     "core": [
+      "傍晚太陽在西邊下山，右邊半亮的月亮，會在天空哪裡？",
+      "它跟太陽差四分之一圈，太陽在西邊，它就在南邊最高處。",
+      "往前推六小時，中午升起，往後推六小時，半夜落下。",
+      "滿月剛好在太陽對面，太陽下山它才升起，整晚都看得到。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "svg",
+       "src": "<line x1='60.0' y1='280.0' x2='600.0' y2='280.0' stroke='#7a8a6a' stroke-width='6'/><path d='M90,280 A240,220 0 0 1 570,280' fill='none' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><circle cx='570.0' cy='262.0' r='24' fill='#ffb02e' stroke='#c77700' stroke-width='2'/><text x='560' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>西</text><text x='100' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>東</text><text x='330' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>南</text><circle cx='330.0' cy='60.0' r='26' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M330,34 A26,26 0 0 1 330,86 A0.0,26 0 0 1 330,34 Z' fill='#fff3c4' stroke='none'/><text x='425' y='66' font-size='21' text-anchor='middle' fill='#333' stroke='none'>上弦月</text>",
+       "cap": "傍晚，面向南邊看"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "360/4/15",
+       "6"
+      ]
+     ]
+    },
+    {
+     "goal": "白天也看得到月亮",
+     "core": [
+      "早上六點多，看到半個月亮掛在南邊，亮的是左邊。",
+      "太陽剛從東邊出來，月亮亮左邊，就是朝著東邊的太陽。",
+      "所以它是下弦月，半夜才升起，早上最高，中午落下。",
+      "以後看到月亮，先找太陽在哪邊，亮的那面一定朝著它。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "svg",
+       "src": "<line x1='60.0' y1='280.0' x2='600.0' y2='280.0' stroke='#7a8a6a' stroke-width='6'/><path d='M90,280 A240,220 0 0 1 570,280' fill='none' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><circle cx='100.0' cy='250.0' r='24' fill='#ffb02e' stroke='#c77700' stroke-width='2'/><text x='560' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>西</text><text x='100' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>東</text><text x='330' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>南</text><circle cx='330.0' cy='60.0' r='26' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M330,34 A26,26 0 0 0 330,86 A0.0,26 0 0 0 330,34 Z' fill='#fff3c4' stroke='none'/>",
+       "cap": "早上六點多，面向南邊看"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ask": "半夜十二點，你看到一個月亮正從東邊升起來。它大概是哪一種月相？亮的是哪一邊？那天中午它在哪裡？",
+     "qt": "do",
+     "pt": "看它跟太陽差多少",
+     "key": [
+      "下弦月，亮左邊，朝著東邊還沒升起的太陽",
+      "中午從西邊落下"
+     ],
+     "trap": "看到剛升起就說是滿月；滿月是傍晚升起，半夜已經在最高的地方。"
+    }
+   ]
+  },
+  {
+   "id": "shadow",
+   "by": "從為什麼不是每個月都有日食看",
+   "fit": [
+    "分不清日食月食",
+    "知道排成一直線但想不通次數"
+   ],
+   "life": "shadow",
+   "facts": [
+    {
+     "n": "大小",
+     "v": "太陽直徑約是月球的 400 倍，也大約遠 400 倍"
+    },
+    {
+     "n": "軌道",
+     "v": "月球軌道斜了約 5 度"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "大白天變黑了",
+     "core": [
+      "大白天，太陽缺了一口，越來越小，整個變黑，幾分鐘後又亮起來。",
+      "是月球跑到太陽和地球中間擋住光，所以日食一定在新月。",
+      "可是月球那麼小，怎麼擋得住太陽？",
+      "太陽的直徑大約是它的四百倍，剛好也遠四百倍，看起來就一樣大。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M345,166 L345,194 L515,184 L515,176 Z' fill='#555' stroke='none' opacity='.55'/><circle cx='345.0' cy='180.0' r='14' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='345' y='225' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（新月）</text><circle cx='560.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='560' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text>",
+       "cap": "大小和距離沒有照比例"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "400/400",
+       "1"
+      ]
+     ]
+    },
+    {
+     "goal": "影子只有一小塊",
+     "core": [
+      "月球的影子掃到地球上，只剩一小塊。",
+      "站在那一小塊裡才看得到全黑，旁邊的人只看到缺一角。",
+      "所以同一個地方，要等很多年才輪到一次全食。",
+      "那反過來，換地球擋住太陽，月球會怎樣？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M345,166 L345,194 L515,184 L515,176 Z' fill='#555' stroke='none' opacity='.55'/><circle cx='345.0' cy='180.0' r='14' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='345' y='225' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（新月）</text><circle cx='560.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='560' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text>",
+       "cap": "灰色是月球的影子"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "月亮變成紅的",
+     "core": [
+      "地球在中間，月球在另一邊，這時候是滿月。",
+      "月球走進地球的大影子裡，就是月食，會變成暗紅色。",
+      "為什麼不是全黑？陽光穿過地球的大氣，藍光散掉了，紅光彎進影子裡。",
+      "月球是真的暗掉，所以只要是晚上的地方，全都看得到。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M370,134 L370,226 L620,205 L620,155 Z' fill='#555' stroke='none' opacity='.45'/><circle cx='370.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='370' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text><circle cx='565.0' cy='180.0' r='14' fill='#fff3c4' stroke='#333' stroke-width='2'/><text x='565' y='235' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（滿月）</text>",
+       "cap": "月球走到地球後面"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M370,134 L370,226 L620,205 L620,155 Z' fill='#555' stroke='none' opacity='.45'/><circle cx='370.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='370' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text><circle cx='565.0' cy='180.0' r='14' fill='#b5523c' stroke='#333' stroke-width='2'/><text x='565' y='235' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（滿月）</text>",
+        "cap": "灰色是地球的影子"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "那應該每個月都有",
+     "core": [
+      "每個月都有新月和滿月，那不是每個月各來一次？",
+      "如果月球的軌道跟地球的軌道一樣平，真的會這樣。",
+      "可是它斜了大約五度，大部分的時候，從影子的上面或下面錯過。",
+      "剛好走到兩個平面相交的地方，才會排成一直線。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "svg",
+       "src": "<line x1='60.0' y1='180.0' x2='600.0' y2='180.0' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><text x='545' y='170' font-size='18' text-anchor='middle' fill='#777' stroke='none'>地球繞太陽的平面</text><circle cx='90.0' cy='180.0' r='48' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='390.0' cy='180.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='390' y='228' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><path d='M412,163 L412,197 L560,191 L560,169 Z' fill='#555' opacity='.4' stroke='none'/><line x1='250.0' y1='180.0' x2='530.0' y2='180.0' stroke='#c0392b' stroke-width='3'/><circle cx='250.0' cy='180.0' r='12' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='250' y='214' font-size='19' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='530.0' cy='180.0' r='12' fill='#fff3c4' stroke='#333' stroke-width='2'/><text x='530' y='158' font-size='19' text-anchor='middle' fill='#333' stroke='none'>滿月</text>",
+       "cap": "如果軌道沒有斜"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "t": {
+        "kind": "svg",
+        "src": "<line x1='60.0' y1='180.0' x2='600.0' y2='180.0' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><text x='545' y='170' font-size='18' text-anchor='middle' fill='#777' stroke='none'>地球繞太陽的平面</text><circle cx='90.0' cy='180.0' r='48' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='390.0' cy='180.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='390' y='228' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><path d='M412,163 L412,197 L560,191 L560,169 Z' fill='#555' opacity='.4' stroke='none'/><line x1='250.0' y1='236.2' x2='530.0' y2='123.8' stroke='#c0392b' stroke-width='3'/><circle cx='250.0' cy='236.2' r='12' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='250' y='270.25' font-size='19' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='530.0' cy='123.8' r='12' fill='#fff3c4' stroke='#333' stroke-width='2'/><text x='530' y='101.75' font-size='19' text-anchor='middle' fill='#333' stroke='none'>滿月</text>",
+        "cap": "軌道是斜的，圖上畫得比 5 度誇張"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "金色的一圈",
+     "core": [
+      "有的日食，月球在正中間，外面卻留一圈亮的。",
+      "因為月球繞的不是正圓，離得比較遠時，看起來就小一點。",
+      "太陽沒被蓋滿，剩下一圈，叫日環食。",
+      "以後聽到日食月食，先想誰在中間，再想有沒有剛好對齊。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "svg",
+       "src": "<circle cx='170.0' cy='170.0' r='95' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='170.0' cy='170.0' r='97' fill='#23283a' stroke='none' stroke-width='2'/><text x='170' y='310' font-size='21' text-anchor='middle' fill='#333' stroke='none'>離得近：全部擋住</text><circle cx='470.0' cy='170.0' r='95' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='470.0' cy='170.0' r='80' fill='#23283a' stroke='none' stroke-width='2'/><text x='470' y='310' font-size='21' text-anchor='middle' fill='#333' stroke='none'>離得遠：剩一圈</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ask": "農曆十五的晚上，新聞說今晚有月食。為什麼不可能是日食？又為什麼上個月的十五沒有月食？",
+     "qt": "why",
+     "pt": "先看是新月還是滿月，再看有沒有對齊",
+     "key": [
+      "農曆十五是滿月，月球在地球的另一邊，擋不到太陽",
+      "軌道斜了約 5 度，上個月從影子上面或下面錯過"
+     ],
+     "trap": "說上個月被雲遮住；大部分的滿月根本沒有走進地球的影子。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "有人說，月亮會有圓有缺，是因為地球的影子蓋住了一部分。哪裡錯了？",
+   "qt": "spot",
+   "pt": "缺的是沒被太陽照到的那面",
+   "key": [
+    "月球一半亮、一半暗，我們從不同角度看",
+    "走進地球影子是月食，只在滿月才會發生"
+   ],
+   "trap": "把月相和月食當成同一件事；弦月的時候，地球的影子離月球很遠。",
+   "miss": "月相當成地球影子"
+  },
+  {
+   "ask": "今天是新月，大約過幾天會看到上弦月？再過幾天是滿月？",
+   "qt": "val",
+   "pt": "一個循環約 29.5 天，分成四段",
+   "key": [
+    "約 7 天後是上弦月",
+    "再約 7 天是滿月"
+   ],
+   "trap": "以為 30 天才輪到滿月；那是又回到下一次新月。",
+   "miss": "循環天數弄錯"
+  },
+  {
+   "ask": "日食一定發生在哪一種月相？月食呢？",
+   "qt": "do",
+   "pt": "看誰在中間",
+   "key": [
+    "日食在新月，月球在中間",
+    "月食在滿月，地球在中間"
+   ],
+   "trap": "把兩個弄反；日食是太陽被擋，擋的是月球。",
+   "miss": "日食月食弄反"
+  },
+  {
+   "ask": "月食的時候，整個晚上那半邊的地球都看得到。日全食卻只有很窄的地方看得到。為什麼？",
+   "qt": "why",
+   "pt": "一個是月球真的暗了，一個是影子掃過地面",
+   "key": [
+    "月食時月球走進影子，大家看都是暗的",
+    "月球的影子落到地球上只有一小塊"
+   ],
+   "trap": "說因為白天太亮所以看不到；差在誰的影子落在哪裡。",
+   "miss": "沒想影子落在哪"
+  },
+  {
+   "ask": "今天月亮在晚上 {h} 點升起，天氣都好。過了 {d} 天，大約幾點升起？月亮每天大約晚 50 分鐘。",
+   "qt": "val",
+   "pt": "每天晚 50 分鐘，一直加",
+   "key": [
+    "大約晚 {m} 分鐘，也就是晚上 {h} 點又過 {m} 分鐘"
+   ],
+   "trap": "以為每天同一時間升起；月球每天往前走一段，地球要多轉一點才看得到。",
+   "miss": "以為每天同時升起",
+   "var": {
+    "h": [
+     6,
+     7,
+     8
+    ],
+    "d": [
+     1,
+     2,
+     3
+    ]
+   },
+   "let": {
+    "m": "50*d"
+   }
+  },
+  {
+   "ask": "傍晚太陽剛下山，你看到東邊升起一個月亮。它是什麼月相？",
+   "qt": "if",
+   "pt": "跟太陽剛好在相反的兩邊",
+   "key": [
+    "滿月，或很接近滿月"
+   ],
+   "trap": "猜上弦月；上弦月傍晚已經在南邊最高的地方。",
+   "miss": "沒用太陽的位置推"
+  },
+  {
+   "ask": "如果月球的軌道跟地球的軌道完全一樣平，沒有斜，日食和月食的次數會怎麼變？",
+   "qt": "if",
+   "pt": "每次新月、滿月都會對齊",
+   "key": [
+    "每個月都會有一次日食、一次月食"
+   ],
+   "trap": "以為不會變；現在不是每月都有，就是因為軌道斜了約 5 度，常常錯過。",
+   "miss": "忘了軌道是斜的"
+  }
+ ]
+}

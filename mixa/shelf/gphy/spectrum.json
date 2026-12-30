@@ -1,0 +1,747 @@
+{
+ "id": "gphy/spectrum",
+ "subj": "物理",
+ "lv": [
+  "學測"
+ ],
+ "name": "能階和原子光譜",
+ "re": "原子光譜|能階|氫(原子)?光譜|譜線|發射光譜|吸收光譜|明線|暗線|躍遷|波耳|emission spectrum|energy level",
+ "gives": [
+  "為什麼光譜是一條一條的",
+  "從能階差算光子能量",
+  "用光譜認出元素"
+ ],
+ "need": [
+  "gphy/photo"
+ ],
+ "terms": [
+  "能階",
+  "光譜",
+  "譜線",
+  "躍遷",
+  "光子",
+  "基態",
+  "激發態",
+  "發射光譜",
+  "吸收光譜",
+  "奈米"
+ ],
+ "sym": {
+  "E": "電子的能量",
+  "h": "普朗克常數"
+ },
+ "facts": [
+  {
+   "n": "能階",
+   "v": "原子裡電子的能量只能是固定幾個值，中間的值不行"
+  },
+  {
+   "n": "跳躍和光",
+   "v": "往下跳放出一顆光子，往上跳要吸收一顆，光子能量等於兩階的差"
+  },
+  {
+   "n": "能量換波長",
+   "v": "波長（奈米）約等於 1240 除以能量（電子伏特）；能量越大波長越短"
+  },
+  {
+   "n": "每種元素不一樣",
+   "v": "每種原子的能階不同，亮線位置也不同；冷一點的氣體會把同樣位置的光吸掉，變成暗線"
+  }
+ ],
+ "angles": [
+  {
+   "id": "lamp",
+   "by": "從氫氣燈只發出幾條顏色看",
+   "fit": [
+    "第一次學",
+    "不知道光譜圖在看什麼"
+   ],
+   "life": "lamp",
+   "facts": [
+    {
+     "n": "氫氣燈看得到的線",
+     "v": "波長 656、486、434、410 奈米"
+    },
+    {
+     "n": "鈉燈",
+     "v": "最亮的線在 589 奈米附近，黃色"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "彩虹破了",
+     "core": [
+      "太陽光或白光燈泡穿過三角玻璃，會拉成一條連續的彩虹。",
+      "現在換成一支裝氫氣的燈管，通電會發出粉紅色的光。",
+      "讓它也穿過三角玻璃，你猜會看到什麼？淡一點的彩虹嗎？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>白光燈泡</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "只有幾條線",
+     "core": [
+      "不是，是一片黑，中間只有幾條細細的線：一條紅、一條藍綠，還有兩條紫。",
+      "其他顏色一點都沒有，不是比較暗，是完全沒有。",
+      "這種把光照顏色排開的圖叫光譜，這幾條亮的叫譜線。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>白光燈泡</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='145' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='145' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='145' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='145' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='145' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='557.7' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>656</text><text x='239.6' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>486</text><text x='142.3' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>434</text><text x='97.4' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>410</text>",
+       "cap": "數字是波長（奈米）"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "少掉的在說什麼",
+     "core": [
+      "光的顏色，看的是每一顆光子帶多少能量。只有幾種顏色，就是只有幾種能量。",
+      "光是電子掉下來時丟出來的，所以電子掉的距離，也只有幾種。",
+      "電子像站在樓梯上，不像在斜坡上，只能停在某幾階，這些固定的能量叫能階。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "scene",
+       "layout": "row",
+       "items": [
+        {
+         "id": "a",
+         "icon": "斜坡",
+         "label": "斜坡",
+         "note": "停在哪個高度都行"
+        },
+        {
+         "id": "b",
+         "icon": "樓梯",
+         "label": "樓梯",
+         "note": "只能站在某幾階"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "每種原子不一樣",
+     "core": [
+      "換成用鈉做的燈，最亮的線在黃色那裡，跟氫的完全不一樣。",
+      "因為每種原子的樓梯都不同，高低差不一樣，丟出來的顏色就不一樣。",
+      "氦又是另一組，像每個人的指紋一樣。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>鈉燈</text><rect x='60' y='145' width='580' height='60' fill='#111' stroke='none'/><rect x='429.8' y='145' width='5' height='60' fill='#ffdb00' stroke='none'/>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>鈉燈</text><rect x='60' y='145' width='580' height='60' fill='#111' stroke='none'/><rect x='429.8' y='145' width='5' height='60' fill='#ffdb00' stroke='none'/><text x='60' y='240' font-size='19' text-anchor='start' fill='#333' stroke='none'>氦氣燈</text><rect x='60' y='250' width='580' height='60' fill='#111' stroke='none'/><rect x='164.1' y='250' width='5' height='60' fill='#0023ff' stroke='none'/><rect x='209.0' y='250' width='5' height='60' fill='#009eff' stroke='none'/><rect x='248.3' y='250' width='5' height='60' fill='#00ffe5' stroke='none'/><rect x='267.0' y='250' width='5' height='60' fill='#00ff66' stroke='none'/><rect x='428.0' y='250' width='5' height='60' fill='#ffdf00' stroke='none'/><rect x='577.6' y='250' width='5' height='60' fill='#fb0205' stroke='none'/>",
+        "cap": ""
+       }
+      }
+     ]
+    },
+    {
+     "goal": "看位置認出是誰",
+     "core": [
+      "所以看到一團發光的氣體，不用碰它，把光拆開、對一下位置，就知道是什麼。",
+      "要對的是線的位置，不是亮不亮，也不是看起來什麼顏色。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "graph",
+       "src": "flowchart LR\n A[把光拆開] --> B[看亮線在哪些位置]\n B --> C[對照每種元素]\n C --> D[知道裡面有什麼]"
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "一支不知道裝了什麼的燈管，把光拆開以後，看到656、486、434、410奈米的線，另外在589奈米附近還有一條很亮的黃線。裡面可能有哪些元素？",
+     "qt": "val",
+     "pt": "拿位置去對",
+     "key": [
+      "氫和鈉",
+      "前面四條跟氫一樣，589 奈米是鈉"
+     ],
+     "trap": "以為一支燈管只能對到一種元素；混在一起，兩組線都會出現。"
+    }
+   ]
+  },
+  {
+   "id": "ladder",
+   "by": "從氫原子的能量階梯算出那條紅線",
+   "fit": [
+    "數字不知道怎麼算",
+    "能量是負的看不懂"
+   ],
+   "life": "ladder",
+   "facts": [
+    {
+     "n": "氫的能階（電子伏特）",
+     "v": "第一階 −13.6、第二階 −3.4、第三階 −1.51、第四階 −0.85"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "四個奇怪的數字",
+     "core": [
+      "氫原子的電子只能有這幾種能量：−13.6、−3.4、−1.51、−0.85。",
+      "再上去還有，只是越來越擠。",
+      "負的意思是被原子抓著，要補這麼多能量，才能完全離開。",
+      "你猜，電子從第三階掉到第二階，會發生什麼事？"
+     ],
+     "fig": {
+      "l": {
+       "kind": "levels",
+       "levels": [
+        {
+         "label": "n=1",
+         "E": -13.6
+        },
+        {
+         "label": "n=2",
+         "E": -3.4
+        },
+        {
+         "label": "n=3",
+         "E": -1.51
+        },
+        {
+         "label": "n=4",
+         "E": -0.85
+        }
+       ],
+       "unit": "eV"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "掉下來丟出光",
+     "core": [
+      "它的能量變少了，少掉的不會不見，變成一顆光子飛出去。",
+      "−1.51減掉−3.4，差1.89電子伏特，這顆光子就剛好帶1.89。"
+     ],
+     "fig": {
+      "l": {
+       "kind": "levels",
+       "levels": [
+        {
+         "label": "n=1",
+         "E": -13.6
+        },
+        {
+         "label": "n=2",
+         "E": -3.4
+        },
+        {
+         "label": "n=3",
+         "E": -1.51
+        },
+        {
+         "label": "n=4",
+         "E": -0.85
+        }
+       ],
+       "unit": "eV",
+       "transitions": [
+        [
+         "n=3",
+         "n=2",
+         "1.89 eV"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "-1.51-(-3.4)",
+       "1.89"
+      ]
+     ]
+    },
+    {
+     "goal": "換成顏色",
+     "core": [
+      "能量要換成波長，才知道是什麼顏色，用1240除以電子伏特，就是奈米。",
+      "1240除以1.89，大約656奈米，是紅色。",
+      "而氫氣燈拆開來，真的有一條紅線，就在656奈米。",
+      "算出來的跟看到的一樣，表示電子真的是一階一階的。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "\\lambda",
+         "r": "\\dfrac{1240}{1.89}",
+         "note": "波長（奈米）約 1240 ÷ 能量"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "d": {
+        "kind": "derive",
+        "steps": [
+         {
+          "l": "\\lambda",
+          "r": "\\dfrac{1240}{1.89}",
+          "note": "波長（奈米）約 1240 ÷ 能量"
+         },
+         {
+          "r": "656",
+          "op": "\\approx",
+          "note": "奈米，紅色"
+         }
+        ]
+       }
+      },
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>氫氣燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#fb0205' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#00eaff' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#4400ff' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#8c00ff' stroke='none'/><text x='557.7' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>656</text><text x='239.6' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>486</text><text x='142.3' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>434</text><text x='97.4' y='127' font-size='16' text-anchor='middle' fill='#333' stroke='none'>410</text>",
+        "cap": "數字是波長（奈米）"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "1240/1.89",
+       "656.1"
+      ]
+     ]
+    },
+    {
+     "goal": "掉到最底下呢",
+     "core": [
+      "從第二階掉到第一階，差10.2，大很多。",
+      "波長只有122奈米，是紫外線，眼睛看不到。",
+      "最底下那階叫基態，平常電子就待在那裡。",
+      "要跳上去，得吃一顆能量剛好的光子，太少不行，多一點也不行。"
+     ],
+     "fig": {
+      "l": {
+       "kind": "levels",
+       "levels": [
+        {
+         "label": "n=1",
+         "E": -13.6
+        },
+        {
+         "label": "n=2",
+         "E": -3.4
+        },
+        {
+         "label": "n=3",
+         "E": -1.51
+        },
+        {
+         "label": "n=4",
+         "E": -0.85
+        }
+       ],
+       "unit": "eV",
+       "transitions": [
+        [
+         "n=2",
+         "n=1",
+         "10.2 eV"
+        ],
+        [
+         "n=3",
+         "n=2",
+         "1.89 eV"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "-3.4-(-13.6)",
+       "10.2"
+      ],
+      [
+       "1240/10.2",
+       "121.6"
+      ]
+     ]
+    },
+    {
+     "goal": "只問差多少",
+     "core": [
+      "所以碰到這種題目，先找是哪一階到哪一階，相減，就是光子的能量。",
+      "要問顏色，再拿1240去除。"
+     ],
+     "fig": {
+      "l": {
+       "kind": "levels",
+       "levels": [
+        {
+         "label": "n=1",
+         "E": -13.6
+        },
+        {
+         "label": "n=2",
+         "E": -3.4
+        },
+        {
+         "label": "n=3",
+         "E": -1.51
+        },
+        {
+         "label": "n=4",
+         "E": -0.85
+        }
+       ],
+       "unit": "eV",
+       "transitions": [
+        [
+         "n=4",
+         "n=2",
+         "?"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "電子從第四階掉到第二階，放出的光子能量是多少電子伏特？這個光的波長，比656奈米長還是短？",
+     "qt": "val",
+     "pt": "兩階相減，能量越大波長越短",
+     "key": [
+      "2.55 電子伏特",
+      "比較短，能量比 1.89 大"
+     ],
+     "trap": "把 0.85 和 3.4 加起來；要的是兩階的高低差，用減的。"
+    }
+   ]
+  },
+  {
+   "id": "sun",
+   "by": "從太陽彩虹裡的暗線看",
+   "fit": [
+    "吸收光譜和發射光譜分不清楚",
+    "想知道怎麼知道星星是什麼做的"
+   ],
+   "life": "sun",
+   "facts": [
+    {
+     "n": "氦",
+     "v": "1868 年先在太陽的光裡看到一條不認識的黃線，1895 年才在地球上找到"
+    },
+    {
+     "n": "鈉",
+     "v": "589 奈米附近，黃色"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "沒人去過太陽",
+     "core": [
+      "沒有人去過太陽，也不可能去挖一塊回來，那我們怎麼知道上面有什麼？",
+      "線索在陽光裡。陽光穿過三角玻璃，你會覺得是一條完整的彩虹。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>太陽光</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "彩虹裡有黑線",
+     "core": [
+      "可是把它拉得夠開，會看到裡面有好幾百條細細的黑線。",
+      "那幾個顏色的光，半路上不見了，是誰拿走的？",
+      "先記住一件事：電子只能待在幾個固定的能量，叫做能階。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>太陽光（只畫幾條）</text><rect x='60.0' y='40' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='40' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='40' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='40' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='40' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='40' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='40' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='40' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='40' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='40' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='40' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='40' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='40' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='40' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='40' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='40' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='40' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='40' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='40' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='40' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='40' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='40' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='40' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='40' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='40' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='40' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='40' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='40' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='40' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='40' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='40' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='40' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='40' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='40' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='40' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='40' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='40' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='40' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='40' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='40' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='40' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='40' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='40' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='40' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='40' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='40' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='40' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='40' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='40' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='40' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='40' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='40' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='429.8' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='555.2' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='237.1' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='139.8' y='40' width='5' height='60' fill='#111' stroke='none'/><rect x='94.9' y='40' width='5' height='60' fill='#111' stroke='none'/>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "誰拿走了光",
+     "core": [
+      "太陽外面有一層比較冷的氣體，陽光要穿過它，才到得了我們這裡。",
+      "氣體裡的電子，看到能量剛好等於兩階差的光，就吃掉它，跳上去。",
+      "像鈉，專吃大約2.1電子伏特的光，就是589奈米，那個位置就變暗。",
+      "電子掉回來也會放光，可是往四面八方亂飛，直直過來的就少了。"
+     ],
+     "fig": {
+      "l": {
+       "kind": "levels",
+       "levels": [
+        {
+         "label": "底下",
+         "E": 0
+        },
+        {
+         "label": "上面",
+         "E": 2.1
+        }
+       ],
+       "transitions": [
+        [
+         "底下",
+         "上面",
+         "吸收 2.1 eV"
+        ]
+       ],
+       "unit": "eV"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "1240/589",
+       "2.105"
+      ]
+     ]
+    },
+    {
+     "goal": "亮線暗線對得上",
+     "core": [
+      "拿鈉燈的亮線，跟穿過鈉氣體的暗線放在一起，位置一模一樣。",
+      "往上跳吃掉的，和往下掉放出來的，都是同一段樓梯的高度。",
+      "所以亮線叫發射光譜，暗線叫吸收光譜，都可以拿來認元素。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='60' y='30' font-size='19' text-anchor='start' fill='#333' stroke='none'>鈉燈</text><rect x='60' y='40' width='580' height='60' fill='#111' stroke='none'/><rect x='429.8' y='40' width='5' height='60' fill='#ffdb00' stroke='none'/><text x='60' y='135' font-size='19' text-anchor='start' fill='#333' stroke='none'>白光穿過冷的鈉氣體</text><rect x='60.0' y='145' width='9.6' height='60' fill='#c000ff' stroke='none'/><rect x='69.4' y='145' width='9.6' height='60' fill='#b100ff' stroke='none'/><rect x='78.7' y='145' width='9.6' height='60' fill='#a200ff' stroke='none'/><rect x='88.1' y='145' width='9.6' height='60' fill='#9300ff' stroke='none'/><rect x='97.4' y='145' width='9.6' height='60' fill='#8400ff' stroke='none'/><rect x='106.8' y='145' width='9.6' height='60' fill='#7500ff' stroke='none'/><rect x='116.1' y='145' width='9.6' height='60' fill='#6700ff' stroke='none'/><rect x='125.5' y='145' width='9.6' height='60' fill='#5800ff' stroke='none'/><rect x='134.8' y='145' width='9.6' height='60' fill='#4900ff' stroke='none'/><rect x='144.2' y='145' width='9.6' height='60' fill='#3a00ff' stroke='none'/><rect x='153.5' y='145' width='9.6' height='60' fill='#000cff' stroke='none'/><rect x='162.9' y='145' width='9.6' height='60' fill='#0026ff' stroke='none'/><rect x='172.3' y='145' width='9.6' height='60' fill='#003fff' stroke='none'/><rect x='181.6' y='145' width='9.6' height='60' fill='#0059ff' stroke='none'/><rect x='191.0' y='145' width='9.6' height='60' fill='#0072ff' stroke='none'/><rect x='200.3' y='145' width='9.6' height='60' fill='#008cff' stroke='none'/><rect x='209.7' y='145' width='9.6' height='60' fill='#00a5ff' stroke='none'/><rect x='219.0' y='145' width='9.6' height='60' fill='#00bfff' stroke='none'/><rect x='228.4' y='145' width='9.6' height='60' fill='#00d8ff' stroke='none'/><rect x='237.7' y='145' width='9.6' height='60' fill='#00f2ff' stroke='none'/><rect x='247.1' y='145' width='9.6' height='60' fill='#00ffdf' stroke='none'/><rect x='256.5' y='145' width='9.6' height='60' fill='#00ff9f' stroke='none'/><rect x='265.8' y='145' width='9.6' height='60' fill='#00ff5f' stroke='none'/><rect x='275.2' y='145' width='9.6' height='60' fill='#00ff1f' stroke='none'/><rect x='284.5' y='145' width='9.6' height='60' fill='#09ff00' stroke='none'/><rect x='293.9' y='145' width='9.6' height='60' fill='#1bff00' stroke='none'/><rect x='303.2' y='145' width='9.6' height='60' fill='#2dff00' stroke='none'/><rect x='312.6' y='145' width='9.6' height='60' fill='#3fff00' stroke='none'/><rect x='321.9' y='145' width='9.6' height='60' fill='#51ff00' stroke='none'/><rect x='331.3' y='145' width='9.6' height='60' fill='#64ff00' stroke='none'/><rect x='340.6' y='145' width='9.6' height='60' fill='#76ff00' stroke='none'/><rect x='350.0' y='145' width='9.6' height='60' fill='#88ff00' stroke='none'/><rect x='359.4' y='145' width='9.6' height='60' fill='#9aff00' stroke='none'/><rect x='368.7' y='145' width='9.6' height='60' fill='#adff00' stroke='none'/><rect x='378.1' y='145' width='9.6' height='60' fill='#bfff00' stroke='none'/><rect x='387.4' y='145' width='9.6' height='60' fill='#d1ff00' stroke='none'/><rect x='396.8' y='145' width='9.6' height='60' fill='#e3ff00' stroke='none'/><rect x='406.1' y='145' width='9.6' height='60' fill='#f5ff00' stroke='none'/><rect x='415.5' y='145' width='9.6' height='60' fill='#fff500' stroke='none'/><rect x='424.8' y='145' width='9.6' height='60' fill='#ffe100' stroke='none'/><rect x='434.2' y='145' width='9.6' height='60' fill='#ffcd00' stroke='none'/><rect x='443.5' y='145' width='9.6' height='60' fill='#ffba00' stroke='none'/><rect x='452.9' y='145' width='9.6' height='60' fill='#ffa600' stroke='none'/><rect x='462.3' y='145' width='9.6' height='60' fill='#ff9300' stroke='none'/><rect x='471.6' y='145' width='9.6' height='60' fill='#ff7f00' stroke='none'/><rect x='481.0' y='145' width='9.6' height='60' fill='#ff6b00' stroke='none'/><rect x='490.3' y='145' width='9.6' height='60' fill='#ff5800' stroke='none'/><rect x='499.7' y='145' width='9.6' height='60' fill='#ff4400' stroke='none'/><rect x='509.0' y='145' width='9.6' height='60' fill='#ff3100' stroke='none'/><rect x='518.4' y='145' width='9.6' height='60' fill='#ff1d00' stroke='none'/><rect x='527.7' y='145' width='9.6' height='60' fill='#ff0900' stroke='none'/><rect x='537.1' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='546.5' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='555.8' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='565.2' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='574.5' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='583.9' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='593.2' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='602.6' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='611.9' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='621.3' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='630.6' y='145' width='9.6' height='60' fill='#fb0205' stroke='none'/><rect x='429.8' y='145' width='5' height='60' fill='#111' stroke='none'/><text x='432.3' y='232' font-size='16' text-anchor='middle' fill='#333' stroke='none'>589</text>",
+       "cap": "數字是波長（奈米）"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "先在太陽上找到",
+     "core": [
+      "1868年，有人在太陽的光裡看到一條黃線，跟當時認識的元素都對不上。",
+      "他們說是新元素，取名叫氦，過了二十七年，才在地球上找到它。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "timeline",
+       "items": [
+        {
+         "t": "1868 年",
+         "label": "太陽的光裡有一條不認識的黃線"
+        },
+        {
+         "t": "1895 年",
+         "label": "在地球上找到氦"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "1895-1868",
+       "27"
+      ]
+     ],
+     "ask": "你看到一顆遠方星星的光譜，是一條彩虹，中間有幾條暗線，位置剛好跟氫氣燈的亮線一樣。這說明那顆星星外面有什麼？光是怎麼少掉的？",
+     "qt": "why",
+     "pt": "暗線和亮線在同一個位置",
+     "key": [
+      "有氫氣",
+      "氫的電子吃掉能量剛好的光，跳到上面的能階"
+     ],
+     "trap": "以為暗的地方代表沒有那種元素；是有它，才把那個顏色吃掉。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "某種原子有兩個能階，上面是 −{a} 電子伏特，下面是 −{b} 電子伏特。電子從上面掉到下面，放出的光子能量是多少電子伏特？",
+   "qt": "val",
+   "pt": "兩階相減",
+   "key": [
+    "{d} 電子伏特"
+   ],
+   "trap": "把兩個數字加起來，或直接拿下面那個當答案；要的是高低差。",
+   "miss": "沒有相減",
+   "var": {
+    "a": [
+     2,
+     3,
+     4
+    ],
+    "b": [
+     7,
+     9,
+     12
+    ]
+   },
+   "let": {
+    "d": "b-a"
+   }
+  },
+  {
+   "ask": "一顆光子的能量是 {e} 電子伏特。波長（奈米）大約是 1240 除以能量，它的波長是多少奈米？",
+   "qt": "val",
+   "pt": "照式子除",
+   "key": [
+    "{w} 奈米"
+   ],
+   "trap": "用乘的；能量越大，波長越短，要用除的。",
+   "miss": "用乘的",
+   "var": {
+    "e": [
+     2,
+     2.5,
+     3.1,
+     4,
+     5,
+     10
+    ]
+   },
+   "let": {
+    "w": "1240/e"
+   }
+  },
+  {
+   "ask": "有兩階差 3 電子伏特，用一顆 4 電子伏特的光去照。電子可以吃掉 3，把剩下的 1 還回去嗎？",
+   "qt": "if",
+   "pt": "能量要剛好",
+   "key": [
+    "不行，這顆光子不會被這樣吃掉",
+    "光子要整顆吃，能量又要剛好等於兩階的差"
+   ],
+   "trap": "以為能量夠大就可以；跳到固定的階，多了少了都不行。",
+   "miss": "以為夠大就能吸收"
+  },
+  {
+   "ask": "原子的電子如果可以有任何能量，氣體燈的光譜會變成什麼樣子？",
+   "qt": "if",
+   "pt": "能量連續，顏色就連續",
+   "key": [
+    "會變成一整片連續的顏色",
+    "掉下來的距離什麼都有，光的能量也就什麼都有"
+   ],
+   "trap": "覺得一樣是幾條線；會是一條一條，就是因為能量只有幾個值。",
+   "miss": "沒有連到能階"
+  },
+  {
+   "ask": "食鹽撒進瓦斯爐的火裡，火會變成黃色。把這個光拆開，在 589 奈米附近有一條很亮的線，跟鈉燈一樣。可以推出食鹽裡有什麼？",
+   "qt": "val",
+   "pt": "用亮線的位置認元素",
+   "key": [
+    "有鈉",
+    "每種元素的線位置不一樣，對得上就是它"
+   ],
+   "trap": "只說火變熱所以變色；要看的是線在哪個位置。",
+   "miss": "沒有用位置來認"
+  },
+  {
+   "ask": "同一種元素，它的亮線和暗線，會出現在一樣的位置嗎？為什麼？",
+   "qt": "why",
+   "pt": "同一段能階差",
+   "key": [
+    "會",
+    "往下跳放出的，和往上跳吃掉的，都是同樣兩階的差"
+   ],
+   "trap": "以為亮的和暗的是不同的顏色；只是放出和吸收的差別。",
+   "miss": "以為亮線暗線位置不同"
+  },
+  {
+   "ask": "氫原子的紅線是 1.89 電子伏特，藍綠色那條是 2.55 電子伏特。哪一條的波長比較長？",
+   "qt": "val",
+   "pt": "能量越小波長越長",
+   "key": [
+    "紅線",
+    "能量小，波長就長"
+   ],
+   "trap": "以為能量大，波長也大；兩個是相反的。",
+   "miss": "能量和波長弄反"
+  },
+  {
+   "ask": "有人說：「氣體燈的光譜有黑的地方，是因為燈不夠亮，調亮一點就會有別的顏色。」哪裡不對？",
+   "qt": "spot",
+   "pt": "亮度是光子多少，不是種類",
+   "key": [
+    "調亮只是光子變多，每顆的能量還是那幾種",
+    "原子沒有那個能階差，就放不出那個顏色"
+   ],
+   "trap": "把亮度和顏色混在一起；顏色看的是每顆光子的能量。",
+   "miss": "把亮度當成顏色"
+  }
+ ]
+}

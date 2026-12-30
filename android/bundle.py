@@ -70,7 +70,7 @@ def build_notes():
             # 筆記程式會改寫頁面上所有樣式表（透明度 0 一律改成縮到 0、轉場加上縮放），檔案頁的遮罩因此變成「暗色方塊縮放」。
             # 把 App 自己的樣式改放進 adoptedStyleSheets（它只掃 document.styleSheets，碰不到）
             + '<script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>\n<script>\n' + web('seed.js') + '\n</script>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
-            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n<script>\n' + web('handout.js') + '\n</script>\n<script>\n' + web('inbox.js') + '\n</script>\n<script>\n' + web('lesvid.js') + '\n</script>\n')
+            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n<script>\n' + web('handout.js') + '\n</script>\n<script>\n' + web('inbox.js') + '\n</script>\n<script>\n' + web('control.js') + '\n</script>\n<script>\n' + web('lesvid.js') + '\n</script>\n')
     n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
     return n
 
@@ -146,6 +146,11 @@ def main():
     if not os.path.isfile(os.path.join(v, 'three.min.js')):
         sys.exit('bundle.py: 找不到 vendor/three.min.js（學習模式的 3D 需要）')
     shutil.copytree(v, os.path.join(OUT, 'tutor', 'vendor'))
+    # 教案庫（mixa/shelf.js 用到哪一份才抓哪一份）：只包教案，不包寫作指南和工具
+    sh = os.path.join(ROOT, 'mixa', 'shelf')
+    shutil.copytree(sh, os.path.join(OUT, 'mixa', 'shelf'), ignore=lambda d, fs: [f for f in fs if f in ('tool', 'catalog') or os.path.isfile(os.path.join(d, f)) and not f.endswith('.json')])
+    if not os.path.isfile(os.path.join(OUT, 'mixa', 'shelf', 'index.json')):
+        sys.exit('bundle.py: 教案庫沒包到')
     print('bundled: notes %d chars, tutor %d chars' % (len(n), len(t)))
 
 

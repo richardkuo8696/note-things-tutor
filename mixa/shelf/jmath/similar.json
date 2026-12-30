@@ -1,0 +1,602 @@
+{
+ "id": "jmath/similar",
+ "subj": "數學",
+ "lv": [
+  "國中"
+ ],
+ "gr": "9",
+ "name": "相似三角形",
+ "re": "相似三角形|相似形|相似|AA ?相似|對應邊成比例",
+ "gives": [
+  "相似三角形",
+  "用相似求長度"
+ ],
+ "need": [
+  "jmath/ratio"
+ ],
+ "terms": [
+  "相似",
+  "對應邊",
+  "對應角",
+  "比例",
+  "AA 相似"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "相似",
+   "v": "形狀一樣，大小可以不一樣"
+  },
+  {
+   "n": "對應角",
+   "v": "相似的時候，對應的角一樣大"
+  },
+  {
+   "n": "對應邊",
+   "v": "相似的時候，每一對邊放大的倍數都一樣"
+  },
+  {
+   "n": "怎麼判斷",
+   "v": "兩個角一樣大就相似；三對邊的倍數都一樣也相似"
+  },
+  {
+   "n": "平行線",
+   "v": "三角形裡畫一條線平行底邊，切出來的小三角形跟原來的相似"
+  }
+ ],
+ "angles": [
+  {
+   "id": "shadow",
+   "by": "從不用爬樹就量出樹高看",
+   "fit": [
+    "第一次學",
+    "不知道相似可以做什麼"
+   ],
+   "life": "shadow",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "樹有多高",
+     "core": [
+      "下午的操場，你身高一點五公尺，影子剛好一公尺。",
+      "旁邊有棵樹，影子六公尺，不爬上去，怎麼知道它多高？",
+      "兩個影子是同一個時間量的，太陽斜斜照下來的角度一樣。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<line x1=\"30\" y1=\"400\" x2=\"480\" y2=\"400\" stroke=\"#888\" stroke-width=\"3\"/><line x1=\"80\" y1=\"400\" x2=\"110\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"68\" y1=\"337.0\" x2=\"110\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"80\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><line x1=\"230\" y1=\"400\" x2=\"410\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"200\" y1=\"85\" x2=\"410\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"230\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"363.0\" r=\"8\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><line x1=\"80\" y1=\"371.0\" x2=\"80\" y2=\"400\" stroke=\"#d9752b\" stroke-width=\"4\"/><circle cx=\"230\" cy=\"178\" r=\"46\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><line x1=\"230\" y1=\"190\" x2=\"230\" y2=\"400\" stroke=\"#8a5a2b\" stroke-width=\"7\"/><text x=\"66\" y=\"385.5\" text-anchor=\"end\" font-size=\"22\" fill=\"#222\">1.5</text><text x=\"95.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 1</text><text x=\"216\" y=\"273.0\" text-anchor=\"end\" font-size=\"26\" fill=\"#b35614\">？</text><text x=\"320.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 6</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "用加的行不行",
+     "core": [
+      "你可能會想，我比影子多零點五公尺，那樹也多零點五，就是六點五。",
+      "拿小東西試試看，一顆石頭影子才零點一公尺，加零點五，變成零點六公尺高。",
+      "影子十公分的石頭，不可能高六十公分，所以用加的不對。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<line x1=\"30\" y1=\"400\" x2=\"480\" y2=\"400\" stroke=\"#888\" stroke-width=\"3\"/><line x1=\"80\" y1=\"400\" x2=\"110\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"68\" y1=\"337.0\" x2=\"110\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"80\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><line x1=\"230\" y1=\"400\" x2=\"410\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"200\" y1=\"85\" x2=\"410\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"230\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"363.0\" r=\"8\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><line x1=\"80\" y1=\"371.0\" x2=\"80\" y2=\"400\" stroke=\"#d9752b\" stroke-width=\"4\"/><circle cx=\"230\" cy=\"178\" r=\"46\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><line x1=\"230\" y1=\"190\" x2=\"230\" y2=\"400\" stroke=\"#8a5a2b\" stroke-width=\"7\"/><text x=\"66\" y=\"385.5\" text-anchor=\"end\" font-size=\"22\" fill=\"#222\">1.5</text><text x=\"95.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 1</text><text x=\"216\" y=\"273.0\" text-anchor=\"end\" font-size=\"26\" fill=\"#b35614\">6.5？</text><text x=\"320.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 6</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "1.5-1",
+       "0.5"
+      ],
+      [
+       "6+0.5",
+       "6.5"
+      ],
+      [
+       "0.1+0.5",
+       "0.6"
+      ]
+     ]
+    },
+    {
+     "goal": "用幾倍來想",
+     "core": [
+      "換成倍數，樹的影子是我的影子的幾倍？六倍。",
+      "那樹高也是我的六倍，一點五乘六，九公尺。",
+      "換個方法檢查，我的身高是影子的一點五倍，樹九比六，也是一點五倍。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<line x1=\"30\" y1=\"400\" x2=\"480\" y2=\"400\" stroke=\"#888\" stroke-width=\"3\"/><line x1=\"80\" y1=\"400\" x2=\"110\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"68\" y1=\"337.0\" x2=\"110\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"80\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><line x1=\"230\" y1=\"400\" x2=\"410\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"200\" y1=\"85\" x2=\"410\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"230\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"363.0\" r=\"8\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><line x1=\"80\" y1=\"371.0\" x2=\"80\" y2=\"400\" stroke=\"#d9752b\" stroke-width=\"4\"/><circle cx=\"230\" cy=\"178\" r=\"46\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><line x1=\"230\" y1=\"190\" x2=\"230\" y2=\"400\" stroke=\"#8a5a2b\" stroke-width=\"7\"/><text x=\"66\" y=\"385.5\" text-anchor=\"end\" font-size=\"22\" fill=\"#222\">1.5</text><text x=\"95.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 1</text><text x=\"216\" y=\"273.0\" text-anchor=\"end\" font-size=\"26\" fill=\"#b35614\">？</text><text x=\"320.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 6</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<line x1=\"30\" y1=\"400\" x2=\"480\" y2=\"400\" stroke=\"#888\" stroke-width=\"3\"/><line x1=\"80\" y1=\"400\" x2=\"110\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"68\" y1=\"337.0\" x2=\"110\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"80\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><line x1=\"230\" y1=\"400\" x2=\"410\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"200\" y1=\"85\" x2=\"410\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"230\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"363.0\" r=\"8\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><line x1=\"80\" y1=\"371.0\" x2=\"80\" y2=\"400\" stroke=\"#d9752b\" stroke-width=\"4\"/><circle cx=\"230\" cy=\"178\" r=\"46\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><line x1=\"230\" y1=\"190\" x2=\"230\" y2=\"400\" stroke=\"#8a5a2b\" stroke-width=\"7\"/><text x=\"66\" y=\"385.5\" text-anchor=\"end\" font-size=\"22\" fill=\"#222\">1.5</text><text x=\"95.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 1</text><text x=\"216\" y=\"273.0\" text-anchor=\"end\" font-size=\"26\" fill=\"#b35614\">9</text><text x=\"320.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 6</text>"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "6/1",
+       "6"
+      ],
+      [
+       "1.5*6",
+       "9"
+      ],
+      [
+       "9/6",
+       "1.5"
+      ]
+     ]
+    },
+    {
+     "goal": "為什麼倍數一樣",
+     "core": [
+      "看這兩個三角形，人和樹都站直，各有一個直角。",
+      "太陽光的斜度一樣，影子尖端的角也一樣大，兩個角一樣，第三個角就跟著一樣。",
+      "角都一樣，只是一個大、一個小，形狀沒有變，這叫相似。",
+      "相似的時候，對應的邊，放大的倍數都一樣。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<line x1=\"30\" y1=\"400\" x2=\"480\" y2=\"400\" stroke=\"#888\" stroke-width=\"3\"/><line x1=\"80\" y1=\"400\" x2=\"110\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"68\" y1=\"337.0\" x2=\"110\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"80\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><line x1=\"230\" y1=\"400\" x2=\"410\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"200\" y1=\"85\" x2=\"410\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"230\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"363.0\" r=\"8\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><line x1=\"80\" y1=\"371.0\" x2=\"80\" y2=\"400\" stroke=\"#d9752b\" stroke-width=\"4\"/><circle cx=\"230\" cy=\"178\" r=\"46\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><line x1=\"230\" y1=\"190\" x2=\"230\" y2=\"400\" stroke=\"#8a5a2b\" stroke-width=\"7\"/><text x=\"66\" y=\"385.5\" text-anchor=\"end\" font-size=\"22\" fill=\"#222\">1.5</text><text x=\"95.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 1</text><text x=\"216\" y=\"273.0\" text-anchor=\"end\" font-size=\"26\" fill=\"#b35614\">9</text><text x=\"320.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 6</text><circle cx=\"110\" cy=\"400\" r=\"9\" fill=\"#d9352b\" stroke=\"#d9352b\" stroke-width=\"2\"/><circle cx=\"410\" cy=\"400\" r=\"9\" fill=\"#d9352b\" stroke=\"#d9352b\" stroke-width=\"2\"/><text x=\"428\" y=\"386\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">角一樣大</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "旗桿也量得到",
+     "core": [
+      "所以遇到量不到的高度，先找一個形狀一樣的小三角形，再問大了幾倍。",
+      "記得是乘幾倍，不是加多少，而且要同一個時間量影子。",
+      "同一個下午，旗桿的影子是八公尺。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<line x1=\"30\" y1=\"400\" x2=\"540\" y2=\"400\" stroke=\"#888\" stroke-width=\"3\"/><line x1=\"80\" y1=\"400\" x2=\"110\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"68\" y1=\"337.0\" x2=\"110\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"80\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><line x1=\"230\" y1=\"400\" x2=\"470\" y2=\"400\" stroke=\"#555\" stroke-width=\"8\"/><line x1=\"200\" y1=\"-5\" x2=\"470\" y2=\"400\" stroke=\"#e0a020\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/><rect x=\"230\" y=\"388\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"363.0\" r=\"8\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><line x1=\"80\" y1=\"371.0\" x2=\"80\" y2=\"400\" stroke=\"#d9752b\" stroke-width=\"4\"/><line x1=\"230\" y1=\"40\" x2=\"230\" y2=\"400\" stroke=\"#666\" stroke-width=\"6\"/><polygon points=\"230,40 178,56 230,74\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"2\"/><text x=\"66\" y=\"385.5\" text-anchor=\"end\" font-size=\"22\" fill=\"#222\">1.5</text><text x=\"95.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 1</text><text x=\"216\" y=\"228.0\" text-anchor=\"end\" font-size=\"26\" fill=\"#b35614\">？</text><text x=\"350.0\" y=\"430\" text-anchor=\"middle\" font-size=\"20\" fill=\"#222\">影 8</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "1.5*8",
+       "12"
+      ]
+     ],
+     "ask": "你身高 1.5 公尺、影子 1 公尺，同時旗桿影子 8 公尺。旗桿多高？為什麼可以這樣算？",
+     "qt": "do",
+     "pt": "對應邊的倍數一樣",
+     "key": [
+      "影子是 8 倍，旗桿也 8 倍，12 公尺",
+      "兩個三角形角都一樣，是相似的"
+     ],
+     "trap": "8 加 0.5 等於 8.5：相似是乘一樣的倍數，不是加一樣的數"
+    }
+   ]
+  },
+  {
+   "id": "zoom",
+   "by": "從把圖片放大會不會變形看",
+   "fit": [
+    "分不清放大和加長",
+    "老是用加的算邊長"
+   ],
+   "life": "zoom",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "海報要放大",
+     "core": [
+      "你畫了一個三角形的標誌，三邊是三、四、五公分，想做成大海報。",
+      "最簡單的想法，每一邊都加兩公分，變成五、六、七。",
+      "先猜，加完以後，形狀還跟原來一樣嗎？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"80,300 184,300 80.0,222.0\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"132.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text><text x=\"64.0\" y=\"267.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"150.0\" y=\"261.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">5</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "3+2",
+       "5"
+      ],
+      [
+       "4+2",
+       "6"
+      ],
+      [
+       "5+2",
+       "7"
+      ]
+     ]
+    },
+    {
+     "goal": "加的會變形",
+     "core": [
+      "動手畫畫看，原來的標誌左下角是直角。",
+      "加兩公分的這個，左下角變得比直角小，整個歪掉了。",
+      "為什麼？三變五快要兩倍，五變七連一倍半都不到，短的邊長得比較兇。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"80,300 184,300 80.0,222.0\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"132.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text><text x=\"64.0\" y=\"267.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"150.0\" y=\"261.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">5</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<polygon points=\"80,300 184,300 80.0,222.0\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"132.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text><text x=\"64.0\" y=\"267.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"150.0\" y=\"261.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">5</text><polygon points=\"290,300 446,300 316.0,172.6\" fill=\"#fbdada\" stroke=\"#c0392b\" stroke-width=\"3\"/><text x=\"368.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">6</text><text x=\"287.0\" y=\"242.3\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">5</text><text x=\"399.0\" y=\"236.3\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">7</text><text x=\"370\" y=\"360\" text-anchor=\"middle\" font-size=\"22\" fill=\"#c0392b\">每邊加 2</text>"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "5/3",
+       "1.67"
+      ],
+      [
+       "7/5",
+       "1.4"
+      ]
+     ]
+    },
+    {
+     "goal": "乘的才不會",
+     "core": [
+      "那改成每一邊都乘二，三變六，四變八，五變十。",
+      "畫出來，左下角還是直角，就像把照片兩根手指放大，形狀沒變。",
+      "形狀一樣，大小可以不一樣，這叫做相似。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"80,300 184,300 80.0,222.0\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"132.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text><text x=\"64.0\" y=\"267.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"150.0\" y=\"261.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">5</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<polygon points=\"80,300 184,300 80.0,222.0\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"132.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text><text x=\"64.0\" y=\"267.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"150.0\" y=\"261.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">5</text><polygon points=\"290,300 498,300 290.0,144.0\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"3\"/><text x=\"394.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">8</text><text x=\"274.0\" y=\"228.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">6</text><text x=\"412.0\" y=\"222.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">10</text><text x=\"394\" y=\"360\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3c9152\">每邊乘 2</text>"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "3*2",
+       "6"
+      ],
+      [
+       "4*2",
+       "8"
+      ],
+      [
+       "5*2",
+       "10"
+      ]
+     ]
+    },
+    {
+     "goal": "怎麼檢查相似",
+     "core": [
+      "要檢查兩個三角形，把邊從短排到長，一對一對問，大了幾倍？",
+      "這兩個都是兩倍，三個倍數都一樣，就相似，只要有一個不一樣，就不相似。",
+      "要是不知道邊長，看角也可以，兩個角一樣大就夠了，因為第三個角會跟著一樣。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"80,300 184,300 80.0,222.0\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"132.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text><text x=\"64.0\" y=\"267.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"150.0\" y=\"261.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">5</text><polygon points=\"290,300 498,300 290.0,144.0\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"3\"/><text x=\"394.0\" y=\"326\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">8</text><text x=\"274.0\" y=\"228.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">6</text><text x=\"412.0\" y=\"222.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">10</text>"
+      },
+      "t": {
+       "kind": "table",
+       "head": [
+        "",
+        "短邊",
+        "中邊",
+        "長邊"
+       ],
+       "rows": [
+        [
+         "小",
+         "3",
+         "4",
+         "5"
+        ],
+        [
+         "大",
+         "6",
+         "8",
+         "10"
+        ],
+        [
+         "幾倍",
+         "2",
+         "2",
+         "2"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "6/3",
+       "2"
+      ],
+      [
+       "8/4",
+       "2"
+      ],
+      [
+       "10/5",
+       "2"
+      ]
+     ]
+    },
+    {
+     "goal": "換兩個來檢查",
+     "core": [
+      "所以看到兩個很像的圖形，不要只用眼睛，也不要看差多少。",
+      "把邊從短排到長，一對一對拿來除，倍數都一樣，才是真的只有放大。",
+      "甲三角形是四、六、八，乙三角形是六、九、十二。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "",
+        "短邊",
+        "中邊",
+        "長邊"
+       ],
+       "rows": [
+        [
+         "甲",
+         "4",
+         "6",
+         "8"
+        ],
+        [
+         "乙",
+         "6",
+         "9",
+         "12"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "6/4",
+       "1.5"
+      ],
+      [
+       "9/6",
+       "1.5"
+      ],
+      [
+       "12/8",
+       "1.5"
+      ]
+     ],
+     "ask": "甲的三邊是 4、6、8，乙的三邊是 6、9、12。它們相似嗎？怎麼看出來？",
+     "qt": "do",
+     "pt": "用倍數檢查相似",
+     "key": [
+      "相似",
+      "6÷4、9÷6、12÷8 都是 1.5 倍"
+     ],
+     "trap": "差是 2、3、4 不一樣就說不相似：要看倍數，不是看差"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "同一個時間，2 公尺高的竹竿影子是 {s} 公尺，一棟樓的影子是 {t} 公尺。樓有多高？",
+   "qt": "do",
+   "pt": "影子測高會考方向",
+   "key": [
+    "樓的影子是竹竿的 {k} 倍",
+    "樓高也是 {k} 倍，{h} 公尺"
+   ],
+   "trap": "用影子差多少去加：相似是倍數一樣，不是差一樣",
+   "miss": "用加的不用乘的",
+   "var": {
+    "s": [
+     1,
+     3,
+     4
+    ],
+    "k": [
+     8,
+     10,
+     12
+    ]
+   },
+   "let": {
+    "t": "s*k",
+    "h": "2*k"
+   }
+  },
+  {
+   "ask": "三邊 3、4、6 的三角形，跟另一個大三角形相似，大的最短邊是 {a}。另外兩邊多長？",
+   "qt": "do",
+   "pt": "求對應邊",
+   "key": [
+    "放大 {k} 倍",
+    "{b} 和 {c}"
+   ],
+   "trap": "每邊都加 {d}：這樣形狀會變",
+   "miss": "用加的不用乘的",
+   "var": {
+    "k": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     10
+    ]
+   },
+   "let": {
+    "a": "3*k",
+    "b": "4*k",
+    "c": "6*k",
+    "d": "a-3"
+   }
+  },
+  {
+   "ask": "小華把三邊 5、6、7 的三角形每邊都加 3，說這樣就是放大。哪裡不對？",
+   "qt": "spot",
+   "pt": "放大是乘不是加",
+   "key": [
+    "8÷5 是 1.6，10÷7 大約 1.4，倍數不一樣",
+    "形狀變了，不相似"
+   ],
+   "trap": "說每邊都變長就是放大：要每邊乘一樣的倍數",
+   "miss": "用加的不用乘的"
+  },
+  {
+   "ask": "兩個三角形，只知道有兩個角分別一樣大，為什麼就能說它們相似？",
+   "qt": "why",
+   "pt": "兩個角就夠",
+   "key": [
+    "三個角加起來是 180 度",
+    "兩個角一樣，第三個也一定一樣，形狀就一樣"
+   ],
+   "trap": "說還要知道邊長：角都一樣，形狀就定了，只差大小",
+   "miss": "以為一定要量邊"
+  },
+  {
+   "ask": "甲的三邊是 2、3、4，乙的三邊是 4、6、9。兩個相似嗎？為什麼？",
+   "qt": "if",
+   "pt": "三對邊都要檢查",
+   "key": [
+    "不相似",
+    "前兩對是 2 倍，9÷4 不是 2 倍"
+   ],
+   "trap": "看到前兩對是 2 倍就說相似：三對都要一樣",
+   "miss": "只檢查一部分的邊"
+  },
+  {
+   "ask": "三角形裡，DE 跟底邊 BC 平行。AD 長 2，DB 長 4，BC 長 9。DE 多長？",
+   "qt": "do",
+   "pt": "平行線截出相似",
+   "key": [
+    "整條 AB 是 6，AD 是它的三分之一",
+    "DE 也是 BC 的三分之一，是 3"
+   ],
+   "trap": "拿 2 比 4 算出 4.5：大三角形的邊是整條 AB，不是 DB",
+   "miss": "整條和一段搞混",
+   "fig": {
+    "g": {
+     "kind": "geo",
+     "points": {
+      "B": [
+       0,
+       0
+      ],
+      "C": [
+       9,
+       0
+      ],
+      "A": [
+       3,
+       6
+      ],
+      "D": [
+       2,
+       4
+      ],
+      "E": [
+       5,
+       4
+      ]
+     },
+     "segs": [
+      [
+       "A",
+       "B"
+      ],
+      [
+       "A",
+       "C"
+      ],
+      {
+       "from": "B",
+       "to": "C",
+       "label": "9"
+      },
+      {
+       "from": "D",
+       "to": "E",
+       "label": "？",
+       "color": "橘"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "ask": "所有的正三角形都相似嗎？所有的等腰三角形呢？",
+   "qt": "if",
+   "pt": "形狀由角決定",
+   "key": [
+    "正三角形都相似，角都是 60 度",
+    "等腰三角形不一定，頂角可以不一樣大"
+   ],
+   "trap": "說等腰三角形都有兩邊一樣長就相似：有的瘦、有的扁，形狀不同",
+   "miss": "長得像就說相似"
+  }
+ ]
+}

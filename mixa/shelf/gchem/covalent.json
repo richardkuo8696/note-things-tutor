@@ -1,0 +1,734 @@
+{
+ "id": "gchem/covalent",
+ "subj": "化學",
+ "lv": [
+  "學測"
+ ],
+ "name": "共價鍵和路易斯結構",
+ "re": "共價鍵?|路易[斯士](結構|電子點)?|八隅體|電子點式|(單|雙|三|參)鍵|孤對電子|鍵能|lewis|covalent|octet",
+ "gives": [
+  "為什麼原子要共用電子",
+  "畫路易斯結構",
+  "單鍵、雙鍵、參鍵"
+ ],
+ "need": [],
+ "terms": [
+  "共價鍵",
+  "路易斯結構",
+  "八隅體",
+  "價電子",
+  "單鍵",
+  "雙鍵",
+  "參鍵",
+  "孤對電子",
+  "鍵能"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "最外層電子",
+   "v": "氫 1、碳 4、氮 5、氧 6、氯 7；大部分原子湊到 8 個比較穩定，氫只要 2 個"
+  },
+  {
+   "n": "共價鍵",
+   "v": "兩個原子共用一對電子，這一對兩邊都算；一條線就是一對"
+  },
+  {
+   "n": "單鍵、雙鍵、參鍵",
+   "v": "共用 1、2、3 對；同樣兩種原子，共用越多對，靠得越近、越難拆"
+  },
+  {
+   "n": "孤對電子",
+   "v": "沒有拿去共用的一對，只算自己的"
+  },
+  {
+   "n": "畫法",
+   "v": "先把最外層電子全部加起來，再畫線，剩下的補滿外圍，中間不夠就改成雙鍵、參鍵"
+  }
+ ],
+ "angles": [
+  {
+   "id": "share",
+   "by": "從兩個氯原子各缺一個看",
+   "fit": [
+    "第一次學",
+    "不知道為什麼要共用"
+   ],
+   "life": "cl2",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "兩個都缺一個",
+     "core": [
+      "游泳池的消毒水味道，跟氯有關。氯在空氣裡都是兩個原子黏在一起，為什麼？",
+      "一個氯原子，最外層有7個電子，湊到8個會比較穩定，所以還缺1個。",
+      "旁邊那個氯也是7個，也缺1個。兩個都缺，你猜怎麼辦？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='200' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='191' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='209' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='191' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='209' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='160' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='160' cy='189' r='6' fill='#2f6fd6' stroke='none'/><circle cx='240' cy='180' r='6' fill='#2f6fd6' stroke='none'/><text x='500' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='491' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='509' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='491' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='509' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='540' cy='171' r='6' fill='#e0662a' stroke='none'/><circle cx='540' cy='189' r='6' fill='#e0662a' stroke='none'/><circle cx='460' cy='180' r='6' fill='#e0662a' stroke='none'/><text x='200' y='290' font-size='20' text-anchor='middle' fill='#2f6fd6' stroke='none'>外層 7 個</text><text x='500' y='290' font-size='20' text-anchor='middle' fill='#e0662a' stroke='none'>外層 7 個</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "拉不走就共用",
+     "core": [
+      "從對面拉一個過來？兩邊拉電子的力道一樣大，誰也拉不走。",
+      "那就各拿出1個，放在中間湊成一對，兩個原子一起用。",
+      "像兩個室友各出一半的錢買一台冰箱，兩個人都說家裡有冰箱。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<text x='290' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='281' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='281' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='189' r='6' fill='#2f6fd6' stroke='none'/><text x='410' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='401' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='401' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='171' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='189' r='6' fill='#e0662a' stroke='none'/><circle cx='350' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='350' cy='189' r='6' fill='#e0662a' stroke='none'/><text x='350' y='300' font-size='20' text-anchor='middle' fill='#333' stroke='none'>中間這一對，兩個都算</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "數數看夠不夠",
+     "core": [
+      "把左邊圈起來，自己的6個，加上中間那2個，剛好8個。",
+      "右邊圈起來也是8個，中間那一對兩邊都算到了。",
+      "兩個原子都要靠這一對，就拆不開了，這種共用電子的連法叫共價鍵。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='290' cy='180' r='85' fill='none' stroke='#2f6fd6' stroke-width='3' stroke-dasharray='8 6'/><circle cx='410' cy='180' r='85' fill='none' stroke='#e0662a' stroke-width='3' stroke-dasharray='8 6'/><text x='290' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='281' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='140' r='6' fill='#2f6fd6' stroke='none'/><circle cx='281' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='299' cy='220' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='189' r='6' fill='#2f6fd6' stroke='none'/><text x='410' y='194' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>Cl</text><circle cx='401' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='140' r='6' fill='#e0662a' stroke='none'/><circle cx='401' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='419' cy='220' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='171' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='189' r='6' fill='#e0662a' stroke='none'/><circle cx='350' cy='171' r='6' fill='#2f6fd6' stroke='none'/><circle cx='350' cy='189' r='6' fill='#e0662a' stroke='none'/><text x='200' y='320' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>左邊圈起來 8 個</text><text x='500' y='320' font-size='19' text-anchor='middle' fill='#e0662a' stroke='none'>右邊圈起來 8 個</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "6+2",
+       "8"
+      ]
+     ]
+    },
+    {
+     "goal": "缺幾個就連幾條",
+     "core": [
+      "氫很小，最外層只要2個就滿，它自己有1個，缺1個，也就只能連1條。",
+      "氧有6個，缺2個，要連兩條，剛好配兩個氫，就是水。",
+      "沒有拿去共用的那幾對，叫孤對電子，水的氧上面有兩對。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "原子",
+        "最外層電子",
+        "還缺幾個"
+       ],
+       "rows": [
+        [
+         "氫 H",
+         "1",
+         "1"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<text x='350' y='164' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='341' cy='110' r='6' fill='#2f6fd6' stroke='none'/><circle cx='359' cy='110' r='6' fill='#2f6fd6' stroke='none'/><text x='230' y='164' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>H</text><text x='470' y='164' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>H</text><circle cx='290' cy='141' r='6' fill='#2f6fd6' stroke='none'/><circle cx='290' cy='159' r='6' fill='#e0662a' stroke='none'/><circle cx='410' cy='141' r='6' fill='#2f6fd6' stroke='none'/><circle cx='410' cy='159' r='6' fill='#e0662a' stroke='none'/><circle cx='341' cy='190' r='6' fill='#2f6fd6' stroke='none'/><circle cx='359' cy='190' r='6' fill='#2f6fd6' stroke='none'/><text x='350' y='280' font-size='20' text-anchor='middle' fill='#333' stroke='none'>O 拿出 2 個，各跟一個 H 配成一對</text>",
+        "cap": "只看電子怎麼配，真的水分子是彎的"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "8-6",
+       "2"
+      ]
+     ]
+    },
+    {
+     "goal": "先數缺幾個",
+     "core": [
+      "所以看到一個原子，先數它最外層有幾個，離8還差幾個。",
+      "差幾個，通常就會連幾條線，這樣就猜得出誰跟誰會怎麼配。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "原子",
+        "最外層電子",
+        "還缺幾個"
+       ],
+       "rows": [
+        [
+         "氫 H",
+         "1",
+         "1"
+        ],
+        [
+         "碳 C",
+         "4",
+         "4"
+        ],
+        [
+         "氮 N",
+         "5",
+         "?"
+        ],
+        [
+         "氧 O",
+         "6",
+         "2"
+        ],
+        [
+         "氯 Cl",
+         "7",
+         "1"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "氮原子最外層有5個電子。一個氮要跟幾個氫連在一起，才會剛好滿？氮上面還會剩下幾對沒有共用的電子？",
+     "qt": "val",
+     "pt": "缺幾個就連幾條",
+     "key": [
+      "3 個氫，就是氨",
+      "剩 1 對"
+     ],
+     "trap": "用 5 個電子就連 5 條；連 3 條就已經湊到 8 個，剩下 2 個自己成一對。"
+    }
+   ]
+  },
+  {
+   "id": "count",
+   "by": "從二氧化碳怎麼畫都少看",
+   "fit": [
+    "路易斯結構不會畫",
+    "不知道什麼時候要畫雙鍵"
+   ],
+   "life": "co2",
+   "facts": [
+    {
+     "n": "二氧化碳",
+     "v": "一共 4 + 6 + 6 = 16 個外層電子"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "為什麼是兩條線",
+     "core": [
+      "汽水裡的氣泡是二氧化碳，課本上碳和氧中間，都畫兩條線。",
+      "一條線是兩個原子共用的一對電子，那為什麼不是各畫一條就好？",
+      "我們照著規矩一步一步畫一次，看看只畫一條會卡在哪裡。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "svg",
+       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>一共 16 個電子要放</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "先看有幾個可以用",
+     "core": [
+      "先數一共有多少電子。碳最外層4個，每個氧6個，加起來16個，不能多也不能少。",
+      "碳放中間，左右各一個氧，先各連一條線。",
+      "一條線用掉2個，兩條就是4個，手上還剩12個。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "svg",
+       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><line x1='200' y1='170' x2='305' y2='170' stroke='#444' stroke-width='5'/><line x1='395' y1='170' x2='500' y2='170' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>用掉 4 個，還有 12 個</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "4+6+6",
+       "16"
+      ],
+      [
+       "2*2",
+       "4"
+      ],
+      [
+       "16-4",
+       "12"
+      ]
+     ]
+    },
+    {
+     "goal": "補到沒有了",
+     "core": [
+      "剩下的先補外面的氧，一個氧再補6個就滿8個，兩個氧剛好用完12個。",
+      "可是你看中間的碳，它旁邊只有兩條線，也就是4個電子，還差4個。",
+      "手上已經一個都不剩了，怎麼辦？先想一下。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "svg",
+       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='141' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='141' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='110' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='110' cy='179' r='6' fill='#2f6fd6' stroke='none'/><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='541' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='541' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='590' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='590' cy='179' r='6' fill='#2f6fd6' stroke='none'/><line x1='200' y1='170' x2='305' y2='170' stroke='#444' stroke-width='5'/><line x1='395' y1='170' x2='500' y2='170' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#c0392b' stroke='none'>O 都有 8 個了，C 只有 4 個</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "6*2",
+       "12"
+      ],
+      [
+       "8-4",
+       "4"
+      ]
+     ]
+    },
+    {
+     "goal": "把自己的變成共用",
+     "core": [
+      "不能多拿電子，那就把氧自己獨用的一對，挪到中間來，變成兩個原子共用。",
+      "氧還是算8個，沒有損失，碳卻多了2個。",
+      "兩邊的氧都挪一對，碳就滿8個，中間也變成兩條線，這叫雙鍵。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "svg",
+       "src": "<text x='150' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='141' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='141' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='159' cy='210' r='6' fill='#2f6fd6' stroke='none'/><text x='350' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>C</text><text x='550' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>O</text><circle cx='541' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='541' cy='210' r='6' fill='#2f6fd6' stroke='none'/><circle cx='559' cy='210' r='6' fill='#2f6fd6' stroke='none'/><line x1='200' y1='161' x2='305' y2='161' stroke='#444' stroke-width='5'/><line x1='200' y1='179' x2='305' y2='179' stroke='#444' stroke-width='5'/><line x1='395' y1='161' x2='500' y2='161' stroke='#444' stroke-width='5'/><line x1='395' y1='179' x2='500' y2='179' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>C 和 O 都剛好 8 個</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "4+2+2",
+       "8"
+      ]
+     ]
+    },
+    {
+     "goal": "四步畫完",
+     "core": [
+      "這種圖叫路易斯結構。雙鍵不用背，是電子不夠分才擠出來的。",
+      "畫完再檢查兩件事：電子的總數有沒有對，還有每個原子有沒有都湊滿。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "steps",
+       "items": [
+        "外層電子全部加起來",
+        "先各連一條線",
+        "剩下的補滿外圍",
+        "中間不夠，就把外圍的一對挪進來"
+       ]
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "氰化氫的順序是氫、碳、氮，外層電子一共10個。先各連一條線，再照同樣的方法補，碳和氮中間最後會有幾條線？",
+     "qt": "do",
+     "pt": "碳不夠，就從氮挪進來",
+     "key": [
+      "三條",
+      "兩條線用掉 4 個，剩 6 個給氮，碳還差 4 個，要從氮挪兩對"
+     ],
+     "trap": "想把電子補到氫上面；氫只要 2 個，連一條線就滿了。"
+    }
+   ]
+  },
+  {
+   "id": "triple",
+   "by": "從空氣裡的氮氣為什麼很難反應看",
+   "fit": [
+    "單鍵雙鍵參鍵差在哪不清楚",
+    "想知道鍵能是什麼"
+   ],
+   "life": "n2",
+   "facts": [
+    {
+     "n": "拆開一莫耳要的能量",
+     "v": "N≡N 約 945、O=O 約 498、Cl–Cl 約 243 千焦"
+    },
+    {
+     "n": "空氣",
+     "v": "氮氣大約占 78%"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "空氣裡最多的卻沒感覺",
+     "core": [
+      "你吸進去的空氣，大約78%是氮氣，可是身體幾乎不會用它，又原封不動吐出來。",
+      "植物很需要氮，泡在滿滿的氮氣裡，還是要人施肥。",
+      "空氣裡明明這麼多，氮氣到底為什麼這麼難跟別的東西反應？"
+     ],
+     "fig": {
+      "p": {
+       "kind": "pie",
+       "items": [
+        {
+         "label": "氮氣",
+         "v": 78,
+         "color": "藍"
+        },
+        {
+         "label": "氧氣",
+         "v": 21,
+         "color": "紅"
+        },
+        {
+         "label": "其他",
+         "v": 1,
+         "color": "灰"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "兩個氮怎麼湊滿",
+     "core": [
+      "氮原子最外層有5個電子，湊到8個才穩定，還缺3個。",
+      "旁邊也是一個缺3個的氮，那就各拿3個出來，放中間共用。",
+      "共用的一對畫一條線，這裡就是三條，叫參鍵。",
+      "這種靠共用電子連起來的，都叫共價鍵。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "svg",
+       "src": "<text x='210' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='170' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='170' cy='179' r='6' fill='#2f6fd6' stroke='none'/><circle cx='210' cy='130' r='6' fill='#2f6fd6' stroke='none'/><circle cx='250' cy='170' r='6' fill='#2f6fd6' stroke='none'/><circle cx='210' cy='210' r='6' fill='#2f6fd6' stroke='none'/><text x='490' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='530' cy='161' r='6' fill='#e0662a' stroke='none'/><circle cx='530' cy='179' r='6' fill='#e0662a' stroke='none'/><circle cx='490' cy='130' r='6' fill='#e0662a' stroke='none'/><circle cx='450' cy='170' r='6' fill='#e0662a' stroke='none'/><circle cx='490' cy='210' r='6' fill='#e0662a' stroke='none'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>每個 N 外層 5 個，還缺 3 個</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "n": {
+        "kind": "svg",
+        "src": "<text x='270' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='230' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='230' cy='179' r='6' fill='#2f6fd6' stroke='none'/><text x='430' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='470' cy='161' r='6' fill='#e0662a' stroke='none'/><circle cx='470' cy='179' r='6' fill='#e0662a' stroke='none'/><circle cx='341' cy='150' r='6' fill='#2f6fd6' stroke='none'/><circle cx='341' cy='170' r='6' fill='#2f6fd6' stroke='none'/><circle cx='341' cy='190' r='6' fill='#2f6fd6' stroke='none'/><circle cx='359' cy='150' r='6' fill='#e0662a' stroke='none'/><circle cx='359' cy='170' r='6' fill='#e0662a' stroke='none'/><circle cx='359' cy='190' r='6' fill='#e0662a' stroke='none'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>三對一起共用，叫參鍵</text>",
+        "cap": ""
+       }
+      },
+      {
+       "n": {
+        "kind": "svg",
+        "src": "<text x='270' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='230' cy='161' r='6' fill='#2f6fd6' stroke='none'/><circle cx='230' cy='179' r='6' fill='#2f6fd6' stroke='none'/><text x='430' y='184' font-size='40' text-anchor='middle' fill='#222' stroke='none' font-weight='700'>N</text><circle cx='470' cy='161' r='6' fill='#e0662a' stroke='none'/><circle cx='470' cy='179' r='6' fill='#e0662a' stroke='none'/><line x1='315' y1='156' x2='385' y2='156' stroke='#444' stroke-width='5'/><line x1='315' y1='170' x2='385' y2='170' stroke='#444' stroke-width='5'/><line x1='315' y1='184' x2='385' y2='184' stroke='#444' stroke-width='5'/><text x='350' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>一條線 = 一對共用的電子</text>",
+        "cap": ""
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "8-5",
+       "3"
+      ]
+     ]
+    },
+    {
+     "goal": "拆拆看就知道",
+     "core": [
+      "把連在一起的兩個原子拆開，要花能量，這個數字叫鍵能。",
+      "氯只共用一對，要243千焦，氧共用兩對，要498。那氮三對，你猜多少？",
+      "要945千焦，快要是氧的兩倍。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "items": [
+        {
+         "label": "氯 Cl–Cl",
+         "v": 243,
+         "color": "綠",
+         "note": "1 對"
+        },
+        {
+         "label": "氧 O=O",
+         "v": 498,
+         "color": "紅",
+         "note": "2 對"
+        }
+       ],
+       "unit": " kJ",
+       "cap": "拆開一莫耳要多少能量"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "bars",
+        "items": [
+         {
+          "label": "氯 Cl–Cl",
+          "v": 243,
+          "color": "綠",
+          "note": "1 對"
+         },
+         {
+          "label": "氧 O=O",
+          "v": 498,
+          "color": "紅",
+          "note": "2 對"
+         },
+         {
+          "label": "氮 N≡N",
+          "v": 945,
+          "color": "藍",
+          "note": "3 對"
+         }
+        ],
+        "unit": " kJ",
+        "cap": "拆開一莫耳要多少能量"
+       }
+      }
+     ],
+     "calc": [
+      [
+       "945/498",
+       "1.898"
+      ]
+     ]
+    },
+    {
+     "goal": "難是因為拆不開",
+     "core": [
+      "氮要變成別的東西，得先把原來的兩個氮拆開，光這一步就要花很多能量。",
+      "所以植物自己拆不開，要靠土裡某些細菌，或是工廠用高溫高壓，把它做成肥料。",
+      "閃電那麼大的能量，也拆得開一點點。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "graph",
+       "src": "flowchart LR\n A[要反應] --> B[得先把氮氣拆開]\n B --> C[參鍵太牢，要很多能量]\n C --> D[平常就不反應]"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "共用幾對看強弱",
+     "core": [
+      "所以看到兩個原子中間的線，就當成幾條一起綁住它們的繩子。",
+      "同樣兩種原子，共用越多對，拉得越近，也越難拆開。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "單鍵",
+         "color": "綠",
+         "items": [
+          "共用 1 對"
+         ]
+        },
+        {
+         "title": "雙鍵",
+         "color": "橘",
+         "items": [
+          "共用 2 對"
+         ]
+        },
+        {
+         "title": "參鍵",
+         "color": "藍",
+         "items": [
+          "共用 3 對"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "碳和碳之間，可以是單鍵、雙鍵，或參鍵。哪一種的兩個碳靠得最近？哪一種最容易拆開？",
+     "qt": "val",
+     "pt": "看共用幾對電子",
+     "key": [
+      "參鍵靠得最近",
+      "單鍵最容易拆開"
+     ],
+     "trap": "以為線越多，擠在一起就越遠；共用的電子越多，兩個原子被拉得越近。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "一種分子有 {a} 個碳、{h} 個氫、{o} 個氧。碳最外層 4 個電子，氫 1 個，氧 6 個。畫路易斯結構時，一共有幾個電子可以用？",
+   "qt": "val",
+   "pt": "把最外層電子加起來",
+   "key": [
+    "{t} 個"
+   ],
+   "trap": "用原子全部的電子去算，或漏掉某一種原子；只算最外層。",
+   "miss": "沒有只算最外層",
+   "var": {
+    "a": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "o": [
+     1,
+     2
+    ]
+   },
+   "let": {
+    "h": "2*a+2",
+    "t": "4*a+h+6*o"
+   }
+  },
+  {
+   "ask": "畫一個分子，外層電子一共 {t} 個，畫完有 {b} 條線。沒有拿去共用的電子有幾對？",
+   "qt": "val",
+   "pt": "一條線用掉兩個",
+   "key": [
+    "{k} 對",
+    "{b} 條線用掉 {u} 個，剩下的兩個一對"
+   ],
+   "trap": "忘了一條線是兩個電子，或最後沒有除以 2。",
+   "miss": "忘了一條線兩個電子",
+   "var": {
+    "t": [
+     14,
+     20,
+     26
+    ],
+    "b": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "let": {
+    "u": "2*b",
+    "k": "(t-2*b)/2"
+   }
+  },
+  {
+   "ask": "碳最外層有 4 個電子，氫有 1 個，想湊滿外層。一個碳最多可以連幾個氫？連完以後，碳還有沒有孤對電子？",
+   "qt": "val",
+   "pt": "缺幾個就連幾條",
+   "key": [
+    "4 個，就是甲烷",
+    "沒有，4 個都拿去共用了"
+   ],
+   "trap": "以為每個原子都一定有剩下的電子；碳的 4 個剛好用完。",
+   "miss": "以為都會有孤對"
+  },
+  {
+   "ask": "有人把水畫成兩個氫連在一起，氧再接在其中一個氫上。照最外層的電子來看，哪裡不對？",
+   "qt": "spot",
+   "pt": "氫只能連一條",
+   "key": [
+    "中間那個氫連了兩條線，有 4 個電子，太多了",
+    "氫最外層 2 個就滿，只能連一條，所以氧要在中間"
+   ],
+   "trap": "以為順序隨便排都可以；要看每個原子能連幾條。",
+   "miss": "忘了氫只能連一條"
+  },
+  {
+   "ask": "氧原子最外層有 6 個電子。兩個氧原子連在一起，中間要共用幾對？跟共用三對的氮氣比，哪個比較容易拆開？",
+   "qt": "val",
+   "pt": "缺幾個共用幾對",
+   "key": [
+    "2 對，是雙鍵",
+    "氧氣比較容易拆"
+   ],
+   "trap": "以為所有兩個原子的分子，都只共用一對。",
+   "miss": "以為都是單鍵"
+  },
+  {
+   "ask": "畫二氧化碳時，有人碳和氧中間各畫一條線，為了讓碳滿 8 個，又多畫了 4 個電子在碳旁邊。哪裡錯了？",
+   "qt": "spot",
+   "pt": "電子總數不能變",
+   "key": [
+    "電子總數變多了，本來只有 16 個",
+    "要從氧挪電子進來共用，變成雙鍵"
+   ],
+   "trap": "只看每個原子有沒有滿 8 個，忘了檢查總數。",
+   "miss": "忘了電子總數"
+  },
+  {
+   "ask": "鈉把一個電子整個給了氯，變成一正一負的兩個離子，互相吸住。這算不算共價鍵？為什麼？",
+   "qt": "if",
+   "pt": "有沒有共用電子",
+   "key": [
+    "不算",
+    "共價鍵是一起用一對電子，這裡是整個給出去"
+   ],
+   "trap": "看到兩個原子連在一起，就說是共價鍵。",
+   "miss": "給出去當成共用"
+  },
+  {
+   "ask": "同樣是兩個碳，一個中間畫一條線，一個畫兩條線。哪一個比較難拆開？多出來的那條線代表什麼？",
+   "qt": "why",
+   "pt": "一條線是一對共用電子",
+   "key": [
+    "兩條線的比較難拆",
+    "多共用了一對電子，把兩個碳拉得更緊"
+   ],
+   "trap": "以為線只是畫法不同；每條線都是真的一對電子。",
+   "miss": "不知道線代表什麼"
+  }
+ ]
+}

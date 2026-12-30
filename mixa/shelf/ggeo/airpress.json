@@ -1,0 +1,698 @@
+{
+ "id": "ggeo/airpress",
+ "subj": "地理",
+ "lv": [
+  "學測"
+ ],
+ "name": "行星風系和季風",
+ "re": "行星風系|氣壓帶|風帶|信風|西風帶|季風(?!氣候)|副熱帶高壓|科氏力|地轉偏向|迎風面|背風面|地形雨|間熱帶輻合",
+ "gives": [
+  "氣壓帶和風帶怎麼來",
+  "風為什麼會偏",
+  "東北季風和西南季風"
+ ],
+ "need": [],
+ "terms": [
+  "行星風系",
+  "信風",
+  "西風帶",
+  "極地東風",
+  "副熱帶高壓",
+  "赤道低壓",
+  "科氏力",
+  "東北季風",
+  "西南季風",
+  "迎風面",
+  "背風面",
+  "地形雨"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "風的方向",
+   "v": "地面的風從高壓吹向低壓；北半球偏右，南半球偏左"
+  },
+  {
+   "n": "氣壓帶",
+   "v": "赤道低壓、30 度左右高壓、60 度左右低壓、極地高壓"
+  },
+  {
+   "n": "東亞季風",
+   "v": "冬天大陸冷、高壓，吹東北季風；夏天大陸熱、低壓，吹西南或東南季風"
+  },
+  {
+   "n": "風的名字",
+   "v": "用吹來的方向命名"
+  },
+  {
+   "n": "風帶",
+   "v": "赤道到 30 度吹信風（北半球是東北信風），30 到 60 度吹西風，60 度到極地吹極地東風"
+  }
+ ],
+ "angles": [
+  {
+   "id": "belt",
+   "by": "從赤道上一團熱空氣往外追",
+   "fit": [
+    "第一次學",
+    "氣壓帶風帶只會硬背"
+   ],
+   "life": "belt",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "赤道最熱",
+     "core": [
+      "赤道整年被太陽曬得最兇，那裡的空氣一熱就往上升。",
+      "空氣都往上跑了，地面的空氣變少，氣壓就比較低。",
+      "往上升的空氣會變冷，水氣凝成雨，所以赤道附近幾乎天天下雨。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>熱，往上升</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "升上去以後呢",
+     "core": [
+      "那升上去的空氣跑到哪裡？它在高空往南北兩邊流。",
+      "大概流到緯度三十度，就沉下來了。",
+      "空氣往下壓，那裡的地面就是高壓。",
+      "你猜，空氣一直往下沉的地方，會多雨還是少雨？少雨，撒哈拉沙漠就在這一帶。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>熱，往上升</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>上升</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>下沉</text>"
+       }
+      },
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "地面的風往哪吹",
+     "core": [
+      "現在地面上，三十度是高壓，赤道是低壓，風會往哪邊吹？",
+      "從高壓吹向低壓，所以在北半球是往南，吹回赤道。",
+      "可是地球在自轉，北半球的風走著走著會偏向右手邊。",
+      "往南吹的風偏右，就變成從東北方吹來，叫東北信風。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+       }
+      },
+      null,
+      {
+       "g": {
+        "kind": "geo",
+        "points": {
+         "H": [
+          0,
+          3
+         ],
+         "L": [
+          0,
+          0
+         ],
+         "S": [
+          0,
+          2.8
+         ],
+         "W": [
+          -2.2,
+          0.3
+         ]
+        },
+        "labels": {
+         "H": "30° 高壓",
+         "L": "赤道 低壓",
+         "S": "",
+         "W": ""
+        },
+        "segs": [
+         {
+          "from": "S",
+          "to": "L",
+          "dash": true,
+          "arrow": true,
+          "label": "本來"
+         },
+         {
+          "from": "S",
+          "to": "W",
+          "arrow": true,
+          "label": "偏右"
+         }
+        ],
+        "cap": "北半球，上面是北"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "往北那一半",
+     "core": [
+      "三十度沉下來的空氣，還有一半往北走，偏右以後從西南吹來，這是西風帶。",
+      "極地太冷，空氣往下沉，也是高壓，吹出來的是極地東風。",
+      "兩邊在六十度左右碰頭，空氣被擠上去，又是一個低壓。",
+      "整個地球拼起來，就是行星風系。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><line x1='305' y1='275' x2='431' y2='275' stroke='#e08a1e' stroke-width='5'/><polygon points='440,275 426,268 426,282' fill='#e08a1e' stroke='none'/><line x1='610' y1='275' x2='494' y2='275' stroke='#7a55c7' stroke-width='5'/><polygon points='485,275 499,282 499,268' fill='#7a55c7' stroke='none'/><line x1='460' y1='285' x2='460' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='460,110 453,124 467,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text><text x='460' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='620' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+       }
+      },
+      null,
+      {
+       "w": {
+        "kind": "wind_belts"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "自己推一次",
+     "core": [
+      "所以不用死背，記住赤道熱、極地冷，再加上風會偏，一格一格就推得出來。",
+      "南半球只有一件事相反，那邊的風是偏向左手邊。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><line x1='305' y1='275' x2='431' y2='275' stroke='#e08a1e' stroke-width='5'/><polygon points='440,275 426,268 426,282' fill='#e08a1e' stroke='none'/><line x1='610' y1='275' x2='494' y2='275' stroke='#7a55c7' stroke-width='5'/><polygon points='485,275 499,282 499,268' fill='#7a55c7' stroke='none'/><line x1='460' y1='285' x2='460' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='460,110 453,124 467,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text><text x='460' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='620' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "南半球的三十度也是高壓，風也是往赤道吹，不過那邊的風偏向左邊。那裡的信風是從哪個方向吹來的？",
+     "qt": "val",
+     "pt": "往北吹偏左",
+     "key": [
+      "從東南方吹來，往北走再偏左，變成往西北吹，叫東南信風"
+     ],
+     "trap": "照北半球說成東北信風；南半球的風是往北吹，又偏向左手邊。"
+    }
+   ]
+  },
+  {
+   "id": "keelung",
+   "by": "從基隆和高雄誰在下雨看季風",
+   "fit": [
+    "分不清東北季風和西南季風",
+    "會背但不會解釋臺灣的天氣"
+   ],
+   "life": "keelung",
+   "facts": [
+    {
+     "n": "1 月雨量",
+     "v": "基隆 328 毫米，高雄 19 毫米（1991～2020 平均）"
+    },
+    {
+     "n": "7 月雨量",
+     "v": "基隆 120 毫米，高雄 377 毫米"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "同一個島差這麼多",
+     "core": [
+      "一月的基隆，平均會下328毫米的雨，傘幾乎收不起來。",
+      "同一個月，高雄只有19毫米，差了十七倍。",
+      "七月呢？你猜還是基隆多嗎？",
+      "反過來了，高雄377毫米，基隆只有120毫米。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "unit": " 毫米",
+       "items": [
+        {
+         "label": "基隆",
+         "v": 327.8,
+         "color": "藍"
+        }
+       ],
+       "cap": "1 月平均雨量"
+      }
+     },
+     "move": [
+      null,
+      {
+       "b": {
+        "kind": "bars",
+        "unit": " 毫米",
+        "items": [
+         {
+          "label": "基隆",
+          "v": 327.8,
+          "color": "藍"
+         },
+         {
+          "label": "高雄",
+          "v": 19.1,
+          "color": "橘"
+         }
+        ],
+        "cap": "1 月平均雨量"
+       }
+      },
+      null,
+      {
+       "b": {
+        "kind": "bars",
+        "unit": " 毫米",
+        "items": [
+         {
+          "label": "基隆",
+          "v": 119.5,
+          "color": "藍"
+         },
+         {
+          "label": "高雄",
+          "v": 377.2,
+          "color": "橘"
+         }
+        ],
+        "cap": "7 月平均雨量"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "冬天風從哪來",
+     "core": [
+      "雨量倒過來，是因為風換了方向。先看冬天。",
+      "陸地冷得比海快，亞洲大陸冬天變得很冷，冷空氣又重又往下沉，變成高壓。",
+      "風就從大陸吹向海洋，到臺灣的時候，是從東北方來的。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "scene",
+       "layout": "row",
+       "items": [
+        {
+         "id": "l",
+         "label": "亞洲大陸"
+        },
+        {
+         "id": "t",
+         "label": "臺灣"
+        },
+        {
+         "id": "s",
+         "icon": "海浪",
+         "label": "太平洋"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "scene",
+        "layout": "row",
+        "items": [
+         {
+          "id": "l",
+          "label": "亞洲大陸",
+          "note": "冷，高壓",
+          "color": "藍"
+         },
+         {
+          "id": "t",
+          "label": "臺灣"
+         },
+         {
+          "id": "s",
+          "icon": "海浪",
+          "label": "太平洋",
+          "note": "比較暖"
+         }
+        ]
+       }
+      },
+      {
+       "m": {
+        "kind": "map",
+        "region": "臺灣",
+        "places": [
+         {
+          "name": "基隆",
+          "label": "基隆"
+         },
+         {
+          "name": "高雄",
+          "label": "高雄"
+         },
+         {
+          "name": "海東北",
+          "label": "海上",
+          "lon": 122.7,
+          "lat": 25.75
+         }
+        ],
+        "routes": [
+         {
+          "path": [
+           "海東北",
+           "基隆"
+          ],
+          "label": "東北季風",
+          "color": "藍"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "撞到山才下雨",
+     "core": [
+      "可是從大陸來的風很乾，怎麼會下雨？因為它先經過海面，吸了水氣。",
+      "一到基隆就撞上山，空氣被迫往上爬，變冷，水氣就變成雨。",
+      "翻過山以後，風往下走，水氣也少了，所以高雄又乾又晴。",
+      "這種雨叫地形雨。迎著風的那一面下得多，背著風的那一面下得少。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "map",
+       "region": "臺灣",
+       "places": [
+        {
+         "name": "基隆",
+         "label": "基隆"
+        },
+        {
+         "name": "高雄",
+         "label": "高雄"
+        },
+        {
+         "name": "海東北",
+         "label": "海上",
+         "lon": 122.7,
+         "lat": 25.75
+        }
+       ],
+       "routes": [
+        {
+         "path": [
+          "海東北",
+          "基隆"
+         ],
+         "label": "東北季風",
+         "color": "藍"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "bars",
+        "unit": " 毫米",
+        "items": [
+         {
+          "label": "基隆",
+          "v": 327.8,
+          "color": "藍"
+         },
+         {
+          "label": "高雄",
+          "v": 19.1,
+          "color": "橘"
+         }
+        ],
+        "cap": "1 月平均雨量"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "夏天換邊",
+     "core": [
+      "到了夏天，換陸地熱得比海快。那大陸會變成高壓還是低壓？",
+      "熱空氣往上升，所以是低壓，風從海上吹進來。",
+      "這時候臺灣吹的是西南季風，高雄在迎風的那一面。",
+      "再加上夏天的雷雨和颱風，南部的雨就集中在這幾個月。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "scene",
+       "layout": "row",
+       "items": [
+        {
+         "id": "l",
+         "label": "亞洲大陸",
+         "note": "？"
+        },
+        {
+         "id": "t",
+         "label": "臺灣"
+        },
+        {
+         "id": "s",
+         "icon": "海浪",
+         "label": "太平洋"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "scene",
+        "layout": "row",
+        "items": [
+         {
+          "id": "l",
+          "label": "亞洲大陸",
+          "note": "熱，低壓",
+          "color": "橘"
+         },
+         {
+          "id": "t",
+          "label": "臺灣"
+         },
+         {
+          "id": "s",
+          "icon": "海浪",
+          "label": "海洋",
+          "note": "比較涼"
+         }
+        ]
+       }
+      },
+      {
+       "m": {
+        "kind": "map",
+        "region": "臺灣",
+        "places": [
+         {
+          "name": "基隆",
+          "label": "基隆"
+         },
+         {
+          "name": "高雄",
+          "label": "高雄"
+         },
+         {
+          "name": "海西南",
+          "label": "海上",
+          "lon": 119.3,
+          "lat": 21.9
+         }
+        ],
+        "routes": [
+         {
+          "path": [
+           "海西南",
+           "高雄"
+          ],
+          "label": "西南季風",
+          "color": "橘"
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "先問風從哪來",
+     "core": [
+      "風跟著季節換方向，這就是季風。背後的原因，是陸地和海洋冷熱的快慢不一樣。",
+      "要判斷臺灣哪裡會下雨，先問現在吹什麼風，再看那個地方在山的哪一邊。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "unit": " 毫米",
+       "items": [
+        {
+         "label": "基隆",
+         "v": 327.8,
+         "color": "藍"
+        },
+        {
+         "label": "高雄",
+         "v": 19.1,
+         "color": "橘"
+        }
+       ],
+       "cap": "1 月平均雨量"
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "宜蘭在東北部，臺中在中央山脈的西邊。十二月吹東北季風，哪一邊比較常下雨？為什麼？",
+     "qt": "why",
+     "pt": "迎風和背風",
+     "key": [
+      "宜蘭，它面對東北季風，是迎風面，空氣被山抬高就下雨",
+      "臺中在背風面，比較乾"
+     ],
+     "trap": "以為冬天整個臺灣都差不多乾；要看在山的迎風面還是背風面。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "一艘帆船在北緯二十度，想靠風往西走。它應該會遇到什麼風？順風嗎？",
+   "qt": "val",
+   "pt": "用風帶判斷風向",
+   "key": [
+    "東北信風，從東北吹向西南，往西走是順風"
+   ],
+   "trap": "把東北信風當成吹向東北；風的名字講的是從哪裡來。",
+   "miss": "風名當成吹去的方向"
+  },
+  {
+   "ask": "倫敦大約在北緯五十一度，靠著大西洋。為什麼它整年都有雨，沒有明顯的乾季？",
+   "qt": "why",
+   "pt": "西風帶的海風",
+   "key": [
+    "整年在西風帶裡，風從大西洋帶水氣進來"
+   ],
+   "trap": "說因為緯度高比較冷；冷不會帶來雨，要看風從哪裡吹來。",
+   "miss": "只看溫度不看風"
+  },
+  {
+   "ask": "有人說：「風從冷的地方吹向熱的地方，是因為冷空氣想去取暖。」用氣壓的說法，這句話要怎麼改才對？",
+   "qt": "spot",
+   "pt": "高壓吹向低壓",
+   "key": [
+    "冷的地方空氣下沉、氣壓高，熱的地方空氣上升、氣壓低，風從高壓吹向低壓"
+   ],
+   "trap": "只記得冷吹向熱，沒有講到氣壓；三十度很熱卻是高壓，就會判斷錯。",
+   "miss": "只看溫度不看氣壓"
+  },
+  {
+   "ask": "赤道是低壓，下很多雨。三十度附近也很熱，可是它是高壓。為什麼那裡卻有很多沙漠？",
+   "qt": "why",
+   "pt": "上升下雨，下沉乾燥",
+   "key": [
+    "三十度的空氣是從高空沉下來的，下沉會變暖變乾，不容易成雲"
+   ],
+   "trap": "以為熱的地方就會下雨；要看空氣是往上還是往下。",
+   "miss": "以為熱就多雨"
+  },
+  {
+   "ask": "假如地球突然不自轉了，北半球從三十度吹回赤道的風，方向會變成怎樣？",
+   "qt": "if",
+   "pt": "偏向來自自轉",
+   "key": [
+    "不再偏右，直接從正北往南吹，變成北風"
+   ],
+   "trap": "以為連風都沒有了；高低壓還在，風還是會吹，只是不偏。",
+   "miss": "以為自轉造成風"
+  },
+  {
+   "ask": "迎著風的山坡會把空氣抬高，雨比較多。山脈大致南北走，一月吹東北風，甲地在山的一邊，一月下{a}毫米；乙地在另一邊，下{b}毫米。哪一地在山的東邊？乙地的雨是甲地的幾分之一？",
+   "qt": "val",
+   "pt": "迎風面雨多",
+   "key": [
+    "甲地在東邊，是迎風面",
+    "乙地是甲地的 {k} 分之一"
+   ],
+   "trap": "以為雨少的那邊才迎著風；迎風面空氣被抬高，雨比較多。",
+   "miss": "迎風背風相反",
+   "var": {
+    "a": [
+     200,
+     240,
+     300,
+     360
+    ],
+    "b": [
+     20,
+     30,
+     40
+    ]
+   },
+   "let": {
+    "k": "a/b"
+   },
+   "ok": "int(k)"
+  },
+  {
+   "ask": "七月的時候，氣壓帶和風帶會整個往北移一些。三十度那條高壓帶，會移到北緯三十五度的地中海沿岸上面。那裡的夏天會多雨還是乾？為什麼？",
+   "qt": "if",
+   "pt": "風帶季節移動",
+   "key": [
+    "乾，高壓帶的空氣往下沉，不容易成雲下雨"
+   ],
+   "trap": "以為風帶全年不動；太陽直射的地方會移動，風帶也跟著移。",
+   "miss": "以為風帶不會動"
+  }
+ ]
+}

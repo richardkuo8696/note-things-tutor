@@ -30,6 +30,9 @@
 - 邊寫邊批改（12/25）：`view_current`、`wait_for_writing`（他停筆才回圖，最多等 75 秒）、`mark_page`（紅筆勾、叉、圈、底線、文字）、`clear_marks`。Claude 的筆跡 `style.ai=1`、文字框 `ai:true`，清除只認這兩個記號。Claude 不接受伺服器主動通知，所以要他先說「看我寫」，Claude 結束回覆後就不再看。
 - 改頁面不用停在檔案頁（12/25）：開著的那本走 `__hnqEdit` 當場更新、可以復原、畫面不跳；沒開的在背景存檔。
 - 逐頁搬移 `move_pages`（12/25）：跨筆記本時先把複本存進目的地、從存檔重讀核對（手寫、底圖、文字框），才移除原頁；中斷時原頁都還在。整本搬空就把原本那本丟進垃圾桶。
+- 檔案進出（`mcp-files.js`，12/29）：自訂連接器不能直接收發檔案，所以走連結。匯出＝App 做好向量 PDF（`app/pdf-out.md`）分段 `POST /inbox/part`，給 `/mcp/dl/…` 下載連結；匯入＝網址（伺服器代抓，只准公開 https）、上傳連結 `/mcp/up/…`（網頁選檔或 PUT，只能用一次）、小檔 base64。連結有簽章、24 小時失效；匯入 20 MB、匯出 25 MB、每人留 100 MB。
+- 整個 App 都能操作（`android/web/control.js`，12/29）：常用動作有專用工具，其他用 `view_screen`（文字列出畫面，可按的有編號）＋`tap_screen`、`type_text`、`drag_screen`、`scroll_screen`、`press_back`、`switch_screen`。永久刪除、清空、登出、付款、密碼欄在 App 端就擋掉（`BAN`、`FATAL`），只能使用者自己按。
+- Claude 用 `write_on_page` 寫的筆跡是 `style.ai=2`（批改是 1），`clear_marks` 只清批改。加工具時照上架規則：每個有 `title`、`readOnlyHint` 或 `destructiveHint`，讀寫分開，說明只寫工具做什麼。
 - 給 Claude 的權杖（`m1.` 開頭，1 小時，換發每次換新）只能用 `/mcp`，不能用 AI、檔案、用量。「登出所有裝置」或移出 `ALLOWED_EMAILS` 就失效。
 - 上限：一份 60,000 字、每人每天 40 份、收件匣 60 份；內容 30 天後刪。不呼叫 AI。
 - 選用變數 `NT_SITE`：網站網址（預設 https://note-things-tutor.pages.dev）。
