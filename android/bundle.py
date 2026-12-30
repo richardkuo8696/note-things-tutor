@@ -151,6 +151,9 @@ def main():
     shutil.copytree(sh, os.path.join(OUT, 'mixa', 'shelf'), ignore=lambda d, fs: [f for f in fs if f in ('tool', 'catalog') or os.path.isfile(os.path.join(d, f)) and not f.endswith('.json')])
     if not os.path.isfile(os.path.join(OUT, 'mixa', 'shelf', 'index.json')):
         sys.exit('bundle.py: 教案庫沒包到')
+    # 上課圖用到的圖檔和字型：歷史人物、舊照片、毛筆字（mixa/people.js、press.js、ink.js 用相對路徑抓）
+    for d in ('people', 'press', 'fonts'):
+        shutil.copytree(os.path.join(ROOT, 'mixa', d), os.path.join(OUT, 'mixa', d))
     print('bundled: notes %d chars, tutor %d chars' % (len(n), len(t)))
 
 

@@ -534,5 +534,5 @@
   /* 別名：模型常寫的名字 */
   const AL = { worldmap: 'map', geomap: 'map', geography: 'map', atlas: 'map', 地圖: 'map', earth: 'globe', planetearth: 'globe', 地球儀: 'globe', solarsystem: 'solar', planets: 'solar', 太陽系: 'solar', season: 'seasons', 四季: 'seasons', moonphases: 'moonphase', moon: 'moonphase', lunarphase: 'moonphase', 月相: 'moonphase', solareclipse: 'eclipse', lunareclipse: 'eclipse', 日食: 'eclipse', 月食: 'eclipse', sunpaths: 'sunpath', solarpath: 'sunpath', sunaltitude: 'sunpath', stellarevolution: 'starlife', starlifecycle: 'starlife', lifecycle: 'starlife', hrdiagram: 'hr', hertzsprungrussell: 'hr', earthinterior: 'earthlayers', earthstructure: 'earthlayers', earthlayer: 'earthlayers', 地球內部: 'earthlayers' };
   Object.entries(AL).forEach(([a, b]) => { if (!R[a]) R[a] = async p => { const q = Object.assign({}, p); if (/lunar|月食/.test(a)) q.type = q.type || 'lunar'; return R[b](q); }; });
-  window.__GEO = { look, findC: async s => findC(await loadWorld(), s), CN, GZ };
+  window.__GEO = { loadWorld, findCs: findC, placeOf, mainland, RIV, curvy, REGK, low, look, findC: async s => findC(await loadWorld(), s), CN, GZ };
 })();

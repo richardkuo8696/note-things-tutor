@@ -14,6 +14,7 @@ cp app.html app-learn.html app-notes.html login.html icon-192.png "$W/"
 cp mixa/engine.html "$W/mixa/"
 cp mixa/v/*.js "$W/mixa/v/"
 cp -r "$S" "$W/mixa/"
+for d in people press fonts; do cp -r "mixa/$d" "$W/mixa/"; done   # 人像、舊照片、毛筆字
 cp -r sbe/lib "$W/sbe/"
 cp vendor/three.min.js "$W/vendor/"
 cp vendor/silero/* "$W/vendor/silero/"
