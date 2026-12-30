@@ -561,6 +561,8 @@ def page():
     # 課前備好的教案：mixa/ready/主題.json 合成一支（混合上課才載入）
     _rd = b','.join(json.dumps(json.loads(f.read_text(encoding='utf8')), ensure_ascii=False, separators=(',', ':')).encode('utf8') for f in sorted((D / 'ready').glob('*.json')))
     js = sub1(js, '@@READY@@', versioned(D / 'ready.js', 'ready', lambda b: b.replace(b'__READY__', b'[' + _rd + b']', 1)), '備好的教案')
+    # 教案庫的挑選程式（內容在 mixa/shelf/，用到哪一份才抓）
+    js = sub1(js, '@@SHELF@@', versioned(D / 'shelf.js', 'shelf'), '教案庫')
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
     js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
