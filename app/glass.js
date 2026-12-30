@@ -38,10 +38,10 @@
     const T = { learn: [], notes: ['#lnBead'], shell: ['#nav #segi'] }[window.LINE_PAGE] || [];
     const all = (P, l) => l.map(q => P + ' ' + q).join();
     st.textContent = `html.gd${Z}{--lqS:${lite(1, .85, .10, .11, '0 1px 2px rgba(40,30,12,.05),0 9px 20px -9px rgba(40,30,12,.26)')};--lqB:${lite(1, .9, .09, .10, '0 14px 34px -16px rgba(40,30,12,.34)')};--lqF:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.62))}
-      html.gd.gdK${Z}{--lqS:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.44),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.24),inset 0 10px 14px -12px rgba(255,255,255,.12),0 0 0 .75px rgba(0,0,0,.4),0 10px 22px -10px rgba(0,0,0,.7);--lqB:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.38),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.2),0 0 0 .75px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.85);--lqF:linear-gradient(180deg,rgba(255,255,255,.115),rgba(255,255,255,.05))}
+      html.gd.gdK${Z}{--lqS:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.24),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 10px 22px -10px rgba(0,0,0,.7);--lqB:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.22),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.85);--lqF:rgba(255,255,255,.07)}
       html.gd[data-lk=paper]${Z}{--lqF:linear-gradient(180deg,rgba(255,252,242,.95),rgba(255,248,228,.62))}`
       + (S.length ? all(K, S) + '{background:var(--lqF)!important;box-shadow:var(--lqS)!important;border-color:transparent!important}' : '')
-      + (M.length ? all(K, M) + `{box-shadow:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.55),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.3),0 9px 20px -9px rgba(40,30,12,.42)!important}` : '')
+      + (M.length ? all(K, M) + `{box-shadow:inset .8px 1px .7px -.4px rgba(255,255,255,.3),0 9px 20px -9px rgba(40,30,12,.42)!important}` : '')
       + (B.length ? all(K, B) + '{box-shadow:var(--lqB)!important}' : '')
       + (T.length ? all(K, T) + '{background:var(--lqT)!important;box-shadow:var(--lqS)!important}html.gd' + Z + '{--lqT:linear-gradient(180deg,color-mix(in srgb,var(--gdLn) 9%,rgba(255,255,255,.9)),color-mix(in srgb,var(--gdLn) 17%,rgba(255,255,255,.55)))}html.gd.gdK' + Z + '{--lqT:linear-gradient(180deg,color-mix(in srgb,var(--gdLn) 30%,transparent),color-mix(in srgb,var(--gdLn) 15%,transparent))}' : '');
     document.head.appendChild(st); }
@@ -89,11 +89,11 @@
       float b=19.,x=clamp(-d/b,0.,1.),u=1.-x,m=bend(u,b,17.),l=mix(1.5,.0,smoothstep(.1,.7,u));
       vec4 c;if(m>.4){vec4 r=take(p-g*m*.93,l),q=take(p-g*m,l),z=take(p-g*m*1.07,l);c=vec4(r.r,q.g,z.b,max(max(r.a,q.a),z.a));}else c=take(p,l);
       c*=mix(mix(.42,.8,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.34,.08,smoothstep(.1,.8,u)),mix(.30,.12,smoothstep(.1,.8,u)),dark);vec3 k=tint;
-      k=mix(k,pri*(mix(1.04,.95,smoothstep(-24.,24.,p.y-R[0].y))*mix(.92,1.12,L)),pr);t=mix(t,mix(.74,.56,smoothstep(.2,.95,u)),pr);
+      k=mix(k,pri*mix(.98,1.05,L),pr);t=mix(t,mix(.74,.56,smoothstep(.2,.95,u)),pr);
       vec3 col=c.rgb*(1.-t)+k*t;float a=c.a*(1.-t)+t;
       /* 邊：先一圈極細的暗，再一道亮，兩個疊起來才像有厚度 */
       float ed=(1.-dark*.6)*.17*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi)+.07*L*(1.-hi);col*=1.-ed;a+=ed*(1.-a);
-      float r=smoothstep(-1.55,-.35,d)*hi*mix(.82,.62,dark)+exp(d/3.2)*hi*mix(.10,.08,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
+      float r=smoothstep(-1.3,-.35,d)*hi*mix(.6,.27,dark)+exp(d/3.2)*hi*mix(.04,.03,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
       col=col*(1.-r)+r;a=a*(1.-r)+r;o=vec4(min(col,vec3(a)),a)*cv+vec4(0.,0.,0.,sh)*(1.-cv)*(1.-a*cv);o*=al;}`;
   const K0 = 20;   /* 停著的時候表面張力多大：兩顆靠得更近時跟著間隔變小，所以各自是正圓 */
   let cv, gl, P, U = {}, tex, tmp = document.createElement('canvas'), tx = tmp.getContext('2d'), W = 0, V = 0, Y0 = 0, dpr = 1, raf = 0, watch = 0, G = SET.map(() => ({ k: K0, b: [], m: new Map(), pull: 0, al: 0 })), last = 0, lineAt = 0, TS = 1, SP = null, src = false, clear = true, glow = [0, 0, 0, 0], press = null, C = null, quietN = 0;
@@ -171,7 +171,7 @@
   st.textContent = `${S.map(s => X + ' ' + s).join()}{background:none!important;box-shadow:none!important;border-color:transparent!important}
   ${X} #vbtn{background:none!important;box-shadow:none!important;outline:0!important}
   ${X} #vbtn svg{stroke:var(--lqOn)!important}${X} #vbtn .v15wv i,${X} #vbtn .bar{background:var(--lqOn)!important}${X} #vbtn>.lnGl{color:var(--lqOn)!important}
-  ${Y} #vbtn{background:linear-gradient(180deg,color-mix(in srgb,var(--lqP) 86%,#fff),var(--lqP) 48%,color-mix(in srgb,var(--lqP) 86%,#000))!important;box-shadow:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.6),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.34),0 8px 18px -8px rgba(40,30,12,.45)!important;outline:0!important}
+  ${Y} #vbtn{background:var(--lqP)!important;box-shadow:inset .8px 1px .7px -.4px rgba(255,255,255,.34),0 8px 18px -8px rgba(40,30,12,.45)!important;outline:0!important}
   ${Y} #vbtn svg{stroke:var(--lqOn)!important}${Y} #vbtn .v15wv i,${Y} #vbtn .bar{background:var(--lqOn)!important}${Y} #vbtn>.lnGl{color:var(--lqOn)!important}
   ${X} body.mxMicPaused #mxMicP,${X} #nttBtn.on{color:var(--lqOn)!important}${X} body.mxMicPaused #mxMicP svg{stroke:currentColor!important}
   ${X} #vbtn .uxR{opacity:0!important}`;

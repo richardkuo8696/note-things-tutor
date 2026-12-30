@@ -2277,14 +2277,16 @@ class TutorPlay extends AudioWorkletProcessor{
       if(m.t==='push'){const d=m.d;if(m.r)this.sr=m.r;if(m.pr)this.pr=m.pr;this.grow(d.length);const N=this.N,b=this.b;let w=this.w;for(let i=0;i<d.length;i++){b[w%N]=d[i];w++;}this.w=w;this.lastPush=currentTime;
         if(this.st===0){this.st=1;this.end=false;this.tgt=PRE+(this.tgt-PRE)*0.8;this.bs=currentTime;}else{this.end=false;if(this.st===1&&this.bs<0)this.bs=currentTime;}this.note(true);}
       else if(m.t==='end'){this.end=true;}
-      else if(m.t==='hold'){if(m.on&&!this.hold){const b=Math.min(6000,Math.floor(this.r-(this.fl||0)));if(b>0&&this.w-this.r+b+8<this.N)this.r-=b;this.hz=false;}this.hold=!!m.on;this.lastPush=currentTime;}
-      else if(m.t==='flush'){this.hold=false;this.fl=this.w;this.ep=m.ep||0;this.r=this.w;this.st=0;this.end=false;this.g=0;this.note(false);}
+      else if(m.t==='hold'){if(m.on&&!this.hold){this.soft();const b=Math.min(6000,Math.floor(this.r-(this.fl||0)));if(b>0&&this.w-this.r+b+8<this.N)this.r-=b;this.hz=false;}this.hold=!!m.on;this.lastPush=currentTime;}
+      else if(m.t==='flush'){this.soft();this.hold=false;this.fl=this.w;this.ep=m.ep||0;this.r=this.w;this.st=0;this.end=false;this.g=0;this.note(false);}
       else if(m.t==='cfg'){if(m.pr)this.pr=m.pr;}
       else if(m.t==='duck'){this.dk=m.g;}
       else if(m.t==='stat'){this.port.postMessage({t:'stat',under:this.under,starts:this.starts,tgt:this.tgt,buf:(this.w-this.r)/this.sr,maxBuf:this.maxBuf,st:this.st,uT:this.uT});}};}
   grow(n){const used=Math.ceil(this.w-Math.floor(this.r))+4;if(used+n<this.N)return;let M=this.N;while(used+n>=M)M*=2;const nb=new Float32Array(M),s=Math.max(0,Math.floor(this.r)-2);for(let i=s;i<this.w;i++)nb[i%M]=this.b[i%this.N];this.b=nb;this.N=M;}
+  soft(){if(this.st===2&&this.g>0&&!this.hold){this.fr=this.r;this.fw=this.w;this.fk=0;this.fg=this.g;this.last=0;}}
+  fade(o){if(this.fr===undefined)return;const T=sampleRate*0.06,N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;for(let i=0;i<o.length;i++){if(this.fk>=T||this.fr+2>=this.fw){this.fr=undefined;return;}const k=Math.floor(this.fr),f=this.fr-k,x=b[k%N]*(1-f)+b[(k+1)%N]*f;o[i]+=x*this.fg*(0.5+0.5*Math.cos(Math.PI*this.fk/T))*(this.dg===undefined?1:this.dg);this.fr+=step;this.fk++;}}
   note(on){if(on===this.on)return;this.on=on;this.port.postMessage({t:'on',on,under:this.under});}
-  process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.985;o[i]=this.last;}this.g=0;if(!this.hz){this.hz=true;this.mv=false;this.pr0=this.r;this.port.postMessage({t:'pos',r:this.r,mv:false,ep:this.ep||0});}return true;}const N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;let r=this.r;const w=this.w;
+  process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.985;o[i]=this.last;}this.fade(o);this.g=0;if(!this.hz){this.hz=true;this.mv=false;this.pr0=this.r;this.port.postMessage({t:'pos',r:this.r,mv:false,ep:this.ep||0});}return true;}const N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;let r=this.r;const w=this.w;
     if(this.st===1){const av=(w-r)/this.sr;/* 固定播放延遲：從這段第一包到開始播放一律等 tgt 秒（不管片段多大），送得比即時快就自然越墊越多 */if(av>0&&(this.end||(this.bs>=0&&(currentTime-this.bs>=this.tgt||av>=this.tgt*3)))){this.st=2;this.starts++;}
       else if(av<=0&&this.end){this.st=0;this.note(false);}
       else if(av<=0&&currentTime-this.lastPush>1.5){this.st=0;this.note(false);}}
@@ -2295,7 +2297,7 @@ class TutorPlay extends AudioWorkletProcessor{
       else{if(this.st===2){if(this.end){this.st=0;}else{this.st=1;this.bs=-1;this.under++;(this.uT=this.uT||[]).push(+(currentTime-this.t0).toFixed(2));this.tgt=Math.min(MAXT,this.tgt+STEP);}this.g=0;}
         this.last*=0.985;o[i]=this.last;}}
     if(this.dg===undefined){this.dg=1;this.dk=1;}if(this.dk!==1||this.dg!==1){for(let i=0;i<o.length;i++){this.dg+=(this.dk-this.dg)*0.004;o[i]*=this.dg;}if(Math.abs(this.dg-this.dk)<0.002)this.dg=this.dk;}
-    this.r=r;if(currentTime-(this.pt||0)>=0.04&&(r!==this.pr0||this.mv)){this.mv=r!==this.pr0;this.pt=currentTime;this.pr0=r;this.port.postMessage({t:'pos',r,mv:this.mv,ep:this.ep||0});}const bf=(w-r)/this.sr;if(bf>this.maxBuf)this.maxBuf=bf;
+    this.fade(o);this.r=r;if(currentTime-(this.pt||0)>=0.04&&(r!==this.pr0||this.mv)){this.mv=r!==this.pr0;this.pt=currentTime;this.pr0=r;this.port.postMessage({t:'pos',r,mv:this.mv,ep:this.ep||0});}const bf=(w-r)/this.sr;if(bf>this.maxBuf)this.maxBuf=bf;
     if(this.st===0&&this.on)this.note(false);
     return true;}}
 registerProcessor('tutor-play',TutorPlay);

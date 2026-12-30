@@ -204,6 +204,7 @@ const BIT_NO = '(?!\\d|[.,:/^×*%]|\\s*(?:個|種|題|次|頁|年|人|倍|分|�
 const bitSay = (t, cx) => { const all = String(cx || '') + t; let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} if (!BIT_SJ.test(sj) && !BIT_W.test(all)) return t; const two = /(^|[^\d.,])0[01](?![\d.,])/.test(all);
   return t.replace(new RegExp('(^|[^\\d.,:/^×*+\\-−A-Za-z第])(\\s*)([01]{2,16})' + BIT_NO, 'g'), (m, a, b, d) => d.length > 2 || two ? a + b + [...d].map(c => c === '1' ? '一' : '零').join('') : m); };
 /*@@READ@@*/
+/*@@GAP@@*/
 /* 這一課自己的讀音：教案或老師寫在 pron 欄位（{"不亦說乎":"bu2 yi4 yue4 hu1"}），送千問時跟共用的讀音表一起帶。只留最近 80 個。localStorage nt_read=0 關掉整個指定讀音 */
 const PRON = (() => { const M = new Map(); let v = 0, at = -1, L = null;
   return { add(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return; let c = 0; Object.entries(o).slice(0, 40).forEach(([w, p]) => { if (sayReadOk(w, p) && M.get(w) !== p) { M.delete(w); M.set(w, p); c++; } }); while (M.size > 80) M.delete(M.keys().next().value); if (c) { v++; try { Log.add('念稿', '這一課的讀音：' + Object.keys(o).slice(0, 8).join('、')); } catch (e) {} } },
@@ -504,37 +505,65 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
 window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快要慢：下一格開始就用新的速度 */
-const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
-  const take = () => { const p = warmP || QW.open(); warmP = null; return p; };
-  const prewarm = () => { if (warmP || !QW.ready()) return; const p = QW.open(); warmP = p; p.then(w => { w.onclose = () => { if (warmP === p) warmP = null; }; }).catch(() => { if (warmP === p) warmP = null; }); };
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
-    const fin = () => { if (dead) return; dead = true; if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
-      if (!got && sent.trim()) err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); try { w && w.close(1000); } catch (e) {} onFinal(); };
+const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
+  /* 念稿連線池（12/30 真課：40 秒完全沒聲音）。根因：以前每一格、每一次重試都各開一條新連線；瀏覽器對同一台主機的 WebSocket 是一條接好才接下一條，
+     只要接一條慢到一秒多，後面排隊的就超過 5 秒被當成失敗，全部一起丟掉、一起重來，越重試越接不上。
+     現在：念完一段的連線留著給下一段用（同一條可以一個接一個開 task）；一次只接一條新的；接不上時等的時間逐次放寬；等的人排隊，先開口的先拿。
+     最多同時 3 條。超過 45 秒都接不上才算失敗（NET 通知畫面，不可以安安靜靜往下演）。 */
+  const POOL = (() => { const idle = [], wait = []; let live = 0, opening = false, one = false, fails = 0, downAt = 0, tm = 0, warm = false; const MAX = 3, KEEP = 50000, GIVEUP = () => +LS.get('qw_giveup', '45000') || 45000;
+    const drop = w => { if (w.__in) { w.__in = false; live--; } w.onmessage = w.onclose = null; clearTimeout(w.__tm); const i = idle.indexOf(w); if (i >= 0) idle.splice(i, 1); try { w.close(1000); } catch (e) {} pump(); };
+    const park = w => { if (w.readyState !== 1) { drop(w); return; } const q = wait.shift(); if (q) { q.ok(w); return; } if (idle.length >= MAX) { drop(w); return; } w.onmessage = null; w.onclose = () => drop(w); w.__tm = setTimeout(() => drop(w), KEEP); idle.push(w); };
+    const state = (st, m) => { try { NET.f && NET.f(st, m); } catch (e) {} };
+    const pump = () => { if (opening || tm || !(wait.length || (warm && !idle.length)) || live >= MAX) return; opening = true; warm = false; const t0 = Date.now(), must = wait.length > 0;
+      QW.open(Math.min(15000, 5000 + fails * 4000)).then(w => { opening = false; const d = Date.now() - t0; if (d > 1500) Log.add('念稿', '接一條連線花了 ' + (d / 1000).toFixed(1) + ' 秒', true); if (fails) Log.add('念稿', '連線接回來了'); fails = 0; if (downAt) { downAt = 0; state('up'); }
+        w.__in = true; live++; park(w); pump(); },
+        e => { opening = false; const m = e.message || '', hard = /還沒設定|網址不對/.test(m); if (!wait.length && !must) return;   /* 只是先備著的那條沒接上：真的要用時再接 */
+          fails++; if (!downAt) { downAt = t0; state('down', m); } Log.add('念稿', '第 ' + fails + ' 次沒接上（' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒）：' + m, true);
+          if (hard || Date.now() - downAt > GIVEUP()) { downAt = 0; fails = 0; wait.splice(0).forEach(q => q.no(e)); return; }
+          if (wait.length) tm = setTimeout(() => { tm = 0; pump(); }, [300, 800, 1500, 2500][Math.min(3, fails - 1)]); }); };
+    return { get(ok, no) { const w = idle.shift(); if (w) { clearTimeout(w.__tm); w.onclose = null; setTimeout(() => ok(w), 0); return () => {}; } const q = { ok, no }; wait.push(q); pump(); return () => { const i = wait.indexOf(q); if (i >= 0) wait.splice(i, 1); }; },
+      park: w => { if (one) { drop(w); return; } park(w); },
+      /* 同一條連線不能再念第二段（伺服器不肯）：這堂課之後都改回一段一條，不要每段都白等 */
+      noRe() { if (!one) { one = true; Log.add('念稿', '同一條連線不能連著用，改成一段一條', true); } idle.slice().filter(w => w.__used).forEach(drop); }, drop, warm() { if (QW.ready() && !idle.length && !opening) { warm = true; pump(); } }, close() { warm = false; idle.slice().forEach(drop); }, n: () => ({ live, idle: idle.length, wait: wait.length }) }; })();
+  const NET = { f: null };
+  const prewarm = () => POOL.warm();
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0, gc = null;
+    /* 念完的連線還回去給下一段用；中途不要了的（正在念別的字）就關掉 */
+    const free = keep => { clearTimeout(wd); if (unq) { unq(); unq = null; } const o = w; w = null; if (o) { o.onmessage = o.onclose = null; if (keep) POOL.park(o); else POOL.drop(o); } };
+    /* 中文夾英文：英文念完切回中文多停的那一下縮短（beta/say-gap.js）。ms 照收到的長度算，語速和斷線接續才不會偏。關掉：localStorage nt_gap=0 */
+    const give = p => { if (p.length) onAudio(bytesToB64(new Uint8Array(p.buffer, p.byteOffset, p.byteLength)), null); };
+    const spill = () => { if (gc) { const g = gc; gc = null; give(g.end()); } };
+    const fin = (keep, lost) => { if (dead) return; dead = true; spill(); const mute = !got && sent.trim(); if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
+      free(keep); if (mute || lost) { Log.add('念稿', '這段沒念出來：' + sent.slice(0, 20), true); try { if (NET.f && NET.f('dead', lost || '念稿沒有聲音')) return; } catch (e) {} err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); } onFinal(); };
     const snd = o => { try { w.send(JSON.stringify(o)); } catch (e) {} };
     const put = o => ready ? snd(o) : q.push(o);
     /* 12/22 夜：念到一半連線斷掉，以前剩下的字直接不念，畫面繼續走 → 學生少聽一段。現在換一條連線，從還沒念到的那一小句接著念（最多試 6 次，約 10 秒） */
     const cnt = t => t.replace(/\s/g, '').length;
     const rest = () => { if (!ms) return sent; let n = Math.floor(ms * (rate || 0.0045)), i = 0; for (; i < sent.length && n > 0; i++) if (/\S/.test(sent[i])) n--; if (i >= sent.length) return '';
       let k = i; while (k > 0 && !/[，。！？；,!?;\n]/.test(sent[k - 1])) k--; return sent.slice(k); };
-    const again = msg => { if (dead) return; if (tries >= 6) { err(msg); fin(); return; }
-      const t = rest(); sent = t; chars = cnt(t); ms = 0; odd = null; ready = false; q = []; id = QW.tid(); const o = w; w = null; try { if (o) { o.onclose = o.onmessage = null; o.close(1000); } } catch (e) {}
+    const again = msg => { if (dead) return; if (re && !ready) { re = false; POOL.noRe(); tries = Math.max(0, tries - 1); } if (tries >= 6) { fin(false, msg); return; }
+      spill(); const t = rest(); sent = t; chars = cnt(t); ms = 0; odd = null; ready = false; q = []; id = QW.tid(); free(false);
       if (ended && cnt(t) < 2) { fin(); return; }
       if (t) q.push({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); if (ended) q.push({ header: QW.hdr('finish-task', id), payload: { input: {} } });
       const d = [0, 500, 1000, 2000, 3000, 4000][tries++]; Log.add('念稿', '連線斷了，第 ' + tries + ' 次接回去' + (t ? '，從「' + t.slice(0, 12) + '」接著念' : ''), true);
-      setTimeout(() => { if (!dead) link(QW.open()); }, d); };
-    const link = p => p.then(sock => { w = sock; if (dead) { try { w.close(1000); } catch (e) {} return; } prewarm();
+      setTimeout(() => { if (!dead) link(); }, d); };
+    /* 接上了卻一直沒回應（task 沒開始，或字送了沒聲音）：換一條，不要乾等 */
+    const watch = (ms, m) => { clearTimeout(wd); wd = setTimeout(() => { if (!dead) again(m); }, ms); };
+    const link = () => { unq = POOL.get(sock => { unq = null; w = sock; if (dead) { const o = w; w = null; POOL.park(o); return; } prewarm(); re = !!sock.__used; sock.__used = true; watch(re ? 2500 : 6000, '念稿沒有開始');
       w.onmessage = e => { if (dead) return;
         if (typeof e.data !== 'string') { let u = new Uint8Array(e.data); if (odd) { const v = new Uint8Array(u.length + 1); v[0] = odd; v.set(u, 1); u = v; odd = null; } if (u.length & 1) { odd = u[u.length - 1]; u = u.subarray(0, u.length - 1); } if (!u.length) return;
-          got++; ms += u.length / 48; onAudio(bytesToB64(u), null); return; }
-        let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {};
-        if (h.event === 'task-started') { ready = true; q.forEach(snd); q = []; }
-        else if (h.event === 'task-finished') fin();
-        else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(); } };
-      w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { err('語音：' + QW.why(ev) + '（伺服器的每日語音上限）'); sent = ''; fin(); return; } again('千問念稿連線中斷'); } };
+          if (!ready) return; if (!got) clearTimeout(wd); got++; ms += u.length / 48;
+          if (!gc && LS.get('nt_gap', '1') !== '0' && gapNeed(sent)) gc = GAPCUT(); if (gc) give(gc.push(new Int16Array(u.slice().buffer))); else onAudio(bytesToB64(u), null); return; }
+        let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {}; if (h.task_id && h.task_id !== id) return;   /* 同一條連線上一段的尾巴 */
+        if (h.event === 'task-started') { ready = true; clearTimeout(wd); if (sent.trim()) watch(8000, '字送了沒有聲音'); q.forEach(snd); q = []; }
+        else if (h.event === 'task-finished') fin(true);
+        else if (h.event === 'task-failed' && re && !got) { ready = false; again('同一條連線不能再念'); }
+        else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); if (/clone|voice/i.test(h.error_message || '')) err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(false, '千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); } };
+      w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { fin(false, '語音：' + QW.why(ev)); return; } again('千問念稿連線中斷'); } };
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
-        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); })
-      .catch(e => { if (/還沒設定|網址不對/.test(e.message || '')) { err(e.message); fin(); } else again(e.message); });
-    link(take());
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); },
+      e => { unq = null; fin(false, e.message || '連線失敗'); }); };
+    link();
     /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
        大腦中途停下來（例如在寫畫圖的 JSON）時，千問等不到後文，就先把手上那一兩個字念掉，後面的字來了再念 → 字和字之間斷開。
        現在先存著，湊成完整的句子或子句（或 bridge 說要送 flush）才一次送出，千問每次拿到的都是能連著念的一句。 */
@@ -542,14 +571,14 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
     const ship = () => { if (!pend) return; let t = pend; pend = '';
       if (PRON.on()) { let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} const raw = t; t = sayHang(t, sj + SAIDCX); SAIDCX = (SAIDCX + raw).slice(-300);
         /* 讀音比開工單晚到（第一格的 pron 跟字一起來）：還沒送過字，而且這句真的用得到，就換一張新的工單 */
-        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { const o = w; w = null; ready = false; q = []; id = QW.tid(); pv = -1; try { if (o) { o.onclose = o.onmessage = null; o.close(1000); } } catch (e) {} link(take()); } }
-      sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
+        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { ready = false; q = []; id = QW.tid(); pv = -1; gc = null; free(false); link(); } }
+      sent += t; if (ready && !got) watch(8000, '字送了沒有聲音'); chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
       /* 12/27 根因：自動接著教時一開頭就換格，第一段還沒有字就收尾 → 千問回「input text is valid」、畫面跳出錯誤。沒有字的段不送，直接算念完 */
       end() { if (dead || ended) return; ship(); ended = true; if (!sent.trim()) { setTimeout(fin, 0); return; } put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
-      cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
-  return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
+      cancel() { if (dead) return; dead = true; free(false); } }; }
+  return { begin, warm() { prewarm(); return Promise.resolve(); }, close: () => POOL.close(), rate: () => rate, net: f => { NET.f = f; }, pool: POOL.n }; })();
 /* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
    千問念稿是一路串流的，沒辦法在中間插停頓，也不知道哪個字念在第幾毫秒 → 每一格開一段自己的念稿（下一段先在背景合成好收著），
    上一段念完、塞一段靜音，再放下一段。靜音的位置就是換格的時刻（不用再估），畫面和聲音對得更準。localStorage mixa_pause（毫秒，0 關）。 */
@@ -836,13 +865,24 @@ class TriLive extends EventTarget {
     const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2), net: (st, x) => this.onNet(st, x),
       ctx: () => { const V = window.__v15 || {}; return { terms: KT.list(), subject: String(V.subj || '').slice(0, 12), teacher: ((this.turn ? this.turn.spoken : '') || this.lastSpoken || '').slice(-200) }; } };
     this.stt = STT_P() === 'dg' ? makeDgStt(cb) : STT_P() === 'qw' ? makeQwStt(cb) : makeElStt(cb);
-    TTS.warm();
+    QTTS.net((st, m) => this.onVoice(st, m)); TTS.warm();
     /* 12/22 夜：聽寫沒連上時，以前照樣進「聆聽中」，你講話其實沒人在聽。現在先再連一次，還是不行就結束語音並說清楚；文字輸入模式照常可以打字 */
     try { try { await this.stt.start(); } catch (e) { if (!NETERR.test(e.message || '') || navigator.onLine === false || this.readyState !== 1) throw e; Log.add('聽寫', '沒連上，再試一次：' + e.message, true); await this.stt.start(); } }
     catch (e) { if (this.readyState !== 1) { try { this.stt.close(); } catch (x) {} return; }   /* 你自己按掉的，不算連線失敗 */
       this.noNet(e.message || String(e)); if (this.readyState !== 1) return; }
     if (this.readyState !== 1) { try { this.stt.close(); } catch (e) {} return; }
     this.emit({ setupComplete: {} }); this.emit({ sessionResumptionUpdate: { resumable: true, newHandle: G.sid } }); UI.tick(); }
+
+  /* ---- 老師的聲音 ---- */
+  /* 12/30 真課：念稿連不上時畫面照走、整段記成講過，下一句還說「從火箭那個例子」，他一個字都沒聽到。
+     現在：接不上就在聲音真的停下來時告訴他；一直接不上就停在這裡，沒念出來的照「沒聽到」記，等他開口或按繼續再從那裡接。回傳 true＝已經處理，不要再往下走 */
+  onVoice(st, m) { if (this.readyState !== 1) return false; const say = (t, ms) => { try { window.__triHint && window.__triHint(t, ms); } catch (e) {} };
+    clearTimeout(this.voTm);
+    if (st === 'down') { const f = () => { if (this.readyState !== 1) return; const left = this.playEnd - now(); if (left > 100) { this.voTm = setTimeout(f, left); return; } this.voSaid = true; say('老師的聲音斷了，正在接回來', 60000); }; this.voTm = setTimeout(f, 600); return true; }
+    if (st === 'up') { if (this.voSaid) { this.voSaid = false; say('', 1); } return true; }
+    if (this.voDead) return true; this.voDead = true; setTimeout(() => { this.voDead = false; }, 1500);
+    const go = () => { if (this.readyState !== 1) return; const left = this.playEnd - now(); if (left > 100) { this.voTm = setTimeout(go, left); return; } this.voSaid = false; Log.add('錯誤', '老師的聲音接不上，停在這裡：' + m, true); try { this.interrupt('沒有聲音'); } catch (e) {} clearTimeout(this.contTm); say(/上限|額度|點數/.test(m || '') ? humanErr(m) : '老師的聲音接不上，先停在這裡。說「繼續」再試一次', 20000); };
+    go(); return true; }
 
   /* ---- 上課中斷網 ---- */
   onNet(st, x) { if (this.readyState !== 1) return; this.netDown = st === 'down'; const say = (t, ms) => { try { window.__triHint && window.__triHint(t, ms); } catch (e) {} };
@@ -1146,7 +1186,7 @@ class TriLive extends EventTarget {
 
   /* ---- 一個回合：Haiku 搶先說第一句，同一時間 Sonnet 接手後面 ---- */
   /* 12/22：連線關掉後，舊老師的計時器（等回答 35 秒、接著教）還在跑，會自己開口，跟重連後的新老師搶同一份對話 → 大腦 400、念稿逾時 */
-  hush() { this.hangCut(); if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
+  hush() { clearTimeout(this.voTm); this.voSaid = false; this.hangCut(); if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
   startTurn(o) { if (this.readyState !== 1) return; if (this.noteOpen && /學生|打字/.test(o.why || '') && !o.spec) { this.noteOpen = false; try { const c = document.getElementById('clov'); if (c && c.classList.contains('show')) document.getElementById('clovX').click(); } catch (e) {} }   /* 用說的打開的筆記蓋在畫板上：你一接著說就收起來 */
     this.lastWhy = o.why || ''; clearTimeout(this.contTm); if (this.cont && /學生|打字/.test(o.why || '')) { this.cont.n = 0; this.cont.nudges = 0; this.cont.empty = 0; this.cont.idle = 0; } if (this.turn && !this.turn.over) this.interrupt('新回合');
     const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
