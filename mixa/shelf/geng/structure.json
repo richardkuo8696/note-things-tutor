@@ -1,0 +1,601 @@
+{
+ "id": "geng/structure",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "篇章結構：找線索字",
+ "re": "篇章結構|轉承(詞|語)|轉折詞|連接詞.{0,4}(判斷|線索)|however|for example|選句子放|代名詞指",
+ "gives": [
+  "用轉承詞猜前後句關係",
+  "用代名詞和 the 排句子"
+ ],
+ "need": [],
+ "terms": [
+  "篇章結構",
+  "轉承詞",
+  "線索字",
+  "however",
+  "for example",
+  "as a result",
+  "in addition",
+  "代名詞"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "However",
+   "v": "可是，後面和前面相反"
+  },
+  {
+   "n": "For example",
+   "v": "例如，後面是更小、更具體的事"
+  },
+  {
+   "n": "As a result",
+   "v": "結果，前面是原因"
+  },
+  {
+   "n": "In addition",
+   "v": "而且，再加一件同方向的事"
+  },
+  {
+   "n": "they、this、the",
+   "v": "指前面提過的人或事，所以前一句要找得到對象"
+  }
+ ],
+ "angles": [
+  {
+   "id": "signs",
+   "by": "跟著路標字猜下一句",
+   "fit": [
+    "第一次學",
+    "篇章結構都用猜的"
+   ],
+   "life": "cups",
+   "facts": [
+    {
+     "n": "例子",
+     "v": "一家咖啡店推出借杯子的服務（自己編的短文）"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "看不完也能猜",
+     "core": [
+      "一家咖啡店開始借杯子給客人，文章說很多人喜歡。",
+      "下一句開頭是 However，後面還沒看到，你猜會講好事還是壞事？",
+      "壞事，因為 However 是可是，例如很多人忘了還杯子。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Many people like the plan.",
+         "tag": "很多人喜歡"
+        },
+        {
+         "t": "However,",
+         "tag": "可是"
+        },
+        {
+         "t": "...",
+         "tag": "下一句？"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "Many people like the plan.",
+          "tag": "很多人喜歡"
+         },
+         {
+          "t": "However,",
+          "tag": "可是"
+         },
+         {
+          "t": "many forget to return the cups.",
+          "tag": "很多人忘了還杯子"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "舉例的字",
+     "core": [
+      "接著一句開頭是 For example，那會講更大的道理，還是更小的事？",
+      "更小、更具體的事，像有一家店，一個月少了兩百個杯子。",
+      "所以 For example 前面一定要有一個比較大的說法。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Many forget to return the cups.",
+         "tag": "很多人忘了還"
+        },
+        {
+         "t": "For example,",
+         "tag": "例如"
+        },
+        {
+         "t": "...",
+         "tag": "下一句？"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "words": [
+         {
+          "t": "Many forget to return the cups.",
+          "tag": "很多人忘了還"
+         },
+         {
+          "t": "For example,",
+          "tag": "例如"
+         },
+         {
+          "t": "one shop lost 200 cups in a month.",
+          "tag": "一家店少了兩百個"
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "結果的字",
+     "core": [
+      "下一句是 As a result，結果。",
+      "想想看，杯子一直不見，店家會怎麼做？",
+      "開始收押金，還杯子才退錢，前面是原因，後面是結果。",
+      "只看這幾個路標字，整段要往哪邊走就大概知道了。"
+     ],
+     "fig": {
+      "u": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "One shop lost 200 cups.",
+         "tag": "少了兩百個杯子"
+        },
+        {
+         "t": "As a result,",
+         "tag": "結果"
+        },
+        {
+         "t": "...",
+         "tag": "下一句？"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "u": {
+        "words": [
+         {
+          "t": "One shop lost 200 cups.",
+          "tag": "原因"
+         },
+         {
+          "t": "As a result,",
+          "tag": "結果"
+         },
+         {
+          "t": "it now asks for a deposit.",
+          "tag": "開始收押金"
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "整段排起來",
+     "core": [
+      "排起來看，先說優點，轉彎講問題，舉例子，最後是結果。",
+      "這種表示句子關係的字，叫轉承詞，一篇文章怎麼排，叫篇章結構。",
+      "做題的時候，先圈轉承詞，再看空格前後的意思是相反、更具體，還是結果。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "steps",
+       "items": [
+        "Many people like the plan.",
+        "However, many forget to return the cups.",
+        "For example, one shop lost 200 cups.",
+        "As a result, it asks for a deposit."
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "自己猜一次",
+     "core": [
+      "換一段，Online classes save time，線上課很省時間。",
+      "後面接的是 However，再來就是空格。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Online classes save time.",
+         "tag": "線上課省時間"
+        },
+        {
+         "t": "However,",
+         "tag": "可是"
+        },
+        {
+         "t": "＿＿＿",
+         "tag": "空格"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "空格有兩個選項：甲、students do not have to take the bus（不用搭公車）；乙、some students find it hard to stay focused（有些學生很難專心）。選哪個？靠哪個字判斷？",
+     "qt": "why",
+     "pt": "轉承詞決定下一句方向",
+     "key": [
+      "選乙",
+      "However 後面要跟省時間的好處相反，甲還是在講好處"
+     ],
+     "trap": "選甲，因為都跟省時間有關：只看主題，沒看 However"
+    }
+   ]
+  },
+  {
+   "id": "glue",
+   "by": "從 this、they、the 找句子的前一句",
+   "fit": [
+    "選項看起來都通",
+    "沒有轉承詞就不會做"
+   ],
+   "life": "glue",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "they 是誰",
+     "core": [
+      "單獨看到一句：They built a small library。",
+      "這句可以放在一篇文章的最前面嗎？",
+      "不行，讀的人會問，They 是誰？所以前面一定有一句先介紹這些人。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "They",
+         "tag": "他們？"
+        },
+        {
+         "t": "built a small library",
+         "tag": "蓋了小圖書館"
+        },
+        {
+         "t": "in the park.",
+         "tag": "在公園"
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "A group of neighbors had an idea.",
+          "tag": "先介紹人"
+         },
+         {
+          "t": "They",
+          "tag": "指 neighbors"
+         },
+         {
+          "t": "built a small library in the park.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "this 指的是哪件事",
+     "core": [
+      "再來一句：This surprised everyone，這件事讓大家很驚訝。",
+      "哪件事？一樣要往前一句找。",
+      "前一句如果說書一天就被借光，This 就接得上。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "This",
+         "tag": "這件事？"
+        },
+        {
+         "t": "surprised everyone.",
+         "tag": "讓大家很驚訝"
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "t": {
+        "words": [
+         {
+          "t": "The books were gone in one day.",
+          "tag": "一天就借光"
+         },
+         {
+          "t": "This",
+          "tag": "指前面整件事"
+         },
+         {
+          "t": "surprised everyone.",
+          "tag": "讓大家很驚訝"
+         }
+        ],
+        "hl": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "第一次用 a",
+     "core": [
+      "The library is open all day，這句開頭是 The。",
+      "先猜，它會排在有人蓋圖書館的前面，還是後面？",
+      "後面，第一次出現用 a library，大家知道是哪間以後，才用 the。"
+     ],
+     "fig": {
+      "u": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The library",
+         "tag": "那間圖書館"
+        },
+        {
+         "t": "is open all day.",
+         "tag": "整天開放"
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "u": {
+        "words": [
+         {
+          "t": "They built a library.",
+          "tag": "第一次：a"
+         },
+         {
+          "t": "The library",
+          "tag": "第二次：the"
+         },
+         {
+          "t": "is open all day.",
+          "tag": "整天開放"
+         }
+        ],
+        "hl": [
+         0,
+         1
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "把三句排好",
+     "core": [
+      "所以三句的順序就出來了，先介紹人，再說他們做了什麼，再說那間圖書館。",
+      "句子靠 they、this、the 黏起來，這就是篇章結構考的線索字。",
+      "要是有 however、for example，再加上去一起看。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "steps",
+       "items": [
+        "A group of neighbors had an idea.",
+        "They built a small library.",
+        "The library is open all day."
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "換一篇排排看",
+     "core": [
+      "下次遇到空格，先圈出 they、this、the，再問它指誰。",
+      "找得到指的東西，那一句就接得上。",
+      "畫面上有三句話，順序被打亂了。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "cells",
+       "cells": [
+        "甲",
+        "乙",
+        "丙"
+       ],
+       "groups": [
+        {
+         "span": [
+          0,
+          2
+         ],
+         "label": "先後順序？"
+        }
+       ]
+      },
+      "q2": {
+       "kind": "table",
+       "head": [
+        "",
+        "句子"
+       ],
+       "rows": [
+        [
+         "甲",
+         "The bags are made from old jeans."
+        ],
+        [
+         "乙",
+         "Two students started a small business."
+        ],
+        [
+         "丙",
+         "They sell bags at the night market."
+        ]
+       ]
+      }
+     },
+     "move": null,
+     "ask": "把這三句排好：甲 The bags are made from old jeans. 乙 Two students started a small business. 丙 They sell bags at the night market. 怎麼排？靠哪些字？",
+     "qt": "do",
+     "pt": "用代名詞和冠詞排句子順序",
+     "key": [
+      "乙、丙、甲",
+      "丙的 They 指乙的兩個學生；甲的 The bags 指丙第一次提到的 bags"
+     ],
+     "trap": "只看中文意思覺得都通，把 The bags 放最前面：The 表示前面已經提過"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "一段寫「Running is cheap.」接著空格，再接「In addition, you can do it anywhere.」In addition 是「而且」。空格如果要放一句補充，應該說跑步的好處還是壞處？為什麼？",
+   "qt": "why",
+   "pt": "in addition 同方向",
+   "key": [
+    "好處。便宜和到處能跑都是好處，中間突然講壞處就接不上"
+   ],
+   "trap": "看到空格就想放相反的事",
+   "miss": "轉承方向看反"
+  },
+  {
+   "ask": "空格後面接的是「For example, bees help apple trees grow.」（例如蜜蜂幫蘋果樹生長）。空格要放「Bees can fly fast」還是「Many plants need insects」？",
+   "qt": "why",
+   "pt": "for example 前面要比較大的說法",
+   "key": [
+    "Many plants need insects，很多植物需要昆蟲。後面蜜蜂幫蘋果樹就是它的例子"
+   ],
+   "trap": "看到都有 bees 就選第一個",
+   "miss": "只看同字不看關係"
+  },
+  {
+   "ask": "一篇文章的第一句，有四個選項，其中一個是「They were too tired to continue.」它最不可能放第一句。為什麼？",
+   "qt": "why",
+   "pt": "代名詞要有對象",
+   "key": [
+    "They 沒有對象，讀的人不知道是誰，前面一定要先提到人"
+   ],
+   "trap": "說因為內容不重要，或太短",
+   "miss": "代名詞沒找對象"
+  },
+  {
+   "ask": "「It rained for two weeks. ___, the festival was canceled.」空格要用 However 還是 As a result？為什麼？",
+   "qt": "do",
+   "pt": "原因和結果",
+   "key": [
+    "As a result。下了兩週的雨是原因，活動取消是結果"
+   ],
+   "trap": "看到壞事就選 However",
+   "miss": "因果和轉折搞混"
+  },
+  {
+   "ask": "兩句順序亂了：「The dog slept beside his bed every night.」「An old man found a dog in the rain.」哪句先？你看到哪兩個字就知道？",
+   "qt": "spot",
+   "pt": "a 第一次，the 第二次",
+   "key": [
+    "「An old man found a dog」先。第一次用 a dog，之後才說 The dog；his 也要先有 an old man"
+   ],
+   "trap": "只看時間詞，沒看 a 和 the",
+   "miss": "a 和 the 沒看"
+  },
+  {
+   "ask": "有人做題只要看到空格前後都有同一個單字，就選那個選項。這樣做有什麼危險？要再看什麼？",
+   "qt": "spot",
+   "pt": "同字不代表接得上",
+   "key": [
+    "句子可能主題一樣，方向卻相反。要再看轉承詞，還有 they、this 指的對象"
+   ],
+   "trap": "認為有同一個字就一定對",
+   "miss": "只看同字不看關係"
+  },
+  {
+   "ask": "「My brother cooks dinner every night. That is why he knows so much about spices.」That 指的是什麼？可以指哥哥這個人嗎？",
+   "qt": "why",
+   "pt": "that 可以指整件事",
+   "key": [
+    "指他每天煮晚餐這件事，因為常煮所以懂香料；不是指哥哥這個人，指人會用 he"
+   ],
+   "trap": "看到前面是 my brother 就說 That 是他",
+   "miss": "代名詞沒找對象"
+  }
+ ]
+}

@@ -1,0 +1,724 @@
+{
+ "id": "geng/participle",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "分詞當形容詞和分詞構句",
+ "re": "分詞(構句)?|現在分詞|過去分詞|participles?|boring.{0,6}bored|v-?ing.{0,4}(開頭|還是)|懸垂",
+ "gives": [
+  "選 ing 還是過去分詞",
+  "把子句縮成分詞構句"
+ ],
+ "need": [],
+ "terms": [
+  "分詞",
+  "分詞構句",
+  "現在分詞",
+  "過去分詞",
+  "boring",
+  "bored",
+  "broken",
+  "participle"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "現在分詞 V-ing",
+   "v": "自己在做，或把感覺丟給別人：a boring movie"
+  },
+  {
+   "n": "過去分詞",
+   "v": "被弄的，或接到感覺的人：I was bored、a broken cup"
+  },
+  {
+   "n": "分詞構句",
+   "v": "When I walked home, I… 主詞相同時縮成 Walking home, I…"
+  },
+  {
+   "n": "主詞要同一個",
+   "v": "句首的分詞在說誰，逗號後面的主詞就要是誰"
+  }
+ ],
+ "angles": [
+  {
+   "id": "active",
+   "by": "從誰在做、誰被弄來選",
+   "fit": [
+    "boring 和 bored 老是選錯",
+    "第一次學"
+   ],
+   "life": "boring",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "無聊的是誰",
+     "core": [
+      "你看了一部電影，看到快睡著，The movie bored me。",
+      "bore 是讓人無聊，電影把無聊丟出來，我是接到的人。",
+      "電影在做這件事，用 ing，It was a boring movie。",
+      "那我呢？我是被弄得無聊，用 ed，I was bored。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The movie",
+         "tag": "電影"
+        },
+        {
+         "t": "bored",
+         "tag": "使…無聊"
+        },
+        {
+         "t": "me.",
+         "tag": "我"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "It was",
+          "tag": "那是"
+         },
+         {
+          "t": "a boring",
+          "tag": "讓人無聊的"
+         },
+         {
+          "t": "movie.",
+          "tag": "電影"
+         }
+        ],
+        "tr": "那是一部很無聊的電影"
+       }
+      },
+      {
+       "s2": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "I was",
+          "tag": "我"
+         },
+         {
+          "t": "bored.",
+          "tag": "被弄得無聊"
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": "我覺得很無聊"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "換成杯子",
+     "core": [
+      "不講心情也一樣，桌上有一個破掉的杯子。",
+      "杯子會自己去打破東西嗎？先猜是 breaking 還是 broken。",
+      "杯子是被打破的，所以是 a broken cup。",
+      "broken 沒有 ed，它是 break 的過去分詞，用法一樣。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "a",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": "break"
+        },
+        {
+         "t": "cup",
+         "tag": "杯子"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "words": [
+         {
+          "t": "a",
+          "tag": ""
+         },
+         {
+          "t": "broken",
+          "tag": "被打破的"
+         },
+         {
+          "t": "cup",
+          "tag": "杯子"
+         }
+        ],
+        "tr": "一個破掉的杯子"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "正在做的用 ing",
+     "core": [
+      "反過來，寶寶自己在睡，就是 a sleeping baby。",
+      "所以自己在做的，用 ing；被別人弄的，用過去分詞。",
+      "只有一個字，放在名詞前面；帶了一串字，就搬到後面。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "a",
+         "tag": "一個"
+        },
+        {
+         "t": "sleeping",
+         "tag": "正在睡"
+        },
+        {
+         "t": "baby",
+         "tag": "寶寶"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "k2": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "the baby",
+          "tag": "寶寶"
+         },
+         {
+          "t": "sleeping in the car",
+          "tag": "在車裡睡的"
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": "在車裡睡覺的寶寶"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "放到句子最前面",
+     "core": [
+      "這種寫法也可以搬到句首，Tom 遇到一隻大狗。",
+      "Tom 是被狗嚇到的，所以句首用 Scared by the dog。",
+      "如果是 Tom 自己在做，像看到狗，就用 Seeing the dog。",
+      "句首這一塊叫分詞構句，一樣看後面那個人是在做還是被弄。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Tom",
+         "tag": "他"
+        },
+        {
+         "t": "saw",
+         "tag": "看到"
+        },
+        {
+         "t": "the big dog.",
+         "tag": "那隻大狗"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "words": [
+         {
+          "t": "Scared by the dog,",
+          "tag": "被狗嚇到"
+         },
+         {
+          "t": "Tom",
+          "tag": "說的是他"
+         },
+         {
+          "t": "ran away.",
+          "tag": "跑走了"
+         }
+        ],
+        "hl": [
+         0,
+         1
+        ],
+        "tr": "Tom 被狗嚇到，跑走了"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "新的字也這樣選",
+     "core": [
+      "ing 和過去分詞放在名詞旁邊當形容詞用，就叫分詞。",
+      "遇到新的字，先問這個東西是把感覺丟給別人，還是自己接到。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The news was",
+         "tag": "消息"
+        },
+        {
+         "t": "？",
+         "tag": "surprise"
+        },
+        {
+         "t": ".",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "surprise 是「使人驚訝」。The news was ___. We were ___. 兩格各要用 surprising 還是 surprised？為什麼？",
+     "qt": "why",
+     "pt": "丟出感覺用 ing，接到用 ed",
+     "key": [
+      "The news was surprising. We were surprised.",
+      "消息讓人驚訝，我們是被弄得驚訝的人"
+     ],
+     "trap": "以為人都用 ing、東西都用 ed：要看是誰在讓誰有感覺"
+    }
+   ]
+  },
+  {
+   "id": "short",
+   "by": "把 when、because 的句子縮短",
+   "fit": [
+    "看不懂 V-ing 開頭的句子",
+    "想寫得比較精簡"
+   ],
+   "life": "walkinghome",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "同一個人說兩次",
+     "core": [
+      "放學走路回家，看到彩虹，寫成英文是畫面上這句。",
+      "你看，I 出現兩次，都是同一個我。",
+      "把 When 和第一個 I 拿掉，walked 改成 walking。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "When",
+         "tag": "當"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "walked home,",
+         "tag": "走路回家"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "saw a rainbow.",
+         "tag": "看到彩虹"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "Walking home,",
+          "tag": "走路回家時"
+         },
+         {
+          "t": "I",
+          "tag": "我"
+         },
+         {
+          "t": "saw a rainbow.",
+          "tag": "看到彩虹"
+         }
+        ],
+        "hl": [
+         0
+        ],
+        "tr": "走路回家的時候，我看到了彩虹"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "為什麼是 walking",
+     "core": [
+      "為什麼改成 walking？因為走路的是我，我自己在做。",
+      "那如果那個動作是我被別人弄的呢？",
+      "像 I was invited，我是被邀請的，就留下 invited。",
+      "縮成 Invited 開頭，自己做用 ing，被弄用過去分詞。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "walk",
+         "tag": "自己走"
+        },
+        {
+         "t": "→",
+         "tag": ""
+        },
+        {
+         "t": "Walking",
+         "tag": "V-ing"
+        }
+       ],
+       "hl": [
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "w": {
+        "words": [
+         {
+          "t": "I was",
+          "tag": "我被"
+         },
+         {
+          "t": "invited",
+          "tag": "邀請"
+         },
+         {
+          "t": "→",
+          "tag": ""
+         },
+         {
+          "t": "Invited",
+          "tag": "過去分詞"
+         }
+        ]
+       }
+      },
+      {
+       "w2": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "Invited to the party,",
+          "tag": "被邀請去派對"
+         },
+         {
+          "t": "I",
+          "tag": "我"
+         },
+         {
+          "t": "was happy.",
+          "tag": "很高興"
+         }
+        ],
+        "hl": [
+         0
+        ],
+        "tr": "被邀請去派對，我很高興"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "雨會走路回家嗎",
+     "core": [
+      "有人寫 Walking home, the rain started。",
+      "你念念看，是誰在走路回家？",
+      "後面的主詞是雨，就變成雨走路回家，怪怪的。",
+      "前面被拿掉的人，要跟後面的主詞是同一個，不同就不能縮。"
+     ],
+     "fig": {
+      "x": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Walking home,",
+         "tag": "走路回家"
+        },
+        {
+         "t": "the rain",
+         "tag": "雨"
+        },
+        {
+         "t": "started.",
+         "tag": "開始下"
+        }
+       ],
+       "hl": [
+        0,
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "x2": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "When I walked home,",
+          "tag": "主詞是 I"
+         },
+         {
+          "t": "the rain",
+          "tag": "主詞是雨"
+         },
+         {
+          "t": "started.",
+          "tag": "開始下"
+         }
+        ],
+        "hl": [
+         0,
+         1
+        ],
+        "tr": "主詞不同，不要縮"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "放到名詞旁邊",
+     "core": [
+      "同樣的縮法，放在名詞後面也行。",
+      "把 who is 拿掉，standing there 直接接在 man 後面。",
+      "這時候 standing there 在說明是哪個人，跟形容詞一樣。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "the man",
+         "tag": "那個人"
+        },
+        {
+         "t": "who is",
+         "tag": "可以拿掉"
+        },
+        {
+         "t": "standing there",
+         "tag": "站在那裡"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "d": {
+        "words": [
+         {
+          "t": "the man",
+          "tag": "那個人"
+         },
+         {
+          "t": "standing there",
+          "tag": "站在那裡的"
+         }
+        ],
+        "hl": [
+         1
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "先找主詞再縮",
+     "core": [
+      "ing 或過去分詞帶頭、放在句首的這一塊，叫分詞構句。",
+      "縮之前先看兩邊是不是同一個人，再看他是自己做，還是被弄。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "When",
+         "tag": "當"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "opened the door,",
+         "tag": "打開門"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "heard music.",
+         "tag": "聽到音樂"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": null,
+     "ask": "把畫面上這句 When I opened the door, I heard music. 縮短，怎麼說？你先檢查了什麼？",
+     "qt": "do",
+     "pt": "主詞相同才可以縮成分詞構句",
+     "key": [
+      "Opening the door, I heard music.",
+      "先確認兩邊都是 I，又是我自己開門，所以用 Opening"
+     ],
+     "trap": "寫成 Opened the door, I heard music：門是我開的，主動要用 Opening"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "The students were confusing because the teacher spoke too fast. confuse 是使人困惑。哪個字要改？為什麼？",
+   "qt": "spot",
+   "pt": "接到感覺的人用過去分詞",
+   "key": [
+    "confusing 改成 confused。學生是被弄得困惑的人"
+   ],
+   "trap": "以為主詞是人就用 ing",
+   "miss": "ing 和 ed 相反"
+  },
+  {
+   "ask": "He is boring 和 He is bored，哪一句對他比較不客氣？兩句各是什麼意思？",
+   "qt": "why",
+   "pt": "ing 丟出感覺，ed 接到感覺",
+   "key": [
+    "He is boring，說他這個人很無趣；He is bored 是他自己覺得無聊"
+   ],
+   "trap": "以為兩句一樣，只是時態不同",
+   "miss": "ing 和 ed 相反"
+  },
+  {
+   "ask": "Looking out of the window, the mountains were beautiful. 按照這樣寫，是誰在往窗外看？要怎麼改？",
+   "qt": "spot",
+   "pt": "分詞的主詞要跟後面相同",
+   "key": [
+    "變成山在往窗外看。要改成 Looking out of the window, I saw the beautiful mountains"
+   ],
+   "trap": "只覺得意思懂就沒錯，沒有檢查主詞",
+   "miss": "主詞不一致"
+  },
+  {
+   "ask": "新聞說 the stolen car was found yesterday. 車子是自己去偷東西，還是被偷？為什麼不用 stealing？",
+   "qt": "why",
+   "pt": "過去分詞表示被動",
+   "key": [
+    "被偷。stolen 是被做動作的，用 stealing 就變成車子在偷東西"
+   ],
+   "trap": "看到 stolen 以為是車子做的",
+   "miss": "主動被動不分"
+  },
+  {
+   "ask": "Written in simple English, the book is easy to read. 為什麼開頭用 Written，不用 Writing？",
+   "qt": "why",
+   "pt": "書是被寫的",
+   "key": [
+    "書是被人寫的，所以用過去分詞；Writing 會變成書自己在寫字"
+   ],
+   "trap": "以為開頭一定要用 V-ing",
+   "miss": "開頭只會 ing"
+  },
+  {
+   "ask": "Because she felt tired, she went to bed early. 這句能不能縮成分詞開頭？可以的話怎麼說？",
+   "qt": "do",
+   "pt": "主詞相同可以縮",
+   "key": [
+    "可以，兩邊都是她：Feeling tired, she went to bed early"
+   ],
+   "trap": "寫成 Felt tired，或沒檢查主詞",
+   "miss": "忘了改 ing"
+  },
+  {
+   "ask": "After the bell rang, we left the room. 有人縮成 Ringing the bell, we left the room. 意思變成什麼？為什麼不能這樣縮？",
+   "qt": "why",
+   "pt": "主詞不同不能縮",
+   "key": [
+    "變成我們按了鈴才走。原句響的是鈴，離開的是我們，主詞不同"
+   ],
+   "trap": "以為 after 的句子都可以縮",
+   "miss": "主詞不一致"
+  }
+ ]
+}
