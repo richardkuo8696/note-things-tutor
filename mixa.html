@@ -291,7 +291,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.0821）
+/* Note Things Beta：三段式語音轉接層（build 1230.0835）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16355,7 +16355,7 @@ const SBV=(()=>{
     '- 變化用動的：同一張圖、同一組顏色從頭用到尾，靠近就真的滑過去、變陡就真的轉過去、切細就真的變細，不要換成另一張靜止的圖。每一句圖上都發生那句話在講的事，整段停著的句子最多一句。\n'+
     '- 從看得見的東西起頭（車、水、手機、火箭），圖上的量接得回那個東西。新名詞在看到之後才出現。\n'+
     '- 數字經得起他自己按計算機：畫面上兩個數相除要等於旁邊那個數，位數不夠就多寫。\n'+
-    '- 有量在連續變的觀念（函數、斜率、面積、逼近、趨勢）用 live：{"kind":"live","x":[小,大],"y":[小,大],"xlabel":"","ylabel":"","v":{"h":1,"k":1},"curves":[{"f":"x^2","color":"藍"}],"areas":[{"f":"x^2","from":0,"to":"h"}],"rects":[{"f":"x^2","from":0,"to":2,"n":"k"}],"lines":[{"through":[[1,1],["1+h","(1+h)^2"]]}],"segs":[{"from":[1,1],"to":["1+h",1],"dash":true,"label":"{h|2}"}],"pts":[{"at":["1+h","(1+h)^2"],"label":"B"}],"icons":[{"at":["h",0],"name":"汽車"}],"read":[{"t":"平均速度","v":"2+h","d":2,"unit":"m/s","dial":[0,4]}]}。所有位置都寫成 v 裡變數的式子；下一句同一個 id 只寫 {"v":{全部變數},"sec":3}，圖就從現在的樣子平順滑過去（鏡頭推近就一起改 x、y，同比例縮）。要晚一點才出現的東西加 "op":"k-1"（k 從 1 變 2 時淡入）。變數名不可以用 x、e；字裡 {h|2} 會換成當下的數。\n'+
+    '- 有量在連續變的觀念（函數、斜率、面積、逼近、趨勢）用 live：{"kind":"live","x":[小,大],"y":[小,大],"xlabel":"","ylabel":"","v":{"h":1,"k":1},"curves":[{"f":"x^2","color":"藍"}],"areas":[{"f":"x^2","from":0,"to":"h"}],"rects":[{"f":"x^2","from":0,"to":2,"n":"k"}],"lines":[{"through":[[1,1],["1+h","(1+h)^2"]]}],"segs":[{"from":[1,1],"to":["1+h",1],"dash":true,"label":"{h|2}"}],"pts":[{"at":["1+h","(1+h)^2"],"label":"B"}],"icons":[{"at":["h",0],"name":"汽車"}],"read":[{"t":"平均速度","v":"2+h","d":2,"unit":"m/s","dial":[0,4]}]}。所有位置都寫成 v 裡變數的式子；下一句同一個 id 只寫 {"v":{全部變數},"sec":3}，圖就從現在的樣子平順滑過去（鏡頭推近就一起改 x、y，同比例縮）。要晚一點才出現的東西加 "op":"k-1"（k 從 1 變 2 時淡入）。變數名不可以用 x、e；字裡 {h|2} 會換成當下的數。線的名字不要壓在線或曲線上：用 "texts":[{"at":[x,y],"t":"電池 5 V"}] 放在線的上方或尾端的空白處。\n'+
     '- 不是函數的科目用該科的圖，一樣讓它跟著話一步一步變：同一張地圖上的移動、同一條時間線往前走、同一個句子一塊一塊亮起來。';
   let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+(MIX2()?TOPF:'')+svt();
   window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
