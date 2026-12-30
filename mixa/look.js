@@ -8,6 +8,10 @@
      金屬  12/27 Richard 喜歡主按鈕（「繼續」鍵）的質感：深底、一圈環形金屬漸層、外面再一條細環、上緣一道光。圖卡、小標題名牌、色塊的邊都照這個做，顏色各用各的（MET）
    不能做的：不改座標、長度、文字，也不用濾鏡和動畫（平板會卡）。數字和圖的正確性不受影響。
    外觀從外層頁面讀：html.gd（白金）、.gdK（黑金）、data-lk（midnight／chalk／paper）；單獨開 engine.html 時沒有外觀，照原樣。
+   12/30 Richard：元件質感再大幅提升、增加色彩。根因有四個：①一塊顏色從頭到尾只有同一個色相的亮和暗（像老式按鈕，中間還有一道硬的分界線）②線和點是平的，沒有前後 ③沒上色的方塊一律灰白 ④卡片底是一片空白。
+     做法：jewel()＝同一個顏色往隔壁色相走一點（藍→天藍、橘→金橘、綠→翠綠、紫→玫紫），名字還是那個顏色；
+           曲線沿著走有色彩變化、背後一圈光；點是有光的小球；色塊下面有自己顏色的影子；灰白方塊帶邊框的顏色；卡片兩個角有很淡的色光。
+     光和影子是多出來的形狀（data-glow，也標 data-own、data-noink）：本尊怎麼動，MutationObserver 就照抄，所以變形、描線、live 滑動都貼著走。換圖變形（data-flow）時先不見，變完淡入。
    原本的顏色留在 data-f0／data-s0，標註層要問「這塊是什麼顏色」時用 SB.inkOf(e, 'fill')。
    檢查：node mixa/test/looks.js */
 (function () {
@@ -16,16 +20,16 @@
   const hex = q => '#' + q.map(x => x.toString(16).padStart(2, '0')).join('');
   /* L 亮度、C 濃度：t 字、f 色塊、s 線；warm＝灰階帶一點底色 [a,b]；card＝卡片底色（字的白邊要一樣） */
   const DK = L => L, LK = {
-    gold: { t: L => Math.min(L, .56), f: L => L > .8 ? L : L * .96, s: L => L > .8 ? L : L * .95, C: 1.02, warm: [.002, .008], card: '#fffefb', grid: '#efe6d2', rx: 1 },
-    goldnight: { t: DK, f: L => L > .55 ? .585 : L, s: DK, C: .9, warm: [.003, .012], card: '#1c1a17', grid: '#3b3327', rx: 0.7 },
-    midnight: { t: L => Math.max(L, .8), f: L => L > .55 ? .53 : L, s: L => Math.max(L, .76), C: 1.12, warm: [-.008, -.028], card: '#111b38', grid: '#22406e', rx: 0.3 },
-    chalk: { t: L => Math.max(L, .84), f: L => L > .55 ? .535 : L, s: L => Math.max(L, .82), C: .74, warm: [-.006, .012], card: '#24372d', grid: '#4c6757', rx: 0.4 },
-    paper: { t: L => Math.min(L, .47), f: L => L > .8 ? L * .985 : Math.min(L, .53), s: L => L > .8 ? L * .95 : Math.min(L, .5), C: .84, warm: [.003, .018], card: '#fcf6e8', grid: '#c6d2e4', rx: 0.3 }
+    gold: { t: L => Math.min(L, .55), f: L => L > .8 ? L : L * .99, s: L => L > .8 ? L : L * .98, C: 1.14, warm: [.002, .008], card: '#fffefb', grid: '#efe6d2', rx: 1 },
+    goldnight: { t: DK, f: L => L > .55 ? .585 : L, s: DK, C: 1.08, warm: [.003, .012], card: '#1c1a17', grid: '#3b3327', rx: 0.7 },
+    midnight: { t: L => Math.max(L, .8), f: L => L > .55 ? .53 : L, s: L => Math.max(L, .76), C: 1.2, warm: [-.008, -.028], card: '#111b38', grid: '#22406e', rx: 0.3 },
+    chalk: { t: L => Math.max(L, .84), f: L => L > .55 ? .56 : L, s: L => Math.max(L, .82), C: .88, warm: [-.006, .012], card: '#24372d', grid: '#4c6757', rx: 0.4 },
+    paper: { t: L => Math.min(L, .47), f: L => L > .8 ? L * .985 : Math.min(L, .53), s: L => L > .8 ? L * .95 : Math.min(L, .5), C: 1, warm: [.003, .018], card: '#fcf6e8', grid: '#c6d2e4', rx: 0.3 }
   };
   let lk = '', K = null; const CA = new Map();
   const tone = (c, role) => { if (!c) return c; const key = role + c; let r = CA.get(key); if (r !== undefined) return r; r = c; const v = parse(c);
     if (v && v[3] > 0) { const [L, a, b] = toLab(v[0], v[1], v[2]), C = Math.hypot(a, b), k = cl((C - .02) / .035); if (!(role === 't' && L > .97)) {
-      const h = Math.atan2(b, a), yl = role === 't' ? 0 : cl(1.5 - Math.abs(h - 1.72) / .32), L1 = K[role](L), L2 = L + ((L1 < L ? Math.min(L, L1 + .17 * yl) : L1) - L) * k /* 黃色不能壓太深，會變成咖啡色 */, C2 = C * (1 + (K.C - 1) * k), n = 1 - k, w = role === 'f' && L > .985 ? .45 : 1, A = Math.cos(h) * C2 + K.warm[0] * n * w, B = Math.sin(h) * C2 + K.warm[1] * n * w, q = toRgb(L2, Math.hypot(A, B), Math.atan2(B, A)); r = v[3] < 1 ? `rgba(${q.join(',')},${v[3]})` : hex(q); } }
+      const h = Math.atan2(b, a), yl = role === 't' ? 0 : Math.max(cl(1.5 - Math.abs(h - 1.72) / .32), .3 * cl(1.6 - Math.abs(h - .82) / .3)) /* 橘色也留一點亮度 */, L1 = K[role](L), L2 = L + ((L1 < L ? Math.min(L, L1 + .17 * yl) : L1) - L) * k /* 黃色不能壓太深，會變成咖啡色 */, C2 = C * (1 + (K.C - 1) * k), n = 1 - k, w = role === 'f' && L > .985 ? .45 : 1, A = Math.cos(h) * C2 + K.warm[0] * n * w, B = Math.sin(h) * C2 + K.warm[1] * n * w, q = toRgb(L2, Math.hypot(A, B), Math.atan2(B, A)); r = v[3] < 1 ? `rgba(${q.join(',')},${v[3]})` : hex(q); } }
     if (CA.size > 4000) CA.clear(); CA.set(key, r); return r; };
   const CRE = /#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)/gi;
   const css = (s, dot) => s.replace(/([a-z-]+)(\s*:\s*)([^;{}]+)/gi, (m, p, c, v) => /url\(/.test(v) || !/^(?:background|border|color|fill|stroke|text-decoration)/i.test(p) ? m : p + c + v.replace(CRE, x => tone(x, /^color/i.test(p) ? 't' : /^(?:background|fill)/i.test(p) && !dot ? 'f' : 's')));
@@ -38,23 +42,35 @@
   const dots = (n, W, f) => { let d = ''; for (let i = 0; i < n; i++) d += `M${(R1() * W).toFixed(1)} ${(R1() * W).toFixed(1)}h${f().toFixed(1)}`; return d; };
   const GRIT = dots(70, 48, () => .2 + R1() * 1.3), GRIT2 = dots(46, 64, () => .3 + R1() * 2.2);
   const SWEEP = (() => { let d = ''; for (const x of [2, 9, 13, 24, 31, 45, 50, 59]) { d += `M${(x - 66).toFixed(1)} 66L${(x + 2).toFixed(1)} -2M${(x - 2).toFixed(1)} 66L${(x + 66).toFixed(1)} -2`; } return d; })();
-  /* 金屬面：上緣亮邊 → 亮面 → 中間一道地平線 → 暗面 → 下緣反光。亮暗差要收著，字還要壓在上面 */
-  const face = (hi, lo, a, b) => (d, id, c) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2: .12, y2: 1 }, d); [[0, mix(c, hi, a * 2.2)], [.05, mix(c, hi, a)], [.32, mix(c, hi, a * .35)], [.5, c], [.53, mix(c, lo, b * .45)], [.88, mix(c, lo, b)], [1, mix(c, lo, b * .35)]].forEach(([o, s]) => el('stop', { offset: o, 'stop-color': s }, g)); };
-  /* 金屬邊：和主按鈕那圈一樣，兩處亮、兩處暗 */
-  const rim = (hi, lo, a, b) => (d, id, c) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 1 }, d); [[0, mix(c, hi, a * .6)], [.14, mix(c, hi, a)], [.34, c], [.52, mix(c, lo, b)], [.7, c], [.84, mix(c, hi, a * .85)], [1, mix(c, lo, b * .5)]].forEach(([o, s]) => el('stop', { offset: o, 'stop-color': s }, g)); };
-  /* 白底、深底的方塊和圓：像按鍵那樣上緣亮一點、下緣沉一點 */
-  const base = (hi, lo, a, b) => (d, id, c) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, d); [[0, mix(c, hi, a)], [.48, c], [1, mix(c, lo, b)]].forEach(([o, s]) => el('stop', { offset: o, 'stop-color': s }, g)); };
+  /* 同一個顏色往隔壁色相走：a>0 亮的那頭、a<0 深的那頭。色相角度→亮的時候轉幾度；不會轉到別的顏色 */
+  const TURN = [[0, 10], [28, 9], [50, 15], [85, 8], [110, 8], [150, -12], [195, 10], [235, -12], [262, -20], [290, 10], [310, 18], [340, 12], [360, 10]];
+  const jewel = (c, a, l) => { const v = parse(c), [L, x, y] = toLab(v[0], v[1], v[2]), C = Math.hypot(x, y); if (C < .025) return mix(c, a > 0 ? '#ffffff' : '#000000', Math.abs(l) * 1.4); const d = ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360; let t = 0; for (let i = 1; i < TURN.length; i++) if (d <= TURN[i][0]) { const [p, q] = TURN[i - 1], [r, w] = TURN[i]; t = q + (w - q) * (d - p) / (r - p); break; } return hex(toRgb(cl(L + l), C * (a > 0 ? 1.02 : 1), (d + t * a) * Math.PI / 180)); };
+  const lg = (d, id, x2, y2, S, ex) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2, y2, ...ex }, d); S.forEach(([o, c, k]) => el('stop', { offset: o, 'stop-color': c, ...(k == null ? {} : { 'stop-opacity': k }) }, g)); return g; };
+  /* 色塊：左上亮、右下深，中間沒有分界線 */
+  const face = (up, dn) => (d, id, c) => lg(d, id, .55, 1, [[0, jewel(c, 1, up)], [.5, c], [1, jewel(c, -.32, -dn)]]);
+  /* 色塊的邊：上緣一道光，往下融進去 */
+  const lip = (hi, k, dn) => (d, id, c) => lg(d, id, .2, 1, [[0, mix(jewel(c, 1, .06), hi, k)], [.4, c], [1, jewel(c, -.6, -dn)]]);
+  /* 框線：環形的兩處亮（和主按鈕那圈一樣），亮的地方換到隔壁色 */
+  const rim = (hi, k, dn) => (d, id, c) => lg(d, id, 1, 1, [[0, jewel(c, 1, .05)], [.18, mix(jewel(c, 1, .08), hi, k)], [.42, c], [.6, jewel(c, -.6, -dn)], [.82, mix(jewel(c, 1, .06), hi, k * .8)], [1, c]]);
+  /* 灰白、淡色的方塊和圓：帶一點邊框的顏色。key 是「底色-邊色」 */
+  const pale = (up, a, b) => (d, id, c, e) => lg(d, id, .35, 1, [[0, mix(mix(c, up, .7), e || c, a * .3)], [.5, mix(c, e || c, a)], [1, mix(c, e || c, b)]]);
+  /* 曲線：沿著整張圖從左到右換色（用圖的座標，水平線、垂直線也畫得出來） */
+  const vein = (a, b) => (d, id, c, e, s) => { const v = (s.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), W = v.length === 4 && v.every(isFinite) ? v : [0, 0, 800, 500]; lg(d, id, 0, 0, [[0, jewel(c, -.7, -a)], [.45, c], [1, jewel(c, 1.1, b)]], { gradientUnits: 'userSpaceOnUse', x1: W[0] + W[2] * .06, y1: W[1] + W[3] * .9, x2: W[0] + W[2] * .94, y2: W[1] + W[3] * .1 }); };
+  /* 小球：左上一點光 */
+  const orb = (hi, k, dn) => (d, id, c) => { const g = el('radialGradient', { id, cx: .5, cy: .5, r: .56, fx: .34, fy: .28 }, d); [[0, mix(jewel(c, 1, .1), hi, k)], [.32, jewel(c, 1, .05)], [.7, c], [1, jewel(c, -.6, -dn)]].forEach(([o, s]) => el('stop', { offset: o, 'stop-color': s }, g)); };
+  /* 半透明的面積：上面濃、下面淡 */
+  const veil = (d, id, c) => lg(d, id, .15, 1, [[0, jewel(c, 1, .04), 1], [.5, c, .82], [1, c, .5]]);
   const TEX = {
-    gold: { n: base('#ffffff', '#6b4a12', .8, .12), f: face('#ffffff', '#1a1206', .24, .2), r: rim('#fff6dd', '#1a1206', .62, .28) },
-    goldnight: { n: base('#fff2cf', '#000000', .13, .42), f: face('#fff2cf', '#080604', .24, .38), r: rim('#fff4d6', '#080604', .72, .42) },
-    midnight: { n: base('#bfe6ff', '#050a18', .15, .42), f: face('#dff6ff', '#0b1430', .2, .42), r: rim('#f0fbff', '#0b1430', .75, .45) },
-    chalk: {
+    gold: { n: pale('#ffffff', .07, .17), f: face(.085, .05), l: lip('#ffffff', .5, .07), r: rim('#ffffff', .45, .06), s: vein(.05, .06), o: orb('#ffffff', .6, .07), a: veil },
+    goldnight: { n: pale('#3a352b', .1, .24), f: face(.08, .1), l: lip('#fff4d6', .45, .1), r: rim('#fff4d6', .5, .12), s: vein(.05, .06), o: orb('#fffaf0', .65, .14), a: veil },
+    midnight: { n: pale('#24386e', .1, .26), f: face(.09, .1), l: lip('#e6f8ff', .55, .1), r: rim('#f0fbff', .55, .12), s: vein(.06, .05), o: orb('#ffffff', .75, .16), a: veil },
+    chalk: { n: pale('#34503f', .06, .16), a: veil,
       f: (d, id, c) => { const p = el('pattern', { id, width: 64, height: 64, patternUnits: 'userSpaceOnUse' }, d); el('rect', { width: 64, height: 64, fill: mix(c, K.card, .16) }, p); el('path', { d: SWEEP, stroke: mix(c, '#ffffff', .22), 'stroke-width': 2.2, 'stroke-opacity': .3, fill: 'none' }, p); el('path', { d: GRIT2, stroke: K.card, 'stroke-width': 1, 'stroke-opacity': .55, fill: 'none' }, p); },
       s: (d, id, c) => { const p = el('pattern', { id, width: 48, height: 48, patternUnits: 'userSpaceOnUse' }, d); el('rect', { width: 48, height: 48, fill: c }, p); el('path', { d: GRIT, stroke: K.card, 'stroke-width': .9, 'stroke-opacity': .62, 'stroke-linecap': 'round', fill: 'none' }, p); } },
-    paper: { n: base('#ffffff', '#7a5a24', .5, .13), f: (d, id, c) => { const p = el('pattern', { id, width: 7, height: 7, patternUnits: 'userSpaceOnUse' }, d); el('rect', { width: 7, height: 7, fill: c }, p); el('path', { d: 'M1.5 1.75h.01M5 5.25h.01', stroke: mix(c, K.card, .34), 'stroke-width': 1.7, 'stroke-linecap': 'round' }, p); }, r: rim('#fffaf0', '#1c1408', .5, .34) }
+    paper: { n: pale('#fffdf6', .08, .19), o: orb('#fff8e6', .4, .06), a: veil, f: (d, id, c) => { const p = el('pattern', { id, width: 7, height: 7, patternUnits: 'userSpaceOnUse' }, d); el('rect', { width: 7, height: 7, fill: c }, p); el('path', { d: 'M1.5 1.75h.01M5 5.25h.01', stroke: mix(c, K.card, .34), 'stroke-width': 1.7, 'stroke-linecap': 'round' }, p); }, r: rim('#fffaf0', .35, .07) }
   };
   const defsOf = s => { if (s.__lkd) return s.__lkd; let d = [...s.children].find(c => c.tagName === 'defs'); if (!d) { d = el('defs', {}); s.insertBefore(d, s.firstChild); } d.__ids = new Set(); return s.__lkd = d; };
-  const tex = (s, kind, c) => { const T = TEX[lk][kind]; if (!T || !/^#[0-9a-f]{6}$/.test(c)) return c; const id = 'lk' + kind + '-' + lk + '-' + c.slice(1), d = defsOf(s); if (!d.__ids.has(id)) { if (d.__ids.size > 24) return c; d.__ids.add(id); T(d, id, c); } return `url(#${id})`; };
+  const tex = (s, kind, c, e) => { const T = TEX[lk][kind]; if (!T || !/^#[0-9a-f]{6}$/.test(c)) return c; if (!/^#[0-9a-f]{6}$/.test(e || '')) e = ''; const id = 'lk' + kind + '-' + lk + '-' + c.slice(1) + e.slice(1), d = defsOf(s); if (!d.__ids.has(id)) { if (d.__ids.size > 40) return c; d.__ids.add(id); T(d, id, c, e, s); } return `url(#${id})`; };
 
   /* ---- 換裝 ---- */
   const TXT = /^(text|tspan)$/i, SOLID = /^(rect|circle|ellipse|path|polygon)$/, LINE = /^(path|line|polyline)$/, num = (e, a) => parseFloat(e.getAttribute(a)) || 0;
@@ -68,7 +84,7 @@
   const BADGE = { gold: ['#fbf3df', '#c39a4d', 1.8], goldnight: ['#2b251a', '#dcb872', 1.6], midnight: ['#12244a', '#62cfff', 2, '9 3.5'], chalk: ['#24372d', '#f6b1a6', 2.4], paper: ['#fdf3cf', '#2b5490', 2] };
   const badge = e => { const n = e.nextElementSibling, q = BADGE[lk], r = num(e, 'r'), c = e.getAttribute('fill'); if (r < 13 || r > 44 || !n || n.tagName !== 'text' || !/^\d{1,2}$/.test(n.textContent.trim()) || !c || c[0] !== '#' || chroma(c) > .05 || !(e.getAttribute('stroke') || '').startsWith('#') || chroma(e.getAttribute('stroke')) > .05) return; e.setAttribute('fill', q[0]); e.setAttribute('stroke', q[1]); e.setAttribute('stroke-width', q[2]); if (q[3] && !e.getAttribute('stroke-dasharray')) e.setAttribute('stroke-dasharray', q[3]); };
   function one(e, svg, st) { const t = e.tagName, tx = TXT.test(t), at = (a, r) => { const v = e.getAttribute(a); if (!v || v === 'none' || v[0] === 'u' || !/^(#|rgb|hsl)/i.test(v)) return ''; const n = tone(v, r); if (n !== v) e.setAttribute(a, n); return n; };
-    const lg = tx || !SOLID.test(t) || big(e), f = at('fill', tx ? 't' : lg ? 'f' : 's'); let s = '';   /* 箭頭頭、小圓點跟著線的顏色走，不當成色塊 */
+    const lgE = tx || !SOLID.test(t) || big(e), f = at('fill', tx ? 't' : lgE ? 'f' : 's'); let s = '';   /* 箭頭頭、小圓點跟著線的顏色走，不當成色塊 */
     if (tx) { const h = e.getAttribute('stroke'); if (h && h !== 'none' && h[0] !== 'u') { const v = parse(e.getAttribute('fill') || ''), l = v ? toLab(v[0], v[1], v[2])[0] : .5; if (toLab(...parse(K.card))[0] < .5 ? l > .5 : l < .9) e.setAttribute('stroke', K.card); }   /* 字的外框要跟卡片同色 */ if (lk === 'paper' && ![...e.children].some(c => /^tspan$/i.test(c.tagName)) && !e.style.fontFamily && DIGIT.test(e.textContent.trim())) e.style.fontFamily = 'KaTeX_Main,Georgia,serif'; }
     else { const g0 = e.getAttribute('stroke'); if (g0 && num(e, 'stroke-width') <= 1.6 && !f && faint(g0)) e.setAttribute('stroke', s = K.grid); else s = at('stroke', 's'); }
     if (t === 'rect' && K.rx !== 1 && e.getAttribute('rx') && svg) { const x = num(e, 'rx'); if (x > 1 && !e.getAttribute('data-knob')) e.setAttribute('rx', +(x * K.rx).toFixed(1)); }
@@ -78,20 +94,50 @@
     if (/^(animate|set)$/i.test(t) && /^(fill|stroke)$/.test(e.getAttribute('attributeName'))) for (const a of ['values', 'from', 'to']) { const v = e.getAttribute(a); if (v) e.setAttribute(a, v.split(';').map(x => /^\s*(#|rgb|hsl)/.test(x) ? tone(x.trim(), e.getAttribute('attributeName') === 'fill' ? (TXT.test(e.parentNode.tagName) ? 't' : 'f') : 's') : x).join(';')); }
     if (!svg || st.plain || tx) return;
     const anim = [...e.children].some(c => /^(fill|stroke)$/.test(c.getAttribute('attributeName') || ''));
-    if (f && !anim && lg && SOLID.test(t) && chroma(f) > .05 && (e.getAttribute('fill-opacity') || 1) > .5) { const u = tex(svg, 'f', f); if (u !== f) { e.setAttribute('data-f0', f); e.setAttribute('fill', u);
-      if (!s && !e.getAttribute('stroke') && t !== 'path' && EDGE[lk]) { const c = EDGE[lk](f), q = tex(svg, 'r', c); if (q !== c) e.setAttribute('data-s0', c); e.setAttribute('stroke', q); e.setAttribute('stroke-width', q !== c ? 1.6 : 1.2); } } }
-    /* 有底色的方塊、圓：外框換成金屬邊 */ if (s && !anim && t !== 'path' && lg && SOLID.test(t) && TEX[lk].r && e.getAttribute('fill') && e.getAttribute('fill') !== 'none' && !e.getAttribute('stroke-dasharray') && num(e, 'stroke-width') >= 1.4 && num(e, 'stroke-width') <= 7 && chroma(s) > .05) { const u = tex(svg, 'r', s); if (u !== s) { e.setAttribute('data-s0', s); e.setAttribute('stroke', u); } if (f && chroma(f) >= 0 && chroma(f) <= .05 && TEX[lk].n) { const v = tex(svg, 'n', f); if (v !== f) { e.setAttribute('data-f0', f); e.setAttribute('fill', v); } } return; }
+    /* 字的襯底：跟卡片同色，留一點透，卡片角落的色光才不會被切出一塊方的 */
+    if (t === 'rect' && f && !s && !anim && num(e, 'height') < 44 && !e.getAttribute('fill-opacity') && near(f)) { e.setAttribute('fill', K.card); e.setAttribute('fill-opacity', .8); return; }
+    const fo = e.getAttribute('fill-opacity') || 1, own = !!e.closest('[data-own],[data-loop],[data-late]'), put = (a, k, c, x) => { const u = tex(svg, k, c, x); if (u === c) return false; e.setAttribute(a === 'fill' ? 'data-f0' : 'data-s0', c); e.setAttribute(a, u); return true; };
+    if (f && !anim && lgE && SOLID.test(t) && chroma(f) > .05) {
+      if (fo > .5) { put('fill', 'f', f); if (!s && !e.getAttribute('stroke') && t !== 'path') { const T = TEX[lk]; if (T.l) { e.setAttribute('data-s0', f); e.setAttribute('stroke', tex(svg, 'l', f)); e.setAttribute('stroke-width', 1.4); } else { const c = EDGE[lk](f); e.setAttribute('stroke', c); e.setAttribute('stroke-width', 1.2); } } if (!own && (t !== 'path' || boxy(e)) && thick(e)) st.sh.push([e, f]); }
+      else if (fo > .08 && !own) put('fill', 'a', f); }
+    /* 小圓點：有光的小球（半透明的光圈不算） */
+    if (f && !anim && t === 'circle' && !lgE && num(e, 'r') >= 3 && chroma(f) > .05 && fo > .5) put('fill', 'o', f);
+    /* 有底色的方塊、圓：外框換成金屬邊，底帶一點邊的顏色 */
+    if (s && !anim && (t !== 'path' || boxy(e)) && lgE && SOLID.test(t) && TEX[lk].n && f && num(e, 'stroke-width') <= 7 && !e.getAttribute('stroke-dasharray')) { const cs = chroma(s), cf = chroma(f), v = parse(f), Lf = v ? toLab(v[0], v[1], v[2])[0] : 0, Lk = toLab(...parse(K.card))[0];
+      if (fo > .5 && cf >= 0 && cf <= .05 && Math.abs(Lf - Lk) < .16) { put('fill', 'n', f, cs > .05 ? s : TINT[lk]); if (!own && thick(e)) st.sh.push([e, cs > .05 ? s : TINT[lk]]); if (cs >= 0 && cs <= .05 && faintB(s)) e.setAttribute('stroke', mix(s, TINT[lk], .34)); }
+      if (cs > .05 && num(e, 'stroke-width') >= 1.2 && TEX[lk].r) put('stroke', 'r', s); return; }
     const w = num(e, 'stroke-width'); if (!s || anim || !LINE.test(t) || w < 1.8 || chroma(s) < 0) return;
-    if (lk === 'chalk') { const u = tex(svg, 's', s); if (u !== s) { e.setAttribute('data-s0', s); e.setAttribute('stroke', u); } if (!e.getAttribute('stroke-linecap')) e.setAttribute('stroke-linecap', 'round'); }
-    else if (lk === 'paper') { if (!e.getAttribute('stroke-linecap') && !e.getAttribute('stroke-dasharray')) e.setAttribute('stroke-linecap', 'round'); }
-    else if (lk === 'midnight' && w >= 2.2 && w <= 7 && chroma(s) > .05 && !f && !e.getAttribute('data-k') && !e.id && !e.children.length && st.glow < 14 && !e.closest('[data-loop]')) { st.glow++; st.add.push([e, s, w]); } }
+    if (lk === 'chalk') { put('stroke', 's', s); if (!e.getAttribute('stroke-linecap')) e.setAttribute('stroke-linecap', 'round'); }
+    else { if (lk === 'paper' && !e.getAttribute('stroke-linecap') && !e.getAttribute('stroke-dasharray')) e.setAttribute('stroke-linecap', 'round');
+      if (chroma(s) > .05 && !f && !e.getAttribute('stroke-dasharray')) { const live = e.closest('[data-live]'); if (TEX[lk].s && (live ? /^(cu|da)/.test(e.getAttribute('data-q') || '') : bent(e))) put('stroke', 's', s); if (w >= 2.2 && w <= 7 && !own) st.glow.push([e, s, w]); } } }
+  /* 曲線才換色；直線、箭頭桿留單色，箭頭頭才接得上 */
+  const bent = e => { const d = e.getAttribute('d') || e.getAttribute('points') || ''; return d.length > 60 && (/[CQSAcqsa]/.test(d) || (d.match(/-?\d*\.?\d+/g) || []).length > 14); };
+  const near = c => { const v = parse(c), k = parse(K.card); return v && v[3] > .5 && Math.abs(v[0] - k[0]) + Math.abs(v[1] - k[1]) + Math.abs(v[2] - k[2]) < 34; };
+  /* 太扁的、半透明的不加影子 */
+  const thick = e => !(+(e.getAttribute('opacity') || 1) < .95) && (e.tagName !== 'rect' || num(e, 'height') >= 14 && num(e, 'width') >= 14);
+  /* 直線圍成的一塊（梯形、階梯）也當方塊 */
+  const boxy = e => { const d = e.getAttribute('d') || ''; return d.length < 160 && /z\s*$/i.test(d) && (d.match(/m/gi) || []).length === 1; };
+  const faintB = c => { const v = parse(c); return v && toLab(v[0], v[1], v[2])[0] > .3; };
+  /* 沒有顏色的方塊帶一點這個色 */
+  const TINT = { gold: '#5b7fd4', goldnight: '#d6ae62', midnight: '#5fb4ff', chalk: '#cfe6c8', paper: '#4a6fae' };
+  const GLOW = { /* [粗幾倍, 多濃, 往下幾點]；淺色底是影子（發光會像螢光筆），深色底才發光 */ gold: [[2.3, .07, 4], [1.25, .13, 3]], goldnight: [[3.6, .13]], midnight: [[2.6, .16], [5, .08]], paper: [[2, .07, 3], [1.2, .11, 2.5]] }, SHADE = { gold: [[3, 4, .1], [6, 9, .055]], goldnight: [[3, 4, .34], [6, 9, .2]], midnight: [[0, 5, .14], [0, 12, .07]], paper: [[2, 3, .1], [5, 7, .05]] };
+  /* 光和影子照抄本尊的一切變化 */
+  const SKIP = /^(id|class|data-.*|marker-.*|stroke|fill|stroke-width|stroke-opacity|fill-opacity|filter)$/;
+  function shadow(e, set, dy) { const g = e.cloneNode(true); [...g.attributes].forEach(a => { if (/^(id|class|data-.*|marker-.*)$/.test(a.name)) g.removeAttribute(a.name); }); [...g.children].forEach(c => { c.removeAttribute('id'); if (/^(fill|stroke|stroke-width)$/.test(c.getAttribute('attributeName') || '')) c.remove(); });
+    for (const k in set) g.setAttribute(k, set[k]); for (const k of ['data-glow', 'data-own', 'data-noink', 'aria-hidden']) g.setAttribute(k, k === 'aria-hidden' ? 'true' : 1); const tf = () => { const t = e.getAttribute('transform'); if (dy || t) g.setAttribute('transform', (dy ? `translate(0,${dy})` : '') + (t || '')); }; tf(); e.parentNode.insertBefore(g, e);
+    new MutationObserver(L => { for (const m of L) { const n = m.attributeName; if (n === 'transform') tf(); else if (!SKIP.test(n)) { const v = e.getAttribute(n); if (v == null) g.removeAttribute(n); else if (g.getAttribute(n) !== v) g.setAttribute(n, v); } } }).observe(e, { attributes: true }); }
   const EDGE = { gold: f => mix(f, '#5a3f10', .3), goldnight: f => mix(f, '#f0d79c', .3), midnight: f => mix(f, '#c8f0ff', .45), chalk: f => mix(f, '#ffffff', .45), paper: f => mix(f, '#1c1408', .38) };
-  function walk(e, svg, st) { if (e.nodeType !== 1) return; const c = e.classList, t = e.tagName; if (c && (c.contains('realc') || c.contains('artc') || c.contains('kinph') || c.contains('kinhost') || c.contains('katex'))) { if (c.contains('katex') && e.style.color) one(e, null, st); return; }
+  /* 真實顏色的圖（realc）：顏色有意義，不換色也不轉色相，只加上緣亮、下緣沉的光影 */
+  const REAL = { f: (d, id, c) => lg(d, id, .4, 1, [[0, jewel(c, .001, .065)], [.5, c], [1, jewel(c, -.001, -.055)]]), o: (d, id, c) => { const g = el('radialGradient', { id, cx: .5, cy: .5, r: .58, fx: .34, fy: .28 }, d); [[0, mix(c, '#ffffff', .5)], [.35, jewel(c, .001, .04)], [.75, c], [1, jewel(c, -.001, -.07)]].forEach(([o, q]) => el('stop', { offset: o, 'stop-color': q }, g)); } };
+  function real(r) { const n = [...r.querySelectorAll('rect,circle,ellipse,polygon')]; if (n.length > 160) return; const same = {}; n.forEach(e => { const k = e.getAttribute('width') + '|' + e.getAttribute('height'); if (e.tagName === 'rect') same[k] = (same[k] || 0) + 1; }); for (const e of n) { if (e.tagName === 'rect' && same[e.getAttribute('width') + '|' + e.getAttribute('height')] > 24 /* 棋盤那種鋪滿的格子 */ || num(e, 'r') > 60) continue; const c = e.getAttribute('fill'), t = e.tagName, w = t === 'rect' ? num(e, 'width') : 0, h = t === 'rect' ? num(e, 'height') : 0; if (!/^#[0-9a-f]{6}$/i.test(c || '') || e.closest('defs,marker,mask,clipPath,pattern,[data-loop],[data-late]') || (e.getAttribute('fill-opacity') || 1) < .7 || [...e.children].some(k => k.getAttribute('attributeName') === 'fill')) continue; const v = parse(c), L = toLab(v[0], v[1], v[2])[0]; if (L < .22 || L > .97 || t === 'rect' && (w < 14 || h < 10 || w * h > 90000) || t === 'polygon' && !big(e)) continue;
+    const s = e.ownerSVGElement, k = t === 'circle' && num(e, 'r') < 16 ? 'o' : 'f', id = 'lkR' + k + c.slice(1).toLowerCase(), d = s && defsOf(s); if (!d || num(e, 'r') && num(e, 'r') < 3) continue; if (!d.__ids.has(id)) { if (d.__ids.size > 40) return; d.__ids.add(id); REAL[k](d, id, c.toLowerCase()); } e.setAttribute('data-f0', c); e.setAttribute('fill', `url(#${id})`); } }
+  function walk(e, svg, st) { if (e.nodeType !== 1) return; const c = e.classList, t = e.tagName; if (c && (c.contains('realc') || c.contains('artc') || c.contains('kinph') || c.contains('kinhost') || c.contains('katex'))) { if (c.contains('katex') && e.style.color) one(e, null, st); if (c.contains('realc')) real(e); return; }
     if (/^(img|image|video|canvas|mask|clipPath)$/i.test(t)) return; if (t === 'svg' && !svg) svg = e;
     if (t === 'defs' || t === 'marker' || t === 'pattern') { const p = st.plain; st.plain = true; one(e, svg, st); [...e.children].forEach(k => walk(k, svg, st)); st.plain = p; return; }
     one(e, svg, st); for (let k = e.firstElementChild; k; k = k.nextElementSibling) walk(k, svg, st); }
-  function dress(n) { if (!lk || !n || n.nodeType !== 1) return n; try { const st = { plain: false, glow: 0, add: [] }; walk(n, n.ownerSVGElement || null, st);
-    for (const [e, s, w] of st.add) { const g = e.cloneNode(false); g.removeAttribute('marker-end'); g.removeAttribute('marker-start'); g.setAttribute('stroke', s); g.setAttribute('stroke-width', w * 2.9); g.setAttribute('stroke-opacity', .17); g.setAttribute('data-noink', 1); g.setAttribute('aria-hidden', 'true'); if (!g.getAttribute('stroke-linecap')) g.setAttribute('stroke-linecap', 'round'); e.parentNode.insertBefore(g, e); }
+  function dress(n) { if (!lk || !n || n.nodeType !== 1) return n; try { const st = { plain: false, glow: [], sh: [] }; walk(n, n.ownerSVGElement || null, st);
+    if (st.glow.length <= 14) for (const [e, s, w] of st.glow) for (const [k, o, dy] of GLOW[lk] || []) shadow(e, { stroke: s, 'stroke-width': +(w * k).toFixed(1), 'stroke-opacity': o, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, dy || 0);
+    const Q = SHADE[lk]; if (Q && st.sh.length <= 16) for (const [e, c] of st.sh) for (const Q1 of [...Q].reverse()) { const k = lk === 'goldnight' ? '#000000' : jewel(c, -.6, -.06); shadow(e, { fill: k, stroke: k, 'stroke-width': Q1[1], 'fill-opacity': Q1[2], 'stroke-opacity': Q1[2], 'stroke-linejoin': 'round' }, Q1[0]); }
   } catch (x) { console.warn('[look]', x); } return n; }
   SB.dress = dress; SB.inkOf = (e, a) => e.getAttribute(a === 'fill' ? 'data-f0' : 'data-s0') || e.getAttribute(a) || '';
   const skin0 = SB.skin; SB.skin = n => dress(skin0 ? skin0(n) : n);
@@ -111,14 +157,17 @@
   /* 金屬圖卡：ring＝環形金屬漸層（和主按鈕同一圈）、halo＝外圈細環、glare＝上緣的光、core＝卡片底、plate／on＝小標題名牌的底和字。
      底色要接近 LK.card（字的白邊用那個顏色）；全部是靜態底圖，沒有模糊、沒有動畫 */
   const MET = {
-    gold: { core: '#fefdf9', ring: '#8d6a2c,#e9cf95 9%,#fff3d2 15%,#d2ac62 24%,#a07a35 38%,#d9b873 50%,#fdeec7 60%,#c59c4e 70%,#94702f 84%,#8d6a2c', halo: 'rgba(176,138,66,.36)', glare: 'rgba(236,206,138,.2)', glint: '#fffaf0', plate: 'linear-gradient(180deg,#2d2921,#131210)', on: '#f4e0b2', r: 18, sh: '0 16px 28px -20px rgba(32,24,8,.4)' },
-    goldnight: { core: 'linear-gradient(180deg,#1f1c18,#191714)', ring: '#6f5321,#e9cf95 9%,#fff3d2 15%,#d2ac62 24%,#6f5321 38%,#c9a861 50%,#fdeec7 60%,#b48a3c 70%,#5e461b 84%,#6f5321', halo: 'rgba(224,194,130,.3)', glare: 'rgba(240,218,168,.13)', glint: '#fff8e6', plate: 'linear-gradient(180deg,#2b2821,#0c0b0a)', on: '#f4e0b2', r: 18, sh: '0 16px 28px -20px #000' },
-    midnight: { core: 'linear-gradient(180deg,#132045,#0f1a36)', ring: '#2d6fd0,#9fe6ff 12%,#e3f8ff 17%,#5fbfff 30%,#2a63c4 45%,#7fd8ff 58%,#d6f4ff 64%,#4a93ff 78%,#2d6fd0', halo: 'rgba(98,207,255,.36)', glare: 'rgba(98,180,255,.2)', glint: '#ffffff', plate: 'linear-gradient(180deg,#16244c,#070d20)', on: '#a9e4ff', r: 18, sh: '0 0 22px -4px rgba(74,160,255,.32)' },
-    chalk: { core: '#24372d', ring: '#7d857f,#e4e9e4 10%,#ffffff 15%,#b3bbb5 26%,#747c76 40%,#c6cdc7 52%,#f7faf7 61%,#a2aaa4 74%,#6c746e 87%,#7d857f', halo: 'rgba(246,177,166,.42)', glare: 'rgba(241,245,236,.075)', glint: '#ffffff', plate: 'linear-gradient(180deg,#2b4035,#131d17)', on: '#f8c4bb', r: 12, bw: 3, sh: '0 14px 26px -20px rgba(0,0,0,.8)' },   /* 黑板的鋁框 */
-    paper: { core: '#fcf6e8', ring: '#7a5a24,#dcc08a 11%,#fff4d4 16%,#c29a50 28%,#7a5a24 43%,#cfae6d 55%,#f8e7bf 63%,#ae8640 76%,#6d4f1e 89%,#7a5a24', halo: 'rgba(43,84,144,.3)', glare: 'rgba(255,255,255,.55)', glint: '#fffdf5', plate: 'linear-gradient(180deg,#34609f,#1c3c6d)', on: '#fdf7e8', r: 9, sh: '0 14px 24px -18px rgba(84,58,20,.6)', ex: 'linear-gradient(225deg,rgba(214,194,152,0) 11px,rgba(140,108,56,.4) 11.500px,#f0e4c8 12.5px,#fbf3de 17px,rgba(251,243,222,0) 17.500px) 100% 0/26px 26px no-repeat padding-box,' }   /* 黃銅包邊，保留摺角 */
+    gold: { a1: 'rgba(86,140,240,.13)', a2: 'rgba(255,158,92,.14)', core: '#fefdf9', ring: '#8d6a2c,#e9cf95 9%,#fff3d2 15%,#d2ac62 24%,#a07a35 38%,#d9b873 50%,#fdeec7 60%,#c59c4e 70%,#94702f 84%,#8d6a2c', halo: 'rgba(176,138,66,.36)', glare: 'rgba(236,206,138,.2)', glint: '#fffaf0', plate: 'linear-gradient(180deg,#2d2921,#131210)', on: '#f4e0b2', r: 18, sh: '0 16px 28px -20px rgba(32,24,8,.4)' },
+    goldnight: { a1: 'rgba(96,110,220,.13)', a2: 'rgba(226,158,70,.13)', core: 'linear-gradient(180deg,#1f1c18,#191714)', ring: '#6f5321,#e9cf95 9%,#fff3d2 15%,#d2ac62 24%,#6f5321 38%,#c9a861 50%,#fdeec7 60%,#b48a3c 70%,#5e461b 84%,#6f5321', halo: 'rgba(224,194,130,.3)', glare: 'rgba(240,218,168,.13)', glint: '#fff8e6', plate: 'linear-gradient(180deg,#2b2821,#0c0b0a)', on: '#f4e0b2', r: 18, sh: '0 16px 28px -20px #000' },
+    midnight: { a1: 'rgba(140,84,255,.2)', a2: 'rgba(40,190,255,.15)', core: 'linear-gradient(180deg,#132045,#0f1a36)', ring: '#2d6fd0,#9fe6ff 12%,#e3f8ff 17%,#5fbfff 30%,#2a63c4 45%,#7fd8ff 58%,#d6f4ff 64%,#4a93ff 78%,#2d6fd0', halo: 'rgba(98,207,255,.36)', glare: 'rgba(98,180,255,.2)', glint: '#ffffff', plate: 'linear-gradient(180deg,#16244c,#070d20)', on: '#a9e4ff', r: 18, sh: '0 0 22px -4px rgba(74,160,255,.32)' },
+    chalk: { a1: 'rgba(120,190,220,.09)', a2: 'rgba(246,200,130,.09)', core: '#24372d', ring: '#7d857f,#e4e9e4 10%,#ffffff 15%,#b3bbb5 26%,#747c76 40%,#c6cdc7 52%,#f7faf7 61%,#a2aaa4 74%,#6c746e 87%,#7d857f', halo: 'rgba(246,177,166,.42)', glare: 'rgba(241,245,236,.075)', glint: '#ffffff', plate: 'linear-gradient(180deg,#2b4035,#131d17)', on: '#f8c4bb', r: 12, bw: 3, sh: '0 14px 26px -20px rgba(0,0,0,.8)' },   /* 黑板的鋁框 */
+    paper: { a1: 'rgba(70,120,190,.1)', a2: 'rgba(222,120,70,.12)', core: '#fcf6e8', ring: '#7a5a24,#dcc08a 11%,#fff4d4 16%,#c29a50 28%,#7a5a24 43%,#cfae6d 55%,#f8e7bf 63%,#ae8640 76%,#6d4f1e 89%,#7a5a24', halo: 'rgba(43,84,144,.3)', glare: 'rgba(255,255,255,.55)', glint: '#fffdf5', plate: 'linear-gradient(180deg,#34609f,#1c3c6d)', on: '#fdf7e8', r: 9, sh: '0 14px 24px -18px rgba(84,58,20,.6)', ex: 'linear-gradient(225deg,rgba(214,194,152,0) 11px,rgba(140,108,56,.4) 11.500px,#f0e4c8 12.5px,#fbf3de 17px,rgba(251,243,222,0) 17.500px) 100% 0/26px 26px no-repeat padding-box,' }   /* 黃銅包邊，保留摺角 */
   };
   const cg = c => `conic-gradient(from 215deg,${c}) border-box`, solid = c => (/gradient/.test(c) ? c : `linear-gradient(${c},${c})`);
-  const card = k => { const m = MET[k], b = m.bw || 2; return P(k) + `.panel:not(.bare){border:${b}px solid transparent!important;border-image:none!important;border-radius:${m.r}px!important;outline:1px solid ${m.halo};outline-offset:3.500px;box-shadow:${m.sh}!important;background:linear-gradient(90deg,transparent,${m.glint} 50%,transparent) 24% 0/130px ${b}px no-repeat border-box,radial-gradient(50% 100% at 50% 0,${m.glare},transparent) 50% 0/84% 84px no-repeat padding-box,${m.ex || ''}${solid(m.core)} padding-box,${cg(m.ring)}!important}` +
+  /* 底卡的顏色：左下和右上各帶一點色，直接調進底色，只鋪一層。疊兩層圓形漸層時，圖每動一格就要整張重算，換圖的格數少一成多 */
+  const over = (rgba, c) => { const a = rgba.match(/[\d.]+/g).map(Number); return mix(c, '#' + a.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), a[3]); };
+  const face2 = m => { const h = m.core.match(/#[0-9a-f]{6}/gi), lo = h[h.length - 1], hi = h[0], md = h.length > 1 ? mix(lo, hi, .5) : lo; return `linear-gradient(to top right,${over(m.a1, lo)},${over(m.a1.replace(/[\d.]+\)$/, v => parseFloat(v) * .35 + ')'), md)} 22%,${md} 45%,${md} 58%,${over(m.a2.replace(/[\d.]+\)$/, v => parseFloat(v) * .35 + ')'), md)} 80%,${over(m.a2, hi)})`; };
+  const card = k => { const m = MET[k], b = m.bw || 2; return P(k) + `.panel:not(.bare){border:${b}px solid transparent!important;border-image:none!important;border-radius:${m.r}px!important;outline:1px solid ${m.halo};outline-offset:3.500px;box-shadow:${m.sh}!important;background:linear-gradient(90deg,transparent,${m.glint} 50%,transparent) 24% 0/130px ${b}px no-repeat border-box,radial-gradient(50% 100% at 50% 0,${m.glare},transparent) 50% 0/84% 84px no-repeat padding-box,${m.ex || ''}${face2(m)} padding-box,${cg(m.ring)}!important}` +
     P(k) + '.panel.zoom.zoom{outline:none}' +
     /* 小標題：騎在卡片上緣的金屬名牌，做法和主按鈕一樣。以前是貼著卡片外面的一行灰字，和上面的標題擠成一團 */
     P(k) + `.panel .cap{left:20px!important;top:-20px!important;box-sizing:border-box;height:34px;max-width:calc(100% - 40px);padding:0 16px!important;line-height:30.500px;border:1.75px solid transparent;border-radius:17px;overflow:hidden;text-overflow:ellipsis;font-size:18px!important;font-weight:600;letter-spacing:.02em;color:${m.on}!important;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 46%) padding-box,${m.plate} padding-box,${cg(m.ring)}!important;box-shadow:0 0 0 2.500px ${LK[k].card},0 0 0 3.500px ${m.halo}!important}`; };
@@ -142,6 +191,8 @@
   tab('midnight', { tl: 'rgba(98,207,255,.3)', tk: '#62cfff', th: 'linear-gradient(180deg,#24396f,#182853 49%,#132148 51%,#1b2c5c)', thc: '#a9e4ff', tt: '#182a57', tz: '#15234a', tb: 'linear-gradient(180deg,#3a7be0,#2456ab)', tbc: '#ffffff' });
   tab('chalk', { tl: 'rgba(241,245,236,.38)', tk: '#f6b1a6', th: 'linear-gradient(180deg,#3a5145,#2c4236 49%,#263a30 51%,#30473b)', tt: '#2e463a', tz: '#2a4034', tb: '#e9eee4', tbc: '#24372d' });
   tab('paper', { tl: '#cbb888', tk: '#34609f', th: 'linear-gradient(180deg,#fdf6e2,#efe0ba 49%,#e8d6a8 51%,#f4e8c8)', tt: '#f3e7c9', tz: '#f6ecd4', tb: 'linear-gradient(180deg,#34609f,#1f4279)', tbc: '#fdf7e8' });
+  /* 光、影子：換圖變形的時候先不見，變完再淡入 */
+  { const c = document.createElement('style'); c.textContent = '@keyframes lkGl{from{opacity:0}}[data-glow]{animation:lkGl .7s ease-out;pointer-events:none}.panel:has([data-flow]) [data-glow]{animation:none;opacity:0!important}'; document.head.appendChild(c); }
   let sh = null;
   const read = () => { const q = /[?&]look=(\w+)/.exec(location.search); if (q) return q[1]; try { const p = window.parent !== window && window.parent.document.documentElement; if (!p) return ''; const d = p.dataset.lk; if (d) return LK[d] ? d : ''; return p.classList.contains('gd') ? (p.classList.contains('gdK') ? 'goldnight' : 'gold') : ''; } catch (e) { return ''; } };
   function look(k) { k = LK[k] ? k : ''; if (k === lk) return; lk = k; K = LK[k]; CA.clear(); if (k) H.dataset.lk = k; else delete H.dataset.lk; if (!sh) { sh = document.createElement('style'); sh.id = 'lkCard'; document.head.appendChild(sh); } sh.textContent = (SHEET[k] || '') + ask(k); askDef(k); SB.themeApply && SB.themeApply(); }
