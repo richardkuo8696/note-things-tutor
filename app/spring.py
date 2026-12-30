@@ -49,8 +49,20 @@ def _body(b, js_skip):
     return ''.join(out) + b[i:]
 
 
+# 12/30 Richard：「不用有那種彈跳的效果，看起來就很廉價，而是所有內容都是以最有質感的動畫來做的」
+# → 最後不管哪一段（連 SKIP 的按鍵、開場引導也算），會衝過頭的曲線一律換成 SPRING（只換曲線、不動時間）；先放大過頭再縮回來的進場，改成直接長到定位
+POP = (('nlPop', '1.14', '1'), ('nqToolPop', '1.14', '1'), ('v15pop', '1.15', '1'), ('nqGulp', '1.12', '1.04'))
+
+
+def calm(h):
+    h = CB.sub(lambda m: SPRING if not (0 <= float(m[2]) <= 1 and 0 <= float(m[4]) <= 1) else m[0], h)
+    for n, a, b in POP:
+        h = re.sub(r'(@keyframes %s\{(?:[^{}]*\{[^{}]*\})*?[^{}]*\{[^{}]*scale\()%s\)' % (n, re.escape(a)), lambda m: m[1] + b + ')', h)
+    return h
+
+
 def one(h):
     def tag(m):
         k = re.search(r'\bid="?([\w-]+)', m[2])
         return m[0] if k and k[1] in SKIP else '<%s%s>%s</%s>' % (m[1], m[2], _body(m[3], 'window.__main=' in m[3]), m[1])
-    return re.sub(r'<(script|style)([^>]*)>(.*?)</\1>', tag, h, flags=re.S)
+    return calm(re.sub(r'<(script|style)([^>]*)>(.*?)</\1>', tag, h, flags=re.S))
