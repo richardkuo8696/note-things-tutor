@@ -88,7 +88,7 @@
       vec2 e=vec2(.6,0.),g=vec2(map(p+e.xy)-map(p-e.xy),map(p+e.yx)-map(p-e.yx));g=length(g)>1e-4?normalize(g):vec2(0.);
       float b=19.,x=clamp(-d/b,0.,1.),u=1.-x,m=bend(u,b,17.),l=mix(1.5,.0,smoothstep(.1,.7,u));
       vec4 c;if(m>.4){vec4 r=take(p-g*m*.93,l),q=take(p-g*m,l),z=take(p-g*m*1.07,l);c=vec4(r.r,q.g,z.b,max(max(r.a,q.a),z.a));}else c=take(p,l);
-      c*=mix(mix(.42,.8,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.52,.12,smoothstep(.1,.8,u)),mix(.42,.14,smoothstep(.1,.8,u)),dark);vec3 k=tint;
+      c*=mix(mix(.42,.8,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.34,.08,smoothstep(.1,.8,u)),mix(.30,.12,smoothstep(.1,.8,u)),dark);vec3 k=tint;
       k=mix(k,pri*(mix(1.04,.95,smoothstep(-24.,24.,p.y-R[0].y))*mix(.92,1.12,L)),pr);t=mix(t,mix(.74,.56,smoothstep(.2,.95,u)),pr);
       vec3 col=c.rgb*(1.-t)+k*t;float a=c.a*(1.-t)+t;
       /* 邊：先一圈極細的暗，再一道亮，兩個疊起來才像有厚度 */
@@ -110,7 +110,7 @@
   function tone() { const s = getComputedStyle(H), dk = H.classList.contains('gdK') ? 1 : 0, look = H.dataset.lk || ''; let p = look === 'paper' ? hex('#b8452f') : look ? hex(s.getPropertyValue('--gdLn')) : dk ? hex('#d9b873') : hex('#b98d3c'); const lu = p[0] * .3 + p[1] * .59 + p[2] * .11; H.style.setProperty('--lqOn', lu > .64 ? '#1c1710' : '#ffffff'); H.style.setProperty('--lqP', `rgb(${p.map(v => Math.round(v * 255))})`); const pn = hex(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')); C = { key: H.className + look, dk, pri: p, tint: dk ? pn.map(v => v * .8 + .05) : pn.map(v => mix(v, 1, .7)), ink: hex(dk ? '#e9e3d6' : '#26231d') }; }
   /* 量按鍵：只有會動的那一小段時間才量。大小用版面的，不用縮放後的 */
   function read() {
-    let lo = 1e9; const vh = innerHeight; SET.forEach((ids, gi) => { const b = []; for (const id of ids) { const e = get(id); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (r.bottom < vh - 230 || r.top > vh || e.offsetWidth > 420) continue; let o = 1; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden') { o = 0; break; } if (q !== e || id !== 'vbtn' || +c.opacity < .3) o *= +c.opacity; } if (o < .02) continue;
+    let lo = 1e9; const vh = innerHeight, qp = document.body.classList.contains('quiet') && $('qPanel'), Q0 = qp && qp.offsetWidth ? qp.getBoundingClientRect() : null; SET.forEach((ids, gi) => { const b = []; for (const id of ids) { const e = get(id); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (r.bottom < vh - 230 || r.top > vh || e.offsetWidth > 420) continue; if (Q0 && r.top > Q0.top - 4 && r.left > Q0.left && r.right < Q0.right) continue;   /* 打字面板是透的，後面那顆不要畫出來 */ let o = 1; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden') { o = 0; break; } if (q !== e || id !== 'vbtn' || +c.opacity < .3) o *= +c.opacity; } if (o < .02) continue;
         const main = id === 'vbtn' ? 1 : (id === 'nttBtn' && e.classList.contains('on')) || (id === 'mxMicP' && document.body.classList.contains('mxMicPaused')) ? 1 : 0; b.push({ id, x: r.left + r.width / 2, y: r.top + r.height / 2, w: e.offsetWidth / 2, h: e.offsetHeight / 2, o, main }); lo = Math.min(lo, r.top); }
       G[gi].to = b; });
     return lo;
