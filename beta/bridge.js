@@ -1189,8 +1189,8 @@ class TriLive extends EventTarget {
   hush() { clearTimeout(this.voTm); this.voSaid = false; this.hangCut(); if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
   startTurn(o) { if (this.readyState !== 1) return; if (this.noteOpen && /學生|打字/.test(o.why || '') && !o.spec) { this.noteOpen = false; try { const c = document.getElementById('clov'); if (c && c.classList.contains('show')) document.getElementById('clovX').click(); } catch (e) {} }   /* 用說的打開的筆記蓋在畫板上：你一接著說就收起來 */
     this.lastWhy = o.why || ''; clearTimeout(this.contTm); if (this.cont && /學生|打字/.test(o.why || '')) { this.cont.n = 0; this.cont.nudges = 0; this.cont.empty = 0; this.cont.idle = 0; } if (this.turn && !this.turn.over) this.interrupt('新回合');
-    const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
-      wait: {}, later: [], marks: [], why: o.why || '', aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false };
+    const T = this.turn = { id: Date.now(), at: now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
+      wait: {}, later: [], marks: [], why: o.why || '', aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false }; this.tl = (this.tl || []).concat(T).slice(-8);
     const out = (a, al) => {
         /* 話等圖：第一張圖還沒上板，聲音先收著；從第一段聲音算起最多等 1 秒 */
         const g = T.gate; if (g && !g.open) { if (!g.buf.length) g.timer = setTimeout(() => g.release('等圖 1 秒到，先開口'), +LS.get('beta_waitdraw', '1000') || 1000); g.buf.push(() => this.playAudio(T, a, al)); return; }
@@ -1540,7 +1540,7 @@ class TriLive extends EventTarget {
   /* 每秒記一次「念到哪」，App 突然被關掉時靠它改回來（resume.js live） */
   heardTick() { const R = window.__mixResume; if (!R || !R.live) return; const T = this.turn, pn = MSYNC() ? this.playingNar(T) : null; if (!pn) return R.live(null); const X = this.turnOf(pn, T), nl = X.narList || [], hd = nl.slice(0, nl.indexOf(pn) + 1).map(x => this.heardOf(x)).join('').trim(), more = ((pn.ackText || '') + pn.frames.join('')).slice(this.heardOf(pn).length).trim();
     if (!more && X.over && X === T) return R.live(null); const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); R.live(Object.assign({ id: X.id, why: X.why, heard: hd, hist: G.hist }, window.__mixHeard ? window.__mixHeard(pn.id, k) : {})); }
-  interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); this.cutMore = false; if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { { const c = Math.max(0, pn.cur), F = pn.frames, a = pn.ack0 ? '' : String(F[c] || '').trim(); this.cutSay = a ? { t: now(), say: (a.length < 12 && c > 0 && c < F.length - 1 ? String(F[c - 1] || '').trim() : '') + a, ask: pn.ask && c >= F.length - 1 ? String(this.turnOf(pn, T).askTxt || '').trim() : '' } : null; } this.cutMore = !this.turnOf(pn, T).over || !!((pn.ackText || '') + pn.frames.join('')).slice(this.heardOf(pn).length).trim(); const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
+  interrupt(why) { const T = this.turn, wasHeld = !!this.held; if (T && T.hm == null) T.hm = this.heardMs(T); this.cutAt = now(); this.cutMore = false; if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { { const c = Math.max(0, pn.cur), F = pn.frames, a = pn.ack0 ? '' : String(F[c] || '').trim(); this.cutSay = a ? { t: now(), say: (a.length < 12 && c > 0 && c < F.length - 1 ? String(F[c - 1] || '').trim() : '') + a, ask: pn.ask && c >= F.length - 1 ? String(this.turnOf(pn, T).askTxt || '').trim() : '' } : null; } this.cutMore = !this.turnOf(pn, T).over || !!((pn.ackText || '') + pn.frames.join('')).slice(this.heardOf(pn).length).trim(); const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
       if (T.over || (T.llmDone && !T.pendUses && !(T.fdSync && !T.fdAdded))) { const l = lastMsg(); /* 還在合成聲音（T.over 之前）就被打斷也要註明。只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
         const hd = this.heardOf(pn), more = ((pn.ackText || '') + pn.frames.join('')).slice(hd.length).trim(), left = this.playEnd - now(), tl = hd.length > 60 ? hd.slice(-60).replace(/^[^，。！？,!?]*[，。！？,!?]/, '') || hd.slice(-60) : hd;
@@ -1576,8 +1576,13 @@ class TriLive extends EventTarget {
       if (!more) return; try { window.__mixCutSegs && window.__mixCutSegs(pn.id, pn.ack0 ? pn.cur : Math.max(0, pn.cur)); } catch (e) {}
       if (X.over) { R && R.cut(hd, X.id, '學生就掛斷了'); const l = lastMsg(), tl = hd.length > 60 ? hd.slice(-60) : hd; if (l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: '（學生只聽到「' + tl + '」就掛斷了，後面還沒聽到。）' }]); }
       else if (hd && R) R.turn({ id: X.id, why: X.why, spoken: hd + '（講到這裡學生就掛斷了）' }, G.hist); } catch (e) { Log.add('接續', '掛斷時記進度：' + (e.message || e)); } }
-  abortTurn() { try { window.__mixWait && window.__mixWait(0); } catch (e) {} const T = this.turn; if (T && !T.over) { this.specOff(T); T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
+  abortTurn() { try { window.__mixWait && window.__mixWait(0); } catch (e) {} const T = this.turn; if (T && !T.over && T.hm == null) T.hm = this.heardMs(T); if (T && !T.over) { this.specOff(T); T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
   /* 這回合停了（暫停、打斷、下課）：還沒確認的搶先也要一起取消。以前計時器 2.5 秒後照樣把要求送出去，多付一次，而且用不配語音的說明、整份快取重存（12/26） */
+  /* 12/30 真課：他說「教我聯立方程」，老師剛開口他就補「用矩陣的方式教」；前一句的回答他幾乎沒聽到，記錄裡就不算數，
+     老師只拿後半句去想，套回更早的主題（邏輯閘）。記下每一回合實際播了多久：播不到 6 秒就算還沒回答，連同這一句一起交給老師（mix-voice msUn） */
+  heardMs(T) { return T.a0 ? Math.max(0, now() - T.a0) : 0; }
+  unans(t) { const L = this.tl || [], o = []; for (let i = L.length - 1; i >= 0; i--) { const T = L[i]; if (T === this.turn) continue; if (T.hm == null || T.hm >= 6000 || now() - T.at > 60000) break; const u = String(T.utt || '').trim(); if (!T.unconf && u && !o.some(x => norm(x).includes(norm(u)))) o.unshift(u); }
+    const c = norm(t || (this.turn && this.turn.utt) || ''); return o.filter(u => !c.includes(norm(u))).slice(-3); }
   specOff(T) { if (!T.spec) return; T.spec = null; if (T.pre) try { window.__mixPre.drop(); } catch (e) {} }
 }
 TriLive.CONNECTING = 0; TriLive.OPEN = 1; TriLive.CLOSING = 2; TriLive.CLOSED = 3;
