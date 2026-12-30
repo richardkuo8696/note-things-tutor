@@ -509,7 +509,7 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
      只要接一條慢到一秒多，後面排隊的就超過 5 秒被當成失敗，全部一起丟掉、一起重來，越重試越接不上。
      現在：念完一段的連線留著給下一段用（同一條可以一個接一個開 task）；一次只接一條新的；接不上時等的時間逐次放寬；等的人排隊，先開口的先拿。
      最多同時 3 條。超過 45 秒都接不上才算失敗（NET 通知畫面，不可以安安靜靜往下演）。 */
-  const POOL = (() => { const idle = [], wait = []; let live = 0, opening = false, fails = 0, downAt = 0, tm = 0, warm = false; const MAX = 3, KEEP = 50000, GIVEUP = () => +LS.get('qw_giveup', '45000') || 45000;
+  const POOL = (() => { const idle = [], wait = []; let live = 0, opening = false, one = false, fails = 0, downAt = 0, tm = 0, warm = false; const MAX = 3, KEEP = 50000, GIVEUP = () => +LS.get('qw_giveup', '45000') || 45000;
     const drop = w => { if (w.__in) { w.__in = false; live--; } w.onmessage = w.onclose = null; clearTimeout(w.__tm); const i = idle.indexOf(w); if (i >= 0) idle.splice(i, 1); try { w.close(1000); } catch (e) {} pump(); };
     const park = w => { if (w.readyState !== 1) { drop(w); return; } const q = wait.shift(); if (q) { q.ok(w); return; } if (idle.length >= MAX) { drop(w); return; } w.onmessage = null; w.onclose = () => drop(w); w.__tm = setTimeout(() => drop(w), KEEP); idle.push(w); };
     const state = (st, m) => { try { NET.f && NET.f(st, m); } catch (e) {} };
@@ -520,11 +520,13 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
           fails++; if (!downAt) { downAt = t0; state('down', m); } Log.add('念稿', '第 ' + fails + ' 次沒接上（' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒）：' + m, true);
           if (hard || Date.now() - downAt > GIVEUP()) { downAt = 0; fails = 0; wait.splice(0).forEach(q => q.no(e)); return; }
           if (wait.length) tm = setTimeout(() => { tm = 0; pump(); }, [300, 800, 1500, 2500][Math.min(3, fails - 1)]); }); };
-    return { get(ok, no) { const w = idle.shift(); if (w) { clearTimeout(w.__tm); w.onclose = null; w.__re = true; setTimeout(() => ok(w), 0); return () => {}; } const q = { ok, no }; wait.push(q); pump(); return () => { const i = wait.indexOf(q); if (i >= 0) wait.splice(i, 1); }; },
-      park: w => { w.__re = true; park(w); }, drop, warm() { if (QW.ready() && !idle.length && !opening) { warm = true; pump(); } }, close() { warm = false; idle.slice().forEach(drop); }, n: () => ({ live, idle: idle.length, wait: wait.length }) }; })();
+    return { get(ok, no) { const w = idle.shift(); if (w) { clearTimeout(w.__tm); w.onclose = null; setTimeout(() => ok(w), 0); return () => {}; } const q = { ok, no }; wait.push(q); pump(); return () => { const i = wait.indexOf(q); if (i >= 0) wait.splice(i, 1); }; },
+      park: w => { if (one) { drop(w); return; } park(w); },
+      /* 同一條連線不能再念第二段（伺服器不肯）：這堂課之後都改回一段一條，不要每段都白等 */
+      noRe() { if (!one) { one = true; Log.add('念稿', '同一條連線不能連著用，改成一段一條', true); } idle.slice().filter(w => w.__used).forEach(drop); }, drop, warm() { if (QW.ready() && !idle.length && !opening) { warm = true; pump(); } }, close() { warm = false; idle.slice().forEach(drop); }, n: () => ({ live, idle: idle.length, wait: wait.length }) }; })();
   const NET = { f: null };
   const prewarm = () => POOL.warm();
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0;
     /* 念完的連線還回去給下一段用；中途不要了的（正在念別的字）就關掉 */
     const free = keep => { clearTimeout(wd); if (unq) { unq(); unq = null; } const o = w; w = null; if (o) { o.onmessage = o.onclose = null; if (keep) POOL.park(o); else POOL.drop(o); } };
     const fin = (keep, lost) => { if (dead) return; dead = true; const mute = !got && sent.trim(); if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
@@ -535,7 +537,7 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
     const cnt = t => t.replace(/\s/g, '').length;
     const rest = () => { if (!ms) return sent; let n = Math.floor(ms * (rate || 0.0045)), i = 0; for (; i < sent.length && n > 0; i++) if (/\S/.test(sent[i])) n--; if (i >= sent.length) return '';
       let k = i; while (k > 0 && !/[，。！？；,!?;\n]/.test(sent[k - 1])) k--; return sent.slice(k); };
-    const again = msg => { if (dead) return; if (tries >= 6) { fin(false, msg); return; }
+    const again = msg => { if (dead) return; if (re && !ready) { re = false; POOL.noRe(); tries = Math.max(0, tries - 1); } if (tries >= 6) { fin(false, msg); return; }
       const t = rest(); sent = t; chars = cnt(t); ms = 0; odd = null; ready = false; q = []; id = QW.tid(); free(false);
       if (ended && cnt(t) < 2) { fin(); return; }
       if (t) q.push({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); if (ended) q.push({ header: QW.hdr('finish-task', id), payload: { input: {} } });
@@ -543,13 +545,14 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
       setTimeout(() => { if (!dead) link(); }, d); };
     /* 接上了卻一直沒回應（task 沒開始，或字送了沒聲音）：換一條，不要乾等 */
     const watch = (ms, m) => { clearTimeout(wd); wd = setTimeout(() => { if (!dead) again(m); }, ms); };
-    const link = () => { unq = POOL.get(sock => { unq = null; w = sock; if (dead) { const o = w; w = null; POOL.park(o); return; } prewarm(); watch(sock.__re ? 2500 : 6000, '念稿沒有開始');
+    const link = () => { unq = POOL.get(sock => { unq = null; w = sock; if (dead) { const o = w; w = null; POOL.park(o); return; } prewarm(); re = !!sock.__used; sock.__used = true; watch(re ? 2500 : 6000, '念稿沒有開始');
       w.onmessage = e => { if (dead) return;
         if (typeof e.data !== 'string') { let u = new Uint8Array(e.data); if (odd) { const v = new Uint8Array(u.length + 1); v[0] = odd; v.set(u, 1); u = v; odd = null; } if (u.length & 1) { odd = u[u.length - 1]; u = u.subarray(0, u.length - 1); } if (!u.length) return;
           if (!ready) return; if (!got) clearTimeout(wd); got++; ms += u.length / 48; onAudio(bytesToB64(u), null); return; }
         let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {}; if (h.task_id && h.task_id !== id) return;   /* 同一條連線上一段的尾巴 */
         if (h.event === 'task-started') { ready = true; clearTimeout(wd); if (sent.trim()) watch(8000, '字送了沒有聲音'); q.forEach(snd); q = []; }
         else if (h.event === 'task-finished') fin(true);
+        else if (h.event === 'task-failed' && re && !got) { ready = false; again('同一條連線不能再念'); }
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); if (/clone|voice/i.test(h.error_message || '')) err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(false, '千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); } };
       w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { fin(false, '語音：' + QW.why(ev)); return; } again('千問念稿連線中斷'); } };
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),

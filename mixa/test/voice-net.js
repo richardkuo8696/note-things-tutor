@@ -9,6 +9,7 @@ async function go(name,ls,f){if(W.length&&!W.includes(name))return;const a=await
 (async()=>{
   await go('共用',{},async a=>{const n0=a.st.wsN;a.say('教我稀少性是什麼意思',true);await a.until(()=>a.tts.join('').includes('問題是什麼'),40000);await sleep(1500);
     const s=a.tts.join('');ok('共用：三段九句都有念、沒有重複',[...'一二三'].every(x=>[...'一二三'].every(y=>s.split('第'+x+'段的第'+y+'句話').length===2)),s);ok('共用：九句最多用三條連線',a.st.wsN-n0<=3,a.st.wsN-n0);});
+  await go('不能共用',{},async a=>{a.st.noReuse=1;a.say('教我稀少性是什麼意思',true);await a.until(()=>a.tts.join('').includes('問題是什麼'),40000);await sleep(1500);const s=a.tts.join(''),l=await a.log();ok('不能共用：照樣全部念完、沒有重複',[...'一二三'].every(x=>[...'一二三'].every(y=>s.split('第'+x+'段的第'+y+'句話').length===2)),s);ok('不能共用：等過就記住，最多白等三次',(l.match(/次接回去/g)||[]).length<=3&&/改成一段一條/.test(l),(l.match(/.*念稿\].*/g)||[]).join('\n'));});
   await go('很慢',{},async a=>{a.last=2;a.say('教我稀少性是什麼意思',true);await a.until(()=>a.tts.join('').includes('第一段的第一句'),20000);a.st.slowWs=6500;await a.dropTts();
     const r=await a.until(()=>a.tts.join('').includes('問題是什麼'),60000);const s=a.tts.join('');ok('很慢：接一條要 6.5 秒也接得上，後面都有念',r&&s.includes('第二段的第三句'),s+(await a.log()).slice(-1500));ok('很慢：有告訴他聲音斷了',/正在接回來/.test(await a.hint()),await a.hint());});
   await go('接不上',{qw_giveup:'6000'},async a=>{a.last=9;a.say('教我稀少性是什麼意思',true);await a.until(()=>a.tts.join('').includes('第一段的第一句'),20000);a.st.slowWs=600000;await a.dropTts();
