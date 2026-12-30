@@ -423,7 +423,7 @@
       const at = (o, v) => g.addColorStop(clamp(.5 + o / half / 2, 0, 1), `rgba(${c},${v * al})`), up = o => clamp(1 - (o - half) / w, 0, 1);   /* 走出線的盡頭就淡掉，交給外框 */
       at(-x - w, 0); at(-x, up(x)); if (x > w) { at(-x + w, 0); at(x - w, 0); } else at(0, 1 - x / w); at(x, up(x)); at(x + w, 0);
       cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 2.75; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
-    cx.globalAlpha = 1; if (now < beadT) busy = true; beads(now);
+    cx.globalAlpha = 1; if (now < beadT) busy = true; if (window.__ntLq) __ntLq.line(cv, oy, dpr);   /* 玻璃要折射完整的線，所以在挖掉之前給 */ beads(now);
     /* 手指拉著的那一點和走過的路 */
     if (M === 0 && PL.sk > .02 && vis) { const q = Math.min(1, PL.sk); cx.strokeStyle = cx.fillStyle = C.ln; cx.lineWidth = 2.75; cx.globalAlpha = Math.min(1, q * 1.6); cx.beginPath(); const a = Math.min(PL.x0, PL.sx), b = Math.max(PL.x0, PL.sx); for (let x = a; ; x = Math.min(b, x + 6)) { x === a ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); if (x >= b) break; } cx.stroke(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(PL.sx, Y(PL.sx), 3 + 6 * PL.sk, 0, 7); cx.fill(); }
     if (busy) { if (M === 0 && !homeOn() && now > beadT && !PL.on && !PL.live) rest = setTimeout(() => { rest = 0; kick(); }, (amp < .3 ? 50 : 33) - 10); else kick(); }
@@ -448,6 +448,7 @@
   ['transitionrun', 'transitionend', 'pointerdown', 'pointerup'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest(beadS) && !(t !== 'pointerdown' && e.target.closest('.v15wv,.uxR,.lnGl'))) beadGo(t === 'transitionrun' ? 700 : 500); }, { capture: true, passive: true }));
   const kick = () => { if (rest) { if (!PL.on && !PL.live) return; clearTimeout(rest); rest = 0; } if (!raf && !document.hidden && !H.classList.contains('u2off')) raf = requestAnimationFrame(frame); };
   document.addEventListener('visibilitychange', kick);
+  if (window.__ntLq) __ntLq.want = kick;   /* 玻璃換大小後要重拿一次線 */
   /* 安靜時線不重畫（省電）；一聽到你的聲音就要自己醒來，不然整段回答線都不會動 */
   const ears = new MutationObserver(() => { if (!raf && state() === 'listen' && barLv() > LOUD) kick(); }); let heard = null;
   const listenBars = () => { const w = document.querySelector('#vbtn .v15wv'); if (!w || w === heard) return; ears.disconnect(); heard = w; ears.observe(w, { attributes: true, attributeFilter: ['style'], subtree: true }); };
@@ -1077,6 +1078,10 @@
     if (!b.querySelector('.lpHi')) { const h = document.createElement('div'); h.className = 'lpHi'; h.innerHTML = '<svg aria-hidden="true" viewBox="0 0 132 84" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="36" cy="28" r="12"/><path d="M14 68c2-15 11-22 22-22s20 7 22 22"/><path class="g" d="M70 60c8 0 8-14 16-14s8-14 16-14 8-14 16-14"/><circle class="g" cx="118" cy="18" r="3.5"/></svg><p>上完第一堂，老師就會記住你會什麼、常錯在哪。</p>'; const me = document.createElement('button'), rw = b.querySelector(':scope>.row'); me.type = 'button'; me.className = 'lpMe'; me.textContent = '我先自己寫'; (rw || h).prepend(me); if (!rw) h.append(me); me.onclick = e => { e.stopPropagation(); b.dataset.lpOpen = 1; lp(); p.focus({ preventScroll: true }); }; p.previousElementSibling.before(h); }
     b.classList.toggle('lpNew', !b.dataset.lpOpen && !p.value.trim() && !(t && t.value.trim()) && none()); };
   const none = () => { try { const d = window.__mixLearner.data(); return !String(d.profile || '').trim() && !Object.keys(d.subjects || {}).length && !(d.skills || []).length; } catch (e) { return false; } };   /* 讀不到就照原本全部顯示 */
+  /* 量順暢度：玻璃在動的時候每秒幾格，是平常用的時候記下來的（glass.js） */
+  const pace = a => { if (!window.__ntPace) return; let w = a.querySelector('#lnPace'); if (!w) { w = document.createElement('div'); w.id = 'lnPace'; w.style.cssText = 'display:flex;align-items:center;gap:14px;min-height:52px;font-size:15px'; w.innerHTML = '<span style="flex:1">順暢度<em style="display:block;font-style:normal;margin-top:3px;font-size:13px;line-height:1.5;opacity:.74"></em></span><button type="button" style="min-height:44px;padding:0 18px;border-radius:22px;font-size:15px">重新量</button>'; a.append(w);
+      w.querySelector('button').onclick = e => { e.stopPropagation(); try { ['nt_pace_learn', 'nt_pace_notes', 'nt_lqS'].forEach(k => localStorage.removeItem(k)); } catch (e) {} pace(a); }; }
+    const g = k => { try { const v = localStorage.getItem('nt_pace_' + k); return v && v.split(','); } catch (e) { return null; } }, t = [['learn', '學習'], ['notes', '筆記']].map(([k, n]) => { const v = g(k); return v ? n + '每秒 ' + v[0] + ' 格' : ''; }).filter(Boolean).join('，'), m = w.querySelector('em'), x = (t || '捲一捲筆記、按幾次麥克風，再回來看') + (window.__ntPace.cheap && t ? '。這台已改用省電玻璃' : ''); if (m.textContent !== x) m.textContent = x; };
   const of = e => (SEC.find(x => e.matches(x[2])) || [])[0];
   const set = (e, off) => { if (e.hasAttribute('data-off') !== off) e.toggleAttribute('data-off', off); };
   function sort() {
@@ -1085,7 +1090,7 @@
     /* 頁面載入慢的時候，ui2.js 收「進階」會早於別的功能放進來，把它們一起收走：這裡搬回最外層 */
     const a = s.querySelector('#u2Adv'); SEC.forEach(x => x[0] !== 'adv' && a.querySelectorAll(x[2]).forEach(e => a.before(e)));
     [...s.children].forEach(e => { if (e === nav || e.tagName === 'H2' || e.className === 'lnSnC' || e.querySelector('#sclose')) return; const k = of(e) || 'adv'; set(e, k !== cur); });
-    outer(); who(); lp(); if (!a.open) a.open = true;
+    outer(); who(); lp(); pace(a); if (!a.open) a.open = true;
     [...nav.children].forEach(b => { const k = b.dataset.k, on = k === cur, has = [...s.children].some(e => e !== nav && of(e) === k); b.style.display = has ? '' : 'none'; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); s.dataset.sec = cur;
   }
   /* 換分類：舊的先淡掉再換新的進來，不是一格就整頁換掉 */
