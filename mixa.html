@@ -291,7 +291,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.1130）
+/* Note Things Beta：三段式語音轉接層（build 1230.1155）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -668,6 +668,80 @@ const BIT_SJ = /數位(邏輯|電路|系統)|邏輯(設計|電路)|計算機(組
 const BIT_NO = '(?!\\d|[.,:/^×*%]|\\s*(?:個|種|題|次|頁|年|人|倍|分|秒|元|塊|毫|微|奈|千|萬|億|公|度|伏|安培|歐姆|瓦|焦|赫|位元|位數|進位|進制|行|列|組|條|顆|步|節|多|[A-Za-zΩμ°℃]))';
 const bitSay = (t, cx) => { const all = String(cx || '') + t; let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} if (!BIT_SJ.test(sj) && !BIT_W.test(all)) return t; const two = /(^|[^\d.,])0[01](?![\d.,])/.test(all);
   return t.replace(new RegExp('(^|[^\\d.,:/^×*+\\-−A-Za-z第])(\\s*)([01]{2,16})' + BIT_NO, 'g'), (m, a, b, d) => d.length > 2 || two ? a + b + [...d].map(c => c === '1' ? '一' : '零').join('') : m); };
+/* 讀音表（12/30 Richard：線代的「行」念成刑；國文的破音字也要念對）
+   根因：送去千問的只有字，每個破音字念哪個音都是它自己猜；課堂的句子短，常常猜成最常見的那個音。
+   千問的 run-task 可以帶 hot_fix.pronunciation（詞 → 漢語拼音＋聲調，輕聲 5），照台灣教育部的音寫在這裡。只影響念出來的聲音，字幕和畫面的字不變。
+   加詞的規則：
+   1. 寫「詞」不寫單字，而且這個詞不會剛好出現在別的詞中間（「著手」會撞到「拿著手機」，「為零」會撞到「因為零」，都不可以放）；撞得到的情況很少時，把會撞的那個長詞也寫進來擋住（「成分數」擋「成分」）。
+   2. 長的詞先比對；一樣長的照這裡的順序，所以會互相撞的，把該贏的那個寫在前面（測量在量測前面）。
+   3. 只有這一課會用到的（冷門的人名、整句古文），寫在教案的 pron 欄位，不放這裡。
+   「行」跟著上下文變，寫不成詞表，另外用 sayHang 判斷。
+   檢查：node mixa/test/read.js ；看某一句怎麼送：node mixa/test/read.js "第二行減掉第一行" */
+const SAY_READ = (() => { const T = `
+三相電 san1 xiang4 dian4;三相負載 san1 xiang4 fu4 zai4;三相平衡 san1 xiang4 ping2 heng2;三相交流 san1 xiang4 jiao1 liu2;三相系統 san1 xiang4 xi4 tong3;單相電 dan1 xiang4 dian4;同相放大 tong2 xiang4 fang4 da4;反相放大 fan3 xiang4 fang4 da4;反相器 fan3 xiang4 qi4;相移振盪 xiang4 yi2 zhen4 dang4;相移電路 xiang4 yi2 dian4 lu4;度相移 du4 xiang4 yi2;相移角 xiang4 yi2 jiao3
+時間接 shi2 jian1 jie1;中間接 zhong1 jian1 jie1;空間接 kong1 jian1 jie1;區間接 qu1 jian1 jie1;之間接 zhi1 jian1 jie1;中間斷 zhong1 jian1 duan4;還原本 hai2 yuan2 ben3;生命中 sheng1 ming4 zhong1;其中毒 qi2 zhong1 du2;成分數 cheng2 fen1 shu4;成分母 cheng2 fen1 mu3;成分子 cheng2 fen1 zi3;為什麼 wei4 shen2 me5;聲音調 sheng1 yin1 tiao2;多少年 duo1 shao3 nian2;往左傳 wang3 zuo3 chuan2;向左傳 xiang4 zuo3 chuan2;東西藏 dong1 xi1 cang2;倒數計時 dao4 shu3 ji4 shi2;量一量 liang2 yi5 liang2
+虯髯客傳 qiu2 ran2 ke4 zhuan4;著我舊時裳 zhuo2 wo3 jiu4 shi2 chang2;千乘之國 qian1 sheng4 zhi1 guo2;萬乘之 wan4 sheng4 zhi1
+體重 ti3 zhong4;重心 zhong4 xin1;比重 bi3 zhong4;二重積分 er4 chong2 ji1 fen1;三重積分 san1 chong2 ji1 fen1;重積分 chong2 ji1 fen1;重根 chong2 gen1;重數 chong2 shu4;重疊 chong2 die2;重複 chong2 fu4;重合 chong2 he2;雙重 shuang1 chong2;重新 chong2 xin1;重組 chong2 zu3;重寫 chong2 xie3;重做 chong2 zuo4;重來 chong2 lai2
+相對位置 xiang1 dui4 wei4 zhi4;相位 xiang4 wei4;相量 xiang4 liang4;相角 xiang4 jiao3;相序 xiang4 xu4;相圖 xiang4 tu2;相電壓 xiang4 dian4 ya1;相電流 xiang4 dian4 liu2;相乘 xiang1 cheng2;相加 xiang1 jia1;相減 xiang1 jian3;相除 xiang1 chu2
+差不多 cha4 bu4 duo1;等差 deng3 cha1;公差 gong1 cha1;標準差 biao1 zhun3 cha1;電位差 dian4 wei4 cha1;相位差 xiang4 wei4 cha1;誤差 wu4 cha1;溫差 wen1 cha1;落差 luo4 cha1;偏差 pian1 cha1;相差 xiang1 cha1;差集 cha1 ji2;差分 cha1 fen1;差值 cha1 zhi2;差距 cha1 ju4;差異 cha1 yi4;差額 cha1 e2
+倒數 dao4 shu4;倒過來 dao4 guo4 lai2;倒置 dao4 zhi4;倒立 dao4 li4;倒影 dao4 ying3;顛倒 dian1 dao3
+載子 zai4 zi3;載流 zai4 liu2;負載 fu4 zai4;載波 zai4 bo1;載入 zai4 ru4;下載 xia4 zai4;載重 zai4 zhong4;超載 chao1 zai4
+單調 dan1 diao4;強調 qiang2 diao4;音調 yin1 diao4;聲調 sheng1 diao4;語調 yu3 diao4;調變 tiao2 bian4;調幅 tiao2 fu2;調頻 tiao2 pin2;調整 tiao2 zheng3
+增長 zeng1 zhang3;波長 bo1 chang2;彈簧 tan2 huang2;彈性 tan2 xing4;彈力 tan2 li4;彈珠 dan4 zhu1;炸彈 zha4 dan4;飛彈 fei1 dan4
+測量 ce4 liang2;丈量 zhang4 liang2;量測 liang2 ce4;量量看 liang2 liang2 kan4;量角器 liang2 jiao3 qi4;量筒 liang2 tong3;量杯 liang2 bei1;衡量 heng2 liang2
+自轉 zi4 zhuan4;公轉 gong1 zhuan4;轉速 zhuan4 su4;旋轉 xuan2 zhuan3;翻轉 fan1 zhuan3
+正應力 zheng4 ying4 li4;剪應力 jian3 ying4 li4;應力 ying4 li4;應變 ying4 bian4;響應 xiang3 ying4;反應 fan3 ying4;感應 gan3 ying4;效應 xiao4 ying4;供不應求 gong1 bu2 ying4 qiu2;應屆 ying1 jie4
+處處 chu4 chu4;記為 ji4 wei2;設為 she4 wei2;化為 hua4 wei2;稱為 cheng1 wei2;視為 shi4 wei2;成為 cheng2 wei2;認為 ren4 wei2;附著 fu4 zhuo2;顯著 xian3 zhu4;執著 zhi2 zhuo2;沉著 chen2 zhuo2
+還原 huan2 yuan2;歸還 gui1 huan2;償還 chang2 huan2;空格 kong4 ge2;填空 tian2 kong4;空白 kong4 bai2;空缺 kong4 que1;空集合 kong1 ji2 he2;空乏 kong1 fa2;降冪 jiang4 mi4;投降 tou2 xiang2
+奇函數 ji1 han2 shu4;奇數 ji1 shu4;奇偶 ji1 ou3;奇次 ji1 ci4;切線 qie1 xian4;切點 qie1 dian3;切平面 qie1 ping2 mian4;正切 zheng4 qie1;餘切 yu2 qie1;相切 xiang1 qie1;切割 qie1 ge1
+間接 jian4 jie1;間斷 jian4 duan4;間隔 jian4 ge2;累積 lei3 ji1;累加 lei3 jia1;累計 lei3 ji4;校正 jiao4 zheng4;校準 jiao4 zhun3;變更 bian4 geng1;更新 geng1 xin1;參數 can1 shu4
+散開 san4 kai1;發散 fa1 san4;擴散 kuo4 san4;散射 san4 she4;分散 fen1 san4;率先 shuai4 xian1;率領 shuai4 ling3;勉強 mian3 qiang3;強迫 qiang3 po4;供給 gong1 ji3;給予 ji3 yu3;會計 kuai4 ji4;阻塞 zu3 se4;打中 da3 zhong4;命中 ming4 zhong4;中獎 zhong4 jiang3;中毒 zhong4 du2;知識分子 zhi1 shi4 fen4 zi3;犯罪分子 fan4 zui4 fen4 zi3;恐怖分子 kong3 bu4 fen4 zi3;激進分子 ji1 jin4 fen4 zi3;不良分子 bu4 liang2 fen4 zi3;異議分子 yi4 yi4 fen4 zi3;積極分子 ji1 ji2 fen4 zi3;部分子 bu4 fen4 zi3;分子 fen1 zi3;數一數 shu3 yi5 shu3;成分 cheng2 fen4;曲線 qu1 xian4;曲面 qu1 mian4;歌曲 ge1 qu3;厭惡 yan4 wu4;好惡 hao4 wu4
+質量 zhi2 liang4;性質 xing4 zhi2;物質 wu4 zhi2;本質 ben3 zhi2;介質 jie4 zhi2;電解質 dian4 jie3 zhi2;蛋白質 dan4 bai2 zhi2;質數 zhi2 shu4;質點 zhi2 dian3;質心 zhi2 xin1;質子 zhi2 zi3;雜質 za2 zhi2;均質 jun1 zhi2;品質 pin3 zhi2;特質 te4 zhi2;實質 shi2 zhi2;質疑 zhi2 yi2
+微積分 wei2 ji1 fen1;微分 wei2 fen1;微小 wei2 xiao3;微觀 wei2 guan1;稍微 shao1 wei2;微波 wei2 bo1;微處理 wei2 chu3 li3;微生物 wei2 sheng1 wu4;微弱 wei2 ruo4;微米 wei2 mi3;微秒 wei2 miao3
+半衰期 ban4 shuai1 qi2;週期 zhou1 qi2;期末 qi2 mo4;期中 qi2 zhong1;期望 qi2 wang4;時期 shi2 qi2;初期 chu1 qi2;後期 hou4 qi2;長期 chang2 qi2;短期 duan3 qi2;學期 xue2 qi2;日期 ri4 qi2;預期 yu4 qi2;星期 xing1 qi2;定期 ding4 qi2
+液體 yi4 ti3;溶液 rong2 yi4;液態 yi4 tai4;電解液 dian4 jie3 yi4;液面 yi4 mian4;液壓 yi4 ya1;血液 xie3 yi4;血管 xie3 guan3;血壓 xie3 ya1;血球 xie3 qiu2;血型 xie3 xing2;血糖 xie3 tang2
+打擊 da3 ji2;攻擊 gong1 ji2;撞擊 zhuang4 ji2;衝擊 chong1 ji2;點擊 dian3 ji2;射擊 she4 ji2;研究 yan2 jiu4;究竟 jiu4 jing4;探究 tan4 jiu4;終究 zhong1 jiu4
+暫時 zhan4 shi2;暫存 zhan4 cun2;暫停 zhan4 ting2;暫態 zhan4 tai4;短暫 duan3 zhan4;儲存 chu2 cun2;儲蓄 chu2 xu4;儲能 chu2 neng2;突然 tu2 ran2;衝突 chong1 tu2;突觸 tu2 chu4;突破 tu2 po4;突變 tu2 bian4
+認識 ren4 shi4;知識 zhi1 shi4;意識 yi4 shi4;常識 chang2 shi4;識別 shi4 bie2;辨識 bian4 shi4;共識 gong4 shi4;細菌 xi4 jun4;真菌 zhen1 jun4;病菌 bing4 jun4;危險 wei2 xian3;危機 wei2 ji1;危害 wei2 hai4;休息 xiu1 xi2;訊息 xun4 xi2;消息 xiao1 xi2;利息 li4 xi2;可惜 ke3 xi2;夕陽 xi4 yang2;昔日 xi2 ri4;成績 cheng2 ji1;績效 ji1 xiao4;軌跡 gui3 ji1;痕跡 hen2 ji1;遺跡 yi2 ji1;寂寞 ji2 mo4;寂靜 ji2 jing4
+拓撲 tuo4 pu1;檔案 dang3 an4;檔名 dang3 ming2;矽 xi4;殼層 ke2 ceng2;地殼 di4 ke2;外殼 wai4 ke2;薄膜 bo2 mo2;薄弱 bo2 ruo4;暴露 pu4 lu4;曝光 pu4 guang1;塑膠 su4 jiao1;綜合 zong4 he2;虛偽 xu1 wei4;偽裝 wei4 zhuang1;偽造 wei4 zao4;諷刺 feng4 ci4;法國 fa4 guo2;俄國 e4 guo2;俄羅斯 e4 luo2 si1;企業 qi4 ye4;企圖 qi4 tu2;治療 zhi4 liao2;醫療 yi1 liao2;垃圾 le4 se4;懸崖 xuan2 yai2;攜帶 xi1 dai4;剝削 bo1 xue4;削弱 xue4 ruo4;頭髮 tou2 fa3;角色 jue2 se4;主角 zhu3 jue2;模樣 mu2 yang4;宿舍 su4 she4;星宿 xing1 xiu4;首都 shou3 du1;西藏 xi1 zang4;少年 shao4 nian2;列傳 lie4 zhuan4;左傳 zuo3 zhuan4;水滸傳 shui3 hu3 zhuan4;假借 jia3 jie4;兒女情長 er2 nv3 qing2 chang2
+不亦說乎 bu2 yi4 yue4 hu1;不亦樂乎 bu2 yi4 le4 hu1;仁者樂山 ren2 zhe3 yao4 shan1;智者樂水 zhi4 zhe3 yao4 shui3;三省吾身 san1 xing3 wu2 shen1;好學不倦 hao4 xue2 bu2 juan4;夫晉 fu2 jin4;秦伯說 qin2 bo2 yue4;朝濟而夕 zhao1 ji4 er2 xi4;共其乏困 gong1 qi2 fa2 kun4;失其所與 shi1 qi2 suo3 yu3
+句讀 ju4 dou4;或不焉 huo4 fou3 yan1;郯子 tan2 zi3;老聃 lao3 dan1;萇弘 chang2 hong2;便要還家 bian4 yao1 huan2 jia1;屋舍 wu1 she4;舉酒屬客 ju3 jiu3 zhu3 ke4;馮虛御風 ping2 xu1 yu4 feng1;山川相繆 shan1 chuan1 xiang1 liao2;倚歌而和之 yi3 ge1 er2 he4 zhi1;浩浩湯湯 hao4 hao4 shang1 shang1;屬予作文 zhu3 yu2 zuo4 wen2;朝暉夕陰 zhao1 hui1 xi4 yin1
+數目項王 shuo4 mu4 xiang4 wang2;沛公 pei4 gong1;參乘 can1 sheng4;樊噲 fan2 kuai4;為之奈何 wei2 zhi1 nai4 he2;鯫生 zou1 sheng1;可汗 ke4 han2;燕山 yan1 shan1;胡騎 hu2 ji4;鐵騎 tie3 ji4;臧否 zang1 pi3;行陣 hang2 zhen4;崩殂 beng1 cu2;先帝遺德 xian1 di4 yi2 de2;環滁 huan2 chu2;傴僂 yu3 lv3;觥籌 gong1 chou2;輒醉 zhe2 zui4;虯髯 qiu2 ran2;先妣 xian1 bi3;呱呱而泣 gu1 gu1 er2 qi4;扃牖 jiong1 you3
+會稽 kuai4 ji1;修禊 xiu1 xi4;激湍 ji1 tuan1;流觴曲水 liu2 shang1 qu1 shui3;趣舍萬殊 qu1 she3 wan4 shu1;輮以為輪 rou2 yi3 wei2 lun2;其曲中規 qi2 qu1 zhong4 gui1;木直中繩 mu4 zhi2 zhong4 sheng2;槁暴 gao3 pu4;跬步 kui3 bu4;鍥而舍之 qie4 er2 she3 zhi1;鍥而不舍 qie4 er2 bu4 she3;鍥而不捨 qie4 er2 bu4 she3
+選賢與能 xuan3 xian2 ju3 neng2;矜寡 guan1 gua3;男有分 nan2 you3 fen4;貨惡其 huo4 wu4 qi2;力惡其 li4 wu4 qi2;莞爾 wan3 er3;鼓枻 gu3 yi4;被髮 pi1 fa3;琵琶行 pi2 pa2 xing2;長干行 chang2 gan1 xing2;燕歌行 yan1 ge1 xing2;短歌行 duan3 ge1 xing2;兵車行 bing1 ju1 xing2;麗人行 li4 ren2 xing2;幽咽 you1 ye4;潯陽 xun2 yang2;樂府 yue4 fu3;行行重行行 xing2 xing2 chong2 xing2 xing2;呼兒將出 hu1 er2 jiang1 chu1;將進酒 qiang1 jin4 jiu3;鬢毛衰 bin4 mao2 cui1;石徑斜 shi2 jing4 xie2;朝辭白帝 zhao1 ci2 bai2 di4;朝如青絲 zhao1 ru2 qing1 si1;朝露 zhao1 lu4
+單于 chan2 yu2;龜茲 qiu1 ci2;吐谷渾 tu3 yu4 hun2;月氏 yue4 zhi1;冒頓 mo4 du2;大宛 da4 yuan1;葉公好龍 she4 gong1 hao4 long2;葉公 she4 gong1;曾子 zeng1 zi3;曾參 zeng1 shen1;曾國藩 zeng1 guo2 fan1;曾鞏 zeng1 gong3;任少卿 ren2 shao4 qing1;華山 hua4 shan1;華佗 hua4 tuo2;典論論文 dian3 lun4 lun4 wen2;曹丕 cao2 pi1;嵇康 ji1 kang1;阮籍 ruan3 ji2;墨翟 mo4 di2;伍員 wu3 yun2;酈食其 li4 yi4 ji1;皋陶 gao1 yao2;樂毅 yue4 yi4;尉遲 yu4 chi2;番禺 pan1 yu2;孤鶩 gu1 wu4
+否極泰來 pi3 ji2 tai4 lai2;心廣體胖 xin1 guang3 ti3 pan2;自怨自艾 zi4 yuan4 zi4 yi4;一曝十寒 yi2 pu4 shi2 han2;一暴十寒 yi2 pu4 shi2 han2;暴虎馮河 bao4 hu3 ping2 he2;虛與委蛇 xu1 yu3 wei1 yi2;曲高和寡 qu3 gao1 he4 gua3;量入為出 liang4 ru4 wei2 chu1;量力而為 liang4 li4 er2 wei2;安步當車 an1 bu4 dang4 ju1;乘興 cheng2 xing4;前倨後恭 qian2 ju4 hou4 gong1;奉為圭臬 feng4 wei2 gui1 nie4;罄竹難書 qing4 zhu2 nan2 shu1;良莠 liang2 you3;居心叵測 ju1 xin1 po3 ce4;參差 cen1 ci1;強詞奪理 qiang3 ci2 duo2 li3;牽強 qian1 qiang3;差強人意 cha1 qiang2 ren2 yi4;為虎作倀 wei4 hu3 zuo4 chang1;扛鼎 gang1 ding3`
+  const o = {}; T.trim().split('\n').join(';').split(';').forEach(x => { const m = /^(\S+) (.+)$/.exec(x.trim()); if (m && !(m[1] in o)) o[m[1]] = m[2]; }); return o; })()
+/* 一筆讀音能不能用：音節數要跟字數一樣（不一樣千問會吃掉或多念一個音） */
+const sayReadOk = (w, p) => { const s = String(p || '').trim().split(/\s+/); return /^[\u3400-\u9fff]{1,12}$/.test(w) && s.length === w.length && s.every(x => /^[a-z]{1,6}[1-5]$/.test(x)); }
+/* 送千問的格式：這一課教案寫的（more）比共用表優先，長的詞在前面 */
+const sayReads = more => { const o = Object.assign({}, SAY_READ); Object.entries(more || {}).slice(0, 80).forEach(([w, p]) => { if (sayReadOk(w, p)) o[w] = String(p).trim().replace(/\s+/g, ' '); })
+  const first = w => more && Object.prototype.hasOwnProperty.call(more, w) ? 0 : 1; return Object.keys(o).sort((a, b) => b.length - a.length || first(a) - first(b)).map(w => ({ [w]: o[w] })); }
+/* 「行」：直行橫列的行念ㄏㄤˊ，進行、平行的行念ㄒㄧㄥˊ。念ㄏㄤˊ的換成同音的「航」再送，其他不動。
+   cx＝前面念過的話和科目：在講矩陣、表格、程式碼時，認不出來的「行」多半是ㄏㄤˊ；平常就只換確定的 */
+const HANG_CX = /線性代數|線代|矩陣|行列|行向量|行空間|行運算|列運算|高斯消去|[第這每那幾一二兩三四]列|直行|橫列|真值表|卡諾|表格|程式|試算表|二維陣列/
+const sayHang = (t, cx) => { t = String(t || ''); if (!t.includes('行')) return t; const on = HANG_CX.test(String(cx || '').slice(-400) + t), D = '零一二三四五六七八九十百兩幾'
+  return t.replace(/行/g, (m, i) => { const a = t.slice(Math.max(0, i - 6), i), b = t.slice(i + 1, i + 5)
+    if (/琵琶$|長干$|[短燕]歌$|兵車$|麗人$/.test(a) || /^行?重行/.test(b) || /重行?$/.test(a)) return m;   /* 詩題的「行」；「行行重行行」 */
+    if (/([銀洋]|五金|水果)$/.test(a) || /央$/.test(a) && !/^[政動使為]/.test(b) || /排$/.test(a) && /^(榜|老|第[一二三四五六七八九]|$|[，。])/.test(b) && !/[安編]排$/.test(a) || /[^火列]車$|改$|內$/.test(a) && /^($|[，。、；：？！的老裡買賣嗎])/.test(b)) return '航';
+    if (/一$/.test(a) && /^一行/.test(b) || /一行一$/.test(a)) return '航'
+    if (/^[列向空]/.test(b) && /^(列|向量|空間)/.test(b) && !/[進平執運並]$/.test(a)) return '航'
+    if (new RegExp('第[' + D + ']+$').test(a)) return '航'
+    if (/^(業|情|號|距)/.test(b) && !/[進執運流飛]$/.test(a)) return '航'
+    if (new RegExp('[' + D + '每]$').test(a) && !/^(人|動|為|走|星|程(?!式)|政|使|車|善)/.test(b) && !(/(^|[^' + D + '第])五$/.test(a) && !on)) { if (on || /^(詩|字|文字|程式|指令|白鷺|清淚|淚|數字|減|加|乘|除|和|跟|與|的)/.test(b) || /^[兩每幾]$/.test(a.slice(-1))) return '航'; }
+    if (!on && (/[這那下上後]一$|寫成一$/.test(a) || new RegExp('[' + D + '0-9] ?$').test(a) && !/五$/.test(a) && /^($|[，。、；：？！就要跟])/.test(b) || /這$/.test(a) && /^(是|的|字|要|寫|不能|，)/.test(b)) && !/^(人|動|為|走|星|程(?!式)|政|使|車|善)/.test(b)) return '航'
+    if (!on) return /[換跳]$/.test(a) && !/^(動|為|走|車)/.test(b) ? '航' : m
+    if (/[平進執可運旅流步飛並自另舉盛發實通爬滑言品遊繞履推施奉罪逆旁德善修先例]$/.test(a)) return m
+    if (/^(為|動|走|星|程(?!式)|駛|人|李|政|使|事|銷|蹤|徑|書|車|得通|不通|進)/.test(b)) return m
+    if (/[不才就也都還很]$/.test(a) && !/^(列|向|數|要|乘|加|減|跟|和|與|換|的)/.test(b) || /不$/.test(a) || /^(嗎|吧|啊|了)/.test(b) && !/[換一兩三幾這那]$/.test(a)) return m
+    return '航'; }); }
+
+/* 這一課自己的讀音：教案或老師寫在 pron 欄位（{"不亦說乎":"bu2 yi4 yue4 hu1"}），送千問時跟共用的讀音表一起帶。只留最近 80 個。localStorage nt_read=0 關掉整個指定讀音 */
+const PRON = (() => { const M = new Map(); let v = 0, at = -1, L = null;
+  return { add(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return; let c = 0; Object.entries(o).slice(0, 40).forEach(([w, p]) => { if (sayReadOk(w, p) && M.get(w) !== p) { M.delete(w); M.set(w, p); c++; } }); while (M.size > 80) M.delete(M.keys().next().value); if (c) { v++; try { Log.add('念稿', '這一課的讀音：' + Object.keys(o).slice(0, 8).join('、')); } catch (e) {} } },
+    ver: () => v, has: t => [...M.keys()].some(w => t.includes(w)), on: () => LS.get('nt_read', '1') !== '0', list() { if (at !== v) { L = sayReads(Object.fromEntries(M)); at = v; } return L; } }; })();
+window.__sayPron = o => PRON.add(o);
+let SAIDCX = '';   /* 剛念過的話：判斷「行」要念哪個音時看上下文 */
 const speakable = (t, cx) => { t = preZH(texSay(preTex(bitSay(String(t), cx)))); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
   t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
@@ -965,7 +1039,7 @@ window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快�
 const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
   const take = () => { const p = warmP || QW.open(); warmP = null; return p; };
   const prewarm = () => { if (warmP || !QW.ready()) return; const p = QW.open(); warmP = p; p.then(w => { w.onclose = () => { if (warmP === p) warmP = null; }; }).catch(() => { if (warmP === p) warmP = null; }); };
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, w = null, ready = false, dead = false, q = [], got = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
     const fin = () => { if (dead) return; dead = true; if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
       if (!got && sent.trim()) err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); try { w && w.close(1000); } catch (e) {} onFinal(); };
     const snd = o => { try { w.send(JSON.stringify(o)); } catch (e) {} };
@@ -990,14 +1064,18 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(); } };
       w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { err('語音：' + QW.why(ev) + '（伺服器的每日語音上限）'); sent = ''; fin(); return; } again('千問念稿連線中斷'); } };
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
-        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false }, input: {} } }); })
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); })
       .catch(e => { if (/還沒設定|網址不對/.test(e.message || '')) { err(e.message); fin(); } else again(e.message); });
     link(take());
     /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
        大腦中途停下來（例如在寫畫圖的 JSON）時，千問等不到後文，就先把手上那一兩個字念掉，後面的字來了再念 → 字和字之間斷開。
        現在先存著，湊成完整的句子或子句（或 bridge 說要送 flush）才一次送出，千問每次拿到的都是能連著念的一句。 */
     let pend = '';
-    const ship = () => { if (!pend) return; const t = pend; pend = ''; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
+    const ship = () => { if (!pend) return; let t = pend; pend = '';
+      if (PRON.on()) { let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} const raw = t; t = sayHang(t, sj + SAIDCX); SAIDCX = (SAIDCX + raw).slice(-300);
+        /* 讀音比開工單晚到（第一格的 pron 跟字一起來）：還沒送過字，而且這句真的用得到，就換一張新的工單 */
+        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { const o = w; w = null; ready = false; q = []; id = QW.tid(); pv = -1; try { if (o) { o.onclose = o.onmessage = null; o.close(1000); } } catch (e) {} link(take()); } }
+      sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
       /* 12/27 根因：自動接著教時一開頭就換格，第一段還沒有字就收尾 → 千問回「input text is valid」、畫面跳出錯誤。沒有字的段不送，直接算念完 */
@@ -16289,7 +16367,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.adf69c23e3.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.ebd0ebd55b.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.24a12d82de.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.a1e7b4cc72.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -16357,7 +16435,9 @@ const SBV=(()=>{
     '- 數字經得起他自己按計算機：畫面上兩個數相除要等於旁邊那個數，位數不夠就多寫。\n'+
     '- 有量在連續變的觀念（函數、斜率、面積、逼近、趨勢）用 live：{"kind":"live","x":[小,大],"y":[小,大],"xlabel":"","ylabel":"","v":{"h":1,"k":1},"curves":[{"f":"x^2","color":"藍"}],"areas":[{"f":"x^2","from":0,"to":"h"}],"rects":[{"f":"x^2","from":0,"to":2,"n":"k"}],"lines":[{"through":[[1,1],["1+h","(1+h)^2"]]}],"segs":[{"from":[1,1],"to":["1+h",1],"dash":true,"label":"{h|2}"}],"pts":[{"at":["1+h","(1+h)^2"],"label":"B"}],"icons":[{"at":["h",0],"name":"汽車"}],"read":[{"t":"平均速度","v":"2+h","d":2,"unit":"m/s","dial":[0,4]}]}。所有位置都寫成 v 裡變數的式子；下一句同一個 id 只寫 {"v":{全部變數},"sec":3}，圖就從現在的樣子平順滑過去（鏡頭推近就一起改 x、y，同比例縮）。要晚一點才出現的東西加 "op":"k-1"（k 從 1 變 2 時淡入）。變數名不可以用 x、e；字裡 {h|2} 會換成當下的數。線的名字不要壓在線或曲線上：用 "texts":[{"at":[x,y],"t":"電池 5 V"}] 放在線的上方或尾端的空白處。\n'+
     '- 不是函數的科目用該科的圖，一樣讓它跟著話一步一步變：同一張地圖上的移動、同一條時間線往前走、同一個句子一塊一塊亮起來。';
-  let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+(MIX2()?TOPF:'')+svt();
+  /* 讀音（12/30）：平常的破音字程式有讀音表；只有這一課才會出現的，由寫的人標在外層，句子裡的字不動 */
+  const PRONF='\n\n【讀音】話裡有念稿會念錯的詞（古文、詩詞、古人名地名、通假字、一字多音的術語），在最外層、frames 或 beats 前面寫 "pron":{"不亦說乎":"bu2 yi4 yue4 hu1"}：照台灣的音，2～8 個字、連前後字一起寫，一字一個拼音加聲調數字（輕聲 5）。say、core 照原字寫，不加注音；平常的詞不用寫。';
+  let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+(MIX2()?TOPF+PRONF:'')+svt();
   window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
     Claude.call({system:sbSys(sbFixed(),varyOf([],'',1),matSys('')),messages:[{role:'user',content:'warmup'}],m:warmM,effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
@@ -16576,7 +16656,7 @@ const SBV=(()=>{
       else if(c===']'){if(!st.includes('['))continue;while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();}
       o+=c;if(!st.length)break;}
     return o;}
-  function scan(t){t=cleanJ(t);const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
+  function scan(t){t=cleanJ(t);const out={title:'',frames:[]};if(t.includes('"pron"')){const m=t.match(/"pron"\s*:\s*(\{[^{}]*\})/);if(m)try{window.__sayPron&&window.__sayPron(JSON.parse(m[1]));}catch(e){}}const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
     const fi=t.search(/"frames"\s*:\s*\[/);if(fi<0)return out;let i=t.indexOf('[',fi)+1,d=0,s=-1,ins=false,esc=false;
     for(;i<t.length;i++){const c=t[i];if(ins){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')ins=false;continue;}
       if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){{const fs=t.slice(s,i+1);let f=null;try{f=JSON.parse(fs);}catch(e){/* 還是讀不了：這格留著念稿、不換圖，後面的格才不會錯位 */const m=fs.match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(m)try{f={say:JSON.parse('"'+m[1]+'"'),show:{}};}catch(x){f={say:m[1],show:{}};}}if(f)out.frames.push(f);}s=-1;}if(d<0)break;}}
@@ -17272,7 +17352,7 @@ const SBV=(()=>{
   const MS={ep:0,pend:null,ex:null,part:null,leads:[],df:null,sj:new WeakMap(),fill:0,hx:new WeakSet(),nw:[],closed:null,rdx:new WeakSet(),shx:new Set(),res:null,ans:[]};
   /* 他每一題答得怎樣，寫下一節教案時給 Sonnet 看，由它判斷要拆多細（Richard 12/28：零基礎的課一直打底，5 分半還沒教到主題） */
   const msAnsw=(p,j)=>{if(!p||!p.q||!/^(yes|part|no)$/.test(j))return;const w={yes:'答對',part:'答對一部分',no:'沒答出來'}[j],l=MS.ans.find(x=>x.p===p);if(l){if(l.j!==w)l.j+='，再試：'+w;}else MS.ans.push({p,of:p.secs,q:p.q,j:w});while(MS.ans.length>12)MS.ans.shift();};
-  const msX=()=>({call:o=>Claude.call(o),log:tlog,now:()=>Date.now(),same:(x,y)=>askSame(x,y),figErr:msFigErr,figText:msFigTxt});
+  const msX=()=>({call:o=>Claude.call(o),log:tlog,now:()=>Date.now(),same:(x,y)=>askSame(x,y),pron:o=>window.__sayPron&&window.__sayPron(o),figErr:msFigErr,figText:msFigTxt});
   /* 這一節和下一節的名詞（給聽寫認字），沒有教案就回空的 */
   window.__mixTerms=()=>{try{const v=msView(),n=v.st&&msNext(v.st),a=v.s,b=n&&ML.sheet(n),g=x=>x&&x.terms&&x.terms.length?x.terms:[];return g(a).length?[...new Set(g(a).concat(g(b)))]:[];}catch(e){return [];}};
   window.__mixMS=()=>{const v=ML?msView():{},s=v.s,n=v.st&&msNext(v.st),p=msPend();return {fin:!!v.fin,ep:MS.ep,pend:p&&{q:p.q,key:p.key,tries:p.tries,of:p.of||'',sec:p.sec,up:msUp(p)},st:s?s.beats.map(b=>b.st):null,done:!!(s&&s.done),ex:!!v.ex,next:!!(n&&ML.has(n)),ready:!!(s&&s.done),cuts:HS.slice(-6).map(x=>x.cutK),board:A?Object.keys(endPanels(A)):[],busy:!!(ML&&ML.busy()),said:HS.slice(HS0).filter(x=>x.said.length).map(x=>({u:stuOf(x.q),t:msHeard(x)}))};};
@@ -17342,7 +17422,7 @@ const SBV=(()=>{
   const shPre=st=>HS.slice(HS0).filter(x=>x.mxS===st.secs&&x.mxK===st.sec&&!x.mx&&x.said.length&&!x.msAns&&!(x.msSp&&(x.msSp.plans&&!x.msSp.pick||x.msSp.page)));
   /* 教案寫好了就存。fit＝看著舊的改出來的：段數變少（這次聽過的拿掉了）就不蓋掉完整的那份 */
   function shSave(st,pre,fit){if(!SHON()||!st)return;const d=ML.pack(st);if(!d)return;const {it,p}=shOf(st.secs),k=p+'.'+st.sec,L=[].concat(...pre.map(shBeats)).concat(d.beats),old=it.sh[k];if(fit&&old&&L.length<old.beats.length)return;
-    const G={};L.forEach(b=>{const g=b.goal||'這一段';G[g]=(G[g]||0)+1;b.goal=G[g]>1?g+'（續 '+G[g]+'）':g;});it.sh[k]={v:SHV,sig:paceSig(),facts:d.facts,beats:L,terms:d.terms||[]};if(fit)it.miss=it.miss.filter(m=>m.k!==k);it.t=Date.now();shWrite();tlog('教案','「'+st.secs[st.sec]+'」存起來了，下次直接用（'+L.length+' 段）');}
+    const G={};L.forEach(b=>{const g=b.goal||'這一段';G[g]=(G[g]||0)+1;b.goal=G[g]>1?g+'（續 '+G[g]+'）':g;});it.sh[k]={v:SHV,sig:paceSig(),facts:d.facts,beats:L,terms:d.terms||[],...(d.pron?{pron:d.pron}:{})};if(fit)it.miss=it.miss.filter(m=>m.k!==k);it.t=Date.now();shWrite();tlog('教案','「'+st.secs[st.sec]+'」存起來了，下次直接用（'+L.length+' 段）');}
   const shBase=st=>{if(!SHON()||!st)return null;const f=shFind(st.secs),d=f&&shOk(f.it.sh[f.p+'.'+st.sec]);if(d)return {d,miss:f.it.miss.filter(m=>m.k===f.p+'.'+st.sec).map(m=>'「'+m.g+'」：'+m.q)};const n=rdT(st.secs[st.sec]);for(const it of shDB().L)if(it.subj===st.sj)for(const [k,x] of Object.entries(it.sh)){const [p,i]=k.split('.');if(shOk(x)&&rdT(it.plans[p].secs[i])===n)return {d:x,miss:[]};}return null;};
   const shHard=()=>RL.l.some(r=>!PRULE.test(r)&&!/(不要|別|不用|少).{0,5}問|直接講|快|慢|不要重/.test(r));
   /* 存過、前一節也接得上：直接放進來。每一節每次只放一次，之後他要重聽、改教法就看著它改 */
@@ -17428,10 +17508,10 @@ const SBV=(()=>{
   const sfKey=st=>st.epoch+'|'+shSig(st.secs)+'|'+st.sec;
   /* 把這一節的教案放進來（要抓檔，所以是非同步）。同一節還沒開始教就沿用抽好的角度；教過了再來一次就換下一種 */
   function sfFill(st){const id=sfId(st);if(!id||sfHard()||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);if(SF.L.size>40)SF.L.delete(SF.L.keys().next().value);
-    x.p=(x.L?Promise.resolve(x.L):SF.S.lesson(id,{heard:m.h,asked:m.a.concat(TC.q.map(y=>y.q)),miss:m.m,life:pr&&pr.L&&pr.L.life||'',stuck:st.stuck||''})).then(L=>{x.p=null;x.L=L;if(!L||MS.ep!==st.epoch||ML.sheet(st))return !!ML.sheet(st);if(!ML.put(st,{facts:L.sheet.facts,terms:L.terms,beats:L.sheet.beats},st.secs[st.sec]))return false;sfAt(st,x);tlog('教案','「'+st.secs[st.sec]+'」用教案庫的：'+(L.by||L.angle)+(L.fresh?'':'（每種都聽過了，輪回最久以前的）'));return true;})
+    x.p=(x.L?Promise.resolve(x.L):SF.S.lesson(id,{heard:m.h,asked:m.a.concat(TC.q.map(y=>y.q)),miss:m.m,life:pr&&pr.L&&pr.L.life||'',stuck:st.stuck||''})).then(L=>{x.p=null;x.L=L;if(!L||MS.ep!==st.epoch||ML.sheet(st))return !!ML.sheet(st);if(!ML.put(st,{facts:L.sheet.facts,terms:L.terms,pron:L.pron,beats:L.sheet.beats},st.secs[st.sec]))return false;sfAt(st,x);tlog('教案','「'+st.secs[st.sec]+'」用教案庫的：'+(L.by||L.angle)+(L.fresh?'':'（每種都聽過了，輪回最久以前的）'));return true;})
       .catch(e=>{x.p=null;SF.bad.add(id);tlog('教案庫','「'+id+'」沒拿到，改由老師寫：'+String(e&&e.message||e).slice(0,50));return false;});return x.p;}
   /* 接著上次的上：要同一個角度，所以放進來的也存一份 */
-  function sfAt(st,x){if(!SHON())return;const {it,p}=shOf(st.secs),d=ML.pack(st);if(!d)return;it.sh[p+'.'+st.sec]={v:SHV,sig:paceSig(),facts:d.facts,beats:d.beats,terms:d.terms||[],sf:x.id,ang:x.L.angle};it.t=Date.now();shWrite();}
+  function sfAt(st,x){if(!SHON())return;const {it,p}=shOf(st.secs),d=ML.pack(st);if(!d)return;it.sh[p+'.'+st.sec]={v:SHV,sig:paceSig(),facts:d.facts,beats:d.beats,terms:d.terms||[],...(d.pron?{pron:d.pron}:{}),sf:x.id,ang:x.L.angle};it.t=Date.now();shWrite();}
   const sfWait=async(st,ms)=>{const p=st&&!ML.sheet(st)&&sfFill(st);if(!p)return false;return Promise.race([p,new Promise(z=>setTimeout(()=>z(false),ms||2500))]);};
   function sfSaid(st,i){const id=sfId(st),o=id&&SF.L.get(sfKey(st));if(!id||!(ML.sheet(st)||{}).ready)return;const m=sfM(id),g=o&&o.L?o.L.angle:((shFind(st.secs)||{it:{sh:{}}}).it.sh[(shFind(st.secs)||{}).p+'.'+st.sec]||{}).ang;if(o)o.said=1;if(g&&m.h[m.h.length-1]!==g){m.h=m.h.filter(x=>x!==g).concat(g);m.t=Date.now();sfW();}}
   function sfAsked(st,q){const id=sfId(st);if(!id||!q)return;const m=sfM(id);if(!m.a.includes(q)){m.a.push(q);m.a=m.a.slice(-30);m.t=Date.now();sfW();}}

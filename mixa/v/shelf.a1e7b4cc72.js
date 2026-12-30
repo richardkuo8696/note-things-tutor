@@ -29,7 +29,7 @@ function find(text,q){q=q||{};const LV=lvOf(String(text))||q.lv||'';const t=nm(t
 const n=nm(u.n);if(t.includes(n)){s+=10+n.length*2;ex=true;}for(const g of u.g||[]){const k=nm(g);if(k.length>1&&t.includes(k))s+=4+k.length;}let c=0;for(const x of bi(n))if(B.has(x))c++;s+=c;
 if(s>=3){if(q.subj&&u.s===q.subj)s+=6;if(t.includes(nm(u.s)))s+=6;if(LV)s+=(u.l||[]).includes(LV)?12:(u.l||[]).includes('國小')!==(LV==='國小')?-6:0;R.push({id:u.i,name:u.n,subj:u.s,lv:(u.l||[]).join('、'),score:s,exact:ex});}}
 return R.sort((a,b)=>b.score-a.score||(a.id<b.id?-1:1)).slice(0,q.max||5);}
-const nm2=r=>String(r).replace(/\s/g,'')||'(?!)';
+const nm2=r=>{const q=String(r).replace(/ [?*]/g,'').replace(/\s/g,'');try{new RegExp(q);return q||'(?!)';}catch(e){return'(?!)';}}/* 一份的 re 寫壞，只有那一份找不到，不可以讓全部都找不到 */;
 function plan(ids,q){const known=new Set((q||{}).known||[]),want=new Set(ids.filter(i=>by.has(i)));for(const i of [...want])for(const d of by.get(i).d)if(by.has(d)&&!known.has(d))want.add(d);
 const L=[...want],out=[],done=new Set();while(out.length<L.length){const left=L.filter(i=>!done.has(i)),can=left.filter(i=>by.get(i).d.every(d=>!want.has(d)||done.has(d))),x=any(can.length?can:left);out.push(x);done.add(x);}return out;}
 function pick(id,q){q=q||{};const u=by.get(id);if(!u)return null;const h=q.heard||[],A=u.a;let L=A.filter(a=>!h.includes(a[0]));if(!L.length)return [...A].sort((x,y)=>h.lastIndexOf(x[0])-h.lastIndexOf(y[0]))[0][0];
@@ -42,7 +42,7 @@ const used=p=>{const R=new RegExp('^'+p.ask.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'
 let L=P.map(p=>{const F=combos(p).map(v=>fill(p,v));return {p,F,N:F.filter(x=>!A.includes(x.ask)),n:used(p)};});const M=q.miss?L.filter(x=>x.p.miss===q.miss&&x.N.length):[],nw=M.length?M:L.filter(x=>x.N.length);if(nw.length)L=nw;const mn=Math.min(...L.map(x=>x.n)),x=any(L.filter(x=>x.n===mn));return any(x.N.length?x.N:x.F);}
 async function lesson(id,q){q=q||{};const a=pick(id,q);if(!a)return null;const u=await load(id),g=u.angles.find(x=>x.id===a),beats=JSON.parse(JSON.stringify(g.beats)),e=beats[beats.length-1];
 const x=ask1(u,g,q);if(x)Object.assign(e,x);
-return {unit:u,angle:a,by:g.by,life:g.life||'',sheet:{facts:(g.facts||[]).concat(u.facts||[]).slice(0,8),beats},terms:(u.terms||[]).slice(0,12),fresh:!(q.heard||[]).includes(a)};}
+return {unit:u,angle:a,by:g.by,life:g.life||'',sheet:{facts:(g.facts||[]).concat(u.facts||[]).slice(0,8),beats},terms:(u.terms||[]).slice(0,12),pron:u.pron||null,fresh:!(q.heard||[]).includes(a)};}
 const brief=L=>L.slice(0,5).map(x=>x.id+'｜'+(x.lv||'')+x.subj+'｜'+x.name).join('\n');
 const quiz=async(id,q)=>ask1(await load(id),null,q||{});
 return {find,plan,pick,load,lesson,quiz,brief,size:I.length};};

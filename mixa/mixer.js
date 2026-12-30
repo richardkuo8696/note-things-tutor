@@ -40,7 +40,7 @@
 (function (root) {
   'use strict';
   const NOTES = '【備課】（只有叫你「先備好這一節的教案」時才照這一段做）上課時你要直接看著它、不停頓地講，所以會錯的地方（條件、數字、因果、題目、對錯依據）都要現在想對。只輸出 JSON：\n' +
-    '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],"terms":["名詞"],"hooks":{"下一節的節號":"帶過去的話"},\n' +
+    '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],"terms":["名詞"],"pron":{"詞":"ci2"},"hooks":{"下一節的節號":"帶過去的話"},\n' +
     ' "beats":[{"goal":"這段讓他懂什麼，10 字內","core":["一句講完一個重點，照講的順序"],"fig":{"id":{完整的面板}},"move":[null,{"id":{這句變的欄位}}],"calc":[["算式",結果]],\n' +
     '  "ask":"問他的那一題","qt":"題型","pt":"這題考的道理，10 字內","key":["答對一定要有的要點"],"trap":"最可能的誤會，和它錯在哪"}]}\n' +
     '- 4～5 段，把這一節教完，整份 core 合起來 400～480 字，講起來約兩分鐘；一段只教一件事，講完直接接下一段，中間不停下來問他。每段往上走：後一段用得到前一段的結果。每段 core 的第一句就從前一段剛得到的結果接過來，讓他聽得出為什麼現在要講這個（「距離會相乘，那角度呢？乘一次就多轉四十五度」）；第一段從【最近講的話】的結尾或上一節的結果接。【最近講的話】已經講過的結論直接拿來用，不要重教。只在 ask 裡出現的東西他可能沒聽到（他可能不要題目），後面要用就在 core 裡講出來，不能說「剛剛」。他會了的不要放；走到這堂主題用不到的旁支也不要放。\n' +
@@ -59,6 +59,7 @@
     '- 沒有剛好的圖就用基本的圖湊：先畫那件生活裡的事本身，再把符號、座標疊上去；想要讓他「看到」什麼，就用 live、scene、geo、steps、compare 這些，在同一張上疊標示、並排對照，或一格加一樣。\n' +
     '- facts 只放他可能回頭問的，最多 8 條。\n' +
     '- terms：這一節和這個主題裡，他嘴上可能會說出來的名詞、術語、人名、符號的念法，最多 12 個，每個 2～12 字（給語音辨識認字用）。\n' +
+    '- pron：照【讀音】的規則，寫這份 core 和 ask 裡念稿會念錯的詞；沒有就不寫。\n' +
     '- hooks：只寫下一節那一句（30～45 字；這是最後一節就不寫 hooks）。他臨時說要跳過去時，圖出來前老師先說這句：拿這一節的例子，帶到那一節要弄清楚的那個具體問題，讓他想知道答案；不用那一節才教的名詞，不說結論，用直述句。';
   const TALK = '【這次的任務】\n你就是這位老師。這一節的教案你已經備好（在下面【教案】），現在不用再想內容，聽懂他這句話就直接開口。只輸出 JSON，照這個順序：\n' +
     '{"hear":"他這句要什麼，全部寫出來，25 字內","j":"yes|part|no|none","req":"他除了回答以外還要什麼","go":true,"drop":true,"keep":"他要求以後都這樣的事","pace":"slow|fast|normal","asks":"none|few|normal|more","do":"teach|tell|live|sec|wait","n":段號或節號,"frames":[{"say":"…"},{"say":"…","c":[1],"show":{"圖的 id":"教案"},"focus":["id:圖上的字"]}],"ask":"…","key":"ask 的正確答案"}\n' +
@@ -100,7 +101,7 @@
      老師偶爾會多一個 }、少一個 ]、字串裡直接換行、引號沒跳脫、LaTeX 只寫一個反斜線，都照讀得出來的意思讀 */
   const END = { end: 1 }, TEX = /^(frac|forall|fbox|theta|times|tan|tanh|text|textbf|textrm|tfrac|to|tau|top|triangle|nu|neq|ne|nabla|not|notin|beta|bar|begin|binom|bmod|boxed|big|Big|right|rho|rightarrow|rangle|rm)(?![A-Za-z])/;
   /* 這幾個清單裡一項有哪些欄位：多寫一個 } 或 ] 時，後面接的是自己的欄位，就知道還沒結束 */
-  const OWN = { beats: /^(goal|core|fig|move|calc|ask|qt|pt|key|trap)$/, frames: /^(say|c|show|hide|focus|mark|unmark|set)$/ }, TOP = /^(facts|terms|hooks|beats|frames|cur|title|hear|j|req|go|drop|keep|pace|asks|do|n|ask|key|qt|hint)$/;
+  const OWN = { beats: /^(goal|core|fig|move|calc|ask|qt|pt|key|trap)$/, frames: /^(say|c|show|hide|focus|mark|unmark|set)$/ }, TOP = /^(facts|terms|pron|hooks|beats|frames|cur|title|hear|j|req|go|drop|keep|pace|asks|do|n|ask|key|qt|hint)$/;
   function reader(t, fin) {   /* fin＝不會再有字了 */
     let i = 0; const n = t.length, ws = () => { while (i < n && /[\s,]/.test(t[i])) i++; if (i >= n) throw END; };
     /* 收尾的括號後面如果接著 "欄位": 就回那個欄位；o 裡已經有的不算（那是下一項少了開頭） */
@@ -153,8 +154,8 @@
   const read = t => { const r = reader(String(t || ''), true); r.start(); return r.obj(); };
   /* 讀到哪算哪：{cur, facts, beats:[寫完的段], full:整包收完} */
   function readPack(t, fin) {
-    const o = { cur: null, facts: null, terms: null, hooks: null, beats: [], full: false }, r = reader(String(t || ''), fin);
-    try { r.start(); r.obj({ beats: b => { if (isO(b) || typeof b === 'number') o.beats.push(b); }, _: (k, v) => { if (k === 'cur' && isO(v)) o.cur = v; if (k === 'facts' && Array.isArray(v)) o.facts = v; if (k === 'terms' && Array.isArray(v)) o.terms = v; if (k === 'hooks' && isO(v)) o.hooks = v; } }); o.full = true; } catch (e) { if (e !== END) throw e; }
+    const o = { cur: null, facts: null, terms: null, pron: null, hooks: null, beats: [], full: false }, r = reader(String(t || ''), fin);
+    try { r.start(); r.obj({ beats: b => { if (isO(b) || typeof b === 'number') o.beats.push(b); }, _: (k, v) => { if (k === 'cur' && isO(v)) o.cur = v; if (k === 'facts' && Array.isArray(v)) o.facts = v; if (k === 'terms' && Array.isArray(v)) o.terms = v; if (k === 'pron' && isO(v)) o.pron = v; if (k === 'hooks' && isO(v)) o.hooks = v; } }); o.full = true; } catch (e) { if (e !== END) throw e; }
     return o;
   }
 
@@ -536,13 +537,15 @@
       for (let k = 0; k < 2 && !s.dead; k++) {
         if (!room()) { log('教案', '這一小時已經寫了 ' + CAP + ' 份，先都用現寫'); break; } HR.push(now()); S.notes++; const t0 = now(), meta = s.meta = {}; Object.assign(s, { facts: [], K: [], N: [], last: {}, wrong: [] }); const B = c.base; let n = 0, chain = Promise.resolve(), sf = false, text = '';
         const feed = (t, fin) => {
-          if (s.dead || s.meta !== meta) return; const P = readPack(t, fin); if (P.hooks && !s.hk) { s.hk = 1; const H = HOOK.get(s.stamp.secs) || {}; Object.entries(P.hooks).forEach(([i, v]) => { v = cut(str(v), 80); if (+i - 1 > s.stamp.sec && bare(v).length > 8) H[+i - 1] = v; }); if (isO(s.stamp.secs)||Array.isArray(s.stamp.secs)) HOOK.set(s.stamp.secs, H); } if (B && !P.facts) P.facts = B.facts; const tm = P.terms || B && B.terms; if (tm) s.terms = words(tm); if (P.facts && !sf) { sf = true; s.facts = facts(P.facts).slice(0, 12); s.K.push(...factVals(s.facts)); s.N.push(...factNames(s.facts), ...[].concat(...s.facts.map(f => pairsIn(f.v)))); } if (!sf && !fin) return;
+          if (s.dead || s.meta !== meta) return; const P = readPack(t, fin); if (P.hooks && !s.hk) { s.hk = 1; const H = HOOK.get(s.stamp.secs) || {}; Object.entries(P.hooks).forEach(([i, v]) => { v = cut(str(v), 80); if (+i - 1 > s.stamp.sec && bare(v).length > 8) H[+i - 1] = v; }); if (isO(s.stamp.secs)||Array.isArray(s.stamp.secs)) HOOK.set(s.stamp.secs, H); } if (B && !P.facts) P.facts = B.facts; if (B && !P.pron) P.pron = B.pron; if (P.pron && !s.pron) { s.pron = P.pron; say(P.pron); } const tm = P.terms || B && B.terms; if (tm) s.terms = words(tm); if (P.facts && !sf) { sf = true; s.facts = facts(P.facts).slice(0, 12); s.K.push(...factVals(s.facts)); s.N.push(...factNames(s.facts), ...[].concat(...s.facts.map(f => pairsIn(f.v)))); } if (!sf && !fin) return;
           while (n < P.beats.length) { const b0 = P.beats[n++], i = n, k0 = B ? B.beats[(typeof b0 === 'number' ? b0 : b0.n) - 1] : null; if (typeof b0 === 'number' && !k0) continue; const b = k0 ? unbrief(Object.assign(cp(k0), isO(b0) ? cp(b0) : null), k0) : b0; delete b.n; delete b.st; chain = chain.then(async () => { if (s.dead || s.meta !== meta) return; let r; try { r = await check(b, s); } catch (e) { r = { no: '核對出錯：' + String(e && e.message || e).slice(0, 40) }; } if (s.dead || s.meta !== meta) return; if (r.no) { S.lost++; bad.push(r.no); log('教案', '第 ' + i + ' 段不用：' + r.no); return; } S.w++; s.beats.push(r.b); if (s.beats.length === 1) log('教案', '第一段備好（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）'); }); }
         };
         try { const u = notesMsg(c, bad), sy = arr(o.system), r = await race(X.call({ m: S5, system: c.base ? sy : sy.concat({ type: 'text', text: NOTES, cache_control: { type: 'ephemeral' } }), messages: o.wrap ? o.wrap(u) : [{ role: 'user', content: u }], effort: 'low', max_tokens: 12000, timeout: 150000, task: 'mxnotes', meta, onText: (d, t) => { text = t == null ? text + (d || '') : String(t); try { if (d == null || /[}\]]/.test(d)) feed(text); } catch (e) { log('教案', '讀的時候出錯：' + String(e && e.message || e).slice(0, 40)); } } }), 151000, null); if (r === null) { stopCall(meta); throw new Error('逾時'); } text = String(r && r.text || text); } catch (e) { if (!s.dead) log('教案', '沒寫完：' + String(e && e.message || e).slice(0, 40)); }
         if (s.dead) return false; try { feed(text, true); } catch (e) { } await chain; if (s.dead) return false; if (s.beats.length) { log('教案', '「' + s.name + '」' + s.beats.length + ' 段都備好（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）'); return true; }
       } return false;
     }
+    /* 這一節的特殊讀音交給念稿那邊（bridge 的 __sayPron） */
+    function say(p) { try { if (isO(p) && X.pron) X.pron(p); } catch (e) { } }
     const kill = s => { s.dead = true; if (s.run) stopCall(s.meta); s.run = null; };
     function notes(st, c, o) {
       const h = find(st); if (h) return h.run || Promise.resolve(true); if (!st || !room() || busyN() > 1) return Promise.resolve(false); c = Object.assign({}, c); if (c.sec == null) c.sec = st.sec; if (!c.outline) c.outline = st.secs;
@@ -551,13 +554,13 @@
     }
     /* 課前備好的一節（早就核對過、看過圖）：直接放進來，不叫 Sonnet。已經有就不動 */
     function put(st, d, name) {
-      if (!st || find(st) || !d || !arr(d.beats).length) return false; const bs = cp(d.beats), fs = facts(d.facts || []), s = { stamp: st, name: name || '', facts: fs, terms: words(d.terms), beats: bs, K: factVals(fs), N: factNames(fs).concat(...fs.map(f => pairsIn(f.v))), last: {}, wrong: [], board: {}, done: true, dead: false, run: null, ready: true };
+      if (!st || find(st) || !d || !arr(d.beats).length) return false; const bs = cp(d.beats), fs = facts(d.facts || []), s = { stamp: st, name: name || '', facts: fs, terms: words(d.terms), pron: isO(d.pron) ? cp(d.pron) : null, beats: bs, K: factVals(fs), N: factNames(fs).concat(...fs.map(f => pairsIn(f.v))), last: {}, wrong: [], board: {}, done: true, dead: false, run: null, ready: true };
       /* 教案庫的只寫有用到的欄位 */ bs.forEach(b => { b.core = arr(b.core).map(str); b.key = arr(b.key).map(str); b.calc = arr(b.calc); b.move = arr(b.move); b.fig = isO(b.fig) ? b.fig : {}; for (const k of ['goal', 'ask', 'qt', 'pt', 'trap']) b[k] = str(b[k]); });
-      tailAsk(bs); bs.forEach(b => { b.st = 'todo'; const see = (id, p) => { const o = s.last[id], q = s.last[id] = merge(patchOf(o, p) ? o : {}, p), v = panelVals(q); s.K.push(...v.L); s.N.push(...v.N); }; Object.entries(b.fig || {}).forEach(e => see(...e)); (b.move || []).forEach(m => Object.entries(m || {}).forEach(e => see(...e))); }); s.K.push(...nums(JSON.stringify(bs)));
+      say(s.pron); tailAsk(bs); bs.forEach(b => { b.st = 'todo'; const see = (id, p) => { const o = s.last[id], q = s.last[id] = merge(patchOf(o, p) ? o : {}, p), v = panelVals(q); s.K.push(...v.L); s.N.push(...v.N); }; Object.entries(b.fig || {}).forEach(e => see(...e)); (b.move || []).forEach(m => Object.entries(m || {}).forEach(e => see(...e))); }); s.K.push(...nums(JSON.stringify(bs)));
       SH.push(s); while (SH.length > 5) kill(SH.shift()); return true;
     }
     /* 存起來的樣子：之後同一節直接放回來（put） */
-    const pack = st => { const s = usable(st); return s && s.done && !s.run ? { facts: cp(s.facts), terms: arr(s.terms).slice(), beats: s.beats.map(b => { const x = cp(b); delete x.st; return x; }) } : null; };
+    const pack = st => { const s = usable(st); return s && s.done && !s.run ? { facts: cp(s.facts), terms: arr(s.terms).slice(), ...(isO(s.pron) ? { pron: cp(s.pron) } : {}), beats: s.beats.map(b => { const x = cp(b); delete x.st; return x; }) } : null; };
     const want = st => !!st && !find(st) && room() && busyN() < 2 && !fail.some(f => eq(f.st, st) && now() - f.t < 60000), usable = st => { const s = st && find(st); return s && s.beats.length ? s : null; };
     const sheet = st => { const s = usable(st); return s ? { facts: s.facts, terms: arr(s.terms), beats: s.beats, n: s.beats.length, done: s.done, ready: !!s.ready } : null; };
     function mark(st, i, v) { const s = usable(st), b = s && s.beats[i]; if (!b || !/^(todo|said|skip)$/.test(v)) return () => { }; const old = b.st; b.st = v; let on = true; return () => { if (on && b.st === v) b.st = old; on = false; }; }
