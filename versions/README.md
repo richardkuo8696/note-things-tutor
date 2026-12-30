@@ -28,3 +28,9 @@
 - 退回：對這次合併的 commit 做 `git revert -m 1`，平板、iPad 會自動更新回去，電腦重新整理就好。
 - 只想在一個分頁看之前的做法：`prev.html`。介面上沒有切換選項。
 - 開關：build.py 的 `MIXON`（sessionStorage `mixa_mix2`）；測試用 localStorage `nt_dev_mix=0` 關掉。
+
+## 2026-12-30 介面材質換成液態玻璃（位置、流程、功能沒動）
+- 換之前的正式版固定在 commit `cdf06d8`。
+- 退回：對這次合併的 commit 做 `git revert -m 1`，再跑 `python3 app/build.py`；平板、iPad 會自動更新回去，電腦重新整理就好。
+- 測試用開關：localStorage `nt_glass=0` 整個關掉；`nt_lqS=0` 不自動換成省電玻璃。介面上沒有切換選項。
+- 程式：`app/glass.js`（學習頁、選單、靜態玻璃、順暢度）、`app/edge-veil.js`（筆記工具列）。
