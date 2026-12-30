@@ -4,6 +4,7 @@
      steps timeline compare bars cause table    skin:"paper"   墊一張紙、顏色換成紙的顏色。講故事講到因果、先後、比較時用，跟剪紙場景和紙地圖接得起來
    紙只是材質：內容決定用哪一種圖，哪一科都能用。要準、要會動的東西（波形、磁場、受力）用一般動畫，不要加紙。
    做法：圖照原本畫好之後只換顏色、墊底，不改座標、長度、文字，所以圖的正確性不受影響。底是靜態的，沒有新增動畫。
+   換圖時面板用同一個 id：紙會掀走，下一張在底下接著出來，不會閃白
    五種外觀下都一樣（根節點是 artc，dark.js、look.js 不會再換色）。檢查：node mixa/test/paper.js */
 (function () {
   if (!window.SB || !SB.R) return;
