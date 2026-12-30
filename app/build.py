@@ -515,7 +515,9 @@ sh = rep(sh, "  $('bFolder').classList.remove('on');\n  try{localStorage.setItem
 sh = rep(sh, "if(m!==mode)set(m);}}catch(e){}fuse();},600);", "if(m!==mode)set(m,undefined,1);}segPos();}catch(e){}fuse();},600);", 'app 檔案頁時換模式')
 sh = rep(sh, "$('bFolder').classList.add('on');}}}catch(e){}};", "$('bFolder').classList.add('on');}}}catch(e){}segPos();};", 'app 檔案鍵選取框')
 UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}}'
-          '#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}'
+          '#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}html.lqS #nav #seg #segi{transition:none!important}'
+          # ↑ 電腦的玻璃自己算滑動（app/lens.js）。以前這裡的 width 過渡還在跑，寬度還是舊的 80、縮放已照新的 38 算 → 從學習按檔案時先往筆記鼓出去再折回
+          '#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}'
           '#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}'
           '#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}'
           '#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}'
