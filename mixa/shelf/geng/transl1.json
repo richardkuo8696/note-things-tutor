@@ -1,0 +1,876 @@
+{
+ "id": "geng/transl1",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "中翻英：先找主詞和動詞",
+ "re": "中(翻|譯)英|翻譯題|怎麼翻成英文|英文怎麼說.{0,10}句|there (is|are).{0,6}(有|用)|翻譯.{0,6}(主詞|動詞)",
+ "gives": [
+  "中翻英的第一步",
+  "中文沒有主詞怎麼辦",
+  "一句有兩個動詞怎麼辦"
+ ],
+ "need": [],
+ "terms": [
+  "中翻英",
+  "翻譯",
+  "主詞",
+  "動詞",
+  "there is",
+  "虛主詞",
+  "直翻"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "第一步",
+   "v": "先問這句在說誰、他怎麼了，找到主詞和一個主要動詞"
+  },
+  {
+   "n": "中文沒主詞",
+   "v": "天氣和時間用 It；某個地方有東西用 There is、There are；大家都一樣用 You 或被動"
+  },
+  {
+   "n": "兩個動詞",
+   "v": "英文一句只有一個主要動詞，另一個變成 to V、V-ing，或用連接詞接起來"
+  },
+  {
+   "n": "最後檢查",
+   "v": "時態、單複數、冠詞、大小寫和標點"
+  },
+  {
+   "n": "不會的字",
+   "v": "換成你會的簡單說法，比寫錯的難字好"
+  }
+ ],
+ "angles": [
+  {
+   "id": "noodle",
+   "by": "從一碗很受歡迎的牛肉麵，練先搭骨架再加東西",
+   "fit": [
+    "第一次學",
+    "翻譯不知道從哪裡下手"
+   ],
+   "life": "noodle",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "一個字一個字翻",
+     "core": [
+      "題目是，這家店的牛肉麵很受外國觀光客歡迎。",
+      "很多人從第一個字開始翻，翻到「很受」就卡住了。",
+      "先不要翻，把整句看完，問這句在說誰，它怎麼了？",
+      "中文把觀光客塞在「很受」和「歡迎」中間，英文不會這樣排。"
+     ],
+     "fig": {
+      "z": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "這家店的",
+         "tag": "哪裡的"
+        },
+        {
+         "t": "牛肉麵"
+        },
+        {
+         "t": "很受"
+        },
+        {
+         "t": "外國觀光客",
+         "tag": "誰"
+        },
+        {
+         "t": "歡迎。"
+        }
+       ],
+       "hl": []
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "骨架只有兩塊",
+     "core": [
+      "在說牛肉麵，不是在說店，也不是在說觀光客。",
+      "它怎麼了？它受歡迎，這是形容它，英文是 popular。",
+      "形容詞自己不能當動詞，所以前面加 are。",
+      "這樣最小的一句就有了。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "The beef noodles",
+         "r": "S"
+        },
+        {
+         "t": "？",
+         "r": "V"
+        },
+        {
+         "t": "？",
+         "r": "C"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "k": {
+        "kind": "clause",
+        "parts": [
+         {
+          "t": "The beef noodles",
+          "r": "S"
+         },
+         {
+          "t": "are",
+          "r": "V"
+         },
+         {
+          "t": "popular",
+          "r": "C"
+         }
+        ],
+        "tr": "牛肉麵很受歡迎"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "把東西掛上去",
+     "core": [
+      "接下來一塊一塊掛，哪裡的麵？at this shop，放在麵後面。",
+      "中文放前面，英文放後面，這是最常放錯的地方。",
+      "掛的時候，骨架那幾個字都不用動。",
+      "受誰歡迎？popular 後面接 with，再放觀光客。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "The beef noodles",
+         "r": "S"
+        },
+        {
+         "t": "at this shop",
+         "r": "M"
+        },
+        {
+         "t": "are",
+         "r": "V"
+        },
+        {
+         "t": "popular",
+         "r": "C"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "k": {
+        "kind": "clause",
+        "parts": [
+         {
+          "t": "The beef noodles",
+          "r": "S"
+         },
+         {
+          "t": "at this shop",
+          "r": "M"
+         },
+         {
+          "t": "are",
+          "r": "V"
+         },
+         {
+          "t": "very popular",
+          "r": "C"
+         },
+         {
+          "t": "with foreign tourists",
+          "r": "M"
+         }
+        ],
+        "tr": "這家店的牛肉麵很受外國觀光客歡迎"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "不會的字",
+     "core": [
+      "要是 popular 想不起來怎麼辦？",
+      "那就換一句意思一樣的，很多外國觀光客喜歡它。",
+      "主角變成觀光客，骨架就要重新搭，他們喜歡什麼。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "想不起來",
+        "換個說法"
+       ],
+       "rows": [
+        [
+         "popular",
+         "Many ... love ..."
+        ],
+        [
+         "foreign tourists",
+         "visitors from other countries"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "n": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "Many foreign tourists",
+          "tag": "誰"
+         },
+         {
+          "t": "love",
+          "tag": "喜歡"
+         },
+         {
+          "t": "the beef noodles"
+         },
+         {
+          "t": "at this shop."
+         }
+        ],
+        "hl": [
+         0,
+         1
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "換一句",
+     "core": [
+      "所以順序是，先找主詞，再找它怎麼了，最後才掛其他東西。",
+      "掛完再看一次，單數複數、時間、最後的句點。",
+      "換這句，公園的櫻花，叫 cherry blossoms。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "這個公園的",
+         "tag": "哪裡的"
+        },
+        {
+         "t": "櫻花"
+        },
+        {
+         "t": "很漂亮。"
+        }
+       ],
+       "hl": []
+      }
+     },
+     "move": null,
+     "ask": "翻譯：這個公園的櫻花很漂亮。先說骨架是哪兩塊，再說出整句。",
+     "qt": "do",
+     "pt": "先骨架再修飾",
+     "key": [
+      "櫻花，很漂亮：The cherry blossoms are beautiful",
+      "The cherry blossoms in this park are beautiful."
+     ],
+     "trap": "用 This park 開頭：這句在說花，不是在說公園；也別忘了 are"
+    }
+   ]
+  },
+  {
+   "id": "nosubject",
+   "by": "從中文沒有主詞的句子看要補什麼",
+   "fit": [
+    "寫出來的英文沒有主詞",
+    "there have 一直寫錯"
+   ],
+   "life": "nosubject",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "誰在下雨",
+     "core": [
+      "下雨了，中文三個字，請問是誰在下雨？",
+      "中文可以沒有主詞，英文不行，第一格一定要有人坐。",
+      "所以英文找一個字先坐著，你猜是哪個字？",
+      "是 It，It is raining，這個 It 不是指哪個東西。"
+     ],
+     "fig": {
+      "z": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "？",
+         "tag": "主詞"
+        },
+        {
+         "t": "下雨了。"
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "z": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "It",
+          "tag": "先坐著"
+         },
+         {
+          "t": "is raining."
+         }
+        ],
+        "hl": [
+         0
+        ],
+        "tr": "下雨了"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "有很多人",
+     "core": [
+      "再來，公園裡有很多人，很多人會寫 There have。",
+      "中文的「有」有兩種，我有一隻狗，是我擁有牠，用 have。",
+      "公園裡有人，是人在那裡，不是公園擁有他們。",
+      "某個地方有什麼，就用 There is 或 There are。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "There have many people.",
+         "color": "紅",
+         "items": [
+          "there 不會「有」"
+         ]
+        },
+        {
+         "title": "There are many people.",
+         "color": "綠",
+         "items": [
+          "某個地方有"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "這裡不可以停車",
+     "core": [
+      "這裡不可以停車，也沒有說是誰，那是在對誰說？",
+      "對大家，對看到牌子的你，所以可以用 You。",
+      "You can't park here，你在這裡不能停車。"
+     ],
+     "fig": {
+      "z": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "？",
+         "tag": "主詞"
+        },
+        {
+         "t": "這裡"
+        },
+        {
+         "t": "不可以"
+        },
+        {
+         "t": "停車。"
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "z": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "You",
+          "tag": "大家"
+         },
+         {
+          "t": "can't park"
+         },
+         {
+          "t": "here."
+         }
+        ],
+        "hl": [
+         0
+        ],
+        "tr": "這裡不可以停車"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "先補再翻",
+     "core": [
+      "所以看到沒有主詞的中文，先別翻，先決定誰來坐第一格。",
+      "天氣和時間用 It，地方有東西用 There，大家都一樣就用 You。",
+      "中文前面說過是誰，後面省掉的，就把那個人補回來。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "中文",
+        "補什麼"
+       ],
+       "rows": [
+        [
+         "天氣、時間",
+         "It"
+        ],
+        [
+         "某個地方有",
+         "There is / are"
+        ],
+        [
+         "大家都一樣",
+         "You"
+        ]
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "自己補一次",
+     "core": [
+      "你晚上想喝牛奶，看了看時鐘，又打開冰箱。",
+      "想跟媽媽說，已經十點了，冰箱裡沒有牛奶。",
+      "兩句都沒有說是誰。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "？"
+        },
+        {
+         "t": "已經"
+        },
+        {
+         "t": "十點了，"
+        },
+        {
+         "t": "？"
+        },
+        {
+         "t": "冰箱裡"
+        },
+        {
+         "t": "沒有"
+        },
+        {
+         "t": "牛奶。"
+        }
+       ],
+       "hl": [
+        0,
+        3
+       ]
+      }
+     },
+     "move": null,
+     "ask": "翻譯這兩句：「已經十點了。冰箱裡沒有牛奶。」兩句的第一個字各用什麼？",
+     "qt": "do",
+     "pt": "替中文補主詞",
+     "key": [
+      "It is already ten o'clock.",
+      "There is no milk in the refrigerator.（用 isn't any 也可以）"
+     ],
+     "trap": "第二句用 have：不是誰擁有牛奶，是冰箱裡那個地方沒有"
+    }
+   ]
+  },
+  {
+   "id": "twoverbs",
+   "by": "從中文一句塞了兩個動詞看要怎麼收",
+   "fit": [
+    "寫出兩個動詞黏在一起",
+    "句子一長就亂掉"
+   ],
+   "life": "twoverbs",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "兩個動作",
+     "core": [
+      "他去圖書館借書，有兩個動作，去，還有借。",
+      "照順序翻，went 後面又來一個 borrowed，怪在哪裡？",
+      "英文一句只能有一個主要動詞，這裡擠了兩個。"
+     ],
+     "fig": {
+      "z": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "他"
+        },
+        {
+         "t": "去",
+         "tag": "動作"
+        },
+        {
+         "t": "圖書館"
+        },
+        {
+         "t": "借",
+         "tag": "動作"
+        },
+        {
+         "t": "書。"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "選一個當主要的",
+     "core": [
+      "去是主要的，借書是去的目的，去做什麼？",
+      "說目的，用 to 加原形的動詞。",
+      "加了 to，主要動詞就只剩 went 一個。",
+      "買票、找人、吃飯，只要是去做什麼，都可以這樣寫。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "He",
+         "r": "S"
+        },
+        {
+         "t": "went",
+         "r": "V"
+        },
+        {
+         "t": "to the library",
+         "r": "M"
+        },
+        {
+         "t": "？ books",
+         "r": "M"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "k": {
+        "kind": "clause",
+        "parts": [
+         {
+          "t": "He",
+          "r": "S"
+         },
+         {
+          "t": "went",
+          "r": "V"
+         },
+         {
+          "t": "to the library",
+          "r": "M"
+         },
+         {
+          "t": "to borrow books",
+          "r": "M"
+         }
+        ],
+        "tr": "他去圖書館借書"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "動作當主角",
+     "core": [
+      "換一句，每天走路上學對身體很好，有走路，也有很好。",
+      "主角是哪一個？是走路上學這件事，可是 walk 是動詞，不能直接當主角。",
+      "把它變成 Walking，就像一個東西了，可以放在最前面。"
+     ],
+     "fig": {
+      "k2": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "？",
+         "r": "S"
+        },
+        {
+         "t": "is",
+         "r": "V"
+        },
+        {
+         "t": "good for you",
+         "r": "C"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "k2": {
+        "kind": "clause",
+        "parts": [
+         {
+          "t": "Walking to school every day",
+          "r": "S"
+         },
+         {
+          "t": "is",
+          "r": "V"
+         },
+         {
+          "t": "good for you",
+          "r": "C"
+         }
+        ],
+        "tr": "每天走路上學對你很好"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "說的是哪一個",
+     "core": [
+      "再一句，媽媽做的蛋糕很好吃，先搭骨架，蛋糕好吃。",
+      "「媽媽做的」有動詞，可是它只是在說哪一個蛋糕。",
+      "所以整塊 my mom made，放在 cake 後面。",
+      "主要的動詞還是 is，made 只管蛋糕是誰做的。"
+     ],
+     "fig": {
+      "k3": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "The cake",
+         "r": "S"
+        },
+        {
+         "t": "is",
+         "r": "V"
+        },
+        {
+         "t": "delicious",
+         "r": "C"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "k3": {
+        "kind": "clause",
+        "parts": [
+         {
+          "t": "The cake",
+          "r": "S"
+         },
+         {
+          "t": "my mom made",
+          "r": "M"
+         },
+         {
+          "t": "is",
+          "r": "V"
+         },
+         {
+          "t": "delicious",
+          "r": "C"
+         }
+        ],
+        "tr": "媽媽做的蛋糕很好吃"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "三種收法",
+     "core": [
+      "先圈出所有動詞，挑一個當主要的，剩下的再決定怎麼收。",
+      "說目的用 to，當主角用 ing，說哪一個就放到名詞後面。",
+      "昨天你打電話給同學，問作業。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "我"
+        },
+        {
+         "t": "打電話給",
+         "tag": "動作"
+        },
+        {
+         "t": "他"
+        },
+        {
+         "t": "問",
+         "tag": "動作"
+        },
+        {
+         "t": "作業。"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": null,
+     "ask": "翻譯：我昨天打電話給他問作業。哪個動詞當主要的？另一個怎麼處理？",
+     "qt": "do",
+     "pt": "兩個動詞分主次",
+     "key": [
+      "打電話是主要的，問變成 to ask",
+      "I called him yesterday to ask about the homework."
+     ],
+     "trap": "寫成 I called him asked：兩個動詞擠在一起"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "「臺灣有很多夜市。」有人翻成 There have many night markets in Taiwan. 哪裡錯了？怎麼改？",
+   "qt": "spot",
+   "pt": "there is 句型",
+   "key": [
+    "there 不能接 have",
+    "There are many night markets in Taiwan. 或 Taiwan has many night markets."
+   ],
+   "trap": "改成 There has：還是錯，要用 be 動詞",
+   "miss": "there have"
+  },
+  {
+   "ask": "翻「我的手機的螢幕壞了」，主詞是我、手機，還是螢幕？整句怎麼說？",
+   "qt": "do",
+   "pt": "找主詞",
+   "key": [
+    "螢幕",
+    "The screen of my phone is broken.（My phone screen is broken. 也可以）"
+   ],
+   "trap": "用 I 開頭：壞掉的不是我",
+   "miss": "主詞抓錯"
+  },
+  {
+   "ask": "「她很高興。」同學寫 She very happy. 少了什麼？為什麼中文不用？",
+   "qt": "why",
+   "pt": "形容詞前面要 be 動詞",
+   "key": [
+    "少了 is",
+    "中文可以直接說很高興，英文的形容詞自己不能當動詞"
+   ],
+   "trap": "加 has：高興是形容她，不是她擁有的東西",
+   "miss": "漏掉 be"
+  },
+  {
+   "ask": "「學英文需要時間。」這句的主詞是一件事。第一個字要用 Learn 還是 Learning？整句怎麼說？",
+   "qt": "do",
+   "pt": "動作當主詞",
+   "key": [
+    "Learning",
+    "Learning English takes time."
+   ],
+   "trap": "用 Learn 開頭：聽起來變成叫別人去學",
+   "miss": "原形動詞當主詞"
+  },
+  {
+   "ask": "「現在是八點半，外面很冷。」這兩句的主詞，英文可以都用同一個字，是哪個字？它指的是什麼？",
+   "qt": "why",
+   "pt": "it 當時間天氣的主詞",
+   "key": [
+    "It",
+    "不指什麼東西，只是把主詞的位子坐起來"
+   ],
+   "trap": "用 Now is 或 Outside is：now、outside 不是主詞",
+   "miss": "中文沒主詞就空著"
+  },
+  {
+   "ask": "考試時你要寫「節省」，忘了 save 怎麼拼，可是句子是「我們應該節省用水」。你可以怎麼換個說法？",
+   "qt": "do",
+   "pt": "換簡單說法",
+   "key": [
+    "像 We should use less water.",
+    "意思到了就可以，不一定要一字一字對"
+   ],
+   "trap": "空著不寫：句子不完整會扣更多",
+   "miss": "不會就空著"
+  },
+  {
+   "ask": "She went to the market bought some fruit. 這句有兩個動詞擠在一起。用兩種方法改。",
+   "qt": "do",
+   "pt": "兩個動詞的處理",
+   "key": [
+    "She went to the market to buy some fruit.",
+    "或用 and：She went to the market and bought some fruit."
+   ],
+   "trap": "只加逗號：逗號不能接兩個動詞",
+   "miss": "兩個動詞黏在一起"
+  }
+ ]
+}

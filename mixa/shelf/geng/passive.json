@@ -1,0 +1,813 @@
+{
+ "id": "geng/passive",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "被動語態：主角是被做的那個",
+ "re": "被動(語態|式)?|passive|be.{0,4}(p\\.?p|過去分詞)|is being|has been (done|made|built)|by.{0,4}(省略|可以不寫)",
+ "gives": [
+  "什麼時候用被動",
+  "被動加上時態",
+  "哪些字不能被動"
+ ],
+ "need": [],
+ "terms": [
+  "被動語態",
+  "被動式",
+  "過去分詞",
+  "by",
+  "passive voice",
+  "is being",
+  "has been"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "長相",
+   "v": "be 加過去分詞，be 跟著主詞和時間變，過去分詞不變"
+  },
+  {
+   "n": "什麼時候用",
+   "v": "不知道是誰做的、不重要，或想先說被做的那個"
+  },
+  {
+   "n": "by",
+   "v": "要說是誰做的才加 by，不重要就不寫"
+  },
+  {
+   "n": "時態",
+   "v": "is made、was made、is being made、has been made、will be made"
+  },
+  {
+   "n": "不能被動",
+   "v": "happen、disappear、belong to、die 這些後面本來就不接受詞的動詞"
+  }
+ ],
+ "angles": [
+  {
+   "id": "window",
+   "by": "從一扇不知道誰打破的窗戶看為什麼要用被動",
+   "fit": [
+    "第一次學",
+    "不知道為什麼要有被動"
+   ],
+   "life": "window",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "兇手不知道",
+     "core": [
+      "早上進教室，窗戶破了一個大洞，你要去跟老師說。",
+      "平常的句子，先說誰，再說做了什麼，可是你不知道是誰。",
+      "第一格空著，這句話要怎麼開始？"
+     ],
+     "fig": {
+      "k": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "？",
+         "tag": "誰"
+        },
+        {
+         "t": "broke",
+         "tag": "打破"
+        },
+        {
+         "t": "the window.",
+         "tag": "窗戶"
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "換主角",
+     "core": [
+      "那就把你知道的東西放前面，The window。",
+      "窗戶沒有自己動手，是別人對它做，所以動詞要換成 was broken。",
+      "was 說時間，broken 是 break 的過去分詞，說它遇到什麼事。",
+      "這樣一句完整的話，不用交代是誰，老師也聽得懂。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The window",
+         "tag": "窗戶"
+        },
+        {
+         "t": "was",
+         "tag": "時間"
+        },
+        {
+         "t": "broken.",
+         "tag": "遇到的事"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ],
+       "tr": "窗戶被打破了"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "知道是誰呢",
+     "core": [
+      "後來有人承認，是 Tom 打破的，可以補在哪裡？",
+      "放最後面，加 by，by Tom，被 Tom。",
+      "不重要就不用寫，像腳踏車被偷，不用說大家也知道是小偷。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The window",
+         "tag": "窗戶"
+        },
+        {
+         "t": "was broken",
+         "tag": "被打破"
+        },
+        {
+         "t": "？",
+         "tag": "誰做的"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "k": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "The window",
+          "tag": "窗戶"
+         },
+         {
+          "t": "was broken",
+          "tag": "被打破"
+         },
+         {
+          "t": "by Tom.",
+          "tag": "被 Tom"
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "窗戶是被 Tom 打破的"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "主角決定用哪種",
+     "core": [
+      "兩句是同一件事，差在你想聊誰。",
+      "如果整段都在講 Tom 今天多倒楣，就用左邊。",
+      "如果在講教室有哪些東西壞掉，就用右邊。",
+      "這種主角是被做的那個，叫被動語態。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "Tom broke the window.",
+         "color": "藍",
+         "items": [
+          "在說 Tom"
+         ]
+        },
+        {
+         "title": "The window was broken by Tom.",
+         "color": "橘",
+         "items": [
+          "在說窗戶"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "換一個主角",
+     "core": [
+      "寫的時候先問，主角是自己做，還是別人對它做？",
+      "別人對它做，就用 be 加過去分詞。",
+      "你帶外國朋友走過一座橋，想告訴他這座橋是一九九〇年蓋的。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "This bridge",
+         "tag": "這座橋"
+        },
+        {
+         "t": "？",
+         "tag": "build"
+        },
+        {
+         "t": "in 1990."
+        }
+       ],
+       "hl": [
+        1
+       ],
+       "tr": "這座橋是 1990 年蓋的"
+      }
+     },
+     "move": null,
+     "ask": "告訴外國朋友，這座橋是 1990 年蓋的，用 This bridge 開頭怎麼說？build 的過去分詞是 built。為什麼後面不用寫 by？",
+     "qt": "do",
+     "pt": "用被動寫一句並決定要不要 by",
+     "key": [
+      "This bridge was built in 1990.",
+      "誰蓋的不重要，也不知道是誰"
+     ],
+     "trap": "說成 This bridge built in 1990：橋不會自己蓋，少了 was"
+    }
+   ]
+  },
+  {
+   "id": "be",
+   "by": "從只要換 be 就能換時間來看各種時態的被動",
+   "fit": [
+    "時態一多就寫錯",
+    "選擇題看到 being、been 就慌"
+   ],
+   "life": "be",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "拆成兩塊",
+     "core": [
+      "房間每天有人打掃，The room is cleaned every day。",
+      "is 管時間，cleaned 管發生了什麼事，兩塊各做各的。",
+      "所以時間變的時候，猜猜看，哪一塊要動？"
+     ],
+     "fig": {
+      "p": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The room",
+         "tag": "房間"
+        },
+        {
+         "t": "is",
+         "tag": "管時間"
+        },
+        {
+         "t": "cleaned",
+         "tag": "管發生什麼事"
+        },
+        {
+         "t": "every day.",
+         "tag": "每天"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "昨天和明天",
+     "core": [
+      "只動 be。",
+      "昨天掃的，was cleaned；明天會掃，will be cleaned。",
+      "你看右邊那一排，cleaned 從頭到尾都沒有變。",
+      "所以只要會 be 的變化，被動就會了一大半。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "時間",
+        "be",
+        "過去分詞"
+       ],
+       "rows": [
+        [
+         "every day",
+         "is",
+         "cleaned"
+        ],
+        [
+         "yesterday",
+         "？",
+         "cleaned"
+        ],
+        [
+         "tomorrow",
+         "？",
+         "cleaned"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "kind": "table",
+        "head": [
+         "時間",
+         "be",
+         "過去分詞"
+        ],
+        "rows": [
+         [
+          "every day",
+          "is",
+          "cleaned"
+         ],
+         [
+          "yesterday",
+          "was",
+          "cleaned"
+         ],
+         [
+          "tomorrow",
+          "will be",
+          "cleaned"
+         ]
+        ]
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "正在掃",
+     "core": [
+      "現在門口放著「打掃中」的牌子，正在被掃，怎麼說？",
+      "正在做，是 be 加 ing，這裡的動詞是 be，所以變 being。",
+      "is being cleaned，念起來長，其實就是現在、正在、被掃。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The room",
+         "tag": "房間"
+        },
+        {
+         "t": "is",
+         "tag": "現在"
+        },
+        {
+         "t": "being",
+         "tag": "正在"
+        },
+        {
+         "t": "cleaned",
+         "tag": "被掃"
+        },
+        {
+         "t": "now."
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "已經掃好",
+     "core": [
+      "牌子收走了，房間已經掃好，用 has 加過去分詞。",
+      "be 的過去分詞是 been，所以是 has been cleaned。",
+      "being 是正在，been 是已經，差兩個字母，差很多。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The room",
+         "tag": "房間"
+        },
+        {
+         "t": "has",
+         "tag": "到現在"
+        },
+        {
+         "t": "been",
+         "tag": "已經"
+        },
+        {
+         "t": "cleaned.",
+         "tag": "被掃"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "看線索選 be",
+     "core": [
+      "做題目的時候，先確定是被動，過去分詞就固定了。",
+      "再圈時間詞，用它決定 be 要變成哪一種。",
+      "有一條路今天封起來，工人正在修，repair 的過去分詞是 repaired。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The road",
+         "tag": "這條路"
+        },
+        {
+         "t": "？"
+        },
+        {
+         "t": "right now,",
+         "tag": "現在"
+        },
+        {
+         "t": "so we can't use it.",
+         "tag": "不能走"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "The road ___ right now, so we can't use it. 用 repair 填進去。該是 is repaired、is being repaired 還是 has been repaired？為什麼？",
+     "qt": "why",
+     "pt": "用時間詞選被動的時態",
+     "key": [
+      "is being repaired",
+      "right now 表示正在修，be 要變成 being"
+     ],
+     "trap": "選 has been repaired：那是已經修好，修好就可以走了"
+    }
+   ]
+  },
+  {
+   "id": "chinese",
+   "by": "從中文有沒有「被」跟英文對不起來的地方看",
+   "fit": [
+    "中翻英常常漏掉被動",
+    "會寫出 was happened"
+   ],
+   "life": "chinese",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "中文沒說被",
+     "core": [
+      "這封信寫好了，中文聽起來很自然，沒有「被」這個字。",
+      "那英文說 The letter has written，可以嗎？",
+      "先想，信會自己拿筆寫字嗎？"
+     ],
+     "fig": {
+      "k": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "這封信",
+         "tag": "主角"
+        },
+        {
+         "t": "寫好了。"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "問主角自己會不會做",
+     "core": [
+      "不會，是人寫它，所以要說 has been written。",
+      "蛋糕賣完了，蛋糕不會賣自己，一樣是被動，is sold out。",
+      "可是門開了，英文可以說 The door opened，像門自己動。",
+      "所以不要找「被」字，要問主角是做的，還是被做的。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "中文",
+        "主角自己做嗎",
+        "英文"
+       ],
+       "rows": [
+        [
+         "信寫好了",
+         "不會",
+         "has been written"
+        ],
+        [
+         "蛋糕賣完了",
+         "？",
+         "？"
+        ],
+        [
+         "門開了",
+         "？",
+         "？"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "kind": "table",
+        "head": [
+         "中文",
+         "主角自己做嗎",
+         "英文"
+        ],
+        "rows": [
+         [
+          "信寫好了",
+          "不會",
+          "has been written"
+         ],
+         [
+          "蛋糕賣完了",
+          "不會",
+          "is sold out"
+         ],
+         [
+          "門開了",
+          "？",
+          "？"
+         ]
+        ]
+       }
+      },
+      {
+       "t": {
+        "kind": "table",
+        "head": [
+         "中文",
+         "主角自己做嗎",
+         "英文"
+        ],
+        "rows": [
+         [
+          "信寫好了",
+          "不會",
+          "has been written"
+         ],
+         [
+          "蛋糕賣完了",
+          "不會",
+          "is sold out"
+         ],
+         [
+          "門開了",
+          "可以當成自己動",
+          "opened"
+         ]
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "不能被動的字",
+     "core": [
+      "反過來，有些字永遠不能加 was。",
+      "車禍發生了，很多人寫 was happened，這是錯的。",
+      "happen 是事情自己發生，後面不會接一個被發生的東西。",
+      "沒有被做的那個，就沒有人可以換到前面當主角。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "The accident was happened.",
+         "color": "紅",
+         "items": [
+          "錯"
+         ]
+        },
+        {
+         "title": "The accident happened.",
+         "color": "綠",
+         "items": [
+          "對"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "還有哪些",
+     "core": [
+      "像 disappear 消失，belong to 屬於，都一樣。",
+      "檢查的方法，試著在它後面放一個東西，消失一本書，說不通。",
+      "說不通，就不能用被動。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "字",
+        "意思",
+        "不能說"
+       ],
+       "rows": [
+        [
+         "happen",
+         "發生",
+         "was happened"
+        ],
+        [
+         "disappear",
+         "消失",
+         "was disappeared"
+        ],
+        [
+         "belong to",
+         "屬於",
+         "is belonged to"
+        ]
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "兩關都過才加 be",
+     "core": [
+      "寫句子的時候過兩關，這個字後面能不能接東西，主角是不是被做的那個。",
+      "兩關都過了，才寫 be 加過去分詞。",
+      "鄰居的狗昨晚不見了，今天早上被人找到，find 的過去分詞是 found。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The dog",
+         "tag": "那隻狗"
+        },
+        {
+         "t": "？",
+         "tag": "disappear"
+        },
+        {
+         "t": "last night,",
+         "tag": "昨晚"
+        },
+        {
+         "t": "and it"
+        },
+        {
+         "t": "？",
+         "tag": "find"
+        },
+        {
+         "t": "this morning.",
+         "tag": "今天早上"
+        }
+       ],
+       "hl": [
+        1,
+        4
+       ]
+      }
+     },
+     "move": null,
+     "ask": "鄰居的狗昨晚不見了，今天早上被找到。The dog ___ last night, and it ___ this morning. 兩格用 disappear 和 find，怎麼填？",
+     "qt": "do",
+     "pt": "判斷能不能被動",
+     "key": [
+      "第一格 disappeared，狗自己不見，不能被動",
+      "第二格 was found，是別人找到牠"
+     ],
+     "trap": "第一格填 was disappeared：disappear 後面不能接東西"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "English speaks in many countries. 這句想說很多國家都說英文，錯在哪裡？怎麼改？",
+   "qt": "spot",
+   "pt": "主角是不是動作的對象",
+   "key": [
+    "英文不會自己說話，要用被動",
+    "English is spoken in many countries."
+   ],
+   "trap": "只把 speaks 改成 spoke：少了 be",
+   "miss": "漏掉 be"
+  },
+  {
+   "ask": "My wallet was stolen. 為什麼後面沒有寫 by a thief 也很自然？",
+   "qt": "why",
+   "pt": "by 可以省略",
+   "key": [
+    "小偷是誰不知道",
+    "偷東西的一定是小偷，不用說"
+   ],
+   "trap": "說英文規定不能寫：可以寫，只是沒有多告訴別人什麼",
+   "miss": "以為 by 一定要寫"
+  },
+  {
+   "ask": "The cake is being made. 和 The cake has been made. 你現在去廚房，哪一句可以馬上吃到蛋糕？",
+   "qt": "val",
+   "pt": "being 和 been",
+   "key": [
+    "has been made，已經做好了",
+    "is being made 是還在做"
+   ],
+   "trap": "看到 made 就說都做好了：時間要看 be 那一塊",
+   "miss": "being 和 been 混"
+  },
+  {
+   "ask": "An accident was happened on this street. 哪裡錯了？為什麼不能用被動？",
+   "qt": "spot",
+   "pt": "沒有受詞的動詞不能被動",
+   "key": [
+    "拿掉 was，An accident happened",
+    "happen 後面不能接東西，沒有被做的那個"
+   ],
+   "trap": "改成 has been happened：還是被動，一樣錯",
+   "miss": "不及物動詞加 be"
+  },
+  {
+   "ask": "把 They will build a new library next year. 改成用 A new library 開頭，怎麼說？",
+   "qt": "do",
+   "pt": "未來式的被動",
+   "key": [
+    "A new library will be built next year."
+   ],
+   "trap": "說成 will built：will 後面要接原形 be，再接 built",
+   "miss": "漏掉 be"
+  },
+  {
+   "ask": "你要寫一段介紹臺北 101 的文章，想說它在 2004 年完工。用 Taipei 101 開頭和用 The workers 開頭，哪一個比較好？為什麼？",
+   "qt": "if",
+   "pt": "主角決定語態",
+   "key": [
+    "Taipei 101 開頭，用被動",
+    "整段都在講這棟樓，主角不要換"
+   ],
+   "trap": "說主動比較好所以用 workers：要看這一段在聊誰",
+   "miss": "不知道為什麼用被動"
+  },
+  {
+   "ask": "中文說「作業寫完了」，沒有「被」字，英文可以說 The homework has finished 嗎？你怎麼判斷？",
+   "qt": "why",
+   "pt": "中文省略被",
+   "key": [
+    "不好，作業是人寫的，要說 The homework has been finished 或 is finished",
+    "問主角是自己做，還是被做"
+   ],
+   "trap": "因為中文沒有被就用主動：要看意思，不看有沒有被字",
+   "miss": "照中文直翻"
+  }
+ ]
+}

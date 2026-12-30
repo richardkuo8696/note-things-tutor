@@ -1,0 +1,674 @@
+{
+ "id": "geng/cloze",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "綜合測驗：空格的線索在哪裡",
+ "re": "綜合測驗|克漏字|cloze|空格.{0,6}(選|填)|選項.{0,6}(怎麼選|怎麼看)|填空選擇",
+ "gives": [
+  "空格怎麼找線索",
+  "從選項看考什麼",
+  "轉折詞怎麼選"
+ ],
+ "need": [],
+ "terms": [
+  "綜合測驗",
+  "克漏字",
+  "cloze",
+  "線索",
+  "轉折詞",
+  "選項",
+  "搭配詞"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "先讀大意",
+   "v": "先把整段看過一遍，知道在講誰、發生什麼事，再填空格"
+  },
+  {
+   "n": "線索在哪",
+   "v": "同一句的搭配，前後句的意思，或整段的時間"
+  },
+  {
+   "n": "看選項",
+   "v": "同一個字的不同樣子考文法；不同的字考意思；however、therefore 考前後關係"
+  },
+  {
+   "n": "四種關係",
+   "v": "however 相反，therefore 結果，for example 舉例，moreover 再加一點"
+  },
+  {
+   "n": "最後檢查",
+   "v": "把答案放回去，連前後句一起讀一次"
+  }
+ ],
+ "angles": [
+  {
+   "id": "story",
+   "by": "從一篇小故事，跟著四個空格找線索",
+   "fit": [
+    "第一次學",
+    "看到空格就只看那一句"
+   ],
+   "life": "story",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "先不要填",
+     "core": [
+      "有一篇短文說，爺爺開了一家小麵包店，開了四十年，上個月關了。",
+      "第一格有兩個選項，runs，現在還在經營，和 ran，以前經營。",
+      "只看到四十年，你會選哪一個？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "My grandfather"
+        },
+        {
+         "t": "？",
+         "tag": "第一格"
+        },
+        {
+         "t": "a small bakery"
+        },
+        {
+         "t": "for forty years."
+        },
+        {
+         "t": "Last month,"
+        },
+        {
+         "t": "he closed it."
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "答案在下一句",
+     "core": [
+      "再往後看一句，上個月他把店關了，所以現在沒有在開。",
+      "那就是 ran，線索不在空格那一句，在下一句。",
+      "所以第一件事，是整段先看完，再填第一格。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "My grandfather"
+        },
+        {
+         "t": "？",
+         "tag": "第一格"
+        },
+        {
+         "t": "a small bakery"
+        },
+        {
+         "t": "for forty years."
+        },
+        {
+         "t": "Last month,"
+        },
+        {
+         "t": "he closed it.",
+         "tag": "已經關了"
+        }
+       ],
+       "hl": [
+        1,
+        5
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "My grandfather"
+         },
+         {
+          "t": "ran",
+          "tag": "以前經營"
+         },
+         {
+          "t": "a small bakery"
+         },
+         {
+          "t": "for forty years."
+         },
+         {
+          "t": "Last month,"
+         },
+         {
+          "t": "he closed it.",
+          "tag": "已經關了"
+         }
+        ],
+        "hl": [
+         1,
+         5
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "旁邊的字會挑人",
+     "core": [
+      "第二格，很多人很難過，因為他們是吃他的麵包長大的。",
+      "選項是 on、with、at，中文幫不上忙，三個都可以說得通。",
+      "這要看左右的字，grow up on 接的是吃的，或從小看的東西。",
+      "所以是 on，這種固定一起出現的，叫搭配。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Many people were sad"
+        },
+        {
+         "t": "because they"
+        },
+        {
+         "t": "had grown up"
+        },
+        {
+         "t": "？",
+         "tag": "第二格"
+        },
+        {
+         "t": "his bread."
+        }
+       ],
+       "hl": [
+        2,
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "t": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "Many people were sad"
+         },
+         {
+          "t": "because they"
+         },
+         {
+          "t": "had grown up"
+         },
+         {
+          "t": "on",
+          "tag": "搭配"
+         },
+         {
+          "t": "his bread."
+         }
+        ],
+        "hl": [
+         2,
+         3
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "兩句話的關係",
+     "core": [
+      "第三格，他七十五歲，很累，後面說他還是教一個年輕人做麵包。",
+      "選項是 Therefore，所以，和 However，可是，你選哪一個？",
+      "很累，照理會休息，他卻還在教，方向相反，用 However。"
+     ],
+     "fig": {
+      "u": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He was seventy-five"
+        },
+        {
+         "t": "and very tired."
+        },
+        {
+         "t": "？,",
+         "tag": "第三格"
+        },
+        {
+         "t": "he still taught"
+        },
+        {
+         "t": "a young woman"
+        },
+        {
+         "t": "how to bake."
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "u": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "He was seventy-five"
+         },
+         {
+          "t": "and very tired.",
+          "tag": "累"
+         },
+         {
+          "t": "However,",
+          "tag": "可是"
+         },
+         {
+          "t": "he still taught",
+          "tag": "還在教"
+         },
+         {
+          "t": "a young woman"
+         },
+         {
+          "t": "how to bake."
+         }
+        ],
+        "hl": [
+         2
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "最後一格",
+     "core": [
+      "所以找線索有三圈，左右的字，前後的句子，整段的故事。",
+      "最後一格，那個年輕人開了自己的店，大家說她的麵包怎麼樣。",
+      "選項是 good 和 bad，兩個放進去，文法都對。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Now she has opened"
+        },
+        {
+         "t": "her own shop,"
+        },
+        {
+         "t": "and people say"
+        },
+        {
+         "t": "her bread tastes"
+        },
+        {
+         "t": "just as"
+        },
+        {
+         "t": "？",
+         "tag": "第四格"
+        },
+        {
+         "t": "as his."
+        }
+       ],
+       "hl": [
+        5
+       ]
+      }
+     },
+     "move": null,
+     "ask": "... her bread tastes just as ___ as his. 填 good 還是 bad？你用這篇故事裡的哪個線索決定？",
+     "qt": "why",
+     "pt": "用整段文意決定空格",
+     "key": [
+      "good",
+      "大家捨不得爺爺的店關門，表示他的麵包好吃，她是他教的"
+     ],
+     "trap": "只看這一句：兩個文法都對，要用整篇的意思"
+    }
+   ]
+  },
+  {
+   "id": "options",
+   "by": "從四個選項長什麼樣子，猜這一格在考什麼",
+   "fit": [
+    "選項看起來都對",
+    "時間不夠"
+   ],
+   "life": "options",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "先看選項",
+     "core": [
+      "題目還沒看，只看這三格的選項，你就能猜出它在考什麼。",
+      "第一格四個都是 make，只是樣子不同，第二格四個字意思都不一樣。",
+      "第三格呢，全部都是接前後句的字。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "第幾格",
+        "選項"
+       ],
+       "rows": [
+        [
+         "一",
+         "make / makes / made / making"
+        ],
+        [
+         "二",
+         "quickly / carefully / rarely / loudly"
+        ],
+        [
+         "三",
+         "however / therefore / for example"
+        ]
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "同一個字",
+     "core": [
+      "四個都是同一個字，就是考文法，意思不用想，都是做。",
+      "那就找兩個東西，主詞是誰，時間是什麼時候。",
+      "妹妹是一個人，usually 是平常，所以選 makes。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "My sister usually"
+        },
+        {
+         "t": "？",
+         "tag": "make"
+        },
+        {
+         "t": "breakfast"
+        },
+        {
+         "t": "before she goes to work."
+        }
+       ],
+       "hl": [
+        0,
+        1,
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "a": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "My sister usually",
+          "tag": "一個人，平常"
+         },
+         {
+          "t": "makes"
+         },
+         {
+          "t": "breakfast"
+         },
+         {
+          "t": "before she goes to work."
+         }
+        ],
+        "hl": [
+         0,
+         1
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "意思都不同",
+     "core": [
+      "四個字詞性一樣，意思都不同，就是考意思，文法不用管。",
+      "去找句子裡誰決定意思，杯子很舊，所以他怎麼拿起來？",
+      "怕打破，當然是 carefully，小心地。",
+      "記得圈出你用的那個線索，沒有線索的選擇，多半是用猜的。"
+     ],
+     "fig": {
+      "a2": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The cup was very old,"
+        },
+        {
+         "t": "so he picked it up"
+        },
+        {
+         "t": "？",
+         "tag": "怎麼拿"
+        }
+       ],
+       "hl": [
+        0,
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "a2": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "The cup was very old,",
+          "tag": "怕打破"
+         },
+         {
+          "t": "so he picked it up"
+         },
+         {
+          "t": "carefully.",
+          "tag": "小心地"
+         }
+        ],
+        "hl": [
+         0,
+         2
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "接句子的字",
+     "core": [
+      "碰到 however 這種選項，先不要看它們，先用中文說前後兩句的關係。",
+      "相反用 however，前面造成後面，用 therefore。",
+      "關係先說出來，再去選字，就不會被騙。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "table",
+       "head": [
+        "前後的關係",
+        "用哪個字"
+       ],
+       "rows": [
+        [
+         "相反",
+         "however"
+        ],
+        [
+         "前面造成後面",
+         "therefore"
+        ],
+        [
+         "後面是例子",
+         "for example"
+        ]
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "自己分一次",
+     "core": [
+      "所以三種選項，三種找法，先分類再動手。",
+      "有一格寫著蜜蜂幫植物結果子，後面說，沒有蜜蜂，蘋果就會變少。",
+      "選項是 However、Therefore、For example 三個。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Bees help plants grow fruit."
+        },
+        {
+         "t": "？,"
+        },
+        {
+         "t": "without bees,"
+        },
+        {
+         "t": "we would have fewer apples."
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "Bees help plants grow fruit. ___, without bees, we would have fewer apples. 選 However、Therefore 還是 For example？先用中文說出前後兩句的關係。",
+     "qt": "do",
+     "pt": "判斷前後關係選轉折詞",
+     "key": [
+      "Therefore",
+      "前面是原因，蜜蜂幫忙結果子，後面是推出來的結果，沒有蜜蜂蘋果就變少"
+     ],
+     "trap": "選 However：前後說的是同一個方向，沒有相反"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "一格的選項是 go、goes、went、gone。這一格在考意思還是文法？你接下來要去找什麼？",
+   "qt": "do",
+   "pt": "從選項判斷考點",
+   "key": [
+    "考文法",
+    "找主詞是誰，和時間詞"
+   ],
+   "trap": "去比四個字的意思：它們都是去，只有樣子不同",
+   "miss": "不看選項在考什麼"
+  },
+  {
+   "ask": "He studied hard for the test. ___, he failed. 填 However 還是 Therefore？為什麼？",
+   "qt": "why",
+   "pt": "轉折關係",
+   "key": [
+    "However",
+    "很用功卻沒考過，跟預期相反"
+   ],
+   "trap": "選 Therefore：用功不會造成沒考過",
+   "miss": "轉折詞選錯"
+  },
+  {
+   "ask": "同學做綜合測驗，都是看到一格填一格，從來不往後看。這樣做最容易錯在哪種空格？",
+   "qt": "why",
+   "pt": "線索可能在後面",
+   "key": [
+    "線索在後面句子的空格",
+    "像時間或結果後面才說的"
+   ],
+   "trap": "說會比較慢：重點是少看到線索",
+   "miss": "只看空格那一句"
+  },
+  {
+   "ask": "Nora loves animals. ___, she has three cats and a rabbit at home. 填 For example 還是 However？後面那句在做什麼？",
+   "qt": "do",
+   "pt": "舉例關係",
+   "key": [
+    "For example",
+    "後面是例子，說明她有多愛動物"
+   ],
+   "trap": "選 However：前後沒有相反",
+   "miss": "轉折詞選錯"
+  },
+  {
+   "ask": "The soup was so ___ that nobody could finish it. 選項有 delicious 和 salty。兩個文法都對，你用哪個線索選？",
+   "qt": "do",
+   "pt": "用意思線索選字",
+   "key": [
+    "salty",
+    "沒有人喝得完，表示不好喝"
+   ],
+   "trap": "選 delicious：好喝的話大家會喝光",
+   "miss": "沒有用到後面的意思"
+  },
+  {
+   "ask": "一格填完，你覺得答案對了，還要做哪一件事，才能發現自己選錯？",
+   "qt": "do",
+   "pt": "放回去檢查",
+   "key": [
+    "把答案放回去，連前後句一起讀一次",
+    "看意思有沒有接起來"
+   ],
+   "trap": "只再看一次選項：要回到句子裡讀",
+   "miss": "沒有放回去檢查"
+  },
+  {
+   "ask": "She was late for school. ___, she missed the first class. 如果把 Therefore 換成 However，意思會變得哪裡怪？",
+   "qt": "if",
+   "pt": "因果和轉折",
+   "key": [
+    "變成好像遲到了不應該錯過第一節",
+    "遲到造成錯過第一節，是因果，不是相反"
+   ],
+   "trap": "說只是語氣不同：關係整個反過來了",
+   "miss": "轉折詞選錯"
+  }
+ ]
+}
