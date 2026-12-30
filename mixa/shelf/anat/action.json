@@ -1151,7 +1151,7 @@
          "t": "輕輕碰",
          "color": "藍",
          "size": 25,
-         "op": "min(k-6,10-k)",
+         "op": "min(k-6,9-k)",
          "anchor": "start"
         },
         {
