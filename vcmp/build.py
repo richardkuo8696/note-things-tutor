@@ -27,7 +27,7 @@ def bridge_js(engine='kinema'):
     t2s = json.loads(re.search(r'T2S_PAIRS = (".*");', (ROOT / 'cine/cine-t2s.js').read_text(encoding='utf8')).group(1))
     speak = re.sub(r'^export ', '', (ROOT / 'cine/cine-speak.js').read_text(encoding='utf8'), flags=re.M)
     js = (ROOT / 'beta/bridge.js').read_text(encoding='utf8')
-    js = js.replace('@@BUILD@@', time.strftime('%m%d.%H%M')).replace('@@T2S@@', t2s).replace('/*@@SPEAK@@*/', speak)
+    js = js.replace('@@BUILD@@', time.strftime('%m%d.%H%M')).replace('@@T2S@@', t2s).replace('/*@@SPEAK@@*/', speak).replace('/*@@READ@@*/', (ROOT / 'beta' / 'say-read.js').read_text(encoding='utf8'))
     # 秒數標籤要知道「這回合從什麼時候開始、什麼時候出聲」
     js = sub1(js, 'firstAudio: false };', "firstAudio: false }; T.why = o.why || ''; window.__triT = T;", '回合掛鉤')
     # 分鏡版的圖畫在 iframe 裡，看 #stage 的 canvas 看不到 → 分鏡第一格上板時直接放出老師的聲音
