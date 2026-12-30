@@ -1,0 +1,916 @@
+{
+ "id": "geng/context",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "從上下文猜字義",
+ "re": "上下文|猜(字義|單字|字的意思)|不認識的(單)?字|context clue|閱讀.{0,6}單字",
+ "gives": [
+  "不認識的字怎麼猜",
+  "看哪些線索",
+  "怎麼確定猜對"
+ ],
+ "need": [],
+ "terms": [
+  "上下文",
+  "字義",
+  "線索",
+  "but",
+  "such as",
+  "轉折",
+  "舉例",
+  "詞性",
+  "字首"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "換句話說",
+   "v": "逗號、破折號、or、that is 後面，常常就是那個字的解釋"
+  },
+  {
+   "n": "相反",
+   "v": "but、however、unlike 前後意思相反，看懂一邊就知道另一邊"
+  },
+  {
+   "n": "舉例",
+   "v": "such as、like 後面是例子，例子的總名就是那個字"
+  },
+  {
+   "n": "因果",
+   "v": "because、so、so…that 告訴你原因和結果，用結果倒推"
+  },
+  {
+   "n": "檢查",
+   "v": "猜完把中文放回整句，通才算"
+  }
+ ],
+ "angles": [
+  {
+   "id": "sign",
+   "by": "從前後的小字當路標來猜",
+   "fit": [
+    "第一次學",
+    "看到生字就停住"
+   ],
+   "life": "sign",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "一整句只卡一個字",
+     "core": [
+      "哥哥很 frugal，可是姊姊什麼都買，錢花得很兇。",
+      "frugal 你不認識，先別查，看後面的 but。",
+      "but 是可是，兩邊相反，姊姊亂花錢，哥哥就是很省。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "My brother is",
+         "tag": ""
+        },
+        {
+         "t": "frugal,",
+         "tag": "？"
+        },
+        {
+         "t": "but",
+         "tag": "可是"
+        },
+        {
+         "t": "my sister spends money",
+         "tag": ""
+        },
+        {
+         "t": "on everything.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "My brother is",
+          "tag": ""
+         },
+         {
+          "t": "frugal,",
+          "tag": "很省"
+         },
+         {
+          "t": "but",
+          "tag": "可是"
+         },
+         {
+          "t": "my sister spends money",
+          "tag": ""
+         },
+         {
+          "t": "on everything.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         1,
+         2
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "舉例會洩漏答案",
+     "core": [
+      "換一個，生字後面有 such as，像是，接著鼓和鈴。",
+      "先猜，鼓跟鈴有什麼一樣的地方？",
+      "都是用敲的，所以就是敲打的樂器。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He plays",
+         "tag": ""
+        },
+        {
+         "t": "percussion instruments,",
+         "tag": "？"
+        },
+        {
+         "t": "such as",
+         "tag": "例如"
+        },
+        {
+         "t": "drums and bells.",
+         "tag": "鼓和鈴"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "He plays",
+          "tag": ""
+         },
+         {
+          "t": "percussion instruments,",
+          "tag": "敲打的樂器"
+         },
+         {
+          "t": "such as",
+          "tag": "例如"
+         },
+         {
+          "t": "drums and bells.",
+          "tag": "鼓和鈴"
+         }
+        ],
+        "hl": [
+         1,
+         2
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "逗號後面就是解釋",
+     "core": [
+      "有時候作者自己就先解釋了，saline，逗號，or salty。",
+      "or 在這裡不是二選一，是換句話說，saline 就是鹹的。",
+      "看到 that is、in other words，也是一樣，後面就是答案。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The lake is",
+         "tag": ""
+        },
+        {
+         "t": "saline,",
+         "tag": "？"
+        },
+        {
+         "t": "or salty,",
+         "tag": "或說是鹹的"
+        },
+        {
+         "t": "so few fish live there.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "結果可以倒推",
+     "core": [
+      "再看 so 加 that，箱子太怎樣，兩個男人都搬不動。",
+      "結果是搬不動，倒推回去，cumbersome 就是又大又重，很難搬。",
+      "so 後面接的是原因，that 後面接的是結果。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The box was",
+         "tag": ""
+        },
+        {
+         "t": "so cumbersome",
+         "tag": ""
+        },
+        {
+         "t": "that",
+         "tag": ""
+        },
+        {
+         "t": "two men could not move it.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "先看路標再猜",
+     "core": [
+      "所以碰到生字，先看旁邊的小字。",
+      "but 是相反，such as 是例子，or 是解釋，that 是結果。",
+      "小字告訴你往哪個方向猜，意思就剩一點點要補。",
+      "班上來了一對姊弟，unlike 是不像，talkative 是愛講話。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Unlike his talkative sister,",
+         "tag": "不像愛講話的姊姊"
+        },
+        {
+         "t": "Ken is",
+         "tag": ""
+        },
+        {
+         "t": "reticent.",
+         "tag": "？"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "Unlike his talkative sister, Ken is reticent. reticent 大概是什麼意思？你看哪個字猜的？",
+     "qt": "do",
+     "pt": "用相反線索猜字義",
+     "key": [
+      "話很少、不愛說話",
+      "看 unlike，他跟愛講話的姊姊相反"
+     ],
+     "trap": "猜愛講話：unlike 是不像，兩個人要相反"
+    }
+   ]
+  },
+  {
+   "id": "blank",
+   "by": "從把生字當成空格，用整件事的情節來補",
+   "fit": [
+    "旁邊沒有明顯的小字",
+    "一直想背更多單字"
+   ],
+   "life": "blank",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "把它挖掉",
+     "core": [
+      "十個小時沒吃東西，登山的人很 ravenous。",
+      "旁邊沒有 but，也沒有 such as，怎麼辦？",
+      "把它挖掉，當成空格，十個小時沒吃，你會怎樣？餓壞了。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "After ten hours without food,",
+         "tag": "十小時沒吃"
+        },
+        {
+         "t": "the hikers were",
+         "tag": ""
+        },
+        {
+         "t": "ravenous.",
+         "tag": "？"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "After ten hours without food,",
+          "tag": "十小時沒吃"
+         },
+         {
+          "t": "the hikers were",
+          "tag": ""
+         },
+         {
+          "t": "？",
+          "tag": "餓壞了"
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "先看好事還是壞事",
+     "core": [
+      "下一句，下雨，輪胎破了，手機也沒電，那是 dreadful 的一天。",
+      "先猜，dreadful 是好的字，還是壞的字？",
+      "三件都是倒楣事，所以一定是壞的，很糟、很可怕。",
+      "有時候不用猜到剛好，知道是好是壞，選項就刪掉一半。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "下雨、輪胎破了、手機沒電"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "m": {
+        "items": [
+         {
+          "label": "下雨、輪胎破了、手機沒電",
+          "ok": true
+         },
+         {
+          "label": "dreadful 是壞的字",
+          "ok": true
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "看它坐哪個位子",
+     "core": [
+      "她 scrutinized 帳單，然後發現算錯了。",
+      "它在她和帳單中間，是一個動作，不會是東西，也不會是形容詞。",
+      "對帳單做什麼，會發現錯誤？很仔細地看過。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "She",
+         "tag": ""
+        },
+        {
+         "t": "scrutinized",
+         "tag": "？"
+        },
+        {
+         "t": "the bill",
+         "tag": ""
+        },
+        {
+         "t": "and found a mistake.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "p": {
+        "words": [
+         {
+          "t": "She",
+          "tag": ""
+         },
+         {
+          "t": "scrutinized",
+          "tag": "仔細檢查"
+         },
+         {
+          "t": "the bill",
+          "tag": ""
+         },
+         {
+          "t": "and found a mistake.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "放回去念一次",
+     "core": [
+      "猜完一定要放回去，十個小時沒吃，登山的人餓壞了，通。",
+      "要是猜很開心，十個小時沒吃，很開心，就怪了，丟掉重猜。",
+      "這一步五秒鐘，可以救回很多題。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "餓壞了：十小時沒吃，通",
+         "ok": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "r": {
+        "items": [
+         {
+          "label": "餓壞了：十小時沒吃，通",
+          "ok": true
+         },
+         {
+          "label": "很開心：十小時沒吃，不通",
+          "ok": false
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "用故事補空格",
+     "core": [
+      "所以沒有路標的時候，把生字挖掉，看前後發生什麼事。",
+      "先分好壞，再看它是動作還是東西，補一個中文，放回去念。",
+      "有個爸爸半夜回家，踮著腳走，不想把睡著的寶寶怎麼樣。",
+      "把那個字當成空格，自己補補看。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He tiptoed",
+         "tag": ""
+        },
+        {
+         "t": "so that he would not",
+         "tag": ""
+        },
+        {
+         "t": "rouse",
+         "tag": "？"
+        },
+        {
+         "t": "the sleeping baby.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "He tiptoed so that he would not rouse the sleeping baby. tiptoe 是踮腳走。rouse 大概是什麼意思？你怎麼補出來的？",
+     "qt": "do",
+     "pt": "用情節補空格",
+     "key": [
+      "吵醒、叫醒",
+      "踮腳走是怕發出聲音，寶寶在睡，所以是不想吵醒他"
+     ],
+     "trap": "猜抱起來：踮腳走是要安靜，跟抱不抱沒有關係"
+    }
+   ]
+  },
+  {
+   "id": "part",
+   "by": "從字的零件先猜一半，再用句子確認",
+   "fit": [
+    "背過一些字首字根",
+    "猜的時候常猜錯方向"
+   ],
+   "life": "part",
+   "facts": [
+    {
+     "n": "常見字首",
+     "v": "un、in、dis 多半是不；re 是再、回；mis 是錯"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "長字拆三塊",
+     "core": [
+      "這個字很長，先拆，un 是不，predict 是預測，able 是能。",
+      "合起來，不能預測的，都不用查字典。",
+      "再放進句子，山上天氣 unpredictable，一下晴一下雨，通。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "morph",
+       "word": "unpredictable",
+       "parts": [
+        {
+         "t": "un",
+         "type": "prefix",
+         "m": "不"
+        },
+        {
+         "t": "predict",
+         "type": "root",
+         "m": "預測"
+        },
+        {
+         "t": "able",
+         "type": "suffix",
+         "m": "能…的"
+        }
+       ],
+       "mean": "沒辦法預測的"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "只認得前面也有用",
+     "core": [
+      "有時候只認得一塊，misled，mis 是錯的，led 是帶路。",
+      "帶錯路，再看後面，遊客迷路了，就是誤導。",
+      "零件給你一半，句子給你另一半。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The map",
+         "tag": ""
+        },
+        {
+         "t": "misled",
+         "tag": "mis：？"
+        },
+        {
+         "t": "the tourists,",
+         "tag": ""
+        },
+        {
+         "t": "so they got lost.",
+         "tag": "迷路"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "n": {
+        "words": [
+         {
+          "t": "The map",
+          "tag": ""
+         },
+         {
+          "t": "misled",
+          "tag": "帶錯路"
+         },
+         {
+          "t": "the tourists,",
+          "tag": ""
+         },
+         {
+          "t": "so they got lost.",
+          "tag": "迷路"
+         }
+        ],
+        "hl": [
+         1,
+         3
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "零件也會騙人",
+     "core": [
+      "先猜，invaluable，in 是不，value 是價值，是沒有價值嗎？",
+      "看句子，她的建議 invaluable，還救了我一命。",
+      "救了一命，怎麼會沒價值？其實是價值高到算不出來，非常寶貴。"
+     ],
+     "fig": {
+      "v": {
+       "kind": "morph",
+       "word": "invaluable",
+       "parts": [
+        {
+         "t": "in",
+         "type": "prefix",
+         "m": "不？"
+        },
+        {
+         "t": "valu",
+         "type": "root",
+         "m": "價值"
+        },
+        {
+         "t": "able",
+         "type": "suffix",
+         "m": "能…的"
+        }
+       ],
+       "mean": "？"
+      }
+     },
+     "move": [
+      null,
+      {
+       "w": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "Her advice was",
+          "tag": ""
+         },
+         {
+          "t": "invaluable,",
+          "tag": "？"
+         },
+         {
+          "t": "and it saved my life.",
+          "tag": "救了我一命"
+         }
+        ],
+        "hl": [
+         1
+        ]
+       }
+      },
+      {
+       "v": {
+        "parts": [
+         {
+          "t": "in",
+          "type": "prefix",
+          "m": "沒辦法"
+         },
+         {
+          "t": "valu",
+          "type": "root",
+          "m": "估價"
+         },
+         {
+          "t": "able",
+          "type": "suffix",
+          "m": "能…的"
+         }
+        ],
+        "mean": "非常寶貴的"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "誰說了算",
+     "core": [
+      "兩個說法不一樣的時候，聽誰的？",
+      "聽句子的，零件只能給方向，句子才是真正在用它的地方。",
+      "還有些字看起來有字首，其實沒有，像 uncle 的 un，就不是不。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "零件：先猜一個方向",
+         "ok": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "k": {
+        "items": [
+         {
+          "label": "零件：先猜一個方向",
+          "ok": true
+         },
+         {
+          "label": "句子：最後說了算",
+          "ok": true
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "一半一半湊起來",
+     "core": [
+      "所以長的字先拆，認得哪一塊就用哪一塊。",
+      "猜出方向，再放回句子檢查，不合就聽句子的。",
+      "再試一個短的，洪水把橋沖壞了，之後橋被 rebuilt。",
+      "re 是再一次，built 是蓋。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The bridge was",
+         "tag": ""
+        },
+        {
+         "t": "rebuilt",
+         "tag": "？"
+        },
+        {
+         "t": "after the flood",
+         "tag": ""
+        },
+        {
+         "t": "destroyed it.",
+         "tag": "沖壞了"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "The bridge was rebuilt after the flood destroyed it. rebuilt 是什麼意思？零件給了什麼，句子又給了什麼？",
+     "qt": "do",
+     "pt": "零件加上下文",
+     "key": [
+      "重建、重新蓋好",
+      "re 是再一次，built 是蓋；句子說橋被沖壞，所以要重蓋"
+     ],
+     "trap": "只說蓋好：漏掉 re，也沒用到前面橋被沖壞"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "The first speaker was dull, but the second one was captivating. dull 是無聊。captivating 大概是什麼意思？看哪個字？",
+   "qt": "do",
+   "pt": "相反線索",
+   "key": [
+    "很吸引人、很精彩",
+    "看 but，跟無聊相反"
+   ],
+   "trap": "猜也是無聊：but 前後意思要相反",
+   "miss": "沒看到轉折"
+  },
+  {
+   "ask": "The store sells citrus fruits, such as oranges and lemons. citrus fruits 是哪一類東西？怎麼知道？",
+   "qt": "do",
+   "pt": "舉例線索",
+   "key": [
+    "像柳橙、檸檬這一類的水果（柑橘類）",
+    "such as 後面是例子"
+   ],
+   "trap": "只說水果：蘋果也是水果，例子都是柳橙、檸檬這一類",
+   "miss": "沒用到例子"
+  },
+  {
+   "ask": "He was so exhausted that he fell asleep on the bus. 有人猜 exhausted 是「很興奮」。放回去念，哪裡不通？比較可能是什麼意思？",
+   "qt": "spot",
+   "pt": "用結果倒推並檢查",
+   "key": [
+    "很興奮的人不會在公車上睡著",
+    "應該是很累"
+   ],
+   "trap": "只說沒背過這個字：結果是睡著，倒推回去就有答案",
+   "miss": "猜完沒放回去檢查"
+  },
+  {
+   "ask": "The medicine is lethal, or deadly, if you take too much. deadly 是會死人的。lethal 是什麼意思？為什麼這裡的 or 不是「或者」？",
+   "qt": "why",
+   "pt": "同義說明",
+   "key": [
+    "會致命的",
+    "逗號後面的 or 是換一個字解釋前面的 lethal"
+   ],
+   "trap": "說藥有兩種結果：or 夾在逗號中間，是同一個意思換句話說",
+   "miss": "把解釋當成選擇"
+  },
+  {
+   "ask": "Everyone praised her generous act. She gave half her lunch to a stranger. 你不認識 generous，先判斷它是好的字還是壞的字，再猜意思。",
+   "qt": "do",
+   "pt": "先判斷好壞",
+   "key": [
+    "好的字，因為大家稱讚她",
+    "大方、願意分享"
+   ],
+   "trap": "猜很窮：praised 是稱讚，要猜一個會被稱讚的事",
+   "miss": "沒先判斷好壞"
+  },
+  {
+   "ask": "invaluable 的 in 常常是「不」，可是 Her help was invaluable, and we could not have won without her. 這裡是稱讚還是批評？意思是什麼？",
+   "qt": "if",
+   "pt": "零件和句子衝突時看句子",
+   "key": [
+    "稱讚",
+    "沒有她就贏不了，所以是非常寶貴"
+   ],
+   "trap": "照零件猜沒有價值：放回句子不通，要聽句子的",
+   "miss": "只靠零件猜"
+  },
+  {
+   "ask": "The dog growled at the stranger, and everyone stepped back. growled 是動作還是東西？再猜它的意思。",
+   "qt": "do",
+   "pt": "用位子判斷詞性再猜",
+   "key": [
+    "動作，前面是狗，後面是對著陌生人",
+    "低吼，大家才會嚇得往後退"
+   ],
+   "trap": "猜搖尾巴：大家往後退，表示狗讓人害怕",
+   "miss": "沒看後面的結果"
+  }
+ ]
+}

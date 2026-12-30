@@ -1,0 +1,779 @@
+{
+ "id": "geng/infer",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "閱讀：推論和作者態度",
+ "re": "推論|infer|imply|作者.{0,4}(態度|語氣|口氣)|tone|attitude|閱讀測驗",
+ "gives": [
+  "推論題怎麼選",
+  "作者態度怎麼看",
+  "錯的選項長什麼樣"
+ ],
+ "need": [],
+ "terms": [
+  "推論",
+  "infer",
+  "imply",
+  "tone",
+  "attitude",
+  "skeptical",
+  "objective",
+  "閱讀測驗",
+  "作者態度"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "推論",
+   "v": "文章沒有直接寫，但照寫出來的證據一定可以得到的事"
+  },
+  {
+   "n": "找證據",
+   "v": "每個推論都要能指出是哪一句讓你這樣想"
+  },
+  {
+   "n": "作者態度",
+   "v": "看作者選的形容詞和副詞，好的字、壞的字，還是都不加"
+  },
+  {
+   "n": "常見態度字",
+   "v": "supportive 支持、critical 批評、skeptical 懷疑、objective 客觀"
+  },
+  {
+   "n": "錯的選項",
+   "v": "說得太滿、文章沒提到、把兩件事接錯"
+  }
+ ],
+ "angles": [
+  {
+   "id": "step",
+   "by": "從文章的一句話，只往前走一步",
+   "fit": [
+    "第一次學",
+    "推論題常常想太多"
+   ],
+   "life": "umbrella",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "濕頭髮說了什麼",
+     "core": [
+      "Mia 衝進教室，頭髮還是濕的。文章沒說她遲到。",
+      "你心裡已經有想法了，她今天一定很趕，頭髮來不及吹。",
+      "沒有寫，但你看得出來，英文叫 infer，推論。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Mia ran",
+         "tag": ""
+        },
+        {
+         "t": "into class,",
+         "tag": ""
+        },
+        {
+         "t": "her hair still wet.",
+         "tag": "頭髮還是濕的"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "一步，還是三步",
+     "core": [
+      "她很趕時間，證據是 ran 和濕頭髮，走一步就到。",
+      "先猜，她昨天熬夜打電動，可以選嗎？",
+      "不行，濕頭髮推不到打電動，這是你自己編的。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "她很趕時間",
+         "ok": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "c": {
+        "items": [
+         {
+          "label": "她很趕時間",
+          "ok": true
+         },
+         {
+          "label": "她昨天熬夜打電動"
+         }
+        ]
+       }
+      },
+      {
+       "c": {
+        "items": [
+         {
+          "label": "她很趕時間",
+          "ok": true
+         },
+         {
+          "label": "她昨天熬夜打電動",
+          "ok": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "每一步都要指得出來",
+     "core": [
+      "再試一段，客人進店，店員開始把椅子收到桌上，看了一下時鐘。",
+      "推論是店快要關了，用手指出證據在哪，收椅子，看時鐘。",
+      "那店員很討厭這個客人呢？指指看，哪一句說討厭？沒有。",
+      "指不出來，就不能選，這就是推論跟亂猜的差別。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "推論",
+        "證據在哪一句"
+       ],
+       "rows": [
+        [
+         "店快關了",
+         "店員開始收椅子"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "t": {
+        "rows": [
+         [
+          "店快關了",
+          "店員開始收椅子"
+         ],
+         [
+          "店員討厭客人",
+          "找不到"
+         ]
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "兩句接起來才有",
+     "core": [
+      "難一點的題目，證據在兩句，第一句，這家店只收現金。",
+      "第二句，Leo 口袋裡只有一張信用卡。",
+      "兩句接起來，他今天在這裡買不成東西，文章沒寫，但一定是這樣。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "這家店只收現金",
+         "ok": true
+        },
+        {
+         "label": "Leo 只有信用卡",
+         "ok": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "d": {
+        "items": [
+         {
+          "label": "這家店只收現金",
+          "ok": true
+         },
+         {
+          "label": "Leo 只有信用卡",
+          "ok": true
+         }
+        ],
+        "result": "他在這裡買不成"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "指得到才算",
+     "core": [
+      "所以推論題，先看選項，再回去找，是哪一句讓它成立。",
+      "找得到，走一步就到，可以選，找不到，再合理都不要選。",
+      "最後一段，中午的餐廳空空的，菜單上全是灰塵。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The restaurant was empty",
+         "tag": ""
+        },
+        {
+         "t": "at noon,",
+         "tag": "中午沒有客人"
+        },
+        {
+         "t": "and dust covered",
+         "tag": ""
+        },
+        {
+         "t": "the menus.",
+         "tag": "菜單上都是灰塵"
+        }
+       ],
+       "hl": []
+      }
+     },
+     "move": null,
+     "ask": "The restaurant was empty at noon, and dust covered the menus. 可以推論「這家店生意不好」，還是「老闆生病了」？證據是什麼？",
+     "qt": "why",
+     "pt": "推論要有文章證據",
+     "key": [
+      "生意不好",
+      "中午是吃飯時間卻沒客人，菜單有灰塵表示很久沒人用"
+     ],
+     "trap": "選老闆生病：文章沒有一句提到老闆，是自己補的故事"
+    }
+   ]
+  },
+  {
+   "id": "color",
+   "by": "從作者挑了哪個字，看他站在哪一邊",
+   "fit": [
+    "作者態度題不會選",
+    "四個選項都是沒看過的態度字"
+   ],
+   "life": "color",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "同一件事，兩個人寫",
+     "core": [
+      "新公園花了兩百萬，這樣寫，看得出作者喜不喜歡嗎？",
+      "看不出來，只有事實，這叫 objective，客觀。",
+      "把 costs 換成 wastes，浪費，他就站出來了。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The new park",
+         "tag": ""
+        },
+        {
+         "t": "costs 2 million dollars.",
+         "tag": "新公園花兩百萬"
+        }
+       ],
+       "hl": []
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "The new park",
+          "tag": ""
+         },
+         {
+          "t": "wastes",
+          "tag": "浪費"
+         },
+         {
+          "t": "2 million dollars.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "圈形容詞",
+     "core": [
+      "所以要找態度，先圈形容詞和副詞，事實跳過。",
+      "全是好字，叫 supportive，支持，全是壞的，叫 critical，批評。",
+      "有好也有壞，兩邊都講，那是 balanced，平衡。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "支持的字",
+         "color": "green",
+         "items": [
+          "wise 聰明的",
+          "helpful 有幫助"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "cols": [
+         {
+          "title": "支持的字",
+          "color": "green",
+          "items": [
+           "wise 聰明的",
+           "helpful 有幫助"
+          ]
+         },
+         {
+          "title": "批評的字",
+          "color": "red",
+          "items": [
+           "foolish 愚蠢的",
+           "harmful 有害的"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "加引號的神藥",
+     "core": [
+      "再看這句，這顆「神奇」藥丸，聲稱什麼病都能治好。",
+      "先猜，作者真的覺得它很神奇嗎？",
+      "miracle 被加上引號，又說 claims，聲稱，意思是他們自己說的。",
+      "沒有直接罵，但他不相信，這叫 skeptical，懷疑。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "This",
+         "tag": ""
+        },
+        {
+         "t": "\"miracle\" pill",
+         "tag": "「神奇」藥丸"
+        },
+        {
+         "t": "claims to",
+         "tag": ""
+        },
+        {
+         "t": "cure everything.",
+         "tag": "什麼都治好"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "小字也有態度",
+     "core": [
+      "有些字很小，也藏著態度，來了十個人，是事實。",
+      "加上 only，他覺得太少，換成 as many as，就變成覺得很多。",
+      "同一個十，前面那個字，說出他怎麼看。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Only",
+         "tag": "只有"
+        },
+        {
+         "t": "ten people",
+         "tag": ""
+        },
+        {
+         "t": "came.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "m": {
+        "words": [
+         {
+          "t": "As many as",
+          "tag": "多達"
+         },
+         {
+          "t": "ten people",
+          "tag": ""
+         },
+         {
+          "t": "came.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         0
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "拿掉字，態度就沒了",
+     "core": [
+      "所以態度藏在作者可以不寫、卻寫了的字裡。",
+      "圈起來，全好、全壞、懷疑，還是什麼都沒加，就能對到選項。",
+      "最後一句，在說一支智慧手錶。",
+      "so-called 是所謂的，again 是又一次，圈圈看。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The",
+         "tag": ""
+        },
+        {
+         "t": "so-called",
+         "tag": "所謂的"
+        },
+        {
+         "t": "\"smart\" watch",
+         "tag": "智慧手錶"
+        },
+        {
+         "t": "failed",
+         "tag": "壞了"
+        },
+        {
+         "t": "again.",
+         "tag": "又一次"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "The so-called \"smart\" watch failed again. 作者的態度是支持、客觀，還是懷疑、批評？你看哪些字？",
+     "qt": "do",
+     "pt": "從用字判斷態度",
+     "key": [
+      "懷疑、批評",
+      "看 so-called、smart 的引號，還有 again"
+     ],
+     "trap": "看到 smart 就說支持：它加了引號，前面還有「所謂的」"
+    }
+   ]
+  },
+  {
+   "id": "trap",
+   "by": "從錯的選項怎麼騙你，倒過來找答案",
+   "fit": [
+    "常常剩兩個選項",
+    "看得懂文章還是選錯"
+   ],
+   "life": "options",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "讀一小段",
+     "core": [
+      "有一小段說，我們學校有些學生走路上學，他們大多住附近。",
+      "題目問，從文章可以知道什麼，四個選項，三個是陷阱。",
+      "先不找對的，我們一個一個看，錯的那三個怎麼騙人。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Some students",
+         "tag": ""
+        },
+        {
+         "t": "in our school",
+         "tag": ""
+        },
+        {
+         "t": "walk to class,",
+         "tag": ""
+        },
+        {
+         "t": "and most of them",
+         "tag": ""
+        },
+        {
+         "t": "live nearby.",
+         "tag": ""
+        }
+       ],
+       "hl": []
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "說得太滿",
+     "core": [
+      "第一個，所有學生都走路上學，all，全部。",
+      "文章說 some，有些，它偷偷變成全部，說得太滿。",
+      "看到 all、never、only、must，就回去對原文有沒有這麼重。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "All students walk to class."
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "items": [
+         {
+          "label": "All students walk to class.（some 變 all）",
+          "ok": false
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "文章沒說",
+     "core": [
+      "第二個，走路比坐公車健康，先猜，可以選嗎？",
+      "這句話你同意，大家也都同意，所以最容易騙到人。",
+      "可是文章一個字都沒提健康，題目問的是文章，不是你知道什麼。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "Walking is healthier than taking a bus."
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "items": [
+         {
+          "label": "Walking is healthier.（文章沒提）",
+          "ok": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "把兩件事接錯",
+     "core": [
+      "第三個，住附近的人都走路，每個字都在文章裡出現過。",
+      "可是反過來了，文章說走路的人大多住附近，不是住附近的都走路。",
+      "字都一樣，接法不同，這種最難抓，要回去看是誰怎麼了。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "People living nearby all walk."
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "c": {
+        "items": [
+         {
+          "label": "People living nearby all walk.（方向反了）",
+          "ok": false
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "刪掉三個，剩一個",
+     "core": [
+      "三種陷阱，說得太滿，文章沒說，接錯了。",
+      "剩下來的，通常看起來很平淡，說得很保留，用 some、may。",
+      "看起來沒什麼好選的那個，常常才是對的。",
+      "現在同一段文章，換三個選項給你。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "check",
+       "items": [
+        {
+         "label": "Every nearby student walks."
+        },
+        {
+         "label": "Some students walk to school."
+        },
+        {
+         "label": "The bus is too expensive."
+        }
+       ]
+      }
+     },
+     "move": null,
+     "ask": "文章說：有些學生走路上學，走路的大多住附近。甲、住附近的每個學生都走路；乙、有些學生走路上學；丙、公車太貴。選哪個？另外兩個各犯了什麼錯？",
+     "qt": "do",
+     "pt": "辨認錯的選項",
+     "key": [
+      "乙",
+      "甲說得太滿也接錯方向，丙文章沒有提到"
+     ],
+     "trap": "選甲，因為字都在文章裡：要看誰怎麼了，走路的人住附近，不等於住附近的都走路"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "Ben looked at the empty fridge and picked up his keys. 可以推論他接下來最可能要做什麼？證據是什麼？",
+   "qt": "do",
+   "pt": "一步推論",
+   "key": [
+    "出門買食物",
+    "冰箱是空的，他又拿了鑰匙"
+   ],
+   "trap": "說他要搬家：從空冰箱和鑰匙推不到那麼遠",
+   "miss": "推得太遠"
+  },
+  {
+   "ask": "文章說 Many teenagers sleep less than eight hours.（許多青少年睡不到八小時）有個選項寫 All teenagers are tired. 它錯在哪裡？",
+   "qt": "spot",
+   "pt": "說得太滿、文章沒說",
+   "key": [
+    "many 是許多，選項變成全部",
+    "文章也沒有說他們累不累"
+   ],
+   "trap": "覺得合理就選：要對原文的用字，不是看合不合理",
+   "miss": "選項太滿沒發現"
+  },
+  {
+   "ask": "The city built a new bridge in 2015. It is 300 meters long. 作者的態度是支持、批評，還是客觀？為什麼？",
+   "qt": "why",
+   "pt": "客觀態度",
+   "key": [
+    "客觀",
+    "只有年份和長度這些事實，沒有好壞的字"
+   ],
+   "trap": "說支持、因為蓋了新橋：蓋橋是事實，作者沒有說好不好",
+   "miss": "把事實當態度"
+  },
+  {
+   "ask": "The company says its \"eco-friendly\" bags save the planet, but it gives no proof.（沒有給證據）作者的態度是什麼？圈出兩個線索。",
+   "qt": "do",
+   "pt": "懷疑的態度",
+   "key": [
+    "懷疑",
+    "引號裡的 eco-friendly、but it gives no proof"
+   ],
+   "trap": "看到 save the planet 就說支持：那是公司說的，不是作者說的",
+   "miss": "把別人的話當作者的"
+  },
+  {
+   "ask": "有個選項寫「運動對身體好」，這句是對的，可是文章整篇在講球鞋怎麼做。推論題可以選它嗎？",
+   "qt": "if",
+   "pt": "要有文章證據",
+   "key": [
+    "不可以",
+    "文章沒有提到，再正確也不是從文章推出來的"
+   ],
+   "trap": "因為它是對的就選：題目問的是文章能推出什麼",
+   "miss": "用自己知道的作答"
+  },
+  {
+   "ask": "文章說「得獎的學生大多每天練習」。可以推論「每天練習的學生都會得獎」嗎？為什麼？",
+   "qt": "why",
+   "pt": "方向不能反過來",
+   "key": [
+    "不可以",
+    "得獎的人多半有練習，不代表有練習的人都得獎"
+   ],
+   "trap": "說可以、意思差不多：把前後對調，意思就變了",
+   "miss": "把前後對調"
+  },
+  {
+   "ask": "Only three of the forty seats were filled. 換成 Three of the forty seats were filled. 少了 only，讀起來作者的感覺有什麼不同？",
+   "qt": "if",
+   "pt": "小字的態度",
+   "key": [
+    "有 only，作者覺得人太少",
+    "沒有 only，就只是報數字"
+   ],
+   "trap": "說一樣、都是三個人：數字一樣，only 說出作者怎麼看",
+   "miss": "把事實當態度"
+  }
+ ]
+}

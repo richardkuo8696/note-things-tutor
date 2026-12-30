@@ -1,0 +1,814 @@
+{
+ "id": "geng/nounclause",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "名詞子句和間接問句",
+ "re": "名詞子句|間接問句|noun clause|indirect question|whether|if.{0,3}whether|(what|that).{0,6}(差|分|子句)|do you know (where|what|how)",
+ "gives": [
+  "間接問句的語序",
+  "that、what、whether 怎麼選",
+  "子句當主詞"
+ ],
+ "need": [],
+ "terms": [
+  "名詞子句",
+  "間接問句",
+  "that",
+  "what",
+  "whether",
+  "if",
+  "noun clause",
+  "語序"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "名詞子句",
+   "v": "一整句話放在名詞的位子，當主詞、受詞或補語"
+  },
+  {
+   "n": "語序",
+   "v": "疑問詞後面用平常說話的順序，先主詞再動詞，do、does、did 要拿掉"
+  },
+  {
+   "n": "that",
+   "v": "後面句子完整，that 本身沒有意思，當受詞時常省略"
+  },
+  {
+   "n": "what",
+   "v": "後面句子少了一個東西，what 等於「……的東西」"
+  },
+  {
+   "n": "whether",
+   "v": "「是不是」；if 也可以，但是放句首或接在介系詞後面，只能用 whether"
+  },
+  {
+   "n": "單數",
+   "v": "一整個子句當主詞，動詞通常用單數"
+  }
+ ],
+ "angles": [
+  {
+   "id": "station",
+   "by": "從在路上問車站在哪裡看語序",
+   "fit": [
+    "第一次學",
+    "問句語序一直寫錯"
+   ],
+   "life": "station",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "直接問",
+     "core": [
+      "你在路上迷路了，直接問人，Where is the station?",
+      "問問題的時候，is 會跑到 the station 前面。",
+      "想客氣一點，前面加上 Do you know，後面照抄就好嗎？先猜。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Where",
+         "tag": "哪裡"
+        },
+        {
+         "t": "is",
+         "tag": "動詞"
+        },
+        {
+         "t": "the station?",
+         "tag": "車站"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "後面不再是問句",
+     "core": [
+      "照抄是最常見的錯，這時候真正在問的，是你知不知道。",
+      "後面那一塊只是「車站在哪裡」這件事，不用再問一次。",
+      "所以 is 搬回車站後面，跟平常說話一樣。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "Do you know where is the station?",
+         "color": "紅",
+         "items": [
+          "照抄問句"
+         ]
+        },
+        {
+         "title": "Do you know where the station is?",
+         "color": "綠",
+         "items": [
+          "？"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "c": {
+        "kind": "compare",
+        "cols": [
+         {
+          "title": "Do you know where is the station?",
+          "color": "紅",
+          "items": [
+           "問了兩次"
+          ]
+         },
+         {
+          "title": "Do you know where the station is?",
+          "color": "綠",
+          "items": [
+           "只問 Do you know"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "整塊當一個東西",
+     "core": [
+      "你可以說 I know the answer。",
+      "把 the answer 換成車站在哪裡，一樣放 know 後面。",
+      "一整句話，放在名詞的位子上，就叫名詞子句。",
+      "裡面是問題變來的，也叫間接問句。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "I",
+         "r": "S"
+        },
+        {
+         "t": "know",
+         "r": "V"
+        },
+        {
+         "t": "where the station is",
+         "r": "O"
+        }
+       ],
+       "tr": "我知道車站在哪裡"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "did 要怎麼辦",
+     "core": [
+      "再來一個，Where did he go? 他去哪了？",
+      "did 是專門幫忙問問題的，現在不用問，就把它拿掉。",
+      "過去的味道不能丟，所以 go 自己變成 went。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Where",
+         "tag": "哪裡"
+        },
+        {
+         "t": "did",
+         "tag": "幫忙問"
+        },
+        {
+         "t": "he",
+         "tag": "他"
+        },
+        {
+         "t": "go?",
+         "tag": "原形"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "d": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "I know"
+         },
+         {
+          "t": "where",
+          "tag": "哪裡"
+         },
+         {
+          "t": "he",
+          "tag": "他"
+         },
+         {
+          "t": "went.",
+          "tag": "過去式"
+         }
+        ],
+        "hl": [
+         3
+        ],
+        "tr": "我知道他去哪了"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "換你問老師",
+     "core": [
+      "記得三件事，疑問詞留著，主詞放前面，幫忙問的字拿掉。",
+      "你想問老師幾點上課，直接問就是畫面上這句。",
+      "這樣有點衝，想改成 Do you know 開頭。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "What time",
+         "tag": "幾點"
+        },
+        {
+         "t": "does",
+         "tag": "幫忙問"
+        },
+        {
+         "t": "the class",
+         "tag": "這堂課"
+        },
+        {
+         "t": "start?",
+         "tag": "開始"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": null,
+     "ask": "用 Do you know 開頭，把 What time does the class start? 改成比較客氣的問法。start 要不要變？",
+     "qt": "do",
+     "pt": "直接問句改間接問句",
+     "key": [
+      "Do you know what time the class starts?",
+      "要，does 拿掉以後，start 變成 starts"
+     ],
+     "trap": "說成 what time does the class start：後面已經不是問句了"
+    }
+   ]
+  },
+  {
+   "id": "slot",
+   "by": "從一個可以放一整句話的空格看",
+   "fit": [
+    "看不懂長句子的主詞",
+    "what 和 that 分不清楚"
+   ],
+   "life": "slot",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "空格放什麼",
+     "core": [
+      "有件事讓我嚇一跳，英文是 blank surprised me，空格可以放什麼？",
+      "放一個名詞，像 The news，消息嚇到我。",
+      "也可以放一整件事，That he won，他贏了這件事。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "？",
+         "r": "S"
+        },
+        {
+         "t": "surprised",
+         "r": "V"
+        },
+        {
+         "t": "me",
+         "r": "O"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "k": {
+        "kind": "clause",
+        "parts": [
+         {
+          "t": "That he won",
+          "r": "S"
+         },
+         {
+          "t": "surprised",
+          "r": "V"
+         },
+         {
+          "t": "me",
+          "r": "O"
+         }
+        ],
+        "tr": "他贏了這件事，讓我嚇一跳"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "that 在做什麼",
+     "core": [
+      "He won 本來自己就說完了，放在句子最前面，別人以為講完了。",
+      "前面加 that，就是先提醒，這整塊只是一件事，後面還沒完。",
+      "that 自己沒有意思，拿掉它，後面還是完整的一句。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "He won.",
+         "color": "藍",
+         "items": [
+          "自己就是一句話"
+         ]
+        },
+        {
+         "title": "That he won ...",
+         "color": "橘",
+         "items": [
+          "變成一件事",
+          "後面還要有動詞"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "what 不一樣",
+     "core": [
+      "那 what 呢？比一比畫面上這兩個，後面差了什麼？",
+      "what 後面少了 it，因為他說的那個東西，就是 what 自己。",
+      "所以 what he said 是他說的話，what I need 是我要的。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "that",
+         "color": "藍",
+         "items": [
+          "that he said it",
+          "？"
+         ]
+        },
+        {
+         "title": "what",
+         "color": "橘",
+         "items": [
+          "what he said",
+          "？"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "w": {
+        "kind": "compare",
+        "cols": [
+         {
+          "title": "that",
+          "color": "藍",
+          "items": [
+           "that he said it",
+           "後面是完整的"
+          ]
+         },
+         {
+          "title": "what",
+          "color": "橘",
+          "items": [
+           "what he said",
+           "後面少一個東西"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "動詞跟誰",
+     "core": [
+      "再看 What they need，接 is 或 are？",
+      "很多人看到 they 就選 are，可是主詞是整塊，他們需要的東西。",
+      "一整塊算一個，所以用 is，他們需要的是時間。"
+     ],
+     "fig": {
+      "v": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "What they need",
+         "r": "S"
+        },
+        {
+         "t": "？",
+         "r": "V"
+        },
+        {
+         "t": "time",
+         "r": "C"
+        }
+       ],
+       "tr": "他們需要的是時間"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "v": {
+        "kind": "clause",
+        "parts": [
+         {
+          "t": "What they need",
+          "r": "S"
+         },
+         {
+          "t": "is",
+          "r": "V"
+         },
+         {
+          "t": "time",
+          "r": "C"
+         }
+        ],
+        "tr": "他們需要的是時間"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "用框框檢查",
+     "core": [
+      "這種一整塊當名詞用的，叫名詞子句。",
+      "讀的時候先把整塊框起來，再找後面真正的動詞。",
+      "選字就看框裡面，東西齊了用 that，少一個就用 what。",
+      "朋友請你們到家裡吃飯，她煮的菜好吃得不得了。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "？ she cooked for us",
+         "r": "S"
+        },
+        {
+         "t": "was",
+         "r": "V"
+        },
+        {
+         "t": "delicious",
+         "r": "C"
+        }
+       ],
+       "tr": "她煮給我們吃的很好吃"
+      }
+     },
+     "move": null,
+     "ask": "___ she cooked for us was delicious. 空格放 That 還是 What？你看哪裡決定的？",
+     "qt": "why",
+     "pt": "what 和 that 的分別",
+     "key": [
+      "What",
+      "cooked 後面少了煮的東西，what 就是那個東西"
+     ],
+     "trap": "選 That：that 後面要是完整的句子，這裡沒說她煮了什麼"
+    }
+   ]
+  },
+  {
+   "id": "sure",
+   "by": "從確定還是不確定來選 that、whether、疑問詞",
+   "fit": [
+    "if 和 whether 分不清",
+    "翻譯題卡在是不是"
+   ],
+   "life": "sure",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "下雨這件事",
+     "core": [
+      "明天要出去玩，天氣有兩種說法。",
+      "一種是你看了預報，很確定會下雨，一種是根本不知道會不會下。",
+      "想接在我知道、我不知道的後面，中間要用什麼字黏？"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "It will rain.",
+         "color": "藍",
+         "items": [
+          "我知道"
+         ]
+        },
+        {
+         "title": "Will it rain?",
+         "color": "橘",
+         "items": [
+          "我不知道"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "確定的用 that",
+     "core": [
+      "確定的事，用 that 黏，I know that it will rain。",
+      "that 只負責黏，沒有意思，所以說話的時候常常省掉。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I know"
+        },
+        {
+         "t": "that",
+         "tag": "黏起來"
+        },
+        {
+         "t": "it will rain.",
+         "tag": "會下雨"
+        }
+       ],
+       "hl": [
+        1
+       ],
+       "tr": "我知道會下雨"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "不確定的用哪個字",
+     "core": [
+      "不知道會不會下，中文有「會不會」，英文也要有一個字來說，先猜是哪個。",
+      "是 whether，也可以用 if，意思是「是不是」。",
+      "注意後面的順序，是 it will rain，不是 will it rain。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I don't know"
+        },
+        {
+         "t": "？",
+         "tag": "黏起來"
+        },
+        {
+         "t": "it will rain.",
+         "tag": "會不會下雨"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "I don't know"
+         },
+         {
+          "t": "whether",
+          "tag": "會不會"
+         },
+         {
+          "t": "it will rain.",
+          "tag": "下雨"
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": "我不知道會不會下雨"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "if 不能去的地方",
+     "core": [
+      "可是 if 還有另一個意思，如果，放錯地方，別人會聽錯。",
+      "放在句子最前面，聽起來像「如果他來」，所以這裡只能用 whether。",
+      "on、about 這種介系詞後面，也只能用 whether。",
+      "拿不準的時候，全部用 whether，都不會錯。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "位子",
+        "例子",
+        "if"
+       ],
+       "rows": [
+        [
+         "動詞後面",
+         "I don't know ＿ he is home.",
+         "可以"
+        ],
+        [
+         "句子最前面",
+         "＿ he comes is up to him.",
+         "不行"
+        ],
+        [
+         "介系詞後面",
+         "It depends on ＿ it rains.",
+         "不行"
+        ]
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "選字三問",
+     "core": [
+      "選字的時候先問，這件事確定嗎？確定就用 that。",
+      "不確定，是會不會、要不要，用 whether。",
+      "不知道的是時間、地方、原因，就用 when、where、why。",
+      "你和同學在討論，颱風快來了，這趟旅行還去不去。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "We are talking about"
+        },
+        {
+         "t": "？"
+        },
+        {
+         "t": "we should go.",
+         "tag": "要不要去"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "We are talking about ___ we should go. 意思是我們在討論要不要去。空格可以放 if 嗎？該放哪個字？",
+     "qt": "why",
+     "pt": "if 和 whether 的位子",
+     "key": [
+      "不行，前面有介系詞 about",
+      "whether"
+     ],
+     "trap": "覺得 if 和 whether 完全一樣：介系詞後面和句首只能用 whether"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "Can you tell me where does he live? 這句錯在哪裡？要怎麼改？",
+   "qt": "spot",
+   "pt": "間接問句語序",
+   "key": [
+    "後面不是問句，does 要拿掉",
+    "Can you tell me where he lives?"
+   ],
+   "trap": "只拿掉 does 忘了加 s：過去或第三人稱的變化要還給動詞",
+   "miss": "間接問句照抄問句"
+  },
+  {
+   "ask": "I don't know ___ she likes. 意思是我不知道她喜歡什麼。空格放 that 還是 what？為什麼？",
+   "qt": "why",
+   "pt": "what 後面缺東西",
+   "key": [
+    "what",
+    "likes 後面少了喜歡的東西"
+   ],
+   "trap": "選 that：that 後面的句子要是完整的",
+   "miss": "what 和 that 混"
+  },
+  {
+   "ask": "What he told us ___ true. 他告訴我們的話是真的。空格放 is 還是 are？主詞是哪一塊？",
+   "qt": "do",
+   "pt": "子句當主詞用單數",
+   "key": [
+    "is",
+    "主詞是 What he told us 一整塊，算一個"
+   ],
+   "trap": "看到 us 就選 are：動詞要跟整塊，不是跟最近的字",
+   "miss": "動詞跟錯人"
+  },
+  {
+   "ask": "___ we win or lose, I will be proud. 和 I don't know ___ he is right. 哪一格可以放 if，哪一格一定要 whether？",
+   "qt": "val",
+   "pt": "if 和 whether 的位子",
+   "key": [
+    "第一格一定要 whether",
+    "第二格 if 或 whether 都可以"
+   ],
+   "trap": "覺得都可以用 if：放句首又有 or，要用 whether",
+   "miss": "if 和 whether 混"
+  },
+  {
+   "ask": "I know that he is honest. 這裡的 that 可以拿掉嗎？那 I know what he wants. 的 what 呢？",
+   "qt": "if",
+   "pt": "that 可省 what 不可省",
+   "key": [
+    "that 可以拿掉，它只是把句子黏起來",
+    "what 不行，拿掉就不知道他要的是什麼東西"
+   ],
+   "trap": "覺得兩個都可以省：what 自己有意思",
+   "miss": "what 和 that 混"
+  },
+  {
+   "ask": "把 Why did she cry? 接在 I wonder 後面，我想知道她為什麼哭，整句怎麼說？",
+   "qt": "do",
+   "pt": "間接問句還原時態",
+   "key": [
+    "I wonder why she cried.",
+    "did 拿掉，cry 變成 cried"
+   ],
+   "trap": "說成 why did she cry 或 why she cry：過去式不能不見",
+   "miss": "間接問句照抄問句"
+  },
+  {
+   "ask": "It depends on if it rains. 這句哪一個字要換？換成什麼？",
+   "qt": "spot",
+   "pt": "介系詞後面用 whether",
+   "key": [
+    "if 要換成 whether",
+    "因為前面有介系詞 on"
+   ],
+   "trap": "覺得句子沒錯：if 不能接在介系詞後面",
+   "miss": "if 和 whether 混"
+  }
+ ]
+}

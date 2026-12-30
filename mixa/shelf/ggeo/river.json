@@ -1,0 +1,779 @@
+{
+ "id": "ggeo/river",
+ "subj": "地理",
+ "lv": [
+  "學測"
+ ],
+ "name": "河流地形",
+ "re": "河流地形|沖積扇|三角洲|曲流|牛軛湖|V ?形谷|河階|嵌入曲流|下蝕|側蝕",
+ "gives": [
+  "侵蝕、搬運、堆積",
+  "沖積扇和三角洲",
+  "曲流和牛軛湖"
+ ],
+ "need": [],
+ "terms": [
+  "侵蝕",
+  "搬運",
+  "堆積",
+  "沖積扇",
+  "三角洲",
+  "曲流",
+  "牛軛湖",
+  "V形谷",
+  "嵌入曲流",
+  "秀姑巒溪",
+  "切割坡",
+  "滑走坡"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "一條規則",
+   "v": "水快就挖和搬，水慢就放下"
+  },
+  {
+   "n": "上游",
+   "v": "坡陡，往下切，形成 V 形谷"
+  },
+  {
+   "n": "出山口",
+   "v": "坡突然變緩，堆成沖積扇，扇頂石頭大、扇端細"
+  },
+  {
+   "n": "出海口",
+   "v": "流速變慢，泥沙多過海浪搬走的，就長成三角洲"
+  },
+  {
+   "n": "轉彎處",
+   "v": "外側水快被挖，內側水慢堆沙"
+  }
+ ],
+ "angles": [
+  {
+   "id": "stone",
+   "by": "跟著一顆石頭從山上滾到海邊",
+   "fit": [
+    "第一次學",
+    "地形名詞背了連不起來"
+   ],
+   "life": "stone",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "山上水很急",
+     "core": [
+      "一顆有稜有角的大石頭，從山上掉進溪裡。",
+      "這裡坡很陡，水又急，下大雨的時候，連大石頭都推得動。",
+      "石頭一路撞著河床，把河底往下挖。",
+      "挖久了，山谷兩邊陡、底很窄，切開看像一個V，叫V形谷。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "a": [
+         0,
+         5
+        ],
+        "b": [
+         1.4,
+         2.7
+        ],
+        "c": [
+         3,
+         1.3
+        ],
+        "d": [
+         6,
+         0.6
+        ],
+        "e": [
+         10,
+         0
+        ],
+        "S": {
+         "at": [
+          0.3,
+          4.75
+         ],
+         "r": 0.3,
+         "label": "大石頭",
+         "color": "橘"
+        }
+       },
+       "labels": {
+        "a": "山上",
+        "b": "",
+        "c": "山腳",
+        "d": "平原",
+        "e": "海邊"
+       },
+       "segs": [
+        [
+         "a",
+         "b"
+        ],
+        [
+         "b",
+         "c"
+        ],
+        [
+         "c",
+         "d"
+        ],
+        [
+         "d",
+         "e"
+        ]
+       ],
+       "cap": "一條河從側面看（示意）"
+      }
+     },
+     "move": [
+      null,
+      {
+       "g": {
+        "kind": "geo",
+        "points": {
+         "a": [
+          0,
+          5
+         ],
+         "b": [
+          1.4,
+          2.7
+         ],
+         "c": [
+          3,
+          1.3
+         ],
+         "d": [
+          6,
+          0.6
+         ],
+         "e": [
+          10,
+          0
+         ],
+         "S": {
+          "at": [
+           1.2,
+           3.25
+          ],
+          "r": 0.3,
+          "label": "大石頭",
+          "color": "橘"
+         }
+        },
+        "labels": {
+         "a": "山上",
+         "b": "",
+         "c": "山腳",
+         "d": "平原",
+         "e": "海邊"
+        },
+        "segs": [
+         [
+          "a",
+          "b"
+         ],
+         [
+          "b",
+          "c"
+         ],
+         [
+          "c",
+          "d"
+         ],
+         [
+          "d",
+          "e"
+         ]
+        ],
+        "cap": "一條河從側面看（示意）"
+       }
+      },
+      null,
+      {
+       "v": {
+        "kind": "geo",
+        "points": {
+         "a": [
+          -3,
+          4
+         ],
+         "b": [
+          0,
+          0
+         ],
+         "c": [
+          3,
+          4
+         ]
+        },
+        "labels": {
+         "a": "",
+         "b": "河",
+         "c": ""
+        },
+        "segs": [
+         [
+          "a",
+          "b"
+         ],
+         [
+          "b",
+          "c"
+         ]
+        ],
+        "cap": "切開看：V 形谷"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "出了山口就散開",
+     "core": [
+      "到了山腳，坡突然變緩，水也往四面散開，流速慢下來。",
+      "你猜水會先放下大石頭，還是細沙？",
+      "先放大的，因為大石頭最重，要最急的水才推得動。",
+      "石頭一層一層鋪成扇子的樣子，叫沖積扇。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "a": [
+         0,
+         5
+        ],
+        "b": [
+         1.4,
+         2.7
+        ],
+        "c": [
+         3,
+         1.3
+        ],
+        "d": [
+         6,
+         0.6
+        ],
+        "e": [
+         10,
+         0
+        ],
+        "S": {
+         "at": [
+          3,
+          1.6
+         ],
+         "r": 0.3,
+         "label": "大石頭停下",
+         "color": "橘"
+        }
+       },
+       "labels": {
+        "a": "山上",
+        "b": "",
+        "c": "山腳",
+        "d": "平原",
+        "e": "海邊"
+       },
+       "segs": [
+        [
+         "a",
+         "b"
+        ],
+        [
+         "b",
+         "c"
+        ],
+        [
+         "c",
+         "d"
+        ],
+        [
+         "d",
+         "e"
+        ]
+       ],
+       "cap": "一條河從側面看（示意）"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "f": {
+        "kind": "svg",
+        "cap": "從天空看：沖積扇",
+        "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"420\" fill=\"#e4f0d6\"/><path d=\"M0,0H600V90L330,120H270L0,90Z\" fill=\"#a9b18f\"/><path d=\"M300,105L60,330Q300,440 540,330Z\" fill=\"#f3dca2\" stroke=\"#c9a24a\" stroke-width=\"3\"/><path d=\"M300,0V115M300,115L170,340M300,115V372M300,115L430,340\" stroke=\"#5aa9dd\" stroke-width=\"8\" fill=\"none\"/><circle cx=\"285\" cy=\"150\" r=\"13\" fill=\"#8d8d8d\" stroke=\"#555\" stroke-width=\"2\"/><circle cx=\"318\" cy=\"158\" r=\"12\" fill=\"#8d8d8d\" stroke=\"#555\" stroke-width=\"2\"/><circle cx=\"270\" cy=\"178\" r=\"12\" fill=\"#8d8d8d\" stroke=\"#555\" stroke-width=\"2\"/><circle cx=\"322\" cy=\"188\" r=\"11\" fill=\"#8d8d8d\" stroke=\"#555\" stroke-width=\"2\"/><circle cx=\"340\" cy=\"205\" r=\"10\" fill=\"#8d8d8d\" stroke=\"#555\" stroke-width=\"2\"/><circle cx=\"258\" cy=\"205\" r=\"10\" fill=\"#8d8d8d\" stroke=\"#555\" stroke-width=\"2\"/><circle cx=\"130\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"143.5\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"157\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"170.5\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"184\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"197.5\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"211\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"224.5\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"238\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"251.5\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"265\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"278.5\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"292\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"305.5\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"319\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"332.5\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"346\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"359.5\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"373\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"386.5\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"400\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"413.5\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"427\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"440.5\" cy=\"357\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"454\" cy=\"335\" r=\"3\" fill=\"#a8792b\"/><circle cx=\"467.5\" cy=\"346\" r=\"3\" fill=\"#a8792b\"/><text x=\"440\" y=\"150\" font-size=\"26\" font-weight=\"700\" fill=\"#333\">扇頂：大石頭</text><text x=\"300\" y=\"408\" font-size=\"26\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">扇端：細沙</text><text x=\"120\" y=\"50\" font-size=\"26\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">山</text>"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "越往下游越細",
+     "core": [
+      "小石頭和沙還在水裡，繼續往下走。",
+      "一路互相撞、互相磨，尖角都磨掉了，石頭越來越小，也越來越圓。",
+      "所以在河邊撿石頭，又大又尖的多半在上游，又小又圓的多半在下游。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "items": [
+        {
+         "label": "上游",
+         "v": 30,
+         "note": "尖"
+        },
+        {
+         "label": "山腳",
+         "v": 12
+        },
+        {
+         "label": "平原",
+         "v": 3
+        },
+        {
+         "label": "海邊",
+         "v": 0.5,
+         "note": "泥沙"
+        }
+       ],
+       "unit": " 公分",
+       "cap": "石頭大小（假設的例子）"
+      },
+      "g": {
+       "kind": "geo",
+       "points": {
+        "a": [
+         0,
+         5
+        ],
+        "b": [
+         1.4,
+         2.7
+        ],
+        "c": [
+         3,
+         1.3
+        ],
+        "d": [
+         6,
+         0.6
+        ],
+        "e": [
+         10,
+         0
+        ],
+        "S": {
+         "at": [
+          6,
+          0.75
+         ],
+         "r": 0.14,
+         "label": "小圓石",
+         "color": "橘"
+        }
+       },
+       "labels": {
+        "a": "山上",
+        "b": "",
+        "c": "山腳",
+        "d": "平原",
+        "e": "海邊"
+       },
+       "segs": [
+        [
+         "a",
+         "b"
+        ],
+        [
+         "b",
+         "c"
+        ],
+        [
+         "c",
+         "d"
+        ],
+        [
+         "d",
+         "e"
+        ]
+       ],
+       "cap": "一條河從側面看（示意）"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "海邊把泥也放下",
+     "core": [
+      "到了海邊，河水碰到海水慢下來，連最細的泥也沉到底下。",
+      "泥沙一直來，海浪搬不完，陸地就往海裡長，叫三角洲。",
+      "要是海浪太強，搬走的比送來的快，就長不出三角洲。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "a": [
+         0,
+         5
+        ],
+        "b": [
+         1.4,
+         2.7
+        ],
+        "c": [
+         3,
+         1.3
+        ],
+        "d": [
+         6,
+         0.6
+        ],
+        "e": [
+         10,
+         0
+        ],
+        "S": {
+         "at": [
+          10,
+          0.15
+         ],
+         "r": 0.08,
+         "label": "泥沙",
+         "color": "橘"
+        }
+       },
+       "labels": {
+        "a": "山上",
+        "b": "",
+        "c": "山腳",
+        "d": "平原",
+        "e": "海邊"
+       },
+       "segs": [
+        [
+         "a",
+         "b"
+        ],
+        [
+         "b",
+         "c"
+        ],
+        [
+         "c",
+         "d"
+        ],
+        [
+         "d",
+         "e"
+        ]
+       ],
+       "cap": "一條河從側面看（示意）"
+      }
+     },
+     "move": [
+      null,
+      {
+       "l": {
+        "kind": "balance",
+        "left": [
+         "河帶來的泥沙"
+        ],
+        "right": [
+         "海浪搬走的"
+        ],
+        "lw": 3,
+        "rw": 1,
+        "label": "來得多，長出三角洲"
+       }
+      },
+      {
+       "l": {
+        "lw": 1,
+        "rw": 3,
+        "label": "搬得多，長不出來"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "從頭看一遍",
+     "core": [
+      "整條河從頭看下來，其實只有一條規則。",
+      "水快就挖、就搬，水慢就放下，先放大的，再放小的。",
+      "看到任何一種河邊的地形，先問一句，水在那裡為什麼變快，或是為什麼變慢。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "river_landforms"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "ask": "在河的中間蓋一座水庫，水一進去就慢下來。過了幾十年，水庫裡面會怎麼樣？更下游的海岸又會怎麼樣？",
+     "qt": "if",
+     "pt": "水慢就堆積，下游缺沙",
+     "key": [
+      "水庫裡泥沙越堆越多，能存的水變少",
+      "海岸少了補充的沙，海浪繼續搬，海岸線會往後退"
+     ],
+     "trap": "只想到水庫有水可用；泥沙被攔下來，兩邊都會出問題。"
+    }
+   ]
+  },
+  {
+   "id": "bend",
+   "by": "從河邊兩間房子哪間先掉下去看",
+   "fit": [
+    "搞混切割坡和滑走坡",
+    "喜歡看圖比較懂"
+   ],
+   "life": "bend",
+   "facts": [
+    {
+     "n": "切割坡",
+     "v": "彎的外側，被挖的那一邊"
+    },
+    {
+     "n": "滑走坡",
+     "v": "彎的內側，堆沙的那一邊"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "哪間先掉下去",
+     "core": [
+      "河在平地上轉一個彎，岸邊有兩間房子。",
+      "紅色的在彎的外側，藍色的在彎的內側。",
+      "二十年後，有一間掉進河裡了，你猜是哪間？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C150,330 170,130 300,130 S450,330 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><g id=\"h1\" transform=\"translate(300,92)\" opacity=\"1\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#c0392b\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#c0392b\"/></g><g id=\"h2\" transform=\"translate(300,205)\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#2c6fbb\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#2c6fbb\"/></g><text id=\"t0\" x=\"300\" y=\"40\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">外側</text><text id=\"t1\" x=\"300\" y=\"255\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">內側</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "外側被甩到",
+     "core": [
+      "坐公車急轉彎的時候，人會往外側甩，水也一樣往外側擠。",
+      "外側的水又快又深，一直挖岸邊，紅色房子就掉下去了。",
+      "內側的水慢，沙停在這裡，藍色房子前面的地反而越來越寬。",
+      "被挖的一邊叫切割坡，堆沙的一邊叫滑走坡。"
+     ],
+     "fig": {
+      "s": {
+       "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C150,330 170,130 300,130 S450,330 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><g id=\"h1\" transform=\"translate(300,92)\" opacity=\"1\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#c0392b\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#c0392b\"/></g><g id=\"h2\" transform=\"translate(300,205)\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#2c6fbb\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#2c6fbb\"/></g><text id=\"t0\" x=\"300\" y=\"40\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">水快、水深</text><text id=\"t1\" x=\"300\" y=\"255\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">水慢</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C190,350 110,90 300,90 S410,350 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><g id=\"h1\" transform=\"translate(300,92)\" opacity=\"0.25\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#c0392b\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#c0392b\"/></g><g id=\"h2\" transform=\"translate(300,205)\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#2c6fbb\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#2c6fbb\"/></g><text id=\"t0\" x=\"300\" y=\"30\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#c0392b\">一直被挖</text><text id=\"t1\" x=\"300\" y=\"255\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">水慢</text>"
+       }
+      },
+      {
+       "s": {
+        "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C190,350 110,90 300,90 S410,350 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><g id=\"h1\" transform=\"translate(300,92)\" opacity=\"0.25\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#c0392b\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#c0392b\"/></g><g id=\"h2\" transform=\"translate(300,205)\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#2c6fbb\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#2c6fbb\"/></g><text id=\"t0\" x=\"300\" y=\"30\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#c0392b\">一直被挖</text><text id=\"t1\" x=\"300\" y=\"255\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#2c6fbb\">堆沙，地變寬</text>"
+       }
+      },
+      {
+       "s": {
+        "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C190,350 110,90 300,90 S410,350 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><g id=\"h1\" transform=\"translate(300,92)\" opacity=\"0.25\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#c0392b\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#c0392b\"/></g><g id=\"h2\" transform=\"translate(300,205)\"><rect x=\"-20\" y=\"-16\" width=\"40\" height=\"32\" fill=\"#fff\" stroke=\"#2c6fbb\" stroke-width=\"3\"/><path d=\"M-26,-16L0,-40L26,-16Z\" fill=\"#2c6fbb\"/></g><text id=\"t0\" x=\"300\" y=\"30\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#c0392b\">切割坡</text><text id=\"t1\" x=\"300\" y=\"255\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#2c6fbb\">滑走坡</text>"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "越彎越彎",
+     "core": [
+      "外側每年挖一點，內側每年補一點，河會變直還是更彎？",
+      "會更彎，因為挖和補都往同一個方向推。",
+      "這種彎來彎去的河，叫曲流，常出現在平坦的地方。"
+     ],
+     "fig": {
+      "s": {
+       "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C190,350 110,90 300,90 S410,350 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><text id=\"t0\" x=\"300\" y=\"40\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#c0392b\">往外挖</text><text id=\"t1\" x=\"300\" y=\"200\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#2c6fbb\">往外補</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C110,330 250,330 262,285 C275,235 150,190 190,115 C215,60 385,60 410,115 C450,190 325,235 338,285 C350,330 490,330 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><text id=\"t0\" x=\"300\" y=\"35\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#c0392b\">往外挖</text><text id=\"t1\" x=\"300\" y=\"185\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#2c6fbb\">往外補</text>"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "一場大水沖過去",
+     "core": [
+      "彎到後來，兩邊的脖子越靠越近。",
+      "有一次大水，水就直接從脖子衝過去。",
+      "舊的彎沒有新的水進來，兩頭又被泥沙塞住。",
+      "剩下一個彎彎的湖，像牛脖子上的木架，叫牛軛湖。"
+     ],
+     "fig": {
+      "s": {
+       "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C110,330 250,330 262,285 C275,235 150,190 190,115 C215,60 385,60 410,115 C450,190 325,235 338,285 C350,330 490,330 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><text id=\"t0\" x=\"300\" y=\"366\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">脖子很窄</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C180,335 420,335 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><path id=\"old\" d=\"M262,285 C275,235 150,190 190,115 C215,60 385,60 410,115 C450,190 325,235 338,285\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"30\" stroke-linecap=\"round\"/><text id=\"t0\" x=\"300\" y=\"372\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#2c6fbb\">新的河道</text>"
+       }
+      },
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#e4f0d6\"/><path id=\"river\" d=\"M20,330 C180,335 420,335 580,330\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"34\" stroke-linecap=\"round\"/><path id=\"old\" d=\"M225,222 C190,185 170,155 190,115 C215,60 385,60 410,115 C430,155 410,185 375,222\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"30\" stroke-linecap=\"round\"/><text id=\"t0\" x=\"300\" y=\"372\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#2c6fbb\">新的河道</text><text id=\"t1\" x=\"300\" y=\"150\" font-size=\"22\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f618d\">牛軛湖</text>"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "山裡也有彎的河",
+     "core": [
+      "可是臺灣的秀姑巒溪，在山裡也彎來彎去，山裡不是應該往下切嗎？",
+      "一種解釋是，它先在平地彎好了，後來地殼把這塊地抬高。",
+      "河順著原來的彎往下切，彎就留在山裡，叫嵌入曲流。",
+      "看到山裡的河彎得很厲害，可以想想這塊地是不是抬升過。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"-30\" y=\"0\" width=\"660\" height=\"380\" fill=\"#cfc3a4\"/><path d=\"M20,190 C70,60 130,60 160,190 S250,320 290,190 S380,60 420,190 S520,320 580,190\" fill=\"none\" stroke=\"#8a7a55\" stroke-width=\"62\"/><path d=\"M20,190 C70,60 130,60 160,190 S250,320 290,190 S380,60 420,190 S520,320 580,190\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"24\" stroke-linecap=\"round\"/><path d=\"M61,272L95,216L129,272Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M191,142L225,86L259,142Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M321,272L355,216L389,272Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M456,142L490,86L524,142Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M16,352L50,296L84,352Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M526,352L560,296L594,352Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><text x=\"300\" y=\"358\" font-size=\"26\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">山裡的曲流</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"-30\" y=\"0\" width=\"660\" height=\"380\" fill=\"#e4f0d6\"/><path d=\"M20,190 C70,60 130,60 160,190 S250,320 290,190 S380,60 420,190 S520,320 580,190\" fill=\"none\" stroke=\"#e4f0d6\" stroke-width=\"62\"/><path d=\"M20,190 C70,60 130,60 160,190 S250,320 290,190 S380,60 420,190 S520,320 580,190\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"24\" stroke-linecap=\"round\"/><text x=\"300\" y=\"358\" font-size=\"26\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">以前：平地上的曲流</text>"
+       }
+      },
+      {
+       "s": {
+        "src": "<rect x=\"-30\" y=\"0\" width=\"660\" height=\"380\" fill=\"#cfc3a4\"/><path d=\"M20,190 C70,60 130,60 160,190 S250,320 290,190 S380,60 420,190 S520,320 580,190\" fill=\"none\" stroke=\"#8a7a55\" stroke-width=\"62\"/><path d=\"M20,190 C70,60 130,60 160,190 S250,320 290,190 S380,60 420,190 S520,320 580,190\" fill=\"none\" stroke=\"#5aa9dd\" stroke-width=\"24\" stroke-linecap=\"round\"/><path d=\"M61,272L95,216L129,272Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M191,142L225,86L259,142Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M321,272L355,216L389,272Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M456,142L490,86L524,142Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M16,352L50,296L84,352Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><path d=\"M526,352L560,296L594,352Z\" fill=\"#6f8f5a\" stroke=\"#4c6540\" stroke-width=\"2\"/><text x=\"300\" y=\"358\" font-size=\"26\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#333\">地抬高了，河往下切</text>"
+       }
+      },
+      null
+     ],
+     "ask": "以前有兩個縣，用河的中線當界線。後來一場大水，把一個大彎截斷，河變直了，縣界沒有改。現在看地圖，會看到什麼奇怪的事？",
+     "qt": "if",
+     "pt": "河會動，界線不會動",
+     "key": [
+      "縣界還繞著舊的彎，也就是牛軛湖那一圈",
+      "有一塊地屬於對岸那個縣，要過河才到得了"
+     ],
+     "trap": "以為界線會跟著河走；界線畫好就固定，河卻一直在移動。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "沖積扇的扇頂都是大石頭，水一下就滲進地下，流到扇端才又冒出來。村子多半在扇頂還是扇端？為什麼不是靠山的那一邊？",
+   "qt": "why",
+   "pt": "扇端有湧泉",
+   "key": [
+    "扇端，那裡有水冒出來，土也細，比較好耕種",
+    "扇頂雖然靠山，水卻都滲到地下了"
+   ],
+   "trap": "以為扇頂靠近山，水比較多；水在那裡都滲到地下了。",
+   "miss": "以為扇頂水多"
+  },
+  {
+   "ask": "石頭在河裡會一路互相撞、互相磨。同一條河，甲地撿到的石頭又大又尖，乙地的又小又圓。哪一個在上游？為什麼？",
+   "qt": "why",
+   "pt": "搬運越遠越小越圓",
+   "key": [
+    "甲在上游，還沒搬多遠",
+    "乙被水搬了很遠，一路互相磨"
+   ],
+   "trap": "以為上游的石頭被水沖比較久，所以比較圓；要看它走了多遠。",
+   "miss": "搞反石頭大小"
+  },
+  {
+   "ask": "三角洲和沖積扇都是河水堆出來的扇形。它們差在哪裡？說兩點。",
+   "qt": "do",
+   "pt": "堆積的位置和顆粒",
+   "key": [
+    "沖積扇在山口，三角洲在出海口或湖口",
+    "沖積扇石頭粗、坡度大，三角洲泥沙細、很平"
+   ],
+   "trap": "看到扇形就說是同一種；一個在陸地山腳，一個在水邊。",
+   "miss": "把扇和三角洲混用"
+  },
+  {
+   "ask": "河流轉彎的地方，要蓋碼頭，應該蓋在彎的外側還是內側？有什麼要注意的？",
+   "qt": "if",
+   "pt": "外側水深但會被侵蝕",
+   "key": [
+    "外側，水比較深，船才靠得進來",
+    "外側會一直被沖，岸邊要加固"
+   ],
+   "trap": "選內側，覺得水慢比較安全；內側水淺又一直積沙，船會擱淺。",
+   "miss": "忽略內側淤積"
+  },
+  {
+   "ask": "有人說，下游的水流很慢，所以下游不會有侵蝕。哪裡不對？",
+   "qt": "spot",
+   "pt": "側蝕還在進行",
+   "key": [
+    "轉彎的外側還是會往旁邊挖，也就是側蝕",
+    "只是往下切變少了，整體以堆積為主"
+   ],
+   "trap": "把某一段主要的作用，當成唯一的作用。",
+   "miss": "以為下游沒有侵蝕"
+  },
+  {
+   "ask": "臺灣的河大多很短，坡又陡，颱風來的時候雨下得很集中。這樣的河，泥沙多不多？對水庫有什麼影響？",
+   "qt": "why",
+   "pt": "短急河流的搬運力",
+   "key": [
+    "水急，侵蝕和搬運的力量大，含沙量高",
+    "水庫很快就積滿泥沙，要常常清"
+   ],
+   "trap": "以為河短泥沙就少；坡陡雨急，反而帶得多。",
+   "miss": "以為河短沙就少"
+  },
+  {
+   "ask": "有一個三角洲近幾十年越來越小。河裡的水量沒變多少，可是上游蓋了好幾座水庫。為什麼三角洲會變小？",
+   "qt": "why",
+   "pt": "泥沙來源減少",
+   "key": [
+    "泥沙沉在水庫裡，到不了海邊",
+    "海浪照樣搬走泥沙，補的比搬的少"
+   ],
+   "trap": "只想到水量；三角洲靠的是泥沙，不是水。",
+   "miss": "只看水量不看泥沙"
+  }
+ ]
+}

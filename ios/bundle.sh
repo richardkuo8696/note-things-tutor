@@ -8,10 +8,12 @@ python3 v5/build.py
 python3 app/build.py
 W=ios/Web
 rm -rf "$W"
+S=android/app/src/main/assets/mixa/shelf   # 教案庫（android/bundle.py 挑好的）
 mkdir -p "$W/mixa/v" "$W/sbe" "$W/vendor/silero"
 cp app.html app-learn.html app-notes.html login.html icon-192.png "$W/"
 cp mixa/engine.html "$W/mixa/"
 cp mixa/v/*.js "$W/mixa/v/"
+cp -r "$S" "$W/mixa/"
 cp -r sbe/lib "$W/sbe/"
 cp vendor/three.min.js "$W/vendor/"
 cp vendor/silero/* "$W/vendor/silero/"

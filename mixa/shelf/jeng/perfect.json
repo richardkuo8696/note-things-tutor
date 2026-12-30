@@ -1,0 +1,985 @@
+{
+ "id": "jeng/perfect",
+ "subj": "英文",
+ "lv": [
+  "國中"
+ ],
+ "gr": "9",
+ "name": "現在完成式",
+ "re": "現在完成式|完成式|present perfect|have ?\\+? ?p\\.?p\\.?|過去分詞",
+ "gives": [
+  "現在完成式",
+  "ever、never",
+  "already、just、yet",
+  "for 和 since"
+ ],
+ "need": [
+  "jeng/past"
+ ],
+ "terms": [
+  "現在完成式",
+  "present perfect",
+  "過去分詞",
+  "ever",
+  "never",
+  "already",
+  "yet",
+  "for",
+  "since"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "樣子",
+   "v": "have 或 has 加過去分詞；he、she、it 用 has"
+  },
+  {
+   "n": "什麼時候用",
+   "v": "說到現在為止的事：有沒有做過、現在好了沒、持續多久了"
+  },
+  {
+   "n": "常搭配的字",
+   "v": "ever 曾經、never 從來沒有、already 已經、just 剛剛、yet 還沒或好了沒，放句尾"
+  },
+  {
+   "n": "for 和 since",
+   "v": "for 接一段時間，since 接開始的時間點"
+  },
+  {
+   "n": "不能跟過去時間一起",
+   "v": "有 yesterday、last week、in 2020 這種過去的時間，要用過去式"
+  }
+ ],
+ "angles": [
+  {
+   "id": "trip",
+   "by": "從問朋友有沒有吃過臭豆腐看",
+   "fit": [
+    "第一次學",
+    "不知道為什麼要多一個 have"
+   ],
+   "life": "trip",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "有沒有吃過",
+     "core": [
+      "外國朋友來台灣，你想問他，有沒有吃過臭豆腐。",
+      "你不是問昨天，也不管是哪一天，只想知道到現在為止，有沒有這個經驗。",
+      "這種「到現在為止」的意思，英文就在動詞前面多放一個 have。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "你",
+         "t": "Have you ever eaten stinky tofu?",
+         "tr": "你吃過臭豆腐嗎？"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "動詞換一個樣子",
+     "core": [
+      "後面的 eat 不能照原樣放，要變成 eaten，這個樣子叫過去分詞。",
+      "ever 是「曾經」，問人家有沒有做過，常常放在這裡。",
+      "回答很簡單，吃過就說 Yes, I have，沒吃過改成 haven't。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Have",
+         "tag": ""
+        },
+        {
+         "t": "you",
+         "tag": ""
+        },
+        {
+         "t": "ever",
+         "tag": ""
+        },
+        {
+         "t": "eaten",
+         "tag": "eat 的過去分詞"
+        },
+        {
+         "t": "stinky tofu?",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        3
+       ],
+       "tr": "你吃過臭豆腐嗎？"
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "Have",
+          "tag": "放到最前面問"
+         },
+         {
+          "t": "you",
+          "tag": ""
+         },
+         {
+          "t": "ever",
+          "tag": "曾經"
+         },
+         {
+          "t": "eaten",
+          "tag": "過去分詞"
+         },
+         {
+          "t": "stinky tofu?",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         0,
+         2,
+         3
+        ],
+        "tr": "你吃過臭豆腐嗎？"
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "兩次和從來沒有",
+     "core": [
+      "他說吃過兩次，次數可以放在最後面，因為算的是到現在一共幾次。",
+      "那從來沒吃過呢？先猜，「從來沒有」的 never 要放哪裡？",
+      "放在 have 和 eaten 中間，它本來就是沒有，不用再加 not。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "have eaten",
+         "tag": ""
+        },
+        {
+         "t": "it",
+         "tag": ""
+        },
+        {
+         "t": "twice.",
+         "tag": "兩次"
+        }
+       ],
+       "hl": [
+        3
+       ],
+       "tr": "我吃過兩次"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "have",
+          "tag": ""
+         },
+         {
+          "t": "never",
+          "tag": "從來沒有"
+         },
+         {
+          "t": "eaten",
+          "tag": ""
+         },
+         {
+          "t": "it.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "我從來沒吃過"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "一問哪一天就換",
+     "core": [
+      "他說吃過，你接著問，是什麼時候吃的？",
+      "他說上星期日，這句就變成 ate，沒有 have 了。",
+      "因為上星期日已經過完了，說的是那一天的事，要用過去式。",
+      "沒有講哪一天，只說到現在為止的，叫現在完成式。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "你",
+         "t": "When did you eat it?",
+         "tr": "你什麼時候吃的？"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "c": {
+        "kind": "chat",
+        "msgs": [
+         {
+          "who": "你",
+          "t": "When did you eat it?",
+          "tr": "你什麼時候吃的？"
+         },
+         {
+          "who": "朋友",
+          "t": "I ate it last Sunday.",
+          "tr": "我上星期日吃的"
+         }
+        ]
+       }
+      },
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "換成看雪",
+     "core": [
+      "所以想說做過、沒做過、做過幾次，又沒有講是哪一天，就用 have 加過去分詞。",
+      "主詞是他或她的時候，have 要換成 has。",
+      "你有個同學一直住在平地，see 的過去分詞是 seen。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He",
+         "tag": "一個人"
+        },
+        {
+         "t": "___",
+         "tag": ""
+        },
+        {
+         "t": "never",
+         "tag": ""
+        },
+        {
+         "t": "___",
+         "tag": "see"
+        },
+        {
+         "t": "snow.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ],
+       "tr": "他從來沒看過雪"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "He ___ never ___ snow. 他從來沒看過雪，兩個空格要填什麼？為什麼不用 saw？",
+     "qt": "do",
+     "pt": "用現在完成式說經驗",
+     "key": [
+      "has 和 seen",
+      "說的是到現在為止的經驗，沒有講哪一天"
+     ],
+     "trap": "填 have：主詞是 he，要用 has"
+    }
+   ]
+  },
+  {
+   "id": "chore",
+   "by": "從媽媽問功課寫完沒看",
+   "fit": [
+    "分不清 already、just、yet",
+    "老是用過去式回答"
+   ],
+   "life": "chore",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "媽媽想知道什麼",
+     "core": [
+      "晚上八點，你在看手機，媽媽走進來問，功課寫完了沒？",
+      "她關心的不是你幾點寫的，是現在這個時候，功課是不是已經好了。",
+      "以前做的事，現在看結果，就在動詞前面加 have。",
+      "後面的 finished 是過去分詞，動詞換成的另一個樣子。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "媽媽",
+         "t": "Have you finished your homework?",
+         "tr": "功課寫完了沒？"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "已經和剛剛",
+     "core": [
+      "你很早就寫完了，就在中間加 already，已經的意思。",
+      "要是一分鐘前才放下筆，就換成 just，剛剛。",
+      "這兩個字都放在 have 和 finished 中間，中文順序也差不多。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "have",
+         "tag": ""
+        },
+        {
+         "t": "already",
+         "tag": "已經"
+        },
+        {
+         "t": "finished",
+         "tag": ""
+        },
+        {
+         "t": "it.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ],
+       "tr": "我已經寫完了"
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "have",
+          "tag": ""
+         },
+         {
+          "t": "just",
+          "tag": "剛剛"
+         },
+         {
+          "t": "finished",
+          "tag": ""
+         },
+         {
+          "t": "it.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "我剛寫完"
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "還沒寫完",
+     "core": [
+      "要是還沒寫完，就在 have 後面加 not，常常寫成 haven't。",
+      "「還沒」的那個還，英文是 yet，先猜它放哪裡？",
+      "放最後面，問句也一樣，問「好了沒」的時候，yet 放在句子最後。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "have not finished",
+         "tag": "還沒做完"
+        },
+        {
+         "t": "it",
+         "tag": ""
+        },
+        {
+         "t": "___.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ],
+       "tr": "我還沒寫完"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "haven't finished",
+          "tag": ""
+         },
+         {
+          "t": "it",
+          "tag": ""
+         },
+         {
+          "t": "yet.",
+          "tag": "還（沒）"
+         }
+        ],
+        "hl": [
+         3
+        ],
+        "tr": "我還沒寫完"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "說出五點就要換",
+     "core": [
+      "你想說自己很早就寫完了，直接在後面加上五點，可以嗎？",
+      "不行，五點已經過去了，一說出時間，就要改成 finished，不加 have。",
+      "有 have 的這種，叫現在完成式，說的是現在的情況。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "have finished",
+         "tag": ""
+        },
+        {
+         "t": "it at five.",
+         "tag": ""
+        }
+       ],
+       "hl": [],
+       "tr": "我五點寫完的？"
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "finished",
+          "tag": "過去式"
+         },
+         {
+          "t": "it",
+          "tag": ""
+         },
+         {
+          "t": "at five.",
+          "tag": "講出時間了"
+         }
+        ],
+        "hl": [
+         1,
+         3
+        ],
+        "tr": "我五點寫完的"
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "輪到房間",
+     "core": [
+      "所以想說事情好了沒，先想，我是要說現在的結果，還是那時候的時間。",
+      "說結果就用 have，中間放 already 或 just，最後放 yet。",
+      "媽媽又問房間掃了沒，clean 的過去分詞，直接加 ed 就好。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "___",
+         "tag": ""
+        },
+        {
+         "t": "already",
+         "tag": ""
+        },
+        {
+         "t": "___",
+         "tag": "clean"
+        },
+        {
+         "t": "my room.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ],
+       "tr": "我已經打掃好房間了"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "I ___ already ___ my room. 我已經打掃好了，兩個空格填什麼？如果改說昨天打掃的，句子要怎麼變？",
+     "qt": "do",
+     "pt": "完成的結果和過去時間",
+     "key": [
+      "have 和 cleaned",
+      "昨天的話是 I cleaned my room yesterday"
+     ],
+     "trap": "加了 yesterday 還留著 have：講出過去的時間就用過去式"
+    }
+   ]
+  },
+  {
+   "id": "stay",
+   "by": "從搬到高雄住了五年看",
+   "fit": [
+    "分不清 for 和 since",
+    "不知道動作有沒有持續到現在"
+   ],
+   "life": "stay",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "搬家以後",
+     "core": [
+      "Amy 十歲的時候搬到高雄，現在十五歲，還住在那裡。",
+      "住這件事，從十歲一直拉到現在，沒有斷過。",
+      "要用一句英文，把這整段時間都說進去，該怎麼說？"
+     ],
+     "fig": {
+      "n": {
+       "kind": "numline",
+       "from": 8,
+       "to": 17,
+       "marks": [
+        {
+         "x": 10,
+         "label": "搬到高雄"
+        },
+        {
+         "x": 15,
+         "label": "現在"
+        }
+       ],
+       "cap": "Amy 的年紀（歲）"
+      }
+     },
+     "move": [
+      null,
+      {
+       "n": {
+        "range": [
+         {
+          "from": 10,
+          "to": 15,
+          "label": "一直住"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "15-10",
+       "5"
+      ]
+     ]
+    },
+    {
+     "goal": "從以前拉到現在",
+     "core": [
+      "英文的說法是 has lived，has 加上 live 的過去分詞。",
+      "先猜，如果只說 lived，不加 has，意思會一樣嗎？",
+      "不一樣，那會變成以前住過五年，現在已經不住了。",
+      "有 has，就表示一直到現在，這叫現在完成式。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "tense",
+       "tense": "present perfect",
+       "sentence": "Amy has lived in Kaohsiung for five years.",
+       "tr": "Amy 住在高雄五年了"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "兩種算時間的字",
+     "core": [
+      "後面的時間有兩種說法，說一共多久，用 for，像五年。",
+      "說從什麼時候開始，用 since，後面接開始的那個點。",
+      "五年是一段，十歲是一個點，先想後面是哪一種，就不會選錯。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Amy has lived there",
+         "tag": ""
+        },
+        {
+         "t": "for",
+         "tag": "一共多久"
+        },
+        {
+         "t": "five years.",
+         "tag": "一段時間"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ],
+       "tr": "她在那裡住了五年"
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "Amy has lived there",
+          "tag": ""
+         },
+         {
+          "t": "since",
+          "tag": "從…開始"
+         },
+         {
+          "t": "she was ten.",
+          "tag": "開始的時候"
+         }
+        ],
+        "hl": [
+         1,
+         2
+        ],
+        "tr": "她從十歲就住在那裡"
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "買不能買兩年",
+     "core": [
+      "中文會說，這台腳踏車我買兩年了，英文可以照著說嗎？",
+      "買是一下子的事，不會一直買兩年，一直持續的，是「有」這台車。",
+      "所以換成 have had，had 是有的過去分詞，擁有兩年了。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "have bought",
+         "tag": "？"
+        },
+        {
+         "t": "this bike",
+         "tag": ""
+        },
+        {
+         "t": "for two years.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ],
+       "tr": "這台腳踏車我買兩年了？"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "have had",
+          "tag": "一直擁有"
+         },
+         {
+          "t": "this bike",
+          "tag": ""
+         },
+         {
+          "t": "for two years.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": "這台腳踏車我買兩年了"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "彈了好幾年",
+     "core": [
+      "所以聽到「多久了」，先問現在還在不在，還在，就用 have 或 has。",
+      "再看後面的時間，是一段還是一個點。",
+      "Tom 三年級開始彈鋼琴，到現在還在彈。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Tom",
+         "tag": ""
+        },
+        {
+         "t": "___",
+         "tag": "play"
+        },
+        {
+         "t": "the piano",
+         "tag": ""
+        },
+        {
+         "t": "___",
+         "tag": "for 或 since"
+        },
+        {
+         "t": "third grade.",
+         "tag": "三年級"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ],
+       "tr": "Tom 從三年級就開始彈鋼琴"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "Tom ___ the piano ___ third grade. 他從三年級彈到現在，兩個空格填什麼？為什麼？",
+     "qt": "do",
+     "pt": "持續到現在的說法",
+     "key": [
+      "has played 和 since",
+      "還在彈，三年級是開始的時間點"
+     ],
+     "trap": "填 for：for 後面要放一段時間，像 five years"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "My sister ___ to Japan twice. 要說她到現在去過日本兩次，空格填 went、has been，還是 is？為什麼？",
+   "qt": "do",
+   "pt": "說經驗和次數",
+   "key": [
+    "has been",
+    "到現在為止一共兩次，沒有講是哪一天"
+   ],
+   "trap": "填 went：went 是過去式，要說的是到現在為止的次數",
+   "miss": "經驗用成過去式"
+  },
+  {
+   "ask": "I have lost my key yesterday. 這句哪裡不對？怎麼改？",
+   "qt": "spot",
+   "pt": "過去時間用過去式",
+   "key": [
+    "yesterday 是過去的時間，不能跟 have 一起",
+    "改成 I lost my key yesterday"
+   ],
+   "trap": "說 lost 錯了：lost 沒有錯，是 have 要拿掉",
+   "miss": "過去時間還加 have"
+  },
+  {
+   "ask": "We have known each other ___ 2020. 和 We have known each other ___ six years. 兩個空格各填 for 還是 since？",
+   "qt": "do",
+   "pt": "for 和 since",
+   "key": [
+    "第一個 since，2020 年是開始的時間",
+    "第二個 for，六年是一段時間"
+   ],
+   "trap": "兩個都填 for：看後面是一段時間還是一個時間點",
+   "miss": "for 和 since 搞混"
+  },
+  {
+   "ask": "A 說 Mr. Lin lived in Tainan for ten years. B 說 Mr. Lin has lived in Tainan for ten years. 哪一句的林先生現在還住台南？",
+   "qt": "if",
+   "pt": "有沒有到現在",
+   "key": [
+    "B 那句",
+    "has lived 表示一直到現在，lived 是以前的事"
+   ],
+   "trap": "說兩句一樣都是十年：差別在現在還有沒有",
+   "miss": "看不出有沒有到現在"
+  },
+  {
+   "ask": "電話裡，媽媽問爸爸：Is Ben home? 爸爸說：No. He has gone to the library. Ben 現在在家嗎？has gone 說的是什麼？",
+   "qt": "if",
+   "pt": "讀對話會考方向",
+   "key": [
+    "不在家",
+    "他去圖書館了，現在的結果是人不在家"
+   ],
+   "trap": "說他去過圖書館，已經回來了：前面說了 No，人還沒回來",
+   "miss": "沒想到現在的結果"
+  },
+  {
+   "ask": "要把 She has played the piano 改成「她從來沒彈過鋼琴」，never 放哪裡？要不要再加 not？",
+   "qt": "do",
+   "pt": "never 的位置",
+   "key": [
+    "She has never played the piano",
+    "不用加 not，never 已經是沒有"
+   ],
+   "trap": "寫成 has not never：否定只要一個",
+   "miss": "never 又加 not"
+  },
+  {
+   "ask": "你跑到站牌，朋友說：Sorry. The bus has already left. left 是 leave（離開）的過去分詞。你還搭得到這班車嗎？為什麼？",
+   "qt": "why",
+   "pt": "從結果判斷",
+   "key": [
+    "搭不到了",
+    "has already left 是已經開走，現在車不在這裡"
+   ],
+   "trap": "說車正要開：already 是已經，車已經走了",
+   "miss": "沒想到現在的結果"
+  },
+  {
+   "ask": "Have you done your homework ___? 要問「寫好了沒」，空格填 yet 還是 already 比較對？否定句 I haven't done it ___. 呢？",
+   "qt": "do",
+   "pt": "yet 的用法",
+   "key": [
+    "都填 yet",
+    "問好了沒、說還沒，yet 都放最後"
+   ],
+   "trap": "填 already：already 是已經，不能放在還沒的句子裡",
+   "miss": "already 和 yet 搞混"
+  }
+ ]
+}
