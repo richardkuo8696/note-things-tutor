@@ -1,0 +1,36 @@
+# 大學與研究所考科涵蓋清單。寫到哪一科，就先把那一科的重點列完整再寫。線性代數先列。
+@linalg 線性代數
+vector 向量和線性組合
+span 張成的空間
+indep 線性相依和線性獨立
+basis 基底和維度
+dot 內積、長度和投影
+linmap 線性映射：哪些移動算線性
+matvec 矩陣乘向量在做什麼
+matmul 矩陣相乘就是連續映射
+elim 高斯消去和列運算
+solset 無解、唯一解、無限多解
+lu LU 分解
+rank 秩
+nullspace 零空間和行空間
+det 行列式就是面積倍數
+detcalc 行列式怎麼算
+inverse 反矩陣
+cramer 克拉瑪公式
+coord 換基底和座標
+gram 格拉姆－施密特正交化
+qr QR 分解
+lsq 最小平方法
+orth 正交矩陣
+eigen 特徵向量是什麼
+charpoly 怎麼求特徵值
+eigvec 怎麼求特徵向量
+diag 對角化和矩陣的次方
+diagable 什麼時候不能對角化
+jordan 喬登標準型
+spectral 對稱矩陣和譜定理
+quadform 二次型和正定
+svd 奇異值分解
+pca 主成分分析
+markov 馬可夫鏈和穩定狀態
+abstract 抽象向量空間：多項式和函數
