@@ -318,6 +318,17 @@ def variant_fix(s):
     return s
 
 
+def soft_stop(s):
+    """12/30 Richard：講到一半硬切掉。停下（插話、暫停）時以前直接跳到新的位置、只留千分之三秒的尾巴，聽起來像被剪斷，還會喀一聲。
+    現在：停的那一刻，舊的聲音照常往下播，60 毫秒內平滑變小；位置和計時當場就停，不影響插話速度和換圖。"""
+    s = sub1(s, "registerProcessor('tutor-play',TutorPlay);", "registerProcessor('tutor-play',TutorPlay);", '柔停：播放器在')
+    s = sub1(s, "  note(on){if(on===this.on)return;this.on=on;", "  soft(){if(this.st===2&&this.g>0&&!this.hold){this.fr=this.r;this.fw=this.w;this.fk=0;this.fg=this.g;this.last=0;}}\n  fade(o){if(this.fr===undefined)return;const T=sampleRate*0.06,N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;for(let i=0;i<o.length;i++){if(this.fk>=T||this.fr+2>=this.fw){this.fr=undefined;return;}const k=Math.floor(this.fr),f=this.fr-k,x=b[k%N]*(1-f)+b[(k+1)%N]*f;o[i]+=x*this.fg*(0.5+0.5*Math.cos(Math.PI*this.fk/T))*(this.dg===undefined?1:this.dg);this.fr+=step;this.fk++;}}\n  note(on){if(on===this.on)return;this.on=on;", '柔停：函式')
+    s = sub1(s, "else if(m.t==='flush'){this.hold=false;", "else if(m.t==='flush'){this.soft();this.hold=false;", '柔停：清空')
+    s = sub1(s, "else if(m.t==='hold'){if(m.on&&!this.hold){", "else if(m.t==='hold'){if(m.on&&!this.hold){this.soft();", '柔停：停住')
+    s = sub1(s, "this.last*=0.985;o[i]=this.last;}this.g=0;if(!this.hz)", "this.last*=0.985;o[i]=this.last;}this.fade(o);this.g=0;if(!this.hz)", '柔停：停住時')
+    s = sub1(s, "    this.r=r;if(currentTime-(this.pt||0)>=0.04", "    this.fade(o);this.r=r;if(currentTime-(this.pt||0)>=0.04", '柔停：清空後')
+    return s
+
 def sync_clock(s):
     """12/22 Richard：連續講久了聲音和畫面對不上。換格要跟喇叭真的播到的位置，不能用算的：
     播放器每 40 毫秒回報播到第幾個取樣，換算回「原本聲音」的毫秒數（語速加快時播放器會壓縮，長度不同），給語音橋的 cueFire 用。"""
@@ -590,6 +601,7 @@ def page():
     s = s[:i] + '\n<script id="ntSrv">\n' + sv + '\n</script>\n<script id="ntBootJs">\n' + bt + '\n</script>' + s[i:]
     if 'ntSrv' not in s[:20000]:
         sys.exit('[mixa] server.js 沒放在最前面')
+    s = soft_stop(s)
     (ROOT / 'mixa.html').write_text(s, encoding='utf8')
     print('mixa.html', len(s))
     # 兩個測試版（Richard 12/20 晚）：跟 mixa.html 完全同一份，只多一個 window.__mixVar；正式版不受影響
