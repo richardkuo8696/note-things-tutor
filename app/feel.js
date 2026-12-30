@@ -37,7 +37,7 @@
 
   /* 原地亮（暗）一下：整塊同一個顏色，只有淡入淡出，不移動 */
   const WASH = { light: 'rgba(127,118,100,.13)', dark: 'rgba(246,232,204,.13)', midnight: 'rgba(150,214,255,.18)', chalk: 'rgba(246,248,240,.15)' };
-  const wash = (c, r, rad, soft) => { const b = box('wash', 'position:absolute;inset:0'); fit(b, r, rad); b.i.style.background = c; const o = soft ? .5 : 1; done(b, [play(b.i, [{ opacity: o }, { opacity: o, offset: .25 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })]); };
+  const wash = (c, r, rad, soft, x, y) => { const b = box('wash', 'position:absolute;inset:0'); fit(b, r, rad); b.i.style.background = `radial-gradient(circle ${Math.round(Math.max(46, Math.min(120, r.width * .7)))}px at ${Math.round(x - r.left)}px ${Math.round(y - r.top)}px,rgba(255,255,255,${H.classList.contains('gdK') ? .3 : .62}),transparent),${c}`;   /* Apple：從手指底下亮起來，往外變淡；停在原地，不掃過去 */ const o = soft ? .5 : 1; done(b, [play(b.i, [{ opacity: o }, { opacity: o, offset: .25 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })]); };
   const TAP = {
     midnight(r, rad, x, y, soft) { if (soft || r.width > 420) return; const c = pool.cor && pool.cor.isConnected ? pool.cor : pool.cor = node(FIX + `background:${corner('#8fe0ff')};opacity:0`, 0, 1), g = 5; Object.assign(c.style, { left: r.left - g + 'px', top: r.top - g + 'px', width: r.width + g * 2 + 'px', height: r.height + g * 2 + 'px' }); c.__a && c.__a.cancel();
       c.__a = play(c, [{ transform: 'none', opacity: 0 }, { transform: 'none', opacity: 1, offset: .34, easing: 'linear' }, { transform: 'none', opacity: 1, offset: .62 }, { transform: 'none', opacity: 0 }], { duration: 420, easing: EO }); },
@@ -56,7 +56,7 @@
   const LAND = { chalk: r => puff(r.left + r.width / 2, r.bottom - 4, r.width * .8, 8) };
   window.__ntFeel = {
     kind,
-    tap: (r, rad, x, y, soft) => { const k = kind(), f = TAP[k], w = WASH[k]; if (!f && !w) return false; w && wash(w, r, rad, soft); f && f(r, rad, x, y, soft); return true; },
+    tap: (r, rad, x, y, soft) => { const k = kind(), f = TAP[k], w = WASH[k]; if (!f && !w) return false; w && wash(w, r, rad, soft, x, y); f && f(r, rad, x, y, soft); return true; },
     mark: s => { const f = MARK[kind()]; return f ? f(s) : null; },
     land: el => { const f = LAND[kind()]; if (!f || !el.isConnected) return; const r = el.getBoundingClientRect(); if (r.width < 90 || r.height < 60 || r.width > innerWidth * .96) return; f({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, rad: getComputedStyle(el).borderRadius }); }
   };

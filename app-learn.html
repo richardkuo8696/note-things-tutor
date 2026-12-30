@@ -183,7 +183,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.1155）
+/* Note Things Beta：三段式語音轉接層（build 1230.1205）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -5473,7 +5473,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 
   /* 原地亮（暗）一下：整塊同一個顏色，只有淡入淡出，不移動 */
   const WASH = { light: 'rgba(127,118,100,.13)', dark: 'rgba(246,232,204,.13)', midnight: 'rgba(150,214,255,.18)', chalk: 'rgba(246,248,240,.15)' };
-  const wash = (c, r, rad, soft) => { const b = box('wash', 'position:absolute;inset:0'); fit(b, r, rad); b.i.style.background = c; const o = soft ? .5 : 1; done(b, [play(b.i, [{ opacity: o }, { opacity: o, offset: .25 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })]); };
+  const wash = (c, r, rad, soft, x, y) => { const b = box('wash', 'position:absolute;inset:0'); fit(b, r, rad); b.i.style.background = `radial-gradient(circle ${Math.round(Math.max(46, Math.min(120, r.width * .7)))}px at ${Math.round(x - r.left)}px ${Math.round(y - r.top)}px,rgba(255,255,255,${H.classList.contains('gdK') ? .3 : .62}),transparent),${c}`;   /* Apple：從手指底下亮起來，往外變淡；停在原地，不掃過去 */ const o = soft ? .5 : 1; done(b, [play(b.i, [{ opacity: o }, { opacity: o, offset: .25 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })]); };
   const TAP = {
     midnight(r, rad, x, y, soft) { if (soft || r.width > 420) return; const c = pool.cor && pool.cor.isConnected ? pool.cor : pool.cor = node(FIX + `background:${corner('#8fe0ff')};opacity:0`, 0, 1), g = 5; Object.assign(c.style, { left: r.left - g + 'px', top: r.top - g + 'px', width: r.width + g * 2 + 'px', height: r.height + g * 2 + 'px' }); c.__a && c.__a.cancel();
       c.__a = play(c, [{ transform: 'none', opacity: 0 }, { transform: 'none', opacity: 1, offset: .34, easing: 'linear' }, { transform: 'none', opacity: 1, offset: .62 }, { transform: 'none', opacity: 0 }], { duration: 420, easing: EO }); },
@@ -5492,13 +5492,13 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const LAND = { chalk: r => puff(r.left + r.width / 2, r.bottom - 4, r.width * .8, 8) };
   window.__ntFeel = {
     kind,
-    tap: (r, rad, x, y, soft) => { const k = kind(), f = TAP[k], w = WASH[k]; if (!f && !w) return false; w && wash(w, r, rad, soft); f && f(r, rad, x, y, soft); return true; },
+    tap: (r, rad, x, y, soft) => { const k = kind(), f = TAP[k], w = WASH[k]; if (!f && !w) return false; w && wash(w, r, rad, soft, x, y); f && f(r, rad, x, y, soft); return true; },
     mark: s => { const f = MARK[kind()]; return f ? f(s) : null; },
     land: el => { const f = LAND[kind()]; if (!f || !el.isConnected) return; const r = el.getBoundingClientRect(); if (r.width < 90 || r.height < 60 || r.width > innerWidth * .96) return; f({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, rad: getComputedStyle(el).borderRadius }); }
   };
 })();
 
-</script><script id="ntGlass" charset="utf-8" src="mixa/v/learn13.dc0ce1254d.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn14.6153afc605.js"></script><script id="ntMergeL">
+</script><script id="ntGlass" charset="utf-8" src="mixa/v/learn13.a96bdc08fe.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn14.6153afc605.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };
