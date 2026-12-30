@@ -89,11 +89,11 @@
       float b=19.,x=clamp(-d/b,0.,1.),u=1.-x,m=bend(u,b,17.),l=mix(1.5,.0,smoothstep(.1,.7,u));
       vec4 c;if(m>.4){vec4 r=take(p-g*m*.93,l),q=take(p-g*m,l),z=take(p-g*m*1.07,l);c=vec4(r.r,q.g,z.b,max(max(r.a,q.a),z.a));}else c=take(p,l);
       c*=mix(mix(.42,.8,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.34,.08,smoothstep(.1,.8,u)),mix(.30,.12,smoothstep(.1,.8,u)),dark);vec3 k=tint;
-      k=mix(k,pri*mix(.98,1.05,L),pr);t=mix(t,mix(.74,.56,smoothstep(.2,.95,u)),pr);
+      /* 有色的：整顆同一個濃度（邊緣不要多一圈暗環），光從左上進去、在右下聚起來，中間深一點 */ float ca=max(dot(g,vec2(.5524,.8336)),0.)*u*u;k=mix(k,pri*(.90+.05*u)+ca*mix(.14,.17,dark)*(.25+pri),pr);t=mix(t,mix(.78,.72+.04*u,dark),pr);
       vec3 col=c.rgb*(1.-t)+k*t;float a=c.a*(1.-t)+t;
       /* 邊：先一圈極細的暗，再一道亮，兩個疊起來才像有厚度 */
-      float ed=(1.-dark*.6)*.17*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi)+.07*L*(1.-hi);col*=1.-ed;a+=ed*(1.-a);
-      float r=smoothstep(-1.3,-.35,d)*hi*mix(.6,.27,dark)+exp(d/3.2)*hi*mix(.04,.03,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
+      float ed=(1.-dark*.6)*.17*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi)+.07*L*(1.-hi)*(1.-.8*pr);col*=1.-ed;a+=ed*(1.-a);
+      float r=smoothstep(-1.55,-.35,d)*hi*mix(.72,.56,dark)+exp(d/3.2)*hi*mix(.07,.08,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
       col=col*(1.-r)+r;a=a*(1.-r)+r;o=vec4(min(col,vec3(a)),a)*cv+vec4(0.,0.,0.,sh)*(1.-cv)*(1.-a*cv);o*=al;}`;
   const K0 = 20;   /* 停著的時候表面張力多大：兩顆靠得更近時跟著間隔變小，所以各自是正圓 */
   let cv, gl, P, U = {}, tex, tmp = document.createElement('canvas'), tx = tmp.getContext('2d'), W = 0, V = 0, Y0 = 0, dpr = 1, raf = 0, watch = 0, G = SET.map(() => ({ k: K0, b: [], m: new Map(), pull: 0, al: 0 })), last = 0, lineAt = 0, TS = 1, SP = null, src = false, clear = true, glow = [0, 0, 0, 0], press = null, C = null, quietN = 0;
