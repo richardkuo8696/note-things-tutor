@@ -87,9 +87,10 @@
   if (SB.pname) SB.pname('live', ['x', 'y', 'v', 'eq', 'axes', 'ticks', 'sec', 'start', 'pos', 'xlabel', 'ylabel', 'curves', 'areas', 'rects', 'lines', 'segs', 'polys', 'circles', 'pts', 'texts', 'icons', 'read']);
   /* 換句：同一張 live（編號相同）→ 從現在畫面上的樣子滑到新的樣子；第一次出現 → 軸、刻度、線、點依序出來 */
   const sameKind = (a, b) => ['curves', 'areas', 'rects', 'lines', 'segs', 'pts'].some(k => arr(a[k]).length && JSON.stringify(arr(a[k])[0]) === JSON.stringify(arr(b[k])[0]));
+  { const c = document.createElement('style'); c.textContent = '[data-lvgo],[data-lvgo] svg[data-live]{opacity:1!important;visibility:visible!important;transform:none!important;animation:none!important}'; document.head.appendChild(c); }   /* 換句時引擎會把新的一份淡入：同一張圖接著滑，不可以閃一下 */
   const prev = SB.onPanel; SB.onPanel = (P, s, id) => {
     const n = P.node; if (!n || !n.dataset || !n.dataset.lv) return prev && prev(P, s, id); const p = S.get(n.dataset.lv), sv = n.querySelector('svg'); if (!p || !sv || n.__lv) return; n.__lv = 1; const to = val(p), L = LAST.get(id), go = L && L.el && (L.el === n || SB.time >= L.at) && sameKind(L.p, p) && L.P === P && SB.time >= L.at ? L.now : null, _ = go && Object.assign(to.v, { ...go.v, ...to.v }), st = { p, P, now: to, el: n, fi: SB.fi, at: SB.time }; LAST.set(id, st);
-    [...P.inner.children].forEach(c => { if (c !== n && go) c.remove(); }); if (go) { n.style.opacity = ''; n.style.transform = ''; }
+    [...P.inner.children].forEach(c => { if (c !== n && go) c.remove(); }); if (go) { n.setAttribute('data-lvgo', ''); n.style.opacity = ''; n.style.transform = ''; }
     const live = () => n.isConnected && P.node === n;
     if (go) { const names = new Set(Object.keys(to.v)), same = JSON.stringify(go) === JSON.stringify(to), D = same ? .01 : +p.sec || 1.9; st.now = go; paint(sv, p, mix(go, to, 0), FULL); if (!same || [...names].some(k => !(k in go.v))) SB.tweens.push({ t0: SB.time + .25, dur: D, ez: SB.motion && SB.motion.ease || bez, fn: t => { if (!live()) return; st.now = mix(go, to, t); paint(sv, p, st.now, FULL); } }); return; }
     const beg = p.start ? { ...to, v: { ...to.v, ...val({ ...p, v: p.start }).v } } : null; if (beg) { st.now = beg; SB.tweens.push({ t0: SB.time + 2, dur: +p.sec || 2.6, ez: SB.motion && SB.motion.ease || bez, fn: t => { if (!live() || t <= 0) return; st.now = mix(beg, to, t); paint(sv, p, st.now, FULL); } }); }
