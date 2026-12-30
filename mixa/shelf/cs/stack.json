@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "堆疊",
- "re": "堆疊|stack(?! ?overflow error)|後進先出|LIFO|push.{0,6}pop",
+ "re": "堆疊|stack(?!overflow)|後進先出|LIFO|push.{0,6}pop",
  "gives": [
   "後進先出",
   "push、pop 和 top 怎麼動",
