@@ -440,7 +440,7 @@
   function beads(now) {
     if (now < beadT) beadRead(); const G = window.__ntLq && __ntLq.shape && __ntLq.shape(); if (!beadL.length && !G) return;
     cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
-    if (G) { cx.globalAlpha = 1; cx.fill(G.path); }   /* 玻璃的鍵照玻璃自己的輪廓挖（黏在一起的頸子也算），不然線會疊兩層 */
+    if (G) for (const [c, o] of G.list) { cx.globalAlpha = o; cx.fill(c); }   /* 玻璃的鍵照玻璃自己的輪廓挖，不然線會疊兩層 */
     for (const [x, y, w, h, rd, o, id] of beadL) { if (G && G.ids[id]) continue; cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
     cx.globalAlpha = 1;
     cx.globalCompositeOperation = 'source-over';
@@ -697,7 +697,7 @@
   #lnHit{position:fixed;z-index:5;left:32px;right:32px;height:48px;display:none;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#lnHit.on{display:block}
   html.ln body.live #vbtn#vbtn{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #lnEnd{all:unset;box-sizing:border-box;position:fixed;z-index:20;left:var(--lnEx,64px);top:calc(var(--lnCy,0px) - var(--lnCo,66px));width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transition:top .55s cubic-bezier(.28,.4,.1,1),opacity .5s ease,visibility 0s .5s}
-  #lnEnd.on{opacity:1;visibility:visible;pointer-events:auto;transition:top .55s cubic-bezier(.28,.4,.1,1),opacity .3s ease,visibility 0s}
+  #lnEnd.on{opacity:1;visibility:visible;pointer-events:auto;transition:top .55s cubic-bezier(.28,.4,.1,1),opacity .3s ease .18s,visibility 0s}
   #lnEnd:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   /* 手機：下課在語音鍵右邊，和左邊的「＋」對稱 */
   body.v15m #v15kb#v15kb #lnEnd#lnEnd{position:static;order:9;flex:none;width:52px;height:52px;padding:0;border-radius:50%;justify-content:center;font-size:14px;display:none;color:var(--ink,#111)!important;transform:none!important;background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))}
@@ -851,6 +851,7 @@
   ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `html.lnGo body[data-ux=conn] #vbtn .v15wv i:nth-child(${i}){animation-delay:${(i * .09).toFixed(2)}s}`).join('')}
   
   html.ln body :is(#mxKb,#mxMicP){transition:opacity .28s ease,visibility .28s,translate .42s ${EZ},scale .42s ${EZ},background-color .25s,color .25s!important}
+  html.ln.lnGo body #mxMicP#mxMicP{transition-delay:.15s,0s,0s,0s,0s,0s!important}   /* 等語音鍵拉開、位置空出來再淡進來，兩顆不疊在一起 */
   html.ln body.u2home:not(.v15m) #mxMicP{translate:-62px 0;scale:.5}
   html.ln body #cvBar{transition:opacity .35s ease,visibility .35s,translate .42s ${EZ}}
   html.ln body.u2home:not(.v15m) #cvBar{translate:18px 0}
