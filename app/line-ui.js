@@ -439,7 +439,7 @@
   function beads(now) {
     if (now < beadT) beadRead(); const G = window.__ntLq && __ntLq.shape && __ntLq.shape(); if (!beadL.length && !G) return;
     cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
-    if (G) { cx.globalAlpha = 1; cx.fill(G.path); }   /* 玻璃的鍵照玻璃自己的輪廓挖（黏在一起的頸子也算），不然線會疊兩層 */
+    if (G) for (const [c, o] of G.list) { cx.globalAlpha = o; cx.fill(c); }   /* 玻璃的鍵照玻璃自己的輪廓挖，不然線會疊兩層 */
     for (const [x, y, w, h, rd, o, id] of beadL) { if (G && G.ids[id]) continue; cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
     cx.globalAlpha = 1;
     cx.globalCompositeOperation = 'source-over';
