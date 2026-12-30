@@ -34,6 +34,11 @@ return SKIN[P.id] && P.id !== 'dark' ? P.id : P.id !== 'custom' && P.dark ? 'dar
     /* 深色紙上顏色太暗的墨水調亮到剛好看得清楚（對比 4；再高紅色會變成粉紅），夠清楚的一點都不動。只改顏色：粗細、邊緣、壓力和白紙上完全一樣 */
     col: (c, on) => { if (!S || on !== S.color || k === 'paper') return c; const id = c + on; let v = cm.get(id); if (!v) { const m = hex(c); v = c; if (m) { const b = lum(hex(on)); for (let t = 0; t <= 1; t += .04) { const q = m.map(x => Math.round(x + (255 - x) * t)); if ((lum(q) + .05) / (b + .05) >= 4) { v = t ? '#' + q.map(x => x.toString(16).padStart(2, '0')).join('') : c; break; } } } cm.set(id, v); } return v; },
     tex: (g, w, h, p) => { if (p && p.skin === 'chalk') { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(smear(), 0, 0, w, h); g.restore(); } },
+    /* 工具列、筆面板上代表墨水的東西（線、色點、預覽）：一律是寫在現在這張紙上真正看到的顏色，不管介面是深是淺（12/30 22:12 Richard）。
+       near：顏色很深 'd' 或很淺 'l'，和底色太近時由樣式加一圈細邊，不改顏色本身（樣式在 notes-ui.js 的 data-ik） */
+    paper: () => { try { const e = window.__hnqEditor(); return api.ink(e.doc.pages[e.pageIndex]); } catch (x) { return S ? S.color : '#ffffff'; } },
+    show: c => { try { return window.__ntInk ? window.__ntInk(c, api.paper()) : c; } catch (x) { return c; } },
+    near: c => { const m = hex(c), v = m ? lum(m) : .3; return v < .14 ? 'd' : v > .42 ? 'l' : ''; },
     /* 貼在頁面上的圖（題目的附圖多半是透明底、黑線）：深色紙上先墊一塊原本的紙 */
     pad: (g, p, x, y, w, h) => { if (!p || !p.skin || p.skin === 'paper') return; g.save(); g.fillStyle = '#fcfaf5'; g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill(); g.restore(); },
     /* 外觀換了：清掉引擎存的整頁圖，重畫 */
