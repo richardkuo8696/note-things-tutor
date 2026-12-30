@@ -6,5 +6,5 @@
 4. gearth plate taiwan cloud weathermap current ｜ gciv state election gdp marketfail ｜ ghis source authority imperial revolution ｜ ggeo map twclimate urbanize migration ｜ geng tense1 modal mainidea
 
 # 進度
-- 第 1 批寫完（12/31 00:50）。第 2～4 批等 Richard 選要不要繼續。
+- 第 1 批寫完（12/31 00:50）。Richard 12/31 04:36 選「60 個全部寫完」，第 2～4 批照順序寫，寫完就停。
 - 要補進下一批（上課被問到、庫裡沒有）：phys/dccirc（克希荷夫、網目分析）、牛頓冷卻（指數衰減）、複利和指數成長對照（gmath/finance）。
