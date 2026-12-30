@@ -54,6 +54,7 @@ const sayHang = (t, cx) => { t = String(t || ''); if (!t.includes('行')) return
   return t.replace(/行/g, (m, i) => { const a = t.slice(Math.max(0, i - 6), i), b = t.slice(i + 1, i + 5)
     if (/琵琶$|長干$|[短燕]歌$|兵車$|麗人$/.test(a) || /^行?重行/.test(b) || /重行?$/.test(a)) return m;   /* 詩題的「行」；「行行重行行」 */
     if (/([銀洋]|五金|水果)$/.test(a) || /央$/.test(a) && !/^[政動使為]/.test(b) || /排$/.test(a) && /^(榜|老|第[一二三四五六七八九]|$|[，。])/.test(b) && !/[安編]排$/.test(a) || /[^火列]車$|改$|內$/.test(a) && /^($|[，。、；：？！的老裡買賣嗎])/.test(b)) return '航';
+    if (/一$/.test(a) && /^一行/.test(b) || /一行一$/.test(a)) return '航'
     if (/^[列向空]/.test(b) && /^(列|向量|空間)/.test(b) && !/[進平執運並]$/.test(a)) return '航'
     if (new RegExp('第[' + D + ']+$').test(a)) return '航'
     if (/^(業|情|號|距)/.test(b) && !/[進執運流飛]$/.test(a)) return '航'
