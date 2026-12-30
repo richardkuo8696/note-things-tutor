@@ -1,0 +1,637 @@
+{
+ "id": "gbio/meiosis",
+ "subj": "生物",
+ "lv": [
+  "學測"
+ ],
+ "name": "減數分裂",
+ "re": "減數分裂|同源染色體|聯會|配子|生殖細胞.*分裂|精子.*(形成|染色體)|染色體.*減半",
+ "gives": [
+  "減數分裂",
+  "同源染色體"
+ ],
+ "need": [],
+ "sym": {},
+ "facts": [
+  {
+   "n": "做什麼",
+   "v": "做精子和卵：染色體複製一次、分裂兩次，變成 4 個細胞，條數一半"
+  },
+  {
+   "n": "第一次分裂",
+   "v": "把一對同源染色體分開，條數在這時候減半"
+  },
+  {
+   "n": "第二次分裂",
+   "v": "把黏在一起的兩份分開，條數不再變"
+  },
+  {
+   "n": "為什麼會有變化",
+   "v": "每一對怎麼排是隨機的，還會互相交換一段"
+  },
+  {
+   "n": "普通細胞分裂",
+   "v": "複製一次、分裂一次，條數不變，用來長大和修補"
+  }
+ ],
+ "angles": [
+  {
+   "id": "count",
+   "by": "從 46 條要變成 23 條看",
+   "fit": [
+    "第一次學",
+    "兩次分裂在分什麼搞不清楚"
+   ],
+   "life": "count",
+   "facts": [
+    {
+     "n": "人的細胞",
+     "v": "46 條染色體，23 對；精子和卵各 23 條"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "一直加會怎樣",
+     "core": [
+      "你身上的細胞有四十六條染色體，一半從爸爸來，一半從媽媽來。",
+      "要是精子和卵都帶四十六條，合在一起，小孩會有幾條？",
+      "九十二條，再下一代一百八十四，越來越多，可是大家都是四十六。",
+      "所以做精子和卵的時候，一定要先減成一半，二十三條。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "scene",
+       "layout": "row",
+       "items": [
+        {
+         "id": "a",
+         "icon": "爸爸",
+         "label": "爸爸",
+         "note": "46 條"
+        },
+        {
+         "id": "b",
+         "icon": "媽媽",
+         "label": "媽媽",
+         "note": "46 條"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "bars",
+        "items": [
+         {
+          "label": "你",
+          "v": 46,
+          "color": "藍",
+          "id": "b你"
+         },
+         {
+          "label": "下一代",
+          "v": 92,
+          "color": "藍",
+          "id": "b下一代"
+         },
+         {
+          "label": "再下一代",
+          "v": 184,
+          "color": "藍",
+          "id": "b再下一代"
+         }
+        ],
+        "unit": "",
+        "style": "col",
+        "dir": "v",
+        "cap": "要是沒有減半"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "46+46",
+       "92"
+      ],
+      [
+       "92+92",
+       "184"
+      ],
+      [
+       "46/2",
+       "23"
+      ]
+     ]
+    },
+    {
+     "goal": "要拿哪一半",
+     "core": [
+      "四十六條不是亂的，是二十三對，一對裡面，一條來自爸爸，一條來自媽媽。",
+      "同一對的長得一樣大，管一樣的事，像都管血型，這叫同源染色體。",
+      "為了好畫，只看兩對，長的一對，短的一對，總共四條。",
+      "減半的時候，每一對各拿一條，才不會少掉管某一件事的那條。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='350' cy='190' r='120' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M270,145 L270,235' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><circle cx='270' cy='190' r='6' fill='#444' stroke='none'/><path d='M310,145 L310,235' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><circle cx='310' cy='190' r='6' fill='#444' stroke='none'/><path d='M380,162 L380,218' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='380' cy='190' r='4' fill='#444' stroke='none'/><path d='M416,162 L416,218' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='416' cy='190' r='4' fill='#444' stroke='none'/><text x='350' y='336' font-size='20' text-anchor='middle' fill='#333' stroke='none'>長的一對，短的一對</text>"
+      }
+     }
+    },
+    {
+     "goal": "先複製再分兩次",
+     "core": [
+      "開始之前先複製一次，每一條變成黏在一起的兩份，看起來像一個 X。",
+      "第一次分裂，把一對拆開，長的一邊一條，短的也一邊一條。",
+      "這時候每個細胞只剩兩條，數目已經減半了，只是每條還黏著兩份。",
+      "第二次分裂，才把黏著的兩份拆開，最後變成四個細胞，每個兩條。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='110' cy='190' r='92' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M65,155 L65,225' fill='none' stroke='#2f6fd6' stroke-width='11' stroke-linecap='round'/><circle cx='65' cy='190' r='5' fill='#444' stroke='none'/><path d='M95,155 L95,225' fill='none' stroke='#7fb0f5' stroke-width='11' stroke-linecap='round'/><circle cx='95' cy='190' r='5' fill='#444' stroke='none'/><path d='M130,168 L130,212' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='130' cy='190' r='4' fill='#444' stroke='none'/><path d='M158,168 L158,212' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='158' cy='190' r='4' fill='#444' stroke='none'/><text x='110' y='308' font-size='20' text-anchor='middle' fill='#333' stroke='none'>原本 4 條</text><path d='M210,190 L250,190 M239,184 L250,190 L239,196' fill='none' stroke='#666' stroke-width='3'/><circle cx='350' cy='190' r='92' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M288,167 Q300,190 288,213' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M312,167 Q300,190 312,213' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='300' cy='190' r='5' fill='#444' stroke='none'/><path d='M321,167 Q333,190 321,213' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M345,167 Q333,190 345,213' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='333' cy='190' r='5' fill='#444' stroke='none'/><path d='M359,175 Q367,190 359,205' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M375,175 Q367,190 375,205' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='367' cy='190' r='5' fill='#444' stroke='none'/><path d='M387,175 Q395,190 387,205' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M403,175 Q395,190 403,205' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='395' cy='190' r='5' fill='#444' stroke='none'/><text x='350' y='308' font-size='20' text-anchor='middle' fill='#333' stroke='none'>複製後，還是 4 條</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<circle cx='350' cy='95' r='82' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M288,72 Q300,95 288,118' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M312,72 Q300,95 312,118' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='300' cy='95' r='5' fill='#444' stroke='none'/><path d='M321,72 Q333,95 321,118' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M345,72 Q333,95 345,118' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='333' cy='95' r='5' fill='#444' stroke='none'/><path d='M359,80 Q367,95 359,110' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M375,80 Q367,95 375,110' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='367' cy='95' r='5' fill='#444' stroke='none'/><path d='M387,80 Q395,95 387,110' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M403,80 Q395,95 403,110' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='395' cy='95' r='5' fill='#444' stroke='none'/><path d='M290,160 L240,215 M251,211 L240,215 L243,203' fill='none' stroke='#666' stroke-width='3'/><path d='M410,160 L460,215 M457,203 L460,215 L449,211' fill='none' stroke='#666' stroke-width='3'/><circle cx='200' cy='290' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M158,259 Q174,290 158,321' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><path d='M190,259 Q174,290 190,321' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><circle cx='174' cy='290' r='6' fill='#444' stroke='none'/><path d='M216,270 Q226,290 216,310' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M236,270 Q226,290 236,310' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='226' cy='290' r='5' fill='#444' stroke='none'/><text x='200' y='390' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='500' cy='290' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M458,259 Q474,290 458,321' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><path d='M490,259 Q474,290 490,321' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><circle cx='474' cy='290' r='6' fill='#444' stroke='none'/><path d='M516,270 Q526,290 516,310' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M536,270 Q526,290 536,310' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='526' cy='290' r='5' fill='#444' stroke='none'/><text x='500' y='390' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text>"
+       }
+      },
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<circle cx='180' cy='85' r='66' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M142,58 Q156,85 142,112' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M170,58 Q156,85 170,112' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='156' cy='85' r='5' fill='#444' stroke='none'/><path d='M193,67 Q202,85 193,103' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M211,67 Q202,85 211,103' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='202' cy='85' r='5' fill='#444' stroke='none'/><circle cx='515' cy='85' r='66' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M477,58 Q491,85 477,112' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M505,58 Q491,85 505,112' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='491' cy='85' r='5' fill='#444' stroke='none'/><path d='M528,67 Q537,85 528,103' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M546,67 Q537,85 546,103' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='537' cy='85' r='5' fill='#444' stroke='none'/><path d='M150,150 L105,205 M116,200 L105,205 L107,193' fill='none' stroke='#666' stroke-width='3'/><path d='M210,150 L250,205 M248,193 L250,205 L239,200' fill='none' stroke='#666' stroke-width='3'/><path d='M485,150 L440,205 M451,200 L440,205 L442,193' fill='none' stroke='#666' stroke-width='3'/><path d='M545,150 L590,205 M588,193 L590,205 L579,200' fill='none' stroke='#666' stroke-width='3'/><circle cx='90' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M72,252 L72,308' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='72' cy='280' r='4' fill='#444' stroke='none'/><path d='M108,261 L108,299' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='108' cy='280' r='4' fill='#444' stroke='none'/><text x='90' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='260' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M242,252 L242,308' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='242' cy='280' r='4' fill='#444' stroke='none'/><path d='M278,261 L278,299' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='278' cy='280' r='4' fill='#444' stroke='none'/><text x='260' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='430' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M412,252 L412,308' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='412' cy='280' r='4' fill='#444' stroke='none'/><path d='M448,261 L448,299' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='448' cy='280' r='4' fill='#444' stroke='none'/><text x='430' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='600' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M582,252 L582,308' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='582' cy='280' r='4' fill='#444' stroke='none'/><path d='M618,261 L618,299' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='618' cy='280' r='4' fill='#444' stroke='none'/><text x='600' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text>"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "跟普通分裂比",
+     "core": [
+      "普通的細胞分裂，複製一次、分一次，所以條數不變。",
+      "做精子和卵，複製一次、分兩次，條數變一半，這叫減數分裂。",
+      "等到精子遇到卵，二十三加二十三，又變成四十六。",
+      "第一次分的是一對，第二次分的是黏著的兩份，記住順序就不會亂。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "普通的細胞分裂",
+         "color": "藍",
+         "items": [
+          "複製一次，分一次",
+          "2 個細胞，條數不變",
+          "長大、補皮膚"
+         ]
+        },
+        {
+         "title": "做精子和卵",
+         "color": "橘",
+         "items": [
+          "複製一次，分兩次",
+          "4 個細胞，條數一半",
+          "只在生殖器官"
+         ]
+        }
+       ]
+      }
+     },
+     "calc": [
+      [
+       "23+23",
+       "46"
+      ]
+     ],
+     "ask": "狗的身體細胞有 78 條染色體。狗的精子有幾條？小狗的皮膚細胞有幾條？",
+     "qt": "do",
+     "pt": "減一半，再合起來",
+     "key": [
+      "精子 39 條",
+      "皮膚細胞 78 條"
+     ],
+     "trap": "以為分裂兩次就除以四；前面有先複製一次，所以只剩一半。"
+    }
+   ]
+  },
+  {
+   "id": "mix",
+   "by": "從兄弟姊妹為什麼長得不一樣看",
+   "fit": [
+    "會背過程，不懂有什麼用"
+   ],
+   "life": "mix",
+   "facts": [
+    {
+     "n": "人的 23 對",
+     "v": "光是每對選一條，就有 2²³ ≈ 840 萬種"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "同一對爸媽",
+     "core": [
+      "同一個爸爸、同一個媽媽，生出來的兄弟姊妹，卻長得不一樣。",
+      "染色體都是從同樣的兩個人來的，那差別是在哪裡跑出來的？",
+      "先看爸爸，他每一對裡有兩條，做精子的時候，只能給其中一條。",
+      "給哪一條，每一個精子都重新抽，像每一對都丟一次硬幣。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "scene",
+       "layout": "row",
+       "items": [
+        {
+         "id": "a",
+         "icon": "男孩",
+         "label": "哥哥"
+        },
+        {
+         "id": "b",
+         "icon": "女孩",
+         "label": "妹妹"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "goal": "怎麼排隨便",
+     "core": [
+      "只看兩對，長的一對、短的一對，第一次分裂的時候，要排到兩邊。",
+      "長的那對，哪條在左、哪條在右是隨便的，短的那對也是，互不影響。",
+      "所以有時候這樣分，有時候那樣分，兩對就有四種組合。",
+      "每多一對就再乘二，你猜，人有二十三對，會有幾種？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='200' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M144,147 Q166,190 144,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><path d='M188,147 Q166,190 188,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><circle cx='166' cy='190' r='8' fill='#444' stroke='none'/><path d='M220,163 Q234,190 220,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M248,163 Q234,190 248,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='234' cy='190' r='5' fill='#444' stroke='none'/><text x='200' y='326' font-size='20' text-anchor='middle' fill='#333' stroke='none'>一種分法</text><circle cx='500' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M444,147 Q466,190 444,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><path d='M488,147 Q466,190 488,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><circle cx='466' cy='190' r='8' fill='#444' stroke='none'/><path d='M520,163 Q534,190 520,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M548,163 Q534,190 548,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='534' cy='190' r='5' fill='#444' stroke='none'/>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<circle cx='200' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M144,147 Q166,190 144,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><path d='M188,147 Q166,190 188,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><circle cx='166' cy='190' r='8' fill='#444' stroke='none'/><path d='M220,163 Q234,190 220,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M248,163 Q234,190 248,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='234' cy='190' r='5' fill='#444' stroke='none'/><text x='200' y='326' font-size='20' text-anchor='middle' fill='#333' stroke='none'>另一種分法</text><circle cx='500' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M444,147 Q466,190 444,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><path d='M488,147 Q466,190 488,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><circle cx='466' cy='190' r='8' fill='#444' stroke='none'/><path d='M520,163 Q534,190 520,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M548,163 Q534,190 548,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='534' cy='190' r='5' fill='#444' stroke='none'/>"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "2*2",
+       "4"
+      ]
+     ]
+    },
+    {
+     "goal": "八百多萬種",
+     "core": [
+      "二連乘二十三次，大約八百四十萬種，一個人就能做出這麼多種。",
+      "媽媽也一樣有八百四十萬種，兩邊配起來，大約七十兆種。",
+      "全世界不過八十幾億人，所以幾乎不可能再生出一個一樣的你。",
+      "除了同卵雙胞胎，他們是同一個受精卵分成兩個，所以才一樣。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "table",
+       "head": [
+        "幾對",
+        "幾種"
+       ],
+       "rows": [
+        [
+         "2",
+         "4"
+        ],
+        [
+         "3",
+         "8"
+        ],
+        [
+         "10",
+         "1024"
+        ],
+        [
+         "23",
+         "約 840 萬"
+        ]
+       ]
+      }
+     },
+     "calc": [
+      [
+       "2^3",
+       "8"
+      ],
+      [
+       "2^10",
+       "1024"
+      ],
+      [
+       "2^23",
+       "8388608"
+      ],
+      [
+       "round(2^23*2^23/10^12)",
+       "70"
+      ]
+     ]
+    },
+    {
+     "goal": "還會互相換",
+     "core": [
+      "而且還沒完，同一對靠在一起的時候，會互相交換一段。",
+      "換完以後，同一條上面，有一段原本是爺爺的，有一段是奶奶的。",
+      "所以真正的可能，比七十兆還要多很多，等於沒有上限。",
+      "減數分裂不只是減半，它每次都重新洗牌，兄弟姊妹才會不一樣。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<path d='M221,95 Q270,190 221,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><path d='M319,95 Q270,190 319,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><circle cx='270' cy='190' r='18' fill='#444' stroke='none'/><path d='M381,95 Q430,190 381,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><path d='M479,95 Q430,190 479,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><circle cx='430' cy='190' r='18' fill='#444' stroke='none'/>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<path d='M221,95 Q270,190 221,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><path d='M319,95 Q270,190 319,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><path d='M319,285 l-17,-38' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><circle cx='270' cy='190' r='18' fill='#444' stroke='none'/><path d='M381,95 Q430,190 381,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><path d='M479,95 Q430,190 479,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><path d='M479,285 l-17,-38' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><circle cx='430' cy='190' r='18' fill='#444' stroke='none'/>"
+       }
+      },
+      null,
+      null
+     ],
+     "ask": "果蠅有 4 對染色體。先不算互相交換，一隻果蠅可以做出幾種不同組合的精子？",
+     "qt": "do",
+     "pt": "每一對有兩種選法",
+     "key": [
+      "16 種",
+      "2 連乘 4 次"
+     ],
+     "trap": "用 2 乘 4 得到 8；每多一對，是再乘 2。"
+    }
+   ]
+  },
+  {
+   "id": "error",
+   "by": "從多一條染色體是怎麼來的看",
+   "fit": [
+    "兩次分裂分什麼老是搞混",
+    "想知道錯了會怎樣"
+   ],
+   "life": "error",
+   "facts": [
+    {
+     "n": "唐氏症",
+     "v": "最常見的情況是第 21 號多一條，總共 47 條"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "多了一條",
+     "core": [
+      "有些人的細胞裡是四十七條染色體，第二十一號有三條，多了一條。",
+      "這會造成唐氏症，最常見的原因，不是細胞後來多做一條。",
+      "是在精子或卵形成的時候，就已經分錯了，通常是在卵。",
+      "為什麼會分錯？要看分裂的時候，在拉開什麼。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<path d='M300,150 L300,230' fill='none' stroke='#2f6fd6' stroke-width='13' stroke-linecap='round'/><circle cx='300' cy='190' r='6' fill='#444' stroke='none'/><path d='M348,150 L348,230' fill='none' stroke='#7fb0f5' stroke-width='13' stroke-linecap='round'/><circle cx='348' cy='190' r='6' fill='#444' stroke='none'/><path d='M396,150 L396,230' fill='none' stroke='#2f6fd6' stroke-width='13' stroke-linecap='round'/><circle cx='396' cy='190' r='6' fill='#444' stroke='none'/><text x='350' y='280' font-size='22' text-anchor='middle' fill='#333' stroke='none'>第 21 號：三條</text>"
+      }
+     }
+    },
+    {
+     "goal": "第一次沒拉開",
+     "core": [
+      "正常的時候，第一次分裂，把一對拉開，左邊一條、右邊一條。",
+      "要是黏太緊，沒有拉開，兩條一起跑到同一邊，會怎樣？",
+      "一邊有兩條，另一邊一條都沒有。",
+      "後面再分一次，四個細胞全部都不對，兩個多一條，兩個少一條。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='350' cy='95' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M304,64 Q320,95 304,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><path d='M336,64 Q320,95 336,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><circle cx='320' cy='95' r='6' fill='#444' stroke='none'/><path d='M364,64 Q380,95 364,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><path d='M396,64 Q380,95 396,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><circle cx='380' cy='95' r='6' fill='#444' stroke='none'/><path d='M290,160 L240,215 M251,211 L240,215 L243,203' fill='none' stroke='#666' stroke-width='3'/><path d='M410,160 L460,215 M457,203 L460,215 L449,211' fill='none' stroke='#666' stroke-width='3'/><circle cx='200' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M185,261 Q200,290 185,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M215,261 Q200,290 215,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='200' cy='290' r='6' fill='#444' stroke='none'/><text x='200' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>一條</text><circle cx='500' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M485,261 Q500,290 485,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M515,261 Q500,290 515,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='500' cy='290' r='6' fill='#444' stroke='none'/><text x='500' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>一條</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<circle cx='350' cy='95' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M304,64 Q320,95 304,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><path d='M336,64 Q320,95 336,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><circle cx='320' cy='95' r='6' fill='#444' stroke='none'/><path d='M364,64 Q380,95 364,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><path d='M396,64 Q380,95 396,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><circle cx='380' cy='95' r='6' fill='#444' stroke='none'/><path d='M290,160 L240,215 M251,211 L240,215 L243,203' fill='none' stroke='#666' stroke-width='3'/><path d='M410,160 L460,215 M457,203 L460,215 L449,211' fill='none' stroke='#666' stroke-width='3'/><circle cx='200' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M157,261 Q172,290 157,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M187,261 Q172,290 187,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='172' cy='290' r='6' fill='#444' stroke='none'/><path d='M213,261 Q228,290 213,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M243,261 Q228,290 243,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='228' cy='290' r='6' fill='#444' stroke='none'/><text x='200' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>兩條</text><circle cx='500' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='500' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>沒有</text>"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "第二次才出錯",
+     "core": [
+      "那要是第一次對了，第二次才出錯，四個細胞會壞幾個？",
+      "第二次要拉開的，是黏在一起的兩份，只有出錯的那個細胞受影響。",
+      "所以兩個正常，一個多一條，一個少一條，只壞一半。",
+      "看幾個壞掉，就能倒推，是在第一次還是第二次出錯。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx='180' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M165,57 Q180,85 165,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M195,57 Q180,85 195,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='180' cy='85' r='5' fill='#444' stroke='none'/><circle cx='520' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M505,57 Q520,85 505,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M535,57 Q520,85 535,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='520' cy='85' r='5' fill='#444' stroke='none'/><path d='M150,150 L105,205 M116,200 L105,205 L107,193' fill='none' stroke='#666' stroke-width='3'/><path d='M210,150 L250,205 M248,193 L250,205 L239,200' fill='none' stroke='#666' stroke-width='3'/><path d='M490,150 L450,205 M461,200 L450,205 L452,193' fill='none' stroke='#666' stroke-width='3'/><path d='M550,150 L590,205 M588,193 L590,205 L579,200' fill='none' stroke='#666' stroke-width='3'/><circle cx='90' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='90' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text><circle cx='260' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='260' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text><circle cx='440' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='440' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text><circle cx='610' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='610' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<circle cx='180' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M165,57 Q180,85 165,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M195,57 Q180,85 195,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='180' cy='85' r='5' fill='#444' stroke='none'/><circle cx='520' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M505,57 Q520,85 505,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M535,57 Q520,85 535,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='520' cy='85' r='5' fill='#444' stroke='none'/><path d='M150,150 L105,205 M116,200 L105,205 L107,193' fill='none' stroke='#666' stroke-width='3'/><path d='M210,150 L250,205 M248,193 L250,205 L239,200' fill='none' stroke='#666' stroke-width='3'/><path d='M490,150 L450,205 M461,200 L450,205 L452,193' fill='none' stroke='#666' stroke-width='3'/><path d='M550,150 L590,205 M588,193 L590,205 L579,200' fill='none' stroke='#666' stroke-width='3'/><circle cx='90' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M76,261 L76,309' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='76' cy='285' r='4' fill='#444' stroke='none'/><path d='M104,261 L104,309' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='104' cy='285' r='4' fill='#444' stroke='none'/><text x='90' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>多一條</text><circle cx='260' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='260' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>少一條</text><circle cx='440' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M440,261 L440,309' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='440' cy='285' r='4' fill='#444' stroke='none'/><text x='440' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>正常</text><circle cx='610' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M610,261 L610,309' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='610' cy='285' r='4' fill='#444' stroke='none'/><text x='610' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>正常</text>"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "二十四加二十三",
+     "core": [
+      "多一條的卵有二十四條，遇到正常的精子二十三條，加起來四十七。",
+      "受精卵再用普通的分裂長大，每次都照樣複製，所以全身都是四十七。",
+      "分裂兩次，拆的東西不一樣，第一次拆一對，第二次拆黏著的兩份。",
+      "這整套叫減數分裂，每一次都要拉得剛剛好，少一條多一條都不行。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "",
+        "染色體"
+       ],
+       "rows": [
+        [
+         "多一條的卵",
+         "24"
+        ],
+        [
+         "正常的精子",
+         "23"
+        ],
+        [
+         "受精卵",
+         "47"
+        ]
+       ]
+      }
+     },
+     "calc": [
+      [
+       "24+23",
+       "47"
+      ]
+     ],
+     "ask": "要是那個卵剛好分到「一條第 21 號都沒有」，跟正常的精子結合，受精卵有幾條染色體？",
+     "qt": "do",
+     "pt": "先算這個卵有幾條",
+     "key": [
+      "45 條",
+      "22 + 23，少了一條"
+     ],
+     "trap": "以為還是 46；卵少了一條，沒有東西會自己補回來。"
+    }
+   ]
+  }
+ ],
+ "terms": [
+  "減數分裂",
+  "同源染色體",
+  "染色體",
+  "配子",
+  "精子",
+  "卵",
+  "互換",
+  "染色分體"
+ ],
+ "quiz": [
+  {
+   "ask": "一種生物的身體細胞有 {n} 條染色體。它的精子有幾條？受精以後的受精卵有幾條？",
+   "qt": "do",
+   "pt": "減一半，再合起來",
+   "key": [
+    "精子 {h} 條",
+    "受精卵 {n} 條"
+   ],
+   "trap": "分裂兩次就除以四；開始之前有先複製一次。",
+   "miss": "以為要除以四",
+   "var": {
+    "n": [
+     8,
+     14,
+     20,
+     38,
+     40,
+     48,
+     64,
+     78
+    ]
+   },
+   "let": {
+    "h": "n/2"
+   }
+  },
+  {
+   "ask": "一種生物有 {p} 對染色體。不算互相交換，一個個體可以做出幾種不同組合的精子或卵？",
+   "qt": "do",
+   "pt": "每一對有兩種選法",
+   "key": [
+    "{v} 種",
+    "2 連乘 {p} 次"
+   ],
+   "trap": "用 2 乘 {p}；每多一對，組合就再變兩倍。",
+   "miss": "用乘的不是連乘",
+   "var": {
+    "p": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "let": {
+    "v": "2^p"
+   }
+  },
+  {
+   "ask": "有人說：「減數分裂分兩次，所以染色體也複製兩次。」哪裡錯了？要是真的這樣，條數會變一半嗎？",
+   "qt": "spot",
+   "pt": "複製和分裂各幾次",
+   "key": [
+    "只在開始前複製一次",
+    "複製兩次、分兩次，條數就不會減半"
+   ],
+   "trap": "以為每次分裂前都要複製；第二次分裂前沒有再複製。",
+   "miss": "以為複製兩次"
+  },
+  {
+   "ask": "染色體的條數，是在第一次分裂還是第二次分裂減半的？為什麼？",
+   "qt": "why",
+   "pt": "哪一次是一對拆成兩邊",
+   "key": [
+    "第一次，同源染色體一對拆開",
+    "第二次只是把黏著的兩份分開，條數不變"
+   ],
+   "trap": "以為最後才減半；第一次分完，每個細胞就只有一半的條數。",
+   "miss": "減半的時間記錯"
+  },
+  {
+   "ask": "皮膚受傷要長出新的細胞，是用減數分裂還是普通的細胞分裂？為什麼？",
+   "qt": "if",
+   "pt": "新的皮膚細胞要有幾條染色體",
+   "key": [
+    "普通的細胞分裂",
+    "要跟原本一樣多，不能少一半"
+   ],
+   "trap": "以為細胞分裂都一樣；減數分裂只用來做精子和卵。",
+   "miss": "兩種分裂用錯地方"
+  },
+  {
+   "ask": "草莓可以用長出來的莖生出新的一株，跟原本一模一樣。遇到新的病，這一片草莓會比較危險，還是用種子長出來的？為什麼？",
+   "qt": "if",
+   "pt": "大家都一樣，會發生什麼事",
+   "key": [
+    "用莖長出來的比較危險，一株怕，全部都怕",
+    "種子經過減數分裂和受精，每株有點不同"
+   ],
+   "trap": "以為一樣就比較強；一樣的話，弱點也一樣。",
+   "miss": "沒想到有差異的好處"
+  },
+  {
+   "ask": "人的受精卵有 47 條染色體，多了一條。要是精子是正常的 23 條，卵有幾條？可能是哪裡出錯？",
+   "qt": "do",
+   "pt": "受精卵減掉精子的",
+   "key": [
+    "24 條",
+    "做卵的時候，有一對或黏著的兩份沒有分開"
+   ],
+   "trap": "以為是受精以後多複製一條；最常見的是卵形成時就分錯了。",
+   "miss": "不知道錯在哪一步"
+  }
+ ]
+}
