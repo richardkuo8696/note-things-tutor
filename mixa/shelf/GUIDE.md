@@ -51,8 +51,9 @@ Richard 要的：學測五科包山包海、大學各科與研究所考科，一
 - 式子寫成念得出來的話（「i 等於 C 乘上電壓的變化率」）；core 裡不放 LaTeX。數字可寫阿拉伯數字或中文，跟畫面一致。
 
 ## 5. 畫面
+- **先讀 `TOP.md`（頂級畫面的標準）**：拿掉所有字也要看得懂。數學、物理、經濟這類有量在變的，主圖一律用 live，不要用 plot、numline、table 當主圖。
 - 面板種類和欄位照 `/mnt/project-files/mix-1228/ready/q/integ.txt`（1～107 種）。先找專用的圖（math、physics、chem 幾乎都有），沒有才用 scene、geo、plot、steps、compare。kin 不要用。
-- 每段都要有 fig，一段一張主圖，最多兩張小的配角。同一份裡沿用同一張圖就寫同一個 id、只寫有變的欄位；第 1 段一律寫完整。
+- 每段都要有 fig，整份盡量同一張主圖，最多兩張小的配角。同一份裡沿用同一張圖就寫同一個 id、只寫有變的欄位；第 1 段一律寫完整。
 - move 跟 core 一句對一句（長度相同，沒變寫 null），fig 是第 1 句的畫面，move[0] 通常是 null。話講到什麼，那一句畫面就要出現什麼。
 - 陣列多幾項用 "+rows"、"+segs"；改掉舊的就寫完整新陣列。
 - 文字卡和表格不可以是一個新東西的第一張圖（文科可用原文句子、時間線、地圖、人物關係）。
@@ -60,6 +61,7 @@ Richard 要的：學測五科包山包海、大學各科與研究所考科，一
 - 踩過的坑：hanoi 會自己印出 2ⁿ−1；numline 的 marks 要從小排到大；長條圖是 kind:"bars"，kind:"stack" 是資料結構；lintrans 固定標 A 並顯示行列式；plot 的連線只吃有名字的點、不吃 arrows；同一個 id 不能換 kind，要換圖就用新 id；globe 的 center 用洲名或經緯度；market 有畫出上下限仍報 unused 可以不理。圖示長相要看圖確認（士兵是羅馬兵、軍艦是古帆船、教士和貴族是現代小孩、烤箱像微波爐），不合時代就不用圖示。
 - 更多坑：phscale 的 note 不自己寫會先露出「差 10 倍」；dna 圖把轉譯標成「翻譯」，旁邊要自己註明；歷史地圖要加 year，不然會標今天的國名，國界仍是今天的，要註明；plot 的 curves 不吃 from／to 和空心點；geo 的點不要叫 O；steps 的字不要寫「回到」（會畫成循環）。
 - 還有：bars 六項以上會自己照大小重排，要留原順序寫 style:"col"；dist 的 binomial n 不超過 40；標籤寫「項羽」會畫成羅馬兵（改「項王」）；句首分詞用 sentence 面板，不用 clause；beats 的 calc 裡 round 不吃位數。
+- 再來：被動句用 sentence，不用 clause；circuit 的節點用 n1、n2（0 會畫接地，a、b 會印出來）；forces 同方向的力會疊；plot 只有點沒有 curves 時橫軸會變等距，要加一條 0*x；move 不能把面板拿掉；derive 的 op 用 \\iff；steps 的字有「重複」會畫成循環；圖示最多 12 個；武士會畫成羅馬兵；map 跨太平洋的航線要自己加中間點；triangle 不加 squares 會冒出 tan。題庫附圖也會出圖（檔名 …-quiz-N），一樣要看。
 - 引擎會自己算的（交點、面積、比例…）讓它算。
 
 ## 6. 題目（Richard：每次的題目也不要一樣）

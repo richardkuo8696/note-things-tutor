@@ -3734,7 +3734,15 @@ const SBV=(()=>{
     if(stu&&!Q55()&&stu.length<=150&&!/推導|證明/.test(stu))return '計算題';
     return '';}
   const Q55=()=>LSG('mixa_quick')==='55';let warmM=S56;
-  let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+svt();
+  /* 合作上課：圖的標準（12/30 Richard 看到「三個點的數線＋表格」說不是頂級教案；全文在 mixa/shelf/TOP.md，教案庫照同一份寫） */
+  const TOPF='\n\n【圖的標準】拿掉所有字、只看圖，也看得懂這個觀念。\n'+
+    '- 先問「是什麼東西在變、變了之後哪裡跟著變」，那個變化就是主圖。數線、表格、文字卡、算式不能當主圖，只能在旁邊當配角。\n'+
+    '- 變化用動的：同一張圖、同一組顏色從頭用到尾，靠近就真的滑過去、變陡就真的轉過去、切細就真的變細，不要換成另一張靜止的圖。每一句圖上都發生那句話在講的事，整段停著的句子最多一句。\n'+
+    '- 從看得見的東西起頭（車、水、手機、火箭），圖上的量接得回那個東西。新名詞在看到之後才出現。\n'+
+    '- 數字經得起他自己按計算機：畫面上兩個數相除要等於旁邊那個數，位數不夠就多寫。\n'+
+    '- 有量在連續變的觀念（函數、斜率、面積、逼近、趨勢）用 live：{"kind":"live","x":[小,大],"y":[小,大],"xlabel":"","ylabel":"","v":{"h":1,"k":1},"curves":[{"f":"x^2","color":"藍"}],"areas":[{"f":"x^2","from":0,"to":"h"}],"rects":[{"f":"x^2","from":0,"to":2,"n":"k"}],"lines":[{"through":[[1,1],["1+h","(1+h)^2"]]}],"segs":[{"from":[1,1],"to":["1+h",1],"dash":true,"label":"{h|2}"}],"pts":[{"at":["1+h","(1+h)^2"],"label":"B"}],"icons":[{"at":["h",0],"name":"汽車"}],"read":[{"t":"平均速度","v":"2+h","d":2,"unit":"m/s","dial":[0,4]}]}。所有位置都寫成 v 裡變數的式子；下一句同一個 id 只寫 {"v":{全部變數},"sec":3}，圖就從現在的樣子平順滑過去（鏡頭推近就一起改 x、y，同比例縮）。要晚一點才出現的東西加 "op":"k-1"（k 從 1 變 2 時淡入）。變數名不可以用 x、e；字裡 {h|2} 會換成當下的數。\n'+
+    '- 不是函數的科目用該科的圖，一樣讓它跟著話一步一步變：同一張地圖上的移動、同一條時間線往前走、同一個句子一塊一塊亮起來。';
+  let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+(MIX2()?TOPF:'')+svt();
   window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
     Claude.call({system:sbSys(sbFixed(),varyOf([],'',1),matSys('')),messages:[{role:'user',content:'warmup'}],m:warmM,effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
@@ -4848,7 +4856,7 @@ const SBV=(()=>{
   /* 沒說話、只說繼續、或剛才那題已經先回應過對：不用聽懂什麼，直接往下教 */
   const msQuiet=(job,a,P0)=>(!P0.stu?AUTO.test(String(job.req||'')):!!(a.rx&&a.rx.k==='ok')||a.jump!=null||(!msPend()&&!OL.plans&&(!!(a.rx&&a.rx.k==='go')||GONLY.test(cmdN(P0.stu)))));
   /* 講到講義：Haiku 手上沒有原文，交給 Sonnet */
-  const msRef=u=>!!MAT.items.length&&/講義|考卷|檔案|原文|課文|第.{1,3}(頁|題)/.test(u||'')||window.__mixSide.own(u);   /* 並排時要老師看旁邊那頁、把題目寫上去：Haiku 看不到也寫不到，交給 Sonnet */
+  const msRef=u=>!!MAT.items.length&&/講義|考卷|檔案|原文|課文|第.{1,3}(頁|題)/.test(u||'')||!!SDON()&&(SDASK.test(u||'')||SDQUIZ.test(u||'')&&/筆記|右邊|旁邊|紙|那頁|這頁|寫|作業|[二兩三四五六2-6幾]\s*題/.test(u||''));   /* 並排時要老師看旁邊那頁、把題目寫上去：Haiku 看不到也寫不到，交給 Sonnet。只說「考我一題」照樣從題庫出 */
   const msAbort=m=>{m.aborted=true;try{m.abort&&m.abort();}catch(e){}},msKill=t=>{if(!t)return;msAbort(t.meta);if(t.t2)msAbort(t.t2.meta);};
   /* 開一次口。字先收在 t.text，接手的人設 t.on 才往外送。D 一出來就看規則，不合的當場停掉改現寫 */
   function msTalk(st,stu,a,prevA,cut,o){o=o||{};const p=stu?msPend():null,up=msUp(p),sys=sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),room=MSCAP-sys.reduce((n,x)=>n+msTok(x.text),0);if(room<0){tlog('混合','說明太長，照平常講');return null;}const c=msCtx(st,stu,prevA,cut);if(stu){c.same=!!MS.sfSame;c.next=msNx(msView());c.end=!!(c.stamp&&c.stamp.sec===c.stamp.secs.length-1);}if(stu&&st&&(ML.sheet(st)||{}).ready&&sfId(st)){c.quiz=1;c.alt=sfAlt(st);}if(stu&&NOPIC(stu)&&Object.keys(c.board).length)c.nopic=MS.np&&T()-MS.np<90000?2:1;const t={st,stu,p,up,meta:{},t0:T(),had:!!msView().todo,text:'',D:null,R:undefined,began:false,on:null,no:''},plans=!!c.plans;let go;t.first=new Promise(z=>{go=z;});
@@ -5026,7 +5034,7 @@ const SBV=(()=>{
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:imgNote(img)+user2}]:user2;
       const qk=quick(job,img);if(!mx||!mx.t)tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
       for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=!tryN&&qk,m1=q1&&Q55()?S55:S56;
-        try{if(!job.fine&&!(mx&&mx.t&&!tryN)){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>{if(!tryN&&mx&&mx.t){A.meta=mx.t.meta;return msPlay(mx.t,o);}a.mx=null;return !tryN&&mx&&mx.race?msRace(mx,o,a,x=>raceCall(x,a,pf)):raceCall(o,a,pf);};const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+svt(),varyOf(a.kids,A.q),matSys(stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(content,a,prevA)}],qMsg(q1,m1)),m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{if(!job.fine&&!(mx&&mx.t&&!tryN)){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>{if(!tryN&&mx&&mx.t){A.meta=mx.t.meta;return msPlay(mx.t,o);}a.mx=null;return !tryN&&mx&&mx.race?msRace(mx,o,a,x=>raceCall(x,a,pf)):raceCall(o,a,pf);};const r=await call({meta:(A.meta={}),system:sbSys(h?sbFixed():AP+FIRST+VOICE+svt(),varyOf(a.kids,A.q),matSys(stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(content,a,prevA)}],qMsg(q1,m1)),m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(rcl(svFull(s.frames[seen++],a),a),a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
