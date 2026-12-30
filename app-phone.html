@@ -406,7 +406,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.1314）
+/* Note Things Beta：三段式語音轉接層（build 1230.1317）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -851,6 +851,26 @@ const sayHang = (t, cx) => { t = String(t || ''); if (!t.includes('行')) return
     if (/[不才就也都還很]$/.test(a) && !/^(列|向|數|要|乘|加|減|跟|和|與|換|的)/.test(b) || /不$/.test(a) || /^(嗎|吧|啊|了)/.test(b) && !/[換一兩三幾這那]$/.test(a)) return m
     return '航'; }); }
 
+/* 中文夾英文時多出來的空隙（12/30 Richard：念中文切到 AND 會斷斷續續）
+   根因：千問的複製聲音念完英文、切回中文時自己多停一下（實測「NOT 把」「log 再」0.15～0.28 秒；中文字和字之間平均 0.03 秒）。
+   大小寫、空格、language_hints、instruction、直接標英文發音都試過，沒有用 → 聲音回來後，把這種長度的空隙縮成 90 毫秒。
+   只縮 110～260 毫秒的：更短的是子音本來就有的；更長的是逗號、句號的停頓，要留著（換圖也靠它對時間）。
+   超過 200 毫秒的多留一點（250 → 140）：萬一是念得比較急的逗號，也還聽得出有停。
+   GAPCUT() 一段念稿開一個。push(Int16Array) → 可以送去播的 Int16Array（可能是空的）；end() → 還扣著的。只在安靜時扣住聲音，最多 0.27 秒。 */
+const GAPCUT = (sr = 24000) => { const F = sr / 100, MIN = 11, MAX = 26, KEEP = 9; let rest = new Int16Array(0), hold = [], over = false, peak = 0, heard = false;
+  const cat = L => { const o = new Int16Array(L.reduce((n, x) => n + x.length, 0)); let k = 0; L.forEach(x => { o.set(x, k); k += x.length; }); return o; };
+  const db = f => { let s = 0; for (let i = 0; i < f.length; i++) s += f[i] * f[i]; return 10 * Math.log10(s / f.length + 1); };
+  const cut = H => { if (H.length < MIN || H.length > MAX) return H; const K = KEEP + Math.max(0, H.length - 20), a = Math.floor(K / 2), A = H.slice(0, a), B = H.slice(H.length - (K - a)), x = A[a - 1], y = H[H.length - (K - a) - 1], m = new Int16Array(F);
+    for (let i = 0; i < F; i++) m[i] = x[i] * (1 - i / F) + y[i] * (i / F); A[a - 1] = m; return A.concat(B); };
+  return { push(p) { const all = cat([rest, p]), out = []; let i = 0;
+      for (; i + F <= all.length; i += F) { const f = all.slice(i, i + F), v = db(f); peak = Math.max(v, peak - .02);
+        if (heard && v < peak - 30) { if (over) { out.push(f); continue; } hold.push(f); if (hold.length > MAX) { out.push(...hold); hold = []; over = true; } }
+        else { if (v > 45) heard = true; if (hold.length) { out.push(...cut(hold)); hold = []; } over = false; out.push(f); } }
+      rest = all.slice(i); return cat(out); },
+    end() { const o = cat(hold.concat([rest])); hold = []; rest = new Int16Array(0); return o; } }; };
+/* 有中文又有兩個字母以上的英文才需要；純中文、只有 x、y 這種單一字母的照舊 */
+const gapNeed = t => /[\u3400-\u9fff]/.test(t) && /[A-Za-z]{2,}/.test(t);
+
 /* 這一課自己的讀音：教案或老師寫在 pron 欄位（{"不亦說乎":"bu2 yi4 yue4 hu1"}），送千問時跟共用的讀音表一起帶。只留最近 80 個。localStorage nt_read=0 關掉整個指定讀音 */
 const PRON = (() => { const M = new Map(); let v = 0, at = -1, L = null;
   return { add(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return; let c = 0; Object.entries(o).slice(0, 40).forEach(([w, p]) => { if (sayReadOk(w, p) && M.get(w) !== p) { M.delete(w); M.set(w, p); c++; } }); while (M.size > 80) M.delete(M.keys().next().value); if (c) { v++; try { Log.add('念稿', '這一課的讀音：' + Object.keys(o).slice(0, 8).join('、')); } catch (e) {} } },
@@ -1151,37 +1171,65 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
 window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快要慢：下一格開始就用新的速度 */
-const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
-  const take = () => { const p = warmP || QW.open(); warmP = null; return p; };
-  const prewarm = () => { if (warmP || !QW.ready()) return; const p = QW.open(); warmP = p; p.then(w => { w.onclose = () => { if (warmP === p) warmP = null; }; }).catch(() => { if (warmP === p) warmP = null; }); };
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
-    const fin = () => { if (dead) return; dead = true; if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
-      if (!got && sent.trim()) err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); try { w && w.close(1000); } catch (e) {} onFinal(); };
+const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
+  /* 念稿連線池（12/30 真課：40 秒完全沒聲音）。根因：以前每一格、每一次重試都各開一條新連線；瀏覽器對同一台主機的 WebSocket 是一條接好才接下一條，
+     只要接一條慢到一秒多，後面排隊的就超過 5 秒被當成失敗，全部一起丟掉、一起重來，越重試越接不上。
+     現在：念完一段的連線留著給下一段用（同一條可以一個接一個開 task）；一次只接一條新的；接不上時等的時間逐次放寬；等的人排隊，先開口的先拿。
+     最多同時 3 條。超過 45 秒都接不上才算失敗（NET 通知畫面，不可以安安靜靜往下演）。 */
+  const POOL = (() => { const idle = [], wait = []; let live = 0, opening = false, one = false, fails = 0, downAt = 0, tm = 0, warm = false; const MAX = 3, KEEP = 50000, GIVEUP = () => +LS.get('qw_giveup', '45000') || 45000;
+    const drop = w => { if (w.__in) { w.__in = false; live--; } w.onmessage = w.onclose = null; clearTimeout(w.__tm); const i = idle.indexOf(w); if (i >= 0) idle.splice(i, 1); try { w.close(1000); } catch (e) {} pump(); };
+    const park = w => { if (w.readyState !== 1) { drop(w); return; } const q = wait.shift(); if (q) { q.ok(w); return; } if (idle.length >= MAX) { drop(w); return; } w.onmessage = null; w.onclose = () => drop(w); w.__tm = setTimeout(() => drop(w), KEEP); idle.push(w); };
+    const state = (st, m) => { try { NET.f && NET.f(st, m); } catch (e) {} };
+    const pump = () => { if (opening || tm || !(wait.length || (warm && !idle.length)) || live >= MAX) return; opening = true; warm = false; const t0 = Date.now(), must = wait.length > 0;
+      QW.open(Math.min(15000, 5000 + fails * 4000)).then(w => { opening = false; const d = Date.now() - t0; if (d > 1500) Log.add('念稿', '接一條連線花了 ' + (d / 1000).toFixed(1) + ' 秒', true); if (fails) Log.add('念稿', '連線接回來了'); fails = 0; if (downAt) { downAt = 0; state('up'); }
+        w.__in = true; live++; park(w); pump(); },
+        e => { opening = false; const m = e.message || '', hard = /還沒設定|網址不對/.test(m); if (!wait.length && !must) return;   /* 只是先備著的那條沒接上：真的要用時再接 */
+          fails++; if (!downAt) { downAt = t0; state('down', m); } Log.add('念稿', '第 ' + fails + ' 次沒接上（' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒）：' + m, true);
+          if (hard || Date.now() - downAt > GIVEUP()) { downAt = 0; fails = 0; wait.splice(0).forEach(q => q.no(e)); return; }
+          if (wait.length) tm = setTimeout(() => { tm = 0; pump(); }, [300, 800, 1500, 2500][Math.min(3, fails - 1)]); }); };
+    return { get(ok, no) { const w = idle.shift(); if (w) { clearTimeout(w.__tm); w.onclose = null; setTimeout(() => ok(w), 0); return () => {}; } const q = { ok, no }; wait.push(q); pump(); return () => { const i = wait.indexOf(q); if (i >= 0) wait.splice(i, 1); }; },
+      park: w => { if (one) { drop(w); return; } park(w); },
+      /* 同一條連線不能再念第二段（伺服器不肯）：這堂課之後都改回一段一條，不要每段都白等 */
+      noRe() { if (!one) { one = true; Log.add('念稿', '同一條連線不能連著用，改成一段一條', true); } idle.slice().filter(w => w.__used).forEach(drop); }, drop, warm() { if (QW.ready() && !idle.length && !opening) { warm = true; pump(); } }, close() { warm = false; idle.slice().forEach(drop); }, n: () => ({ live, idle: idle.length, wait: wait.length }) }; })();
+  const NET = { f: null };
+  const prewarm = () => POOL.warm();
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0, gc = null;
+    /* 念完的連線還回去給下一段用；中途不要了的（正在念別的字）就關掉 */
+    const free = keep => { clearTimeout(wd); if (unq) { unq(); unq = null; } const o = w; w = null; if (o) { o.onmessage = o.onclose = null; if (keep) POOL.park(o); else POOL.drop(o); } };
+    /* 中文夾英文：英文念完切回中文多停的那一下縮短（beta/say-gap.js）。ms 照收到的長度算，語速和斷線接續才不會偏。關掉：localStorage nt_gap=0 */
+    const give = p => { if (p.length) onAudio(bytesToB64(new Uint8Array(p.buffer, p.byteOffset, p.byteLength)), null); };
+    const spill = () => { if (gc) { const g = gc; gc = null; give(g.end()); } };
+    const fin = (keep, lost) => { if (dead) return; dead = true; spill(); const mute = !got && sent.trim(); if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
+      free(keep); if (mute || lost) { Log.add('念稿', '這段沒念出來：' + sent.slice(0, 20), true); try { if (NET.f && NET.f('dead', lost || '念稿沒有聲音')) return; } catch (e) {} err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); } onFinal(); };
     const snd = o => { try { w.send(JSON.stringify(o)); } catch (e) {} };
     const put = o => ready ? snd(o) : q.push(o);
     /* 12/22 夜：念到一半連線斷掉，以前剩下的字直接不念，畫面繼續走 → 學生少聽一段。現在換一條連線，從還沒念到的那一小句接著念（最多試 6 次，約 10 秒） */
     const cnt = t => t.replace(/\s/g, '').length;
     const rest = () => { if (!ms) return sent; let n = Math.floor(ms * (rate || 0.0045)), i = 0; for (; i < sent.length && n > 0; i++) if (/\S/.test(sent[i])) n--; if (i >= sent.length) return '';
       let k = i; while (k > 0 && !/[，。！？；,!?;\n]/.test(sent[k - 1])) k--; return sent.slice(k); };
-    const again = msg => { if (dead) return; if (tries >= 6) { err(msg); fin(); return; }
-      const t = rest(); sent = t; chars = cnt(t); ms = 0; odd = null; ready = false; q = []; id = QW.tid(); const o = w; w = null; try { if (o) { o.onclose = o.onmessage = null; o.close(1000); } } catch (e) {}
+    const again = msg => { if (dead) return; if (re && !ready) { re = false; POOL.noRe(); tries = Math.max(0, tries - 1); } if (tries >= 6) { fin(false, msg); return; }
+      spill(); const t = rest(); sent = t; chars = cnt(t); ms = 0; odd = null; ready = false; q = []; id = QW.tid(); free(false);
       if (ended && cnt(t) < 2) { fin(); return; }
       if (t) q.push({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); if (ended) q.push({ header: QW.hdr('finish-task', id), payload: { input: {} } });
       const d = [0, 500, 1000, 2000, 3000, 4000][tries++]; Log.add('念稿', '連線斷了，第 ' + tries + ' 次接回去' + (t ? '，從「' + t.slice(0, 12) + '」接著念' : ''), true);
-      setTimeout(() => { if (!dead) link(QW.open()); }, d); };
-    const link = p => p.then(sock => { w = sock; if (dead) { try { w.close(1000); } catch (e) {} return; } prewarm();
+      setTimeout(() => { if (!dead) link(); }, d); };
+    /* 接上了卻一直沒回應（task 沒開始，或字送了沒聲音）：換一條，不要乾等 */
+    const watch = (ms, m) => { clearTimeout(wd); wd = setTimeout(() => { if (!dead) again(m); }, ms); };
+    const link = () => { unq = POOL.get(sock => { unq = null; w = sock; if (dead) { const o = w; w = null; POOL.park(o); return; } prewarm(); re = !!sock.__used; sock.__used = true; watch(re ? 2500 : 6000, '念稿沒有開始');
       w.onmessage = e => { if (dead) return;
         if (typeof e.data !== 'string') { let u = new Uint8Array(e.data); if (odd) { const v = new Uint8Array(u.length + 1); v[0] = odd; v.set(u, 1); u = v; odd = null; } if (u.length & 1) { odd = u[u.length - 1]; u = u.subarray(0, u.length - 1); } if (!u.length) return;
-          got++; ms += u.length / 48; onAudio(bytesToB64(u), null); return; }
-        let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {};
-        if (h.event === 'task-started') { ready = true; q.forEach(snd); q = []; }
-        else if (h.event === 'task-finished') fin();
-        else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(); } };
-      w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { err('語音：' + QW.why(ev) + '（伺服器的每日語音上限）'); sent = ''; fin(); return; } again('千問念稿連線中斷'); } };
+          if (!ready) return; if (!got) clearTimeout(wd); got++; ms += u.length / 48;
+          if (!gc && LS.get('nt_gap', '1') !== '0' && gapNeed(sent)) gc = GAPCUT(); if (gc) give(gc.push(new Int16Array(u.slice().buffer))); else onAudio(bytesToB64(u), null); return; }
+        let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {}; if (h.task_id && h.task_id !== id) return;   /* 同一條連線上一段的尾巴 */
+        if (h.event === 'task-started') { ready = true; clearTimeout(wd); if (sent.trim()) watch(8000, '字送了沒有聲音'); q.forEach(snd); q = []; }
+        else if (h.event === 'task-finished') fin(true);
+        else if (h.event === 'task-failed' && re && !got) { ready = false; again('同一條連線不能再念'); }
+        else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); if (/clone|voice/i.test(h.error_message || '')) err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(false, '千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); } };
+      w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { fin(false, '語音：' + QW.why(ev)); return; } again('千問念稿連線中斷'); } };
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
-        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); })
-      .catch(e => { if (/還沒設定|網址不對/.test(e.message || '')) { err(e.message); fin(); } else again(e.message); });
-    link(take());
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); },
+      e => { unq = null; fin(false, e.message || '連線失敗'); }); };
+    link();
     /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
        大腦中途停下來（例如在寫畫圖的 JSON）時，千問等不到後文，就先把手上那一兩個字念掉，後面的字來了再念 → 字和字之間斷開。
        現在先存著，湊成完整的句子或子句（或 bridge 說要送 flush）才一次送出，千問每次拿到的都是能連著念的一句。 */
@@ -1189,14 +1237,14 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
     const ship = () => { if (!pend) return; let t = pend; pend = '';
       if (PRON.on()) { let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} const raw = t; t = sayHang(t, sj + SAIDCX); SAIDCX = (SAIDCX + raw).slice(-300);
         /* 讀音比開工單晚到（第一格的 pron 跟字一起來）：還沒送過字，而且這句真的用得到，就換一張新的工單 */
-        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { const o = w; w = null; ready = false; q = []; id = QW.tid(); pv = -1; try { if (o) { o.onclose = o.onmessage = null; o.close(1000); } } catch (e) {} link(take()); } }
-      sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
+        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { ready = false; q = []; id = QW.tid(); pv = -1; gc = null; free(false); link(); } }
+      sent += t; if (ready && !got) watch(8000, '字送了沒有聲音'); chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
       /* 12/27 根因：自動接著教時一開頭就換格，第一段還沒有字就收尾 → 千問回「input text is valid」、畫面跳出錯誤。沒有字的段不送，直接算念完 */
       end() { if (dead || ended) return; ship(); ended = true; if (!sent.trim()) { setTimeout(fin, 0); return; } put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
-      cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
-  return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
+      cancel() { if (dead) return; dead = true; free(false); } }; }
+  return { begin, warm() { prewarm(); return Promise.resolve(); }, close: () => POOL.close(), rate: () => rate, net: f => { NET.f = f; }, pool: POOL.n }; })();
 /* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
    千問念稿是一路串流的，沒辦法在中間插停頓，也不知道哪個字念在第幾毫秒 → 每一格開一段自己的念稿（下一段先在背景合成好收著），
    上一段念完、塞一段靜音，再放下一段。靜音的位置就是換格的時刻（不用再估），畫面和聲音對得更準。localStorage mixa_pause（毫秒，0 關）。 */
@@ -1483,13 +1531,24 @@ class TriLive extends EventTarget {
     const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2), net: (st, x) => this.onNet(st, x),
       ctx: () => { const V = window.__v15 || {}; return { terms: KT.list(), subject: String(V.subj || '').slice(0, 12), teacher: ((this.turn ? this.turn.spoken : '') || this.lastSpoken || '').slice(-200) }; } };
     this.stt = STT_P() === 'dg' ? makeDgStt(cb) : STT_P() === 'qw' ? makeQwStt(cb) : makeElStt(cb);
-    TTS.warm();
+    QTTS.net((st, m) => this.onVoice(st, m)); TTS.warm();
     /* 12/22 夜：聽寫沒連上時，以前照樣進「聆聽中」，你講話其實沒人在聽。現在先再連一次，還是不行就結束語音並說清楚；文字輸入模式照常可以打字 */
     try { try { await this.stt.start(); } catch (e) { if (!NETERR.test(e.message || '') || navigator.onLine === false || this.readyState !== 1) throw e; Log.add('聽寫', '沒連上，再試一次：' + e.message, true); await this.stt.start(); } }
     catch (e) { if (this.readyState !== 1) { try { this.stt.close(); } catch (x) {} return; }   /* 你自己按掉的，不算連線失敗 */
       this.noNet(e.message || String(e)); if (this.readyState !== 1) return; }
     if (this.readyState !== 1) { try { this.stt.close(); } catch (e) {} return; }
     this.emit({ setupComplete: {} }); this.emit({ sessionResumptionUpdate: { resumable: true, newHandle: G.sid } }); UI.tick(); }
+
+  /* ---- 老師的聲音 ---- */
+  /* 12/30 真課：念稿連不上時畫面照走、整段記成講過，下一句還說「從火箭那個例子」，他一個字都沒聽到。
+     現在：接不上就在聲音真的停下來時告訴他；一直接不上就停在這裡，沒念出來的照「沒聽到」記，等他開口或按繼續再從那裡接。回傳 true＝已經處理，不要再往下走 */
+  onVoice(st, m) { if (this.readyState !== 1) return false; const say = (t, ms) => { try { window.__triHint && window.__triHint(t, ms); } catch (e) {} };
+    clearTimeout(this.voTm);
+    if (st === 'down') { const f = () => { if (this.readyState !== 1) return; const left = this.playEnd - now(); if (left > 100) { this.voTm = setTimeout(f, left); return; } this.voSaid = true; say('老師的聲音斷了，正在接回來', 60000); }; this.voTm = setTimeout(f, 600); return true; }
+    if (st === 'up') { if (this.voSaid) { this.voSaid = false; say('', 1); } return true; }
+    if (this.voDead) return true; this.voDead = true; setTimeout(() => { this.voDead = false; }, 1500);
+    const go = () => { if (this.readyState !== 1) return; const left = this.playEnd - now(); if (left > 100) { this.voTm = setTimeout(go, left); return; } this.voSaid = false; Log.add('錯誤', '老師的聲音接不上，停在這裡：' + m, true); try { this.interrupt('沒有聲音'); } catch (e) {} clearTimeout(this.contTm); say(/上限|額度|點數/.test(m || '') ? humanErr(m) : '老師的聲音接不上，先停在這裡。說「繼續」再試一次', 20000); };
+    go(); return true; }
 
   /* ---- 上課中斷網 ---- */
   onNet(st, x) { if (this.readyState !== 1) return; this.netDown = st === 'down'; const say = (t, ms) => { try { window.__triHint && window.__triHint(t, ms); } catch (e) {} };
@@ -1793,7 +1852,7 @@ class TriLive extends EventTarget {
 
   /* ---- 一個回合：Haiku 搶先說第一句，同一時間 Sonnet 接手後面 ---- */
   /* 12/22：連線關掉後，舊老師的計時器（等回答 35 秒、接著教）還在跑，會自己開口，跟重連後的新老師搶同一份對話 → 大腦 400、念稿逾時 */
-  hush() { this.hangCut(); if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
+  hush() { clearTimeout(this.voTm); this.voSaid = false; this.hangCut(); if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
   startTurn(o) { if (this.readyState !== 1) return; if (this.noteOpen && /學生|打字/.test(o.why || '') && !o.spec) { this.noteOpen = false; try { const c = document.getElementById('clov'); if (c && c.classList.contains('show')) document.getElementById('clovX').click(); } catch (e) {} }   /* 用說的打開的筆記蓋在畫板上：你一接著說就收起來 */
     this.lastWhy = o.why || ''; clearTimeout(this.contTm); if (this.cont && /學生|打字/.test(o.why || '')) { this.cont.n = 0; this.cont.nudges = 0; this.cont.empty = 0; this.cont.idle = 0; } if (this.turn && !this.turn.over) this.interrupt('新回合');
     const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
@@ -15083,14 +15142,16 @@ class TutorPlay extends AudioWorkletProcessor{
       if(m.t==='push'){const d=m.d;if(m.r)this.sr=m.r;if(m.pr)this.pr=m.pr;this.grow(d.length);const N=this.N,b=this.b;let w=this.w;for(let i=0;i<d.length;i++){b[w%N]=d[i];w++;}this.w=w;this.lastPush=currentTime;
         if(this.st===0){this.st=1;this.end=false;this.tgt=PRE+(this.tgt-PRE)*0.8;this.bs=currentTime;}else{this.end=false;if(this.st===1&&this.bs<0)this.bs=currentTime;}this.note(true);}
       else if(m.t==='end'){this.end=true;}
-      else if(m.t==='hold'){if(m.on&&!this.hold){const b=Math.min(6000,Math.floor(this.r-(this.fl||0)));if(b>0&&this.w-this.r+b+8<this.N)this.r-=b;this.hz=false;}this.hold=!!m.on;this.lastPush=currentTime;}
-      else if(m.t==='flush'){this.hold=false;this.fl=this.w;this.ep=m.ep||0;this.r=this.w;this.st=0;this.end=false;this.g=0;this.note(false);}
+      else if(m.t==='hold'){if(m.on&&!this.hold){this.soft();const b=Math.min(6000,Math.floor(this.r-(this.fl||0)));if(b>0&&this.w-this.r+b+8<this.N)this.r-=b;this.hz=false;}this.hold=!!m.on;this.lastPush=currentTime;}
+      else if(m.t==='flush'){this.soft();this.hold=false;this.fl=this.w;this.ep=m.ep||0;this.r=this.w;this.st=0;this.end=false;this.g=0;this.note(false);}
       else if(m.t==='cfg'){if(m.pr)this.pr=m.pr;}
       else if(m.t==='duck'){this.dk=m.g;}
       else if(m.t==='stat'){this.port.postMessage({t:'stat',under:this.under,starts:this.starts,tgt:this.tgt,buf:(this.w-this.r)/this.sr,maxBuf:this.maxBuf,st:this.st,uT:this.uT});}};}
   grow(n){const used=Math.ceil(this.w-Math.floor(this.r))+4;if(used+n<this.N)return;let M=this.N;while(used+n>=M)M*=2;const nb=new Float32Array(M),s=Math.max(0,Math.floor(this.r)-2);for(let i=s;i<this.w;i++)nb[i%M]=this.b[i%this.N];this.b=nb;this.N=M;}
+  soft(){if(this.st===2&&this.g>0&&!this.hold){this.fr=this.r;this.fw=this.w;this.fk=0;this.fg=this.g;this.last=0;}}
+  fade(o){if(this.fr===undefined)return;const T=sampleRate*0.06,N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;for(let i=0;i<o.length;i++){if(this.fk>=T||this.fr+2>=this.fw){this.fr=undefined;return;}const k=Math.floor(this.fr),f=this.fr-k,x=b[k%N]*(1-f)+b[(k+1)%N]*f;o[i]+=x*this.fg*(0.5+0.5*Math.cos(Math.PI*this.fk/T))*(this.dg===undefined?1:this.dg);this.fr+=step;this.fk++;}}
   note(on){if(on===this.on)return;this.on=on;this.port.postMessage({t:'on',on,under:this.under});}
-  process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.985;o[i]=this.last;}this.g=0;if(!this.hz){this.hz=true;this.mv=false;this.pr0=this.r;this.port.postMessage({t:'pos',r:this.r,mv:false,ep:this.ep||0});}return true;}const N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;let r=this.r;const w=this.w;
+  process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.985;o[i]=this.last;}this.fade(o);this.g=0;if(!this.hz){this.hz=true;this.mv=false;this.pr0=this.r;this.port.postMessage({t:'pos',r:this.r,mv:false,ep:this.ep||0});}return true;}const N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;let r=this.r;const w=this.w;
     if(this.st===1){const av=(w-r)/this.sr;/* 固定播放延遲：從這段第一包到開始播放一律等 tgt 秒（不管片段多大），送得比即時快就自然越墊越多 */if(av>0&&(this.end||(this.bs>=0&&(currentTime-this.bs>=this.tgt||av>=this.tgt*3)))){this.st=2;this.starts++;}
       else if(av<=0&&this.end){this.st=0;this.note(false);}
       else if(av<=0&&currentTime-this.lastPush>1.5){this.st=0;this.note(false);}}
@@ -15101,7 +15162,7 @@ class TutorPlay extends AudioWorkletProcessor{
       else{if(this.st===2){if(this.end){this.st=0;}else{this.st=1;this.bs=-1;this.under++;(this.uT=this.uT||[]).push(+(currentTime-this.t0).toFixed(2));this.tgt=Math.min(MAXT,this.tgt+STEP);}this.g=0;}
         this.last*=0.985;o[i]=this.last;}}
     if(this.dg===undefined){this.dg=1;this.dk=1;}if(this.dk!==1||this.dg!==1){for(let i=0;i<o.length;i++){this.dg+=(this.dk-this.dg)*0.004;o[i]*=this.dg;}if(Math.abs(this.dg-this.dk)<0.002)this.dg=this.dk;}
-    this.r=r;if(currentTime-(this.pt||0)>=0.04&&(r!==this.pr0||this.mv)){this.mv=r!==this.pr0;this.pt=currentTime;this.pr0=r;this.port.postMessage({t:'pos',r,mv:this.mv,ep:this.ep||0});}const bf=(w-r)/this.sr;if(bf>this.maxBuf)this.maxBuf=bf;
+    this.fade(o);this.r=r;if(currentTime-(this.pt||0)>=0.04&&(r!==this.pr0||this.mv)){this.mv=r!==this.pr0;this.pt=currentTime;this.pr0=r;this.port.postMessage({t:'pos',r,mv:this.mv,ep:this.ep||0});}const bf=(w-r)/this.sr;if(bf>this.maxBuf)this.maxBuf=bf;
     if(this.st===0&&this.on)this.note(false);
     return true;}}
 registerProcessor('tutor-play',TutorPlay);
@@ -22975,10 +23036,10 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
     const T = { learn: [], notes: ['#lnBead'], shell: ['#nav #segi'] }[window.LINE_PAGE] || [];
     const all = (P, l) => l.map(q => P + ' ' + q).join();
     st.textContent = `html.gd${Z}{--lqS:${lite(1, .85, .10, .11, '0 1px 2px rgba(40,30,12,.05),0 9px 20px -9px rgba(40,30,12,.26)')};--lqB:${lite(1, .9, .09, .10, '0 14px 34px -16px rgba(40,30,12,.34)')};--lqF:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.62))}
-      html.gd.gdK${Z}{--lqS:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.44),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.24),inset 0 10px 14px -12px rgba(255,255,255,.12),0 0 0 .75px rgba(0,0,0,.4),0 10px 22px -10px rgba(0,0,0,.7);--lqB:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.38),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.2),0 0 0 .75px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.85);--lqF:linear-gradient(180deg,rgba(255,255,255,.115),rgba(255,255,255,.05))}
+      html.gd.gdK${Z}{--lqS:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.24),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 10px 22px -10px rgba(0,0,0,.7);--lqB:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.22),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.85);--lqF:rgba(255,255,255,.07)}
       html.gd[data-lk=paper]${Z}{--lqF:linear-gradient(180deg,rgba(255,252,242,.95),rgba(255,248,228,.62))}`
       + (S.length ? all(K, S) + '{background:var(--lqF)!important;box-shadow:var(--lqS)!important;border-color:transparent!important}' : '')
-      + (M.length ? all(K, M) + `{box-shadow:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.55),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.3),0 9px 20px -9px rgba(40,30,12,.42)!important}` : '')
+      + (M.length ? all(K, M) + `{box-shadow:inset .8px 1px .7px -.4px rgba(255,255,255,.3),0 9px 20px -9px rgba(40,30,12,.42)!important}` : '')
       + (B.length ? all(K, B) + '{box-shadow:var(--lqB)!important}' : '')
       + (T.length ? all(K, T) + '{background:var(--lqT)!important;box-shadow:var(--lqS)!important}html.gd' + Z + '{--lqT:linear-gradient(180deg,color-mix(in srgb,var(--gdLn) 9%,rgba(255,255,255,.9)),color-mix(in srgb,var(--gdLn) 17%,rgba(255,255,255,.55)))}html.gd.gdK' + Z + '{--lqT:linear-gradient(180deg,color-mix(in srgb,var(--gdLn) 30%,transparent),color-mix(in srgb,var(--gdLn) 15%,transparent))}' : '');
     document.head.appendChild(st); }
@@ -23026,11 +23087,11 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
       float b=19.,x=clamp(-d/b,0.,1.),u=1.-x,m=bend(u,b,17.),l=mix(1.5,.0,smoothstep(.1,.7,u));
       vec4 c;if(m>.4){vec4 r=take(p-g*m*.93,l),q=take(p-g*m,l),z=take(p-g*m*1.07,l);c=vec4(r.r,q.g,z.b,max(max(r.a,q.a),z.a));}else c=take(p,l);
       c*=mix(mix(.42,.8,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.34,.08,smoothstep(.1,.8,u)),mix(.30,.12,smoothstep(.1,.8,u)),dark);vec3 k=tint;
-      k=mix(k,pri*(mix(1.04,.95,smoothstep(-24.,24.,p.y-R[0].y))*mix(.92,1.12,L)),pr);t=mix(t,mix(.74,.56,smoothstep(.2,.95,u)),pr);
+      k=mix(k,pri*mix(.98,1.05,L),pr);t=mix(t,mix(.74,.56,smoothstep(.2,.95,u)),pr);
       vec3 col=c.rgb*(1.-t)+k*t;float a=c.a*(1.-t)+t;
       /* 邊：先一圈極細的暗，再一道亮，兩個疊起來才像有厚度 */
       float ed=(1.-dark*.6)*.17*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi)+.07*L*(1.-hi);col*=1.-ed;a+=ed*(1.-a);
-      float r=smoothstep(-1.55,-.35,d)*hi*mix(.82,.62,dark)+exp(d/3.2)*hi*mix(.10,.08,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
+      float r=smoothstep(-1.3,-.35,d)*hi*mix(.6,.27,dark)+exp(d/3.2)*hi*mix(.04,.03,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
       col=col*(1.-r)+r;a=a*(1.-r)+r;o=vec4(min(col,vec3(a)),a)*cv+vec4(0.,0.,0.,sh)*(1.-cv)*(1.-a*cv);o*=al;}`;
   const K0 = 20;   /* 停著的時候表面張力多大：兩顆靠得更近時跟著間隔變小，所以各自是正圓 */
   let cv, gl, P, U = {}, tex, tmp = document.createElement('canvas'), tx = tmp.getContext('2d'), W = 0, V = 0, Y0 = 0, dpr = 1, raf = 0, watch = 0, G = SET.map(() => ({ k: K0, b: [], m: new Map(), pull: 0, al: 0 })), last = 0, lineAt = 0, TS = 1, SP = null, src = false, clear = true, glow = [0, 0, 0, 0], press = null, C = null, quietN = 0;
@@ -23108,7 +23169,7 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
   st.textContent = `${S.map(s => X + ' ' + s).join()}{background:none!important;box-shadow:none!important;border-color:transparent!important}
   ${X} #vbtn{background:none!important;box-shadow:none!important;outline:0!important}
   ${X} #vbtn svg{stroke:var(--lqOn)!important}${X} #vbtn .v15wv i,${X} #vbtn .bar{background:var(--lqOn)!important}${X} #vbtn>.lnGl{color:var(--lqOn)!important}
-  ${Y} #vbtn{background:linear-gradient(180deg,color-mix(in srgb,var(--lqP) 86%,#fff),var(--lqP) 48%,color-mix(in srgb,var(--lqP) 86%,#000))!important;box-shadow:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.6),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.34),0 8px 18px -8px rgba(40,30,12,.45)!important;outline:0!important}
+  ${Y} #vbtn{background:var(--lqP)!important;box-shadow:inset .8px 1px .7px -.4px rgba(255,255,255,.34),0 8px 18px -8px rgba(40,30,12,.45)!important;outline:0!important}
   ${Y} #vbtn svg{stroke:var(--lqOn)!important}${Y} #vbtn .v15wv i,${Y} #vbtn .bar{background:var(--lqOn)!important}${Y} #vbtn>.lnGl{color:var(--lqOn)!important}
   ${X} body.mxMicPaused #mxMicP,${X} #nttBtn.on{color:var(--lqOn)!important}${X} body.mxMicPaused #mxMicP svg{stroke:currentColor!important}
   ${X} #vbtn .uxR{opacity:0!important}`;
@@ -23179,24 +23240,26 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
     if (k.f) f.append(im(rim, 'e'), el('feComposite', { in: 'c', in2: 'e', operator: 'in', result: 'sharp' }), el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: k.f, edgeMode: 'duplicate', result: 'soft' }), ...toned('soft', k, d, 0, 'soft'), el('feMerge', {}, el('feMergeNode', { in: 'soft' }), el('feMergeNode', { in: 'sharp' })));
     svg.append(f); have.set(key, id); if (have.size > 60) { const [a, b] = have.entries().next().value; if (!document.querySelector(`[data-lq-id="${b}"]`)) { have.delete(a); const o = document.getElementById(b); o && o.remove(); } } return id;
   }
-  const Z = ':not(#_#_#_#_#_#_#_#_)', X = 'html.gd.lqS' + Z, st = document.createElement('style');
-  st.textContent = `${X}{--lqCap:rgba(60,48,24,.12);--lqT:var(--gdPanF,#faf9f6);--lqK:linear-gradient(168deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 34%,rgba(255,255,255,.03) 62%,rgba(228,231,238,.24));
-      --lqE:inset 0 0 0 .8px rgba(255,255,255,.95),inset 1.6px 1.8px 1.2px -.6px #fff,inset -1.6px -1.8px 1.2px -.6px rgba(255,255,255,.95),inset 0 4px 5px -4px rgba(120,96,52,.30),inset 0 -4px 6px -4px rgba(72,88,122,.34),inset 4px 0 5px -4px rgba(96,86,66,.20),inset -4px 0 5px -4px rgba(72,86,116,.24),0 0 0 .8px rgba(52,42,22,.19);--lqD:0 2px 5px rgba(40,30,12,.09),0 12px 26px -10px rgba(40,30,12,.34);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42)}
-    html.gd.gdK.lqS${Z}{--lqCap:rgba(255,255,255,.17);--lqK:linear-gradient(168deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 40%,rgba(255,255,255,.02) 62%,rgba(200,214,240,.085));
-      --lqE:inset 0 0 0 .8px rgba(255,255,255,.16),inset 1.5px 1.7px 1.1px -.6px rgba(255,255,255,.72),inset -1.5px -1.7px 1.1px -.6px rgba(255,255,255,.46),inset 0 5px 7px -5px rgba(255,232,190,.30),inset 0 -5px 8px -5px rgba(190,208,244,.32),0 0 0 .8px rgba(0,0,0,.5);--lqD:0 12px 26px -10px rgba(0,0,0,.8);--lqDp:0 28px 60px -20px rgba(0,0,0,.9)}
+  const Z = ':not(#_#_#_#_#_#_#_#_)', X = 'html.gd.lqS' + Z, SWS = '#settings input[type=checkbox],#dnT i,#pgT i', SW = ([c, a = '', b = a], n) => [P === 'learn' && `${X} #settings input[type=checkbox]${c}${n ? '::before' : ''}`, P === 'shell' && `${X} ${a || '#dnT i'}${n ? '::after' : ''}`, P === 'shell' && `${X} ${b || '#pgT i'}${n ? '::after' : ''}`].filter(Boolean).join() || 'x-none', st = document.createElement('style');
+  st.textContent = `${X}{--lqCap:rgba(60,48,24,.12);--lqT:var(--gdPanF,#faf9f6);--lqK:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.10));
+      --lqE:inset .8px 1px .7px -.4px rgba(255,255,255,.9),inset -.8px -1px .7px -.4px rgba(255,255,255,.6),inset 0 -3px 5px -4px rgba(72,82,108,.16),0 0 0 .6px rgba(52,42,22,.14);--lqD:0 1px 3px rgba(40,30,12,.06),0 8px 22px -10px rgba(40,30,12,.22);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42)}
+    html.gd.gdK.lqS${Z}{--lqCap:rgba(255,255,255,.17);--lqK:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.04));
+      --lqE:inset 0 0 0 .6px rgba(255,255,255,.085),inset .8px 1px .7px -.4px rgba(255,255,255,.3),inset -.8px -1px .7px -.4px rgba(255,255,255,.13),0 0 0 .6px rgba(0,0,0,.4);--lqD:0 12px 26px -10px rgba(0,0,0,.8);--lqDp:0 28px 60px -20px rgba(0,0,0,.9)}
     /* 後面亮就深色字、後面暗就淺色字（Apple 的規則）：小的鍵和橫列各看各的，大面板不換 */
-    ${X} [data-lq-t=l]{--lqK:linear-gradient(168deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 34%,rgba(255,255,255,.03) 62%,rgba(228,231,238,.24));
-      --lqE:inset 0 0 0 .8px rgba(255,255,255,.95),inset 1.6px 1.8px 1.2px -.6px #fff,inset -1.6px -1.8px 1.2px -.6px rgba(255,255,255,.95),inset 0 4px 5px -4px rgba(120,96,52,.30),inset 0 -4px 6px -4px rgba(72,88,122,.34),inset 4px 0 5px -4px rgba(96,86,66,.20),inset -4px 0 5px -4px rgba(72,86,116,.24),0 0 0 .8px rgba(52,42,22,.19);--lqD:0 2px 5px rgba(40,30,12,.09),0 12px 26px -10px rgba(40,30,12,.34);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42);--gdInk:#1c1a16;--ink:#1c1a16;--mut:#665d50;--gdLn:#9c7430;--gdFl:rgba(84,62,24,.17);--lqCap:rgba(60,48,24,.12);color:#1c1a16!important}
-    ${X} [data-lq-t=d]{--lqK:linear-gradient(168deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 40%,rgba(255,255,255,.02) 62%,rgba(200,214,240,.085));
-      --lqE:inset 0 0 0 .8px rgba(255,255,255,.16),inset 1.5px 1.7px 1.1px -.6px rgba(255,255,255,.72),inset -1.5px -1.7px 1.1px -.6px rgba(255,255,255,.46),inset 0 5px 7px -5px rgba(255,232,190,.30),inset 0 -5px 8px -5px rgba(190,208,244,.32),0 0 0 .8px rgba(0,0,0,.5);--lqD:0 12px 26px -10px rgba(0,0,0,.8);--lqDp:0 28px 60px -20px rgba(0,0,0,.9);--gdInk:#f3f0ea;--ink:#f3f0ea;--mut:#b9b2a5;--gdLn:#dcc08a;--gdFl:rgba(255,248,232,.145);--lqCap:rgba(255,255,255,.17);color:#f3f0ea!important}
+    ${X} [data-lq-t=l]{--lqK:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.10));
+      --lqE:inset .8px 1px .7px -.4px rgba(255,255,255,.9),inset -.8px -1px .7px -.4px rgba(255,255,255,.6),inset 0 -3px 5px -4px rgba(72,82,108,.16),0 0 0 .6px rgba(52,42,22,.14);--lqD:0 1px 3px rgba(40,30,12,.06),0 8px 22px -10px rgba(40,30,12,.22);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42);--gdInk:#1c1a16;--ink:#1c1a16;--mut:#665d50;--gdLn:#9c7430;--gdFl:rgba(84,62,24,.17);--lqCap:rgba(60,48,24,.12);color:#1c1a16!important}
+    ${X} [data-lq-t=d]{--lqK:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.04));
+      --lqE:inset 0 0 0 .6px rgba(255,255,255,.085),inset .8px 1px .7px -.4px rgba(255,255,255,.3),inset -.8px -1px .7px -.4px rgba(255,255,255,.13),0 0 0 .6px rgba(0,0,0,.4);--lqD:0 12px 26px -10px rgba(0,0,0,.8);--lqDp:0 28px 60px -20px rgba(0,0,0,.9);--gdInk:#f3f0ea;--ink:#f3f0ea;--mut:#b9b2a5;--gdLn:#dcc08a;--gdFl:rgba(255,248,232,.145);--lqCap:rgba(255,255,255,.17);color:#f3f0ea!important}
     ${X} [data-lq-t] :is(button,button>svg,button>span,button>b){color:var(--gdInk)!important}${X} [data-lq-t],${X} [data-lq-t] :is(button,svg){transition:color .28s ease,opacity .2s}
     ${X} [data-lq]:not([data-lq=in]){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}${X} [data-lq-v]:not([data-lq=in],[data-lq-n]){-webkit-backdrop-filter:var(--lqf)!important;backdrop-filter:var(--lqf)!important}
     ${X} [data-lq]:not([data-lq=in]){border-color:transparent!important;outline-color:transparent}
     ${X} :is([data-lq=key],[data-lq=bar]){background:var(--lqK)!important;box-shadow:var(--lqE),var(--lqD)!important}
     ${X} [data-lq=panel]{background:var(--lqK)!important;box-shadow:var(--lqE),var(--lqDp)!important}
-    ${X} [data-lq=main]{background:linear-gradient(168deg,rgba(255,255,255,.17),rgba(255,255,255,.03) 40%,rgba(255,255,255,0) 62%,rgba(255,255,255,.09)),color-mix(in srgb,var(--lqM) 74%,transparent)!important;box-shadow:var(--lqE),var(--lqD)!important;color:var(--lqMo)!important}${X} [data-lq=main] :is(svg,span,b){color:inherit!important}
+    /* 大面板用霧面，不折射（12/30 20:16 Richard：筆刷這種頁面的液態玻璃效果差，改霧面就好）：黑面板壓在白講義上，後面的字會透上來、邊緣會多一圈灰。只有打字面板還是液態玻璃 */
+    ${X} [data-lq=panel]:not(#qPanel){background:var(--gdPan)!important}${X} [data-lq=panel][data-lq-v]:not(#qPanel){-webkit-backdrop-filter:blur(44px) saturate(1.5)!important;backdrop-filter:blur(44px) saturate(1.5)!important}html.gd.gdK.lqS${Z} [data-lq=panel][data-lq-v]:not(#qPanel){-webkit-backdrop-filter:blur(44px) saturate(1.4) brightness(.3)!important;backdrop-filter:blur(44px) saturate(1.4) brightness(.3)!important}
+    ${X} [data-lq=main]{background:color-mix(in srgb,var(--lqM) 82%,transparent)!important;box-shadow:var(--lqE),var(--lqD)!important;color:var(--lqMo)!important}${X} [data-lq=main] :is(svg,span,b){color:inherit!important}
     ${X} [data-lq=in]{background:var(--lqK),color-mix(in srgb,var(--lqT) 20%,transparent)!important;box-shadow:var(--lqE)!important;border-color:transparent!important;outline-color:transparent}
-    ${X} [data-lq=in]:is(.on,.cur,[aria-pressed=true],[aria-checked=true]){background:var(--lqK),color-mix(in srgb,var(--lqP) 18%,transparent)!important;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--lqP) 78%,transparent),var(--lqE)!important}
+    ${X} [data-lq=in]:is(.on,.cur,[aria-pressed=true],[aria-checked=true]){background:color-mix(in srgb,var(--lqP) 20%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lqP) 34%,transparent)!important}
     ${X} #nqAI{--lqM:var(--lqP);--lqMo:var(--lqOn)}
     ${X} :is(#lnSetNav,#nfFolders,.nfOpts,#menu,aside[class*="_sheet_"]) [data-lq=in]:not(.on,[aria-pressed=true],[aria-checked=true]){background:none!important;box-shadow:none!important}
     ${X} #settings>.lnSnC{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}${X} #settings>.lnSnC+.lnSnC{display:none!important}${X} :is(#settings>.row:has(#sclose),#ntHo .hoMini .hoTiny){background:none!important;box-shadow:none!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px)}
@@ -23207,6 +23270,21 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
     ${X} #nav.lqMv>.lqG{visibility:visible}${X} #nav#nav.lqMv :is(#bFolder,#seg button).ic,${X} #nav#nav.lqMv :is(#bFolder,#seg button),${X} #nav#nav.lqMv :is(#bFolder,#seg button)>svg{color:transparent!important;transition:none!important}${X} #nav #seg .sgi{transform:none!important}${X} #nav#nav.lqMv :is(#bFolder,#seg button)>svg{opacity:0!important;transition:none!important}${X} #nav #seg button{font-weight:500!important}
     ${X} #nav>.lqL{z-index:3;visibility:hidden;background:var(--lqK);box-shadow:var(--lqE),0 7px 18px -5px rgba(20,14,4,.34);-webkit-backdrop-filter:var(--lqf);backdrop-filter:var(--lqf);transform-origin:50% 50%}${X} #nav.lqMv>.lqL{visibility:visible}
     ${X} #lnBead{background:var(--lqCap)!important;box-shadow:none!important}
+    /* 會滑的選取框（12/30 20:17 Richard：側邊欄也要液態玻璃）：和左上切換列同一套。平常是字下面一塊淡膠囊，按下去浮起來變透鏡、滑到要去的那一列 */
+    ${X} .lqRd{isolation:isolate}${X} .lqRd>button{position:relative;z-index:1}${X} .lqRd>button.on{background:none!important;box-shadow:none!important;color:var(--gdLn)!important}${X} .lqRd>button.on :is(i,span,svg){color:var(--gdLn)!important}
+    ${X} .lqRd>:is(.lqRc,.lqRl){position:absolute;left:0;top:0;margin:0;padding:0;pointer-events:none;will-change:transform}${X} .lqRd>.lqRc{z-index:0;background:var(--lqCap)}${X} .lqRd>.lqRl{z-index:2;visibility:hidden;background:var(--lqK);box-shadow:var(--lqE),0 6px 16px -6px rgba(20,14,4,.3);-webkit-backdrop-filter:var(--lqf);backdrop-filter:var(--lqf)}
+    /* 側邊欄浮在內容上面一層：比清單亮一點，影子把它托起來 */
+    ${X} #nfFolders#nfFolders{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:var(--lqE),var(--lqD)!important}html.gd.gdK.lqS${Z} #nfFolders#nfFolders{background:rgba(255,255,255,.062)!important}
+    /* 清單裡目前那一本：平的底，不要上緣那道光 */
+    ${X} #ntFiles #nfList .nfItem.cur{background:var(--gdF)!important;box-shadow:none!important}
+    ${X} aside[class*="_sheet_"] [class*="_slider_"] input::-webkit-slider-thumb{width:20px!important;height:16px!important;margin-top:-6.5px!important;border-radius:8px!important;background:#fbfaf7!important;box-shadow:0 1px 4px rgba(20,16,8,.32),0 0 0 .5px rgba(20,16,8,.12)!important}
+    /* 開關（Apple）：平常是實心的白膠囊，按著時變成透鏡、放大到蓋過軌道，滑過去再變回實心。軌道大小和位置不變 */
+    ${SW(['', ''])}{border:0!important;border-radius:14px!important;overflow:visible!important;background:var(--lqCap)!important;box-shadow:inset 0 0 0 .8px rgba(120,104,76,.26),inset 0 2px 4px -2px rgba(40,30,12,.26)!important;transition:background-color .3s ease!important}
+    ${SW([':checked', '#set.dn #dnT i', '#set.pg #pgT i'])}{background:color-mix(in srgb,var(--lqM) 90%,transparent)!important;box-shadow:inset 0 0 0 .8px rgba(255,255,255,.2),inset 0 2px 4px -2px rgba(0,0,0,.4)!important}
+    ${SW(['', ''], 1)}{content:"";left:3px!important;top:3px!important;width:27px!important;height:22px!important;border-radius:11px!important;transform:none!important;translate:0 0!important;scale:1!important;background:linear-gradient(180deg,#fff,#f6f3ec)!important;box-shadow:0 1px 3px rgba(20,16,8,.3),0 0 0 .5px rgba(20,16,8,.1)!important;transition:translate .55s cubic-bezier(.28,.4,.1,1),scale .28s cubic-bezier(.28,.4,.1,1),background-color .2s,box-shadow .2s!important}
+    ${SW([':checked', '#set.dn #dnT i', '#set.pg #pgT i'], 1)}{translate:13px 0!important}
+    ${SW(['.lqOn', '#dnT i.lqOn', '#pgT i.lqOn'], 1)}{scale:1.36!important;background:var(--lqK)!important;box-shadow:var(--lqE),0 4px 10px -3px rgba(20,14,4,.4)!important;-webkit-backdrop-filter:var(--lqf);backdrop-filter:var(--lqf)}
+    @media(prefers-reduced-motion:reduce){${SW(['', ''], 1)}{transition:none!important;scale:1!important}}
     ${X} [data-lq-f]:focus{box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--lqP) 78%,transparent),var(--lqE)!important}${X} [data-lq-f]{color:var(--gdInk)}
     /* 電腦的輔助設定：減少透明度＝變霧、不透；增加對比＝近乎實色加清楚的框（Apple 的規則）。視窗沒在用時玻璃退後 */
     ${X}.lqAway{--lqD:0 1px 3px rgba(0,0,0,.08);--lqDp:0 12px 30px -18px rgba(0,0,0,.34)}
@@ -23214,7 +23292,7 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
     @media(prefers-contrast:more){${X} [data-lq]:not([data-lq=main]){background:var(--lqT)!important;box-shadow:0 0 0 1.5px var(--gdInk)!important}}`;
   document.head.appendChild(st); H.classList.add('lqS');
   const look = () => H.classList.contains('gdK') ? 1 : 0, dark = e => { const t = e.closest('[data-lq-t]'); return t ? t.dataset.lqT === 'd' ? 1 : 0 : look(); };
-  const fit = e => { const kind = e.dataset.lq, w = e.offsetWidth, h = e.offsetHeight; if (w < 12 || h < 12 || w * h > 9e5) return; const r = Math.min(w / 2, h / 2, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0), id = filter(w, h, Math.round(r), kind, kind === 'main' || kind === 'bead' ? 0 : dark(e)); if (e.dataset.lqId === id) return; e.dataset.lqId = id; e.style.setProperty('--lqf', `url(#${id})`); };
+  const fit = e => { const kind = e.dataset.lq; if (kind === 'panel' && e.id !== 'qPanel') return; const w = e.offsetWidth, h = e.offsetHeight; if (w < 12 || h < 12 || w * h > 9e5) return; const r = Math.min(w / 2, h / 2, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0), id = filter(w, h, Math.round(r), kind, kind === 'main' || kind === 'bead' ? 0 : dark(e)); if (e.dataset.lqId === id) return; e.dataset.lqId = id; e.style.setProperty('--lqf', `url(#${id})`); };
   /* 主色：和 glass.js 的 tone() 一樣（紙本是朱紅印章） */
   const hue = () => { const k = H.dataset.lk || '', d = H.classList.contains('gdK'), v = (k === 'paper' ? '#b8452f' : k ? getComputedStyle(H).getPropertyValue('--gdLn').trim() : d ? '#d9b873' : '#b98d3c'), m = /^#(\w{6})/.exec(v), c = m ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : [185, 141, 60]; H.style.setProperty('--lqP', `rgb(${c})`); H.style.setProperty('--lqM', k || d ? `rgb(${c})` : '#1d1a15'); H.style.setProperty('--lqMo', k || d ? (c[0] * .3 + c[1] * .59 + c[2] * .11 > 163 ? '#1c1710' : '#ffffff') : '#f3e3bd'); H.style.setProperty('--lqOn', c[0] * .3 + c[1] * .59 + c[2] * .11 > 163 ? '#1c1710' : '#ffffff'); };
   let hk = ''; const re = () => { const k = H.classList.contains('gdK') + (H.dataset.lk || '') + H.classList.contains('gd'); if (k !== hk) { hk = k; hue(); document.querySelectorAll('[data-lq]:not([data-lq=in])').forEach(fit); } }; re(); new MutationObserver(re).observe(H, { attributes: true, attributeFilter: ['class', 'data-lk'] });
@@ -23228,7 +23306,23 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
   const step = () => { vr = 0; if (!(vn++ % 2)) eye(); if (performance.now() < till) vr = requestAnimationFrame(step); }, wake = (ms = 700) => { till = Math.max(till, performance.now() + ms); if (!vr && !document.hidden) { vn = 0; vr = requestAnimationFrame(step); } };
   for (const k of ['pointerdown', 'pointerup', 'keydown', 'transitionrun']) addEventListener(k, () => wake(), { capture: true, passive: true });
   setInterval(() => { if (!document.hidden && !vr) eye(); }, 1000);
-  let tm = 0; const soon = () => { if (!tm) tm = setTimeout(() => { tm = 0; scan(); wake(300); }, 120); };
+  if (P !== 'notes') {
+    const of = t => { const b = t && t.closest && t.closest('#settings label,#dnT,#pgT'); return b && b.querySelector(SWS); }, up = (e, on) => { clearTimeout(e._lq); if (on) { if (!e.style.getPropertyValue('--lqf')) e.style.setProperty('--lqf', `url(#${filter(27, 22, 11, 'bead', 0)})`); e.classList.add('lqOn'); } };
+    let cur = null; const off = () => { const e = cur; cur = null; if (e) e._lq = setTimeout(() => e.classList.remove('lqOn'), 300); };
+    addEventListener('pointerdown', e => { const s = !e.button && of(e.target); if (s && !s.disabled) { off(); up(cur = s, 1); } }, { capture: true, passive: true }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, off, { capture: true, passive: true });
+    addEventListener('change', e => { if (!cur && e.target.matches && e.target.matches(SWS) && !e.target.classList.contains('lqOn')) { up(cur = e.target, 1); off(); } }, true);   /* 鍵盤 */
+  }
+  { const sp = w => ({ x: 0, v: 0, t: 0, go(dt) { const d = this.x - this.t, e = Math.exp(-w * dt), q = this.v + w * d; this.x = this.t + (d + q * dt) * e; this.v = (this.v - w * q * dt) * e; if (Math.abs(this.x - this.t) < .05 && Math.abs(this.v) < 1) { this.x = this.t; this.v = 0; return false; } return true; } }), calm = matchMedia('(prefers-reduced-motion:reduce)');
+    const ride = n => { n.classList.add('lqRd'); const mk = c => { const e = document.createElement('i'); e.className = c; e.setAttribute('aria-hidden', 'true'); e.dataset.moGhost = e.dataset.nqGhost = '1'; return e; }, C = mk('lqRc'), L = mk('lqRl'), Y = sp(17), U = sp(15); let b = null, raf = 0, last = 0, held = 0, fid = '';
+      const draw = () => { if (!b) return; const u = U.x, g = 5 * u; for (const [e, m] of [[C, 0], [L, g]]) { e.style.width = b.w + 2 * m + 'px'; e.style.height = b.h + 2 * m + 'px'; e.style.borderRadius = b.r + m + 'px'; e.style.transform = `translate(${b.x - m}px,${Y.x - m}px)`; } C.style.opacity = 1 - u * .85; L.style.visibility = u > .01 ? 'visible' : 'hidden'; L.style.opacity = Math.min(1, u * 3); };
+      const tick = t => { const dt = Math.min(.032, Math.max(.001, (t - last) / 1000)); last = t; let go = Y.go(dt); if (!held && Math.abs(Y.x - Y.t) < 3) U.t = 0; go = U.go(dt) || go; draw(); raf = go || held ? requestAnimationFrame(tick) : 0; }, run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+      const box = e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight, r: Math.min(e.offsetHeight / 2, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0) });
+      const to = (e, jump) => { if (!e || !e.offsetWidth) { C.style.opacity = 0; return; } const first = !b; b = box(e); Y.t = b.y; const w = b.w + 10, h = b.h + 10, k = w + ',' + h; if (fid !== k) { fid = k; L.style.setProperty('--lqf', `url(#${filter(w, h, Math.round(b.r + 5), 'bead', 0)})`); } if (first || jump || calm.matches) { Y.x = Y.t; Y.v = 0; draw(); } else { if (Math.abs(Y.x - Y.t) > 3) U.t = 1; run(); } };
+      const sync = j => { if (C.parentElement !== n) n.append(C, L); if (!held) to(n.querySelector(':scope>button.on'), j); };
+      n.addEventListener('pointerdown', e => { const q = !e.button && e.pointerType !== 'touch' && e.target.closest('button'); if (!q || q.parentElement !== n || calm.matches || !b) return; held = 1; U.t = 1; to(q); run(); }, { passive: true }); const up = () => { if (held) { held = 0; setTimeout(sync, 60); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      new MutationObserver(() => sync()).observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); new ResizeObserver(() => { if (!raf) sync(1); }).observe(n); sync(1); };
+    const Q = { notes: '#nfFolders', learn: '#lnSetNav' }[P]; window.__lqRide = () => { if (Q) document.querySelectorAll(Q).forEach(n => { if (!n.classList.contains('lqRd') && n.querySelector(':scope>button')) ride(n); }); }; }
+  let tm = 0; const soon = () => { if (!tm) tm = setTimeout(() => { tm = 0; scan(); window.__lqRide(); wake(300); }, 120); };
   const go = () => { if (P === 'shell') { const n = document.getElementById('nav'), i = document.createElement('i'); if (n) { i.className = 'lqB'; i.setAttribute('aria-hidden', 'true'); n.prepend(i); } } scan(); wake(1500); const cl = new MutationObserver(() => wake()); cl.observe(H, { attributes: true, attributeFilter: ['class'] }); cl.observe(document.body, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); }; document.body ? go() : addEventListener('DOMContentLoaded', go);
   /* ---------- 切換列：照定案樣本（12/30 19:30 Richard：「玻璃劃過去它就變成黃色，然後一點的時候它可能就會放大」「可以沿用」） ----------
      疊兩層一樣的字：灰的在玻璃外面，金色的在玻璃裡面放大一點（字直接放大才清楚，用濾鏡彎會變鋸齒）；玻璃彎的是後面的畫面。只在動的時候才畫；真的按鍵不動，照樣點得到 */

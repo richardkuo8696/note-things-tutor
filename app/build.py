@@ -656,12 +656,12 @@ sh = rep(sh, "post:s=>{const t=win(other(w));setTimeout(()=>{try{t&&t.__ntMsg&&t
          "post:s=>{const k=other(w);setTimeout(()=>lazy.post(k,s),0);},", 'app 訊息排隊')
 sh = rep(sh, "ready:k=>{ready[k==='tutor'?'T':'N']=true;if(ready.T&&ready.N||k==='tutor')reveal();},",
          "ready:k=>{const f=k==='tutor'?'T':'N';ready[f]=true;lazy.ready(f);if(lazy.need()===f||ready.T&&ready.N)reveal();},", 'app 哪頁好了就顯示')
-sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}segPos();\n", 'app 換模式時載入')
+sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();\n", 'app 換模式時載入')
 # 先亮再換（12/22 量：慢 4 倍時按「檔案」要 0.38～0.52 秒畫面才有第一個反應，因為換頁、畫檔案清單、量版面全擠在同一下點擊裡）。
 # 改成按下去那一格先把滑塊移過去，下一格才換頁；檔案頁先畫好再換過去，少量一次版面。連按時只做最後一次
 sh = rep(sh, "set.z=nz;['T','N']", "set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N']", 'app 換寬度先換版面')
 sh = rep(sh, "function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=",
-         "function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:!!lazy.want||$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=", 'app 滑塊先移')
+         "/* 按下去到真的換頁中間（並排要先拍快照）別人又叫 segPos()，照舊模式算會把玻璃拉去別顆再折回 → 換完頁之前都照剛剛按的那顆（segPos.p，set() 換好才清掉） */\nfunction segPos(to,f1){const g=$('segi');if(!g)return;const T1=performance.now();if(typeof to==='number')segPos.p={to,f1,t:T1};else if(segPos.p&&T1-segPos.p.t<1500){to=segPos.p.to;f1=segPos.p.f1;}const go=typeof to==='number',fo=go?!!f1:!!lazy.want||$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=", 'app 滑塊先移')
 sh = rep(sh, '<div id="dn"><button id="dnT">', '<button id="pgT"><i></i>筆記紙跟著外觀</button><div id="dn"><button id="dnT">', 'app 紙跟外觀開關')
 sh = rep(sh, '#dn{display:flex;', '#pgT{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair);width:100%}#pgT[hidden]{display:none!important}#pgT:not([hidden])+#dn{margin-top:0;padding-top:0;border-top:0}#dn{display:flex;', 'app 紙跟外觀開關位置')
 for _a in ('#dnT{display:flex;align-items', '#dnT i{width', '#dnT i::after{content'):
@@ -679,12 +679,12 @@ $('pgT').onclick=()=>{const k=pgK(),o=pgO();if(!k)return;o[k]=o[k]?0:1;try{local
    以前檔案頁疊在筆記上面：離開檔案頁去學習時它還開著，再按「檔案」會先收掉、露出筆記、再打開一次；筆記還沒載好時也是先切到筆記等。
    現在：檔案頁先在背後畫好才換過去；還沒載好就留在原來那頁等（標記先移過去）；已經在檔案頁再按一次不會跳回筆記。lazy.want＝正要去檔案頁，中途按別的就取消 */
 {const fl=()=>{try{return win('N').__ntFiles;}catch(e){return null;}},libOK=()=>{try{return win('N').__hnqLib().get().ready;}catch(e){return false;}};let seq=0;
-$('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;aft(()=>segPos());return;}
+$('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;segPos.p=0;aft(()=>segPos());return;}
   const id=lazy.want=++seq;segPos(1,true);let n=0;
   const run=()=>{if(lazy.want!==id)return;if(!libOK()&&n++<40){setTimeout(run,100);return;}
     const f=fl(),away=mode==='L'||split;if(!f){lazy.want=0;segPos();return;}try{win('N').document.documentElement.classList.toggle('nt-files-now',away);}catch(e){}
-    f.show();if(!away){lazy.want=0;$('bFolder').classList.add('on');segPos();return;}
-    requestAnimationFrame(()=>setTimeout(()=>{if(lazy.want!==id)return;lazy.want=0;$('bFolder').classList.add('on');set(nMode(),false,true);}));};
+    f.show();if(!away){lazy.want=0;segPos.p=0;$('bFolder').classList.add('on');segPos();return;}
+    requestAnimationFrame(()=>setTimeout(()=>{if(lazy.want!==id)return;$('bFolder').classList.add('on');set(nMode(),false,true);}));};
   if(ready.N)aft(run);else lazy.after('N',run);};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
 /* 並排在動的時候瀏覽器把整頁換成快照，點擊都落在 html 上（像沒反應）→ 依位置交給底下那顆鍵 */
