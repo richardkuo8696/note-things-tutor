@@ -240,3 +240,135 @@ matwave 物質波和測不準原理
 schrod 薛丁格方程式和位能井
 hatom 氫原子和量子數
 nuclear 原子核、放射性和核能
+
+@logic 數位邏輯
+binary 二進位、八進位、十六進位
+code BCD、格雷碼和 ASCII
+gate 基本邏輯閘：AND、OR、NOT
+univ 萬用閘 NAND、NOR
+xor 互斥或閘
+bool 布林代數的運算規則
+demorgan 笛摩根定理
+sopform 積之和與和之積
+kmap 卡諾圖化簡
+kmapdc 卡諾圖的不在乎項和五變數
+qm 奎因－麥克拉斯基化簡法
+timing 傳遞延遲和險象
+adder 半加器和全加器
+fastadd 漣波進位和前瞻進位
+signed 有號數：符號大小、一補數、二補數
+twosub 二補數減法
+overflow 溢位怎麼判斷
+decoder 解碼器
+sevenseg 七段顯示器解碼
+encoder 編碼器和優先編碼器
+mux 多工器
+demux 解多工器
+compar 大小比較器
+parity 同位元產生和檢查
+tristate 三態緩衝和共用匯流排
+vhdl VHDL 的實體和架構
+vhdltype VHDL 的訊號和標準邏輯型別
+vhdlsel VHDL 選擇式和條件式指定
+srlatch SR 閂鎖
+dff D 型正反器和邊緣觸發
+jkff JK 和 T 型正反器
+fftime 建立時間和保持時間
+register 暫存器和移位暫存器
+ripple 非同步計數器
+synccnt 同步計數器
+modn 模 N 計數器和除頻
+fsm 狀態圖：摩爾機和米利機
+fsmdes 狀態機怎麼設計
+memory 記憶體：RAM 和 ROM
+pld 可程式邏輯：PLA、PAL、FPGA
+cmos CMOS 閘的內部
+fanout 雜訊邊界和扇出
+adcdac 類比和數位的轉換
+
+@cs 計算機概論
+bits 位元、位元組和容量單位
+numrep 整數在電腦裡怎麼存
+float 浮點數和誤差
+textenc 文字編碼：ASCII 和 Unicode
+imgenc 圖片和聲音怎麼變成數字
+compress 壓縮：重複編碼和霍夫曼
+errcode 錯誤偵測和更正碼
+vonneu 馮紐曼架構：CPU 和記憶體
+fetch 指令週期：抓、解、做
+machine 機器語言和組合語言
+pipeline 管線化
+memhier 記憶體階層和快取
+bitop 位元運算和遮罩
+osjob 作業系統在做什麼
+process 行程和排程
+deadlock 死結和資源競爭
+vmem 虛擬記憶體
+file 檔案系統
+iplay 網路分層：OSI 和 TCP/IP
+ipaddr IP 位址和路由
+tcp TCP 和 UDP
+dnsweb 打開網頁時發生什麼
+crypto 加密：對稱和公開金鑰
+security 常見的攻擊和防護
+algo 演算法是什麼：流程圖和虛擬碼
+loopinv 前測試和後測試迴圈
+seqsearch 循序搜尋和二分搜尋
+insort 插入排序
+selsort 選擇排序
+bubble 氣泡排序
+quick 快速排序和合併排序
+bigo 演算法的效率：大 O
+recur 遞迴
+array 陣列和二維陣列的位址
+linked 鏈結串列
+stack 堆疊
+queue 佇列和環狀佇列
+paren 括號配對和後序式計算
+tree 樹和二元樹
+travers 三種走訪
+rebuild 由走訪順序還原樹
+bst 二元搜尋樹：建立和搜尋
+bstdel 二元搜尋樹刪除節點
+heap 堆積：放進去和拿出來
+hash 雜湊表
+graph 圖和走訪：廣度和深度
+sqldb 資料庫和 SQL
+turing 圖靈機和不可解的問題
+aiintro 機器學習在做什麼
+
+@prog 程式設計
+var 變數是什麼
+type 資料型別和轉換
+expr 運算子和優先順序
+io 輸入和輸出
+ifelse 條件判斷
+logicop 邏輯運算和短路
+whileloop while 迴圈
+forloop for 迴圈和 range
+nested 巢狀迴圈
+breakc break 和 continue
+accum 累加、計數和找最大
+func 函式：參數和回傳
+scope 變數的作用範圍
+passref 傳值還是傳參考
+recur 遞迴函式
+string 字串和切片
+list 串列的增刪改
+list2d 二維串列
+comp 串列生成式
+dict 字典
+setp 集合和元組
+mutable 可變和不可變、淺拷貝
+sortkey 排序和自訂比較
+exc 例外處理
+filep 讀寫檔案
+module 模組和套件
+class 類別和物件
+inherit 繼承和多型
+debug 怎麼找錯
+test 測試和邊界條件
+pointer C 語言的指標
+carray C 的陣列和記憶體
+struct 結構和動態配置
+complex 看程式算執行次數

@@ -48,9 +48,9 @@
     void main(){vec2 p=bx.xy+vec2(u.x,1.-u.y)*bx.zw;float d=rb(p,r,q.x),s=rb(p-vec2(0.,6.),r,q.x),al=q.z,cv=clamp(.5-d*dp,0.,1.),h=mix(.13,.5,dk)*(.72*exp(-pow(max(s,0.)/17.,2.)*2.2)+.28*exp(-max(d,0.)/2.2));
       if(cv<=0.){gl_FragColor=vec4(0.,0.,0.,h*al*(1.-smoothstep(24.,32.,d)));return;}
       vec2 e=vec2(.6,0.),g=vec2(rb(p+e.xy,r,q.x)-rb(p-e.xy,r,q.x),rb(p+e.yx,r,q.x)-rb(p-e.yx,r,q.x));g=length(g)>1e-4?normalize(g):vec2(0.);
-      float b=min(19.,r.w*.98),v=1.-clamp(-d/b,0.,1.),m=bend(v,b,17.),l=mix(2.7,.0,smoothstep(.05,.85,v));vec3 c=m>.4?vec3(at(p-g*m*.945,l).r,at(p-g*m,l).g,at(p-g*m*1.055,l).b):at(p,l).rgb;
-      float L=dot(c,vec3(.2126,.7152,.0722)),f=v*v*v*v,hi=shine(g);c=clamp(mix(vec3(L),c,1.5),0.,1.);c=mix(c,tn,clamp(mix(mix(.50,.54,dk),mix(.26,.32,dk),v)+.62*(1.-smoothstep(.2,.8,v))*abs(L-dot(tn,vec3(.333))),0.,1.));
-      if(q.w>.5)c=mix(c,pr*(mix(1.10,.88,smoothstep(-r.w,r.w,p.y-r.y))+.10*f),mix(.86,.74,f));
+      float b=min(19.,r.w*.98),v=1.-clamp(-d/b,0.,1.),m=bend(v,b,17.),l=mix(1.7,.0,smoothstep(.05,.7,v));vec3 c=m>.4?vec3(at(p-g*m*.945,l).r,at(p-g*m,l).g,at(p-g*m*1.055,l).b):at(p,l).rgb;
+      float L=dot(c,vec3(.2126,.7152,.0722)),f=v*v*v*v,hi=shine(g);c=clamp(mix(vec3(L),c,1.5),0.,1.);c=mix(c,tn,clamp(mix(mix(.30,.34,dk),mix(.10,.16,dk),v)+.5*(1.-smoothstep(.2,.8,v))*abs(L-dot(tn,vec3(.333))),0.,1.));
+      if(q.w>.5)c=mix(c,pr*(mix(1.10,.88,smoothstep(-r.w,r.w,p.y-r.y))+.10*f),mix(.74,.46,smoothstep(.2,.95,v)));
       c*=1.-(1.-dk*.6)*.18*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi);c*=1.-mix(.10,.16,dk)*f*(1.-hi);c+=smoothstep(-1.55,-.35,d)*hi*mix(.75,.62,dk)+exp(d/3.2)*hi*mix(.07,.08,dk);
       gl_FragColor=vec4(clamp(c,0.,1.)*cv,cv+h*(1.-cv))*al;}`;
   function boot() {
@@ -84,9 +84,9 @@
   /* 每一顆按鍵畫成玻璃。顏色跟著外觀，和 glass.js 的 tone() 一樣 */
   const rgb6 = v => { const m = /#(\w{6})/.exec(v || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255) : null; };
   function tone() { const s = getComputedStyle(H), k = H.dataset.lk || '', dk = H.classList.contains('gdK') ? 1 : 0, p = k === 'paper' ? rgb6('#b8452f') : k ? rgb6(s.getPropertyValue('--gdLn')) || [.6, .5, .3] : rgb6(dk ? '#d9b873' : '#b98d3c'), t = rgb6(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')) || (dk ? [.11, .11, .11] : [1, 1, 1]); H.style.setProperty('--lqOn', p[0] * .3 + p[1] * .59 + p[2] * .11 > .64 ? '#1c1710' : '#ffffff'); return { key: H.className + k, dk, pr: p, tn: dk ? t.map(v => v * .8 + .05) : t.map(v => (v + 1) / 2) }; }
-  const mine = on => { H.classList.toggle('lqN', on); try { if (parent !== window) parent.document.documentElement.classList.toggle('lqN', on && parent.document.body.classList.contains('N')); } catch (e) {} };
+  const mine = on => { H.classList.toggle('lqN', on); try { if (parent !== window) parent.document.documentElement.classList.toggle('lqN', on && parent.document.body.classList.contains('N') && !(parent.__ntLens && parent.__ntLens.nav && parent.__ntLens.nav())); } catch (e) {} };
   function drops() {
-    const { g, gls, c } = G; const pc = window.__ntPace; if (!gls || pc && pc.cheap || !H.classList.contains('gd')) { if (lk) { lk = null; mine(false); } return; } if (!lk || lk.key !== H.className + (H.dataset.lk || '')) { lk = tone(); lk.key = H.className + (H.dataset.lk || ''); } const l = gls.l, sp = span();
+    const { g, gls, c } = G; const pc = window.__ntPace; if (!gls || pc && pc.cheap || !H.classList.contains('gd') || window.__ntLens && window.__ntLens.bars()) { if (lk) { lk = null; mine(false); } return; } if (!lk || lk.key !== H.className + (H.dataset.lk || '')) { lk = tone(); lk.key = H.className + (H.dataset.lk || ''); } const l = gls.l, sp = span();
     g.useProgram(gls.o); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); for (let k = 0; k < 4; k++) g.uniform1i(l['s' + k], k); g.uniform1f(l.vw, W); g.uniform1f(l.dp, DP); g.uniform1f(l.dk, lk.dk); g.uniform3fv(l.bg, bgc); g.uniform3fv(l.tn, lk.tn); g.uniform3fv(l.pr, lk.pr);
     for (let i = 0; i < 2; i++) { let any = false; for (const p of pills) { if ((p[1] + p[3] / 2 < V / 2 ? 0 : 1) !== i || p[3] > 90 && p[2] > 90) continue; if (!any) { any = true; for (let k = 0; k < 4; k++) { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, c[i][k].t); } g.uniform1f(l.a0, sp[i][0]); g.uniform1f(l.sh, c[i][0].h); }
       const M = 38, x = Math.max(0, p[0] - M), y = Math.max(0, p[1] - M), x1 = Math.min(W, p[0] + p[2] + M), y1 = Math.min(V, p[1] + p[3] + M); if (x1 <= x || y1 <= y) continue; const a = Math.round(x * DP), b = Math.round((V - y1) * DP), w = Math.round((x1 - x) * DP), h = Math.round((y1 - y) * DP);
@@ -98,7 +98,7 @@
   const PILL = ['main > nav[aria-label="工具列"]', 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])', '#nqAI', '[class*="_dock_"] form'];
   function find() {
     const out = [], add = (e, fx, fy) => { if (!e) return; const r = e.getBoundingClientRect(), c = e.ownerDocument.defaultView.getComputedStyle(e); if (r.width < 8 || c.visibility === 'hidden') return; let al = 1; for (let q = e; q && q !== e.ownerDocument.body; q = q.parentElement) al *= +q.ownerDocument.defaultView.getComputedStyle(q).opacity; if (al < .05) return; const x = r.left - fx, y = r.top - fy; if (x > W || y > V || x + r.width < 0 || y + r.height < 0) return; out.push([x, y, r.width, r.height, Math.min(r.height / 2, parseFloat(c.borderTopLeftRadius) || 0), al * 100, e.id === 'nqAI' ? 1 : 0].map(Math.round)); };
-    for (const s of PILL) add(D.querySelector(s), 0, 0); try { if (parent !== window) { const f = frameElement.getBoundingClientRect(); const on = parent.document.body.classList.contains('N'); if (on) add(parent.document.getElementById('nav'), f.left, f.top); if (parent.document.documentElement.classList.contains('lqN') !== (on && H.classList.contains('lqN'))) mine(H.classList.contains('lqN')); } } catch (e) {}
+    for (const s of PILL) add(D.querySelector(s), 0, 0); try { if (parent !== window) { const f = frameElement.getBoundingClientRect(); const LZ = parent.__ntLens, on = parent.document.body.classList.contains('N') && !(LZ && LZ.nav && LZ.nav()); if (on) add(parent.document.getElementById('nav'), f.left, f.top); if (parent.document.documentElement.classList.contains('lqN') !== (on && H.classList.contains('lqN'))) mine(H.classList.contains('lqN')); } } catch (e) {}
     return out;
   }
   const safe = () => parseFloat(getComputedStyle(H).getPropertyValue('--lnS')) || 0;

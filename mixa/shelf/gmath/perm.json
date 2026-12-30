@@ -389,7 +389,8 @@
          ],
          "t": "乙",
          "color": "藍",
-         "size": 24
+         "size": 24,
+         "op": "min(1,max(0,5*min(abs(b-a),9)-1.75))"
         },
         {
          "at": [
@@ -408,7 +409,8 @@
          ],
          "t": "丙",
          "color": "黑",
-         "size": 24
+         "size": 24,
+         "op": "min(1,max(0,5*min(abs(m-a)+d,abs(m-b)+d)-1.75))"
         },
         {
          "at": [
@@ -427,7 +429,8 @@
          ],
          "t": "丁",
          "color": "黑",
-         "size": 24
+         "size": 24,
+         "op": "min(1,max(0,5*min(abs(j-a)+d,abs(j-b)+d,abs(j-m))-1.75))"
         },
         {
          "at": [
@@ -446,7 +449,8 @@
          ],
          "t": "戊",
          "color": "黑",
-         "size": 24
+         "size": 24,
+         "op": "min(1,max(0,5*min(abs(f-a)+d,abs(f-b)+d,abs(f-m),abs(f-j))-1.75))"
         },
         {
          "at": [

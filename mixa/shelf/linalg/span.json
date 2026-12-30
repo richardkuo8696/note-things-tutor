@@ -1293,7 +1293,8 @@
          "t": "客人要的",
          "color": "紅",
          "size": 22,
-         "anchor": "start"
+         "anchor": "start",
+         "op": "min(1,max(0,max(abs(p*c+q*d-l+0.6)-0.36,abs(p*a+q*b-g+0.25)-1.6)*40))"
         }
        ],
        "icons": [

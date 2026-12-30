@@ -533,7 +533,7 @@
          "color": "黑",
          "size": 30,
          "anchor": "start",
-         "op": "min(F,1-S)"
+         "op": "min(F,1-S)*(K<0.01)"
         },
         {
          "at": [
@@ -544,7 +544,7 @@
          "color": "紫",
          "size": 26,
          "anchor": "start",
-         "op": "min(R,1-S)"
+         "op": "min(R,1-S)*(K<0.01)"
         },
         {
          "at": [
@@ -555,7 +555,7 @@
          "color": "橘",
          "size": 26,
          "anchor": "start",
-         "op": "min(R,1-S,1-Z)"
+         "op": "min(R,1-S,1-Z)*(K<0.01)"
         },
         {
          "at": [
@@ -566,7 +566,7 @@
          "color": "橘",
          "size": 28,
          "anchor": "start",
-         "op": "min(R,1-S,Z)"
+         "op": "min(R,1-S,Z)*(K<0.01)"
         },
         {
          "at": [
@@ -577,7 +577,7 @@
          "color": "紅",
          "size": 28,
          "anchor": "start",
-         "op": "min(Z,1-S)"
+         "op": "min(Z,1-S)*(K<0.01)"
         },
         {
          "at": [

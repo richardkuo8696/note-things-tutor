@@ -2736,7 +2736,7 @@ document.head.appendChild(st);
 '#v15kb .v15subj{flex-basis:100%;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}#v15kb .v15subj::-webkit-scrollbar{display:none}'+
 '#v15kb .v15subj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
 'body.v15m #v15kb .v15subj button{all:unset;width:auto!important;height:auto!important;display:block!important;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font:14px var(--ui,system-ui);color:var(--ink);background:var(--pane);white-space:nowrap;transition:background .2s,color .2s,transform .15s}'+
-'body.v15m #v15kb .v15subj button:active{transform:scale(.95)}body.v15m #v15kb .v15subj button.on{background:var(--ink);color:var(--pane)}';
+'body.v15m #v15kb .v15subj button:active{}body.v15m #v15kb .v15subj button.on{background:var(--ink);color:var(--pane)}';
 document.head.appendChild(st);
   setTimeout(()=>{try{const kb=document.getElementById('v15kb');if(!kb)return;
   /* 12/15：只有高度真的變了才寫 --v15kbh（寫在 body 上會讓整頁重算樣式，按＋、開拍照選單時卡 40ms 以上） */
@@ -2950,7 +2950,7 @@ document.head.appendChild(st);
    '#v15mute{display:none}'+
    'body.v15m:not(.agnv) #v15mute{all:unset;box-sizing:border-box;position:fixed;z-index:9;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;'+
      'top:calc(var(--v15st,0px) + 14px);right:calc(var(--v15sr,0px) + 12px + 44px + 4px);color:var(--ink);opacity:.45;cursor:pointer;transition:opacity .2s,background .2s,scale .28s cubic-bezier(.28,.4,.1,1)}'+
-   'body.v15m:not(.agnv) #v15mute:active{scale:.88}body.v15mute.v15m:not(.agnv) #v15mute{opacity:.9;background:color-mix(in srgb,var(--ink) 8%,transparent)}'+
+   'body.v15m:not(.agnv) #v15mute:active{}body.v15mute.v15m:not(.agnv) #v15mute{opacity:.9;background:color-mix(in srgb,var(--ink) 8%,transparent)}'+
    '#v15mcap{display:none}body.v15mute:not(.agnv) #v15mcap{display:block;position:fixed;z-index:8;left:50%;translate:-50% calc(-1 * var(--v15ime,0px));width:min(560px,calc(100% - 48px));'+
      'bottom:calc(var(--v15sb,0px) + 12px + var(--v15kbh,64px) + 10px);text-align:center;font:14px/1.5 var(--ui,system-ui);color:var(--ink);opacity:0;transition:opacity .35s ease;pointer-events:none;'+
      'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
@@ -3243,7 +3243,7 @@ const lastKin=()=>[...document.querySelectorAll('#stage > .blk')].filter(x=>x.__
 const is3D=spec=>JSON.stringify((spec&&spec.actors)||[]).includes('"space3d"');
 const ICON_FS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>';
 const ICON_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
-(()=>{const st=document.createElement('style');st.textContent='.v15fs{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,var(--bg,#1e1e21) 78%,transparent);color:var(--ink,#e8e6e1);display:grid;place-items:center;cursor:pointer;opacity:.85;transition:opacity .2s,transform .2s;z-index:3}.v15fs:hover{opacity:1;transform:scale(1.06)}#v15ov{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#1e1e21);color:var(--ink,#e8e6e1);opacity:0;transition:opacity .25s}#v15ov.on{opacity:1}#v15ov .v15fs{top:max(14px,var(--ntst,env(safe-area-inset-top,0px)));right:max(14px,var(--ntsr,env(safe-area-inset-right,0px)));width:48px;height:48px}#v15ov .cv{position:absolute;inset:0}';document.head.appendChild(st);})();
+(()=>{const st=document.createElement('style');st.textContent='.v15fs{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,var(--bg,#1e1e21) 78%,transparent);color:var(--ink,#e8e6e1);display:grid;place-items:center;cursor:pointer;opacity:.85;transition:opacity .2s,transform .2s;z-index:3}.v15fs:hover{opacity:1;}#v15ov{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#1e1e21);color:var(--ink,#e8e6e1);opacity:0;transition:opacity .25s}#v15ov.on{opacity:1}#v15ov .v15fs{top:max(14px,var(--ntst,env(safe-area-inset-top,0px)));right:max(14px,var(--ntsr,env(safe-area-inset-right,0px)));width:48px;height:48px}#v15ov .cv{position:absolute;inset:0}';document.head.appendChild(st);})();
 let ov=null;
 function closeFs(){if(!ov)return false;const o=ov;ov=null;o.classList.remove('on');setTimeout(()=>{try{o.__p&&o.__p.destroy();}catch(e){}o.remove();},260);return true;}
 function openFs(spec){closeFs();const o=document.createElement('div');o.id='v15ov';const cv=document.createElement('div');cv.className='cv';o.append(cv);const b=document.createElement('button');b.type='button';b.className='v15fs';b.setAttribute('aria-label','關閉全螢幕');b.innerHTML=ICON_X;b.onclick=closeFs;o.append(b);document.body.append(o);ov=o;
@@ -3674,7 +3674,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.a8db5c935d.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.ebd0ebd55b.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.503d6aab07.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.ebd0ebd55b.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -4089,7 +4089,7 @@ const SBV=(()=>{
       const rem=[];let undone=false;all.slice(i).forEach((x,j)=>{const h=j?-1:k;x.cutK=h;x.cutT=Date.now();if(x.mx)msCutSeg(x);x.frames.slice(h+1).forEach(f=>{const y=(f.final||f.raw||{}).say;if(y)rem.push(String(y));});if(x.frames.length>h+1||!x.done)undone=true;
         COV.list=COV.list.map(c=>c.id===x.h.id?Object.assign({},c,{pts:c.pts.slice(0,h+1)}):c).filter(c=>c.pts.length);
         if(x.frames.length>h+1&&x.back){try{x.back();}catch(e){}x.back=null;}});
-      const s=all[i],pq=(stuOf(s.q)||s.title||s.q.slice(0,60)).slice(0,80);CUT=undone&&sjOf(s)===subjNow()?{t:Date.now(),pq,k,n:s.frames.length,done:s.done,rem,seg:s}:null;if(CUT)log('MIX A','被打斷：聽到第 '+(k+1)+' 格，後面 '+rem.length+' 格記成還沒講');try{window.__mixResume&&window.__mixResume.unheard(all.slice(i).filter(x=>x.cutK<0).map(x=>x.q));}catch(e){}olDraw();}catch(e){}};
+      const s=all[i],pq=(stuOf(s.q)||s.title||s.q.slice(0,60)).slice(0,80);CUT=undone&&sjOf(s)===subjNow()?{t:Date.now(),pq,k,n:s.frames.length,done:s.done,rem,seg:s,nx:s.done&&s.frames.length<=k+1&&all[i+1]||null}:null;if(CUT)log('MIX A','被打斷：聽到第 '+(k+1)+' 格，後面 '+rem.length+' 格記成還沒講');try{window.__mixResume&&window.__mixResume.unheard(all.slice(i).filter(x=>x.cutK<0).map(x=>x.q));}catch(e){}olDraw();}catch(e){}};
   /* 「回到剛才那張拋物線的圖」：分鏡老師手上只有上一段最後的面板，更前面的圖它看不到內容，又被交代「不要重畫一樣的」→ 只能憑印象重畫一張不一樣的。
      他說要看前面的圖時，把這堂課畫過的圖的實際內容附上，叫它原樣放回去 */
   const RECALL=t=>{t=String(t||'').replace(/[\s，。！？,.!?、]/g,'');return t.length<=40&&/(剛才|剛剛|上一|前一|前面|之前|原本|第一|一開始|那張|那個).{0,14}(圖|畫面|表格|曲線|電路|圖形|動畫|算式|公式)/.test(t)&&/回到|回去|倒回|退回|再看|看一下|看一次|叫出|叫回|秀|顯示|放回|拿回|找回|切回|給我看|我(想|要)看/.test(t)&&!/不(用|要|想|必)(再)?(回|看)/.test(t);};
@@ -4847,7 +4847,7 @@ const SBV=(()=>{
     if(x.cutK<0){if(E===x)return msBoard(Object.assign({},x,{cutK:0}));return E&&E!==x&&!(E.cutK<0)&&sjOf(E)===subjNow()?msBoard(E):{};}
     return JSON.parse(JSON.stringify(endPanels(x.cutK==null?x:Object.assign({},x,{frames:x.frames.slice(0,x.cutK+1)}))));}
   function msSet(x){const o={};((x&&x.frames)||[]).slice(0,x&&x.cutK!=null?x.cutK+1:1e9).forEach(f=>Object.assign(o,(f.final||f.raw||{}).set||{}));return Object.keys(o).length?o:null;}
-  function msCutTxt(cut){const st=msStamp();if(cut&&Date.now()-cut.t<=180000){const s=cut.seg,X=s&&s.mx;if(X&&X.teach&&st&&X.st.secs===st.secs&&X.st.epoch===st.epoch)MS.part={sec:X.st.sec,i:X.i,t:(cut.k<0?'':s.said.slice(0,cut.k+1).join('')).slice(-240)};else if(!X||!X.teach)return {k:cut.k,n:cut.n};}
+  function msCutTxt(cut){const st=msStamp();if(cut&&Date.now()-cut.t<=180000){const s=cut.nx||cut.seg,X=s&&s.mx;/* 正在念的那段其實聽完了：沒聽到的是排在後面那段，從那段開頭接 */if(X&&X.teach&&st&&X.st.secs===st.secs&&X.st.epoch===st.epoch)MS.part={sec:X.st.sec,i:X.i,t:(cut.k<0||cut.nx?'':s.said.slice(0,cut.k+1).join('')).slice(-240)};else if(!X||!X.teach)return {k:cut.k,n:cut.n};}
     const m=MS.part;return m&&st&&m.sec===st.sec&&m.t?'第 '+(m.i+1)+' 段講到一半他就開口了，他只聽到：「'+m.t+'」。之後 teach 第 '+(m.i+1)+' 段時，從沒聽到的地方接下去，不要從頭重講':null;}
   /* 這一節裡他自己問、老師回答他的那幾段（照教案講的不算） */
   const msTells=()=>HS.slice(HS0).filter(x=>x.mxS===OL.secs&&x.mxK===OL.cur&&x.said.length&&!(x.mx&&x.mx.teach)&&stuOf(x.q)).slice(-6).map(x=>({stu:stuOf(x.q).slice(0,200),said:msHeard(x).slice(-500)}));
@@ -5487,7 +5487,7 @@ body.v15m #upPill{top:calc(var(--v15st) + 52px)!important;left:50%!important;rig
 body.v15m #gst{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(var(--v15sb) + 98px)!important;transform:translateX(-50%)!important;z-index:30}
 body.v15m #v15bar{display:flex;position:fixed;left:50%;bottom:calc(var(--v15sb) + 14px);transform:translateX(-50%);z-index:30;align-items:center;gap:4px;padding:6px 10px;border-radius:40px;background:color-mix(in srgb,var(--pane,#f4f2ee) 92%,transparent);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 14px 40px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);transition:transform .55s cubic-bezier(.28,.4,.1,1),opacity .3s}
 body.v15m #v15bar>button{width:52px;height:52px;border-radius:26px;border:0;background:transparent;color:var(--mut,#777);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,transform .28s cubic-bezier(.28,.4,.1,1)}
-body.v15m #v15bar>button:active{transform:scale(.9)}
+body.v15m #v15bar>button:active{}
 body.v15m #v15bar>button.on{color:var(--ink);background:var(--sel,rgba(0,0,0,.06))}
 
 #v15hello{display:none}
@@ -5509,7 +5509,7 @@ body.v15m #v15bar #vbtn{position:relative;width:54px!important;height:54px!impor
 body.v15m #v15bar #vbtn::before,body.v15m #v15bar #vbtn::after{display:none!important}
 body.v15m #v15bar #vbtn .bar{display:none!important}
 body.v15m #v15bar #vbtn svg{width:28px;height:28px;stroke:var(--on-accent,#fff)!important}
-body.v15m #v15bar #vbtn:active{transform:scale(.93)}
+body.v15m #v15bar #vbtn:active{}
 body.v15m.v15conn #v15bar #vbtn{animation:v15conn 1.1s ease-in-out infinite!important}
 body.v15m.live #v15bar #vbtn{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#9c7a3c) 28%,transparent),0 4px 14px color-mix(in srgb,var(--accent,#9c7a3c) 40%,transparent)!important}
 
