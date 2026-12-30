@@ -1,5 +1,5 @@
 /* 上課字幕（12/30 Richard：下方加一個高質感的字幕，風格和介面一致，不要太多、不要太長，剛剛好）。說明在 app/subs.md
-   一次只有一行、一小句，跟著喇叭真的播到的地方換；放在圖卡和聲音線中間那條空白，不墊底、不蓋圖。
+   一次只有一行、一小句，跟著喇叭真的播到的地方換；放在圖卡和聲音線中間那條空白，不蓋圖。
    只在旁邊「看」語音橋（beta/bridge.js）送了什麼字、播到哪裡，核心的程式和時間都不改。靜音時還是原本那張字幕卡（type-ui.js），兩個不會同時出現。
    設定 › 教學 › 字幕 可以關（nt_sub=0）。 */
 (() => {
@@ -7,20 +7,20 @@
   const B = document.body, H = document.documentElement, $ = i => document.getElementById(i), has = k => B.classList.contains(k), now = () => performance.now();
   const on = () => { try { return localStorage.getItem('nt_sub') !== '0'; } catch (e) { return true; } };
   const css = document.createElement('style'); css.id = 'ntSubCss'; css.textContent = `
-  #ntSub{--sbI:var(--gdInk,var(--ink,#111));--sbL:var(--gdLn,var(--ink,#111));position:fixed;z-index:20;left:50%;top:0;height:30px;width:0;pointer-events:none;contain:layout style}
+  #ntSub{--sbI:var(--gdInk,var(--ink,#111));position:fixed;z-index:20;left:50%;top:0;height:46px;width:0;pointer-events:none;contain:layout style}
   html.lnMx #ntSub{--sbI:#1d1d1f}html.lnMx.lnMxL #ntSub{--sbI:#f5f5f7}
-  #ntSub>span{position:absolute;left:0;top:0;translate:-50% 0;white-space:nowrap;padding:0 14px;font-size:clamp(20px,1.3vw,24px);line-height:30px;font-weight:600;letter-spacing:.035em;font-variant-numeric:tabular-nums;color:var(--sbI);opacity:0;transition:opacity .13s ease-out}
-  body.v15m #ntSub>span{font-size:17px;letter-spacing:.02em}
-  #ntSub>span>b{font-weight:inherit;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(180deg,var(--sbI) 42%,color-mix(in oklab,var(--sbI) 62%,var(--sbL)) 88%)}
-  html[data-lk=chalk] #ntSub>span>b{-webkit-mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px,linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55));mask:var(--lkT-rub,linear-gradient(#000,#000)) 0 0/200px 200px,linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55))}
-  html[data-lk=midnight] #ntSub>span{text-shadow:none;filter:drop-shadow(0 0 7px rgba(98,207,255,.30))}
-  /* 進場：墨色由左往右柔柔地顯出來，字本身不移動、不縮放 */
-  #ntSub>span.in{opacity:1;-webkit-mask:linear-gradient(90deg,#000 44%,transparent 56%) 100% 0/230% 100%;mask:linear-gradient(90deg,#000 44%,transparent 56%) 100% 0/230% 100%;animation:ntSubIn .55s cubic-bezier(.3,.1,.3,1) forwards}
-  @keyframes ntSubIn{to{-webkit-mask-position:0 0;mask-position:0 0}}
-  html:is(.lnZ,.lnVw) #ntSub,body.v15mute #ntSub{visibility:hidden}
-  @media(prefers-reduced-motion:reduce){#ntSub>span.in{animation:none;-webkit-mask:none;mask:none}}`;
+  /* 一條液態玻璃，字在裡面：電腦和 lens.js 的鍵同一組光（--lqK、--lqE、--lqD），其他裝置用 glass.js 的靜態玻璃。底下沒有東西可以折射，所以不掛濾鏡 */
+  #ntSub>span{position:absolute;left:0;top:0;translate:-50% 0;box-sizing:border-box;height:46px;border-radius:23px;white-space:nowrap;padding:0 26px;font-size:clamp(20px,1.5vw,24px);line-height:46px;font-weight:500;letter-spacing:.05em;text-indent:.05em;font-variant-numeric:tabular-nums;color:var(--sbI);text-shadow:none;visibility:hidden;transition:none!important;animation:none!important;
+    background:var(--gdP,var(--pane,#fff));box-shadow:var(--lqS,var(--gdPs,0 0 0 1px rgba(0,0,0,.08)))}
+  html.lqS #ntSub>span{background:var(--lqK),color-mix(in srgb,var(--lqT) 26%,transparent);box-shadow:var(--lqE),var(--lqD)}
+  html.ntSbF #ntSub>span{font-family:NtSubL,NtSubT,NtSubX,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+  body.v15m #ntSub,body.v15m #ntSub>span{height:36px}body.v15m #ntSub>span{border-radius:18px;padding:0 16px;font-size:17px;line-height:36px;letter-spacing:.02em;text-indent:.02em}
+  #ntSub>span.in{visibility:visible}   /* 換句直接跳切：沒有淡入淡出（12/30 Richard：「直接跳切就好了」） */
+  html:is(.lnZ,.lnVw) #ntSub,body.v15mute #ntSub{visibility:hidden}html:is(.lnZ,.lnVw) #ntSub>span,body.v15mute #ntSub>span{visibility:hidden}`;
   document.head.append(css);
-  const box = document.createElement('div'); box.id = 'ntSub'; box.setAttribute('aria-hidden', 'true'); B.append(box);
+  const box = document.createElement('div'); box.id = 'ntSub'; box.setAttribute('aria-hidden', 'true'); B.append(box); const line = document.createElement('span'); box.append(line);
+  /* Windows 內建的中文字型沒有中等粗細（只有細和粗），字會太粗又糊；只有 Windows 才下載這三個字型檔（約 1 MB，上課才抓），全部到齊才換，不會一半一半 */
+  let fz = 0; const font = () => { if (fz || !/Windows/.test(navigator.userAgent) || !window.FontFace) return; fz = 1; Promise.all([['L', 'l'], ['T', 'tc'], ['X', 'x']].map(([n, f]) => new FontFace('NtSub' + n, 'url(vendor/subs-font/' + f + '.woff2)').load())).then(l => { l.forEach(f => document.fonts.add(f)); H.classList.add('ntSbF'); }).catch(() => { fz = 0; }); };
 
   /* ---------- 老師講了什麼、哪一段聲音是哪幾個字 ---------- */
   let turns = [], clkOff = 0;
@@ -35,7 +35,7 @@
     P.say = function (T) { let r0 = 0, c0 = 0, S = null; try { S = rec(T); wrapT(T); r0 = (T.spoken || '').length; c0 = T.spC || 0; } catch (e) {} const v = s0.apply(this, arguments);
       try { const raw = (T.spoken || '').slice(r0), n = (T.spC || 0) - c0; if (raw && n > 0) { const L = [...plain(raw)]; L.forEach((c, i) => S.ch.push({ c, p: c0 + n * i / L.length })); S.v++; } } catch (e) {} return v; };
     P.playAudio = function (T, a, al) { let w = null; try { if (this.turn === T && !T.cut) w = Math.max(this.nomEnd || 0, now()); } catch (e) {} const v = a0.apply(this, arguments);
-      try { if (w != null) { const S = rec(T), ms = (a.length * 3 / 4) / 48; if (al && al.brk) S.brk.push({ a: S.a, ms }); S.au.push([S.a, w, ms]); S.a += ms; if (!turns.includes(T)) { turns.push(T); if (turns.length > 6) turns.shift(); } } } catch (e) {} return v; }; };
+      try { if (w != null) { const S = rec(T), ms = (a.length * 3 / 4) / 48; if (al && al.brk) S.brk.push({ a: S.a, ms }); S.au.push([S.a, w, ms]); S.a += ms; if (!turns.includes(T)) { turns.push(T); font(); if (turns.length > 6) turns.shift(); } } } catch (e) {} return v; }; };
   { let v = window.__triLive || null; if (v) patch(Object.getPrototypeOf(v)); Object.defineProperty(window, '__triLive', { configurable: true, get: () => v, set: x => { v = x; if (x) { turns = []; clkOff = 0; try { patch(Object.getPrototypeOf(x)); } catch (e) {} } } }); }
 
   /* 喇叭現在播到哪（換算回核心排的時間線）：跟換圖用同一個時鐘，停住、調語速都對得上 */
@@ -47,7 +47,7 @@
   /* ---------- 切成一行一行 ---------- */
   const seg = (() => { try { return new Intl.Segmenter('zh-Hant', { granularity: 'word' }); } catch (e) { return null; } })();
   const wid = c => /[\u2e80-\uffef]/.test(c) ? 1 : c === ' ' ? .35 : .58, W = a => a.reduce((s, x) => s + wid(x.c), 0);
-  const maxW = () => { const p = has('v15m'), g = stage(); return Math.max(9, Math.min(p ? 21 : 24, Math.floor((g - 56) / (p ? 17.4 : 1.04 * Math.max(20, Math.min(24, innerWidth * .013)))))); };
+  const maxW = () => { const p = has('v15m'), g = stage(); return Math.max(9, Math.min(p ? 21 : 24, Math.floor((g - (p ? 48 : 84)) / (p ? 17.4 : 1.05 * Math.max(20, Math.min(24, innerWidth * .015)))))); };
   const stage = () => innerWidth;
   const END = /[。！？!?；;\n]/, MID = /[，、,：:—]/;
   /* 從第 i 個字開始的下一行：一句放得下就整句；放不下就挑最順的地方斷（逗號最好，其次詞和詞之間），而且每行長度接近，不留一兩個字的尾巴 */
@@ -69,16 +69,16 @@
     S.snap = best == null || !MID.test((S.ch[i - 1] || {}).c || '') && !END.test((S.ch[i - 1] || {}).c || '') ? null : { k, a: best, p: pos }; return S.snap ? best : est; }
 
   /* ---------- 畫 ---------- */
-  let curEl = null, curTx = '', offAt = 0; const G = { y: 0, on: false };
-  const put = t => { if (t === curTx) return; const o = curEl; curTx = t; curEl = null; if (o) { o.className = ''; o.style.animation = 'none'; o.style.webkitMask = o.style.mask = 'none'; setTimeout(() => o.remove(), 260); } if (!t) return; const s = document.createElement('span'), b = document.createElement('b'); b.textContent = t; s.append(b); s.style.animationDelay = o ? '.12s' : '.06s'; s.className = 'in'; box.append(s); curEl = s; };
+  let curTx = '', offAt = 0; const G = { y: 0 };
+  const put = t => { if (t === curTx) return; curTx = t; if (t) line.textContent = t; line.className = t ? 'in' : ''; };
   /* 位置：聲音線（或打字列）上方固定的一行。跟著版面算，不跟著按鍵的出沒跳 */
   const place = () => { const st = window.__ntLine.v.geo(), m = has('v15m'), land = has('v15land'), q = !m && has('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), k = m && has('agnv') && $('v15kb'), kt = k && k.offsetHeight ? k.offsetTop : 0;
-    const bot = q ? q.getBoundingClientRect().top - 8 : kt ? Math.min(kt - 8, st.LY - 14) : m ? st.LY - (land ? 8 : 14) : st.LY - 47, y = Math.round(bot - 30), x = Math.round(m && land && !kt ? innerWidth / 2 : m || q ? innerWidth / 2 : st.cen); if (G.y !== y) { G.y = y; box.style.top = y + 'px'; } if (G.x !== x) { G.x = x; box.style.left = x + 'px'; } };
+    const bot = q ? q.getBoundingClientRect().top - 8 : kt ? Math.min(kt - 8, st.LY - 20) : m ? st.LY - (land ? 8 : 20) : st.LY - 47, y = Math.round(bot - (m ? 36 : 46)), x = Math.round(m && land && !kt ? innerWidth / 2 : m || q ? innerWidth / 2 : st.cen); if (G.y !== y) { G.y = y; box.style.top = y + 'px'; } if (G.x !== x) { G.x = x; box.style.left = x + 'px'; } };
   const ime = () => parseFloat(B.style.getPropertyValue('--v15ime')) > 0;
   /* type-ui.js 用：字幕的上緣在哪（圖卡不要排到它底下）。上課期間一直留著，不會一句一跳 */
   window.__ntSubs = { top: () => on() && has('live') && !has('v15mute') && !ime() ? (place(), G.y) : null, now: () => curTx, turns: () => turns, set: v => { try { localStorage.setItem('nt_sub', v ? '1' : '0'); } catch (e) {} if (!v) put(''); } };
   const tick = () => { const L = window.__triLive; if (!L || !turns.length || !on() || has('v15mute') || !has('live') || ime()) { if (curTx) put(''); return; }
-    const w = wall(L), h = w == null ? null : at(w); if (!h || h.over > 500 && !L.held) { if (curTx && (!offAt && (offAt = now()), !h || now() - offAt > 250)) { put(''); offAt = 0; } return; } offAt = 0;
+    const w = wall(L), h = w == null ? null : at(w); if (!h || h.over > 1400 && !L.held) { if (curTx && (!offAt && (offAt = now()), !h || now() - offAt > 250)) { put(''); offAt = 0; } return; } offAt = 0;
     const no = e => e && e.classList.contains('on') && !e.classList.contains('lnOff'); if (!L.held && (no($('lnWd')) || no($('triThink')))) return put('');   /* 聽到的字、「思考中」也在這個位置，一次只出現一個 */
     const S = h.T.sb; let tx = null; for (let g = 0; g < 40; g++) { const n = next(S, S.end); if (!n || when(h.T, S, n.i) > h.x + 60) break; if (S.snap) S.anc = S.snap; S.end = n.j; tx = show(S.ch.slice(n.i, n.j)) || tx; }
     if (tx == null) tx = S.tx || ''; else S.tx = tx; { place(); put(tx); } };
