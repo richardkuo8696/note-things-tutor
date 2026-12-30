@@ -406,7 +406,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.1343）
+/* Note Things Beta：三段式語音轉接層（build 1230.1406）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16549,7 +16549,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.37ba4d6cc7.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.0a76f014e0.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.b623e96c88.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.0a76f014e0.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -17582,7 +17582,7 @@ const SBV=(()=>{
     const D={do:'tell',j:'none'},R={do:'tell',j:'none',cutBy:'',ask:null},t={st:null,stu:P0.stu,p:null,up:false,meta:{},t0:T(),D,R,on:null,run:Promise.resolve(R)};
     t.text=JSON.stringify({title:d.topic,frames:[{say:(a.lead?'':'好，我們來看'+d.topic+'。')+'有兩條路可以走：第一條「'+L[0].name+'」，第二條「'+L[1].name+'」。',show:{rd:{kind:'compare',cols:L.map((p,i)=>({title:(i+1)+'. '+p.name,color:i?'橘':'藍',items:p.secs}))}}}],ask:'你想走哪一條？'});
     a.meta=t.meta;a.mx={t,D,st:null,teach:false,p:null,right:false};return {t,user:P0.user};}
-  function rdTake(){const p=OL.plans[0];msDrop('選了路線');OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}log('MIX A','大綱：選了「'+p.name+'」（'+OL.secs.length+' 節）');olDraw();}
+  function rdTake(){const p=OL.plans[0];msDrop('選了路線');OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}log('MIX A','大綱：選了「'+p.name+'」（'+OL.secs.length+' 節）');if(sfOn()&&OL.secs.some((x,k)=>!sfId({secs:OL.secs,sec:k,sj:subjNow()})))sfKw(OL.secs);olDraw();}
   /* 教案存起來重用（Richard 12/28：「好啊，那能不能把它存起來呢？…根據已有的去更改，並且有之前的記錄」）。只存在這台裝置，localStorage mixa_sheets，=0 關。
      一個主題一份：路線＋開場那段（下次不叫 AI）、每一節的教案、上到哪一節哪一段、哪幾段沒答出來。
      同一條路線照順序上：前後本來就接得上，直接用、不花錢。跳著上、上次有沒答出來的、他有新要求：Sonnet 看著舊的只改接不上的地方（mixer.js FIT）。
@@ -17700,6 +17700,23 @@ const SBV=(()=>{
     if(SF.L.size>40)SF.L.delete(SF.L.keys().next().value);
     x.p=(x.L?Promise.resolve(x.L):SF.S.lesson(id,{heard:pl?m.h.filter(h=>!(U.a.find(a=>a[0]===h&&a[1]===lf))):m.h,asked:m.a.concat(TC.q.map(y=>y.q)),miss:m.m,life:lf,stuck:st.stuck||''})).then(L=>{x.p=null;x.L=L;if(!L||MS.ep!==st.epoch||ML.sheet(st))return !!ML.sheet(st);if(!ML.put(st,{facts:L.sheet.facts,terms:L.terms,pron:L.pron,beats:L.sheet.beats},st.secs[st.sec]))return false;sfAt(st,x);tlog('教案','「'+st.secs[st.sec]+'」用教案庫的：'+(L.by||L.angle)+(L.fresh?'':'（每種都聽過了，輪回最久以前的）'));return true;})
       .catch(e=>{x.p=null;SF.bad.add(id);tlog('教案庫','「'+id+'」沒拿到，改由老師寫：'+String(e&&e.message||e).slice(0,50));return false;});return x.p;}
+  /* 庫裡沒有剛好這一節（跨學科、沒看過的題目，或他要別的講法）：找最近的幾份給老師當底，最多 5 份，庫再大送的都一樣長。
+     先看這一節的名稱，再看整堂的主題；同一科最多 3 份，跨學科時兩邊都拿得到 */
+  /* find 是「他要的就是這個重點」用的，跨學科的一句話（用矩陣解電路）常常一個都找不到。這裡只看有沒有共同的詞，越少重點有的詞越算數 */
+  let sfX=null;const sfBg=t=>{const o=new Set();(String(t||'').toLowerCase().match(/[a-z]{2,}|[\u4e00-\u9fff]+/g)||[]).forEach(w=>{if(/[a-z]/.test(w))o.add(w);else for(let i=0;i+1<w.length;i++){const g=w.substr(i,2);if(!/[和與的是用在成寫看及從到不了一個怎為什麼有做把]|方法|應用|計算|關係|老師|可以|我想|學習|問題|意思/.test(g))o.add(g);}});return o;};
+  function sfNear(t){if(!sfX||sfX.I!==SF.I){const D={},L=SF.I.map(u=>({u,n:sfBg(u.n),g:sfBg((u.g||[]).join(' ')+' '+String(u.r).replace(/[()?|\\.*{},\d<!]/g,' '))}));L.forEach(x=>new Set([...x.n,...x.g]).forEach(b=>D[b]=(D[b]||0)+1));sfX={I:SF.I,L,D};}
+    const B=[...sfBg(t)].filter(b=>sfX.D[b]);return sfX.L.map(x=>({id:x.u.i,v:B.reduce((a,b)=>a+Math.log(sfX.I.length/sfX.D[b])*(x.n.has(b)?1.4:x.g.has(b)?1:0),0)})).filter(x=>x.v>=4).sort((a,b)=>b.v-a.v);}
+  /* 節名多半是老師自己取的，跟庫裡的名稱對不上（「兩圈的電路」要用到歐姆定律）。選好路線就請 Haiku 把每一節會用到的課本主題列出來，一堂一次，送的長度固定 */
+  const SFQ=new WeakMap(),SFKW='一個學生要上一堂課。請幫每一節列出「教這一節時用得到的課本主題」，要拿去教案庫裡找現成的教案。用課本目錄上的標準名稱，2～8 個字，像「高斯消去法」「歐姆定律」「指數函數」。先寫這一節最核心的，再寫講之前要先會的；跨兩個學科的，兩邊都要寫。每節 4～6 個，不要寫太大的（數學、物理、線性代數）。只輸出 JSON，鍵是節號：{"1":["…","…"],"2":["…"]}';
+  function sfKw(secs){if(!SFQ.has(secs)){const lv=sfLv('');SFQ.set(secs,Claude.call({system:SFKW,messages:[{role:'user',content:(OL.name?'這堂課：'+OL.name+'\n':'')+'科目：'+(subjNow()||'沒說')+(lv?'\n學生：'+lv:'')+'\n大綱：\n'+secs.slice(0,12).map((x,i)=>(i+1)+'. '+x).join('\n')}],m:'claude-haiku-5-5',effort:'low',max_tokens:2500,timeout:12000,task:'mxkw'}).then(r=>{const o=jsonOf(r&&r.text);tlog('教案庫','每一節用得到的主題：'+JSON.stringify(o).slice(0,300));return o||{};}).catch(e=>{tlog('教案庫','沒問到用得到的主題，只比對節名：'+String(e&&e.message||e).slice(0,40));return {};}));}return SFQ.get(secs);}
+  function sfMix(st){if(!sfOn()||!st)return null;return sfKw(st.secs).then(K=>{const b=LVB[sfLv('')],C={},U=[],add=(id,n)=>{const I=SF.by.get(id);if(!I||U.length>=n||U.includes(id)||SF.bad.has(id)||(C[I.s]||0)>=3||b==='大學'&&/國小|國中/.test(sfBand(I)))return;C[I.s]=(C[I.s]||0)+1;U.push(id);};
+    const kw=(Array.isArray(K[st.sec+1])?K[st.sec+1]:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,6);
+    kw.forEach(w=>{const h=SF.S.find(w,{max:6}).filter(x=>x.exact||x.score>=7).map(x=>({id:x.id,v:x.score+(x.exact?6:0)+(b&&sfBand(SF.by.get(x.id))===b?8:0)})).sort((x,y)=>y.v-x.v)[0];if(h)add(h.id,5);});
+    if(U.length<2)sfNear(st.secs[st.sec]).filter(x=>x.v>=6.5).slice(0,3).forEach(x=>add(x.id,3));
+    if(!U.length)return null;
+    /* 例子盡量同一個：前一節用的，不然挑最多份都有的 */
+    const pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1}))),pl=pr&&pr.L&&pr.L.life||'',N={};U.forEach(i=>new Set(SF.by.get(i).a.map(a=>a[1]).filter(Boolean)).forEach(w=>{N[w]=(N[w]||0)+(w===pl?9:1);}));const lf=Object.keys(N).sort((x,y)=>N[y]-N[x])[0]||'';
+    return Promise.all(U.map(id=>SF.S.lesson(id,{heard:sfM(id).h,life:lf}).then(L=>L&&{name:SF.by.get(id).n,subj:SF.by.get(id).s,by:L.by,beats:L.sheet.beats,pron:L.pron}).catch(()=>null))).then(L=>L.filter(Boolean));});}
   /* 接著上次的上：要同一個角度，所以放進來的也存一份 */
   function sfAt(st,x){if(!SHON())return;const {it,p}=shOf(st.secs),d=ML.pack(st);if(!d)return;it.sh[p+'.'+st.sec]={v:SHV,sig:paceSig(),facts:d.facts,beats:d.beats,terms:d.terms||[],...(d.pron?{pron:d.pron}:{}),sf:x.id,ang:x.L.angle};it.t=Date.now();shWrite();}
   const sfWait=async(st,ms)=>{const p=st&&!ML.sheet(st)&&sfFill(st);if(!p)return false;return Promise.race([p,new Promise(z=>setTimeout(()=>z(false),ms||2500))]);};
@@ -17893,7 +17910,7 @@ const SBV=(()=>{
   function msNotes(one){try{if(!MIX2()||!ML||MAT.on)return;const v=msView();if(!v.st||v.fin)return;let st=null;if(!v.ex&&ML.want(v.st)&&!one)st=v.st;else if(v.ex||v.s&&v.s.done&&v.todo-(one?1:0)<=(msRules().some(r=>/(不要|別|不用|少).{0,5}問/.test(r))||ML.few({asks:ASK_.v,rules:msRules(),stu:''})||!stuOf((A||{}).q||'')?2:1)){/* 寫一份要三四十秒，等最後一段才寫會來不及 */const n=msNext(v.st);if(n)shFill(n);if(n&&ML.want(n))st=n;}if(!st||sfFill(st))return;
       const rest=st.sec!==v.st.sec&&v.s?v.s.beats.filter(b=>b.st!=='skip').map(b=>'（第 '+(v.st.sec+1)+' 節會先教完）'+b.goal+'：'+b.core.join('')):[];
       const w={st,t:T(),end:0},pre=st.sec===v.st.sec?shPre(st):[],base=shBase(st);if(base)tlog('教案','「'+st.secs[st.sec]+'」以前備過，看著舊的改');MS.nw.push(w);while(MS.nw.length>4)MS.nw.shift();
-      ML.notes(st,{outline:OL.secs.slice(),sec:st.sec,name:OL.name,covered:[covTxt()].concat(rest).filter(Boolean),spoken:HS.slice(HS0).filter(y=>y.said.length&&(y._in!==1||y.mxS===OL.secs&&y.mxK===OL.cur)).map(msHeard).join('\n').slice(-2500),turns:msTurns(3,300),asked:TC.q.map(y=>y.q).concat(v.s&&st!==v.st?v.s.beats.filter(b=>b.st==='todo'&&b.ask).map(b=>b.ask):[]),ans:MS.ans.filter(x=>x.of===OL.secs).map(x=>x.j+'：'+x.q),rules:msRules(),pace:PACE.v,board:msBoard(A),base:base?base.d:null,miss:base?base.miss:null},
+      ML.notes(st,{outline:OL.secs.slice(),sec:st.sec,name:OL.name,covered:[covTxt()].concat(rest).filter(Boolean),spoken:HS.slice(HS0).filter(y=>y.said.length&&(y._in!==1||y.mxS===OL.secs&&y.mxK===OL.cur)).map(msHeard).join('\n').slice(-2500),turns:msTurns(3,300),asked:TC.q.map(y=>y.q).concat(v.s&&st!==v.st?v.s.beats.filter(b=>b.st==='todo'&&b.ask).map(b=>b.ask):[]),ans:MS.ans.filter(x=>x.of===OL.secs).map(x=>x.j+'：'+x.q),rules:msRules(),pace:PACE.v,board:msBoard(A),base:base?base.d:null,parts:base?null:sfMix(st),miss:base?base.miss:null},
         {system:sbSys(sbFixed(),SG.L.slice(),matSys('')).concat(qSys(S56)),wrap:t=>{warmT=T();warmM=S56;return sysEnd([{role:'user',content:sqMsg(SQ,t)}],base?QUICK.trim():NSLOW);}}).then(ok=>{w.end=1;if(ok){try{shSave(st,pre,!!base);}catch(e){tlog('教案','沒存到：'+String(e.message||e).slice(0,60));}msSeen();}});return true;}catch(e){log('MIX A','教案沒送出：'+String(e&&e.message||e).slice(0,60));}}
   function msDead(a,prevA,ms0){tlog('混合','他又開口了，這次不算');if(a.msW)msKill(a.msW);if(a.msR)msKill(a.msR);if(a.mx)msAbort(a.mx.t.meta);else if(a.meta)msAbort(a.meta);a.dead=true;a.done=true;a.msW=null;if(CUT==null&&ms0.cut)CUT=ms0.cut;if(window.__hoDone)window.__hoDone.told=ms0.ho;if(a.back){try{a.back();}catch(e){}a.back=null;}if(!(a.mxL&&a.h&&a.h.heard()))msRestore(ms0);/* 接的那句已經聽到了：答對就算答對，只退回還沒聽到的 */COV.list=COV.list.filter(c=>!a.h||c.id!==a.h.id);if(A!==a)return;const i=HS.indexOf(a);if(i>=0&&i===HS.length-1)HS.pop();if(WQ[WQ.length-1]===prevA)WQ.pop();if(H.length&&H[H.length-1].a===prevA)H.pop();A=prevA;try{a.h.end({ok:false,n:0,text:''});}catch(e){}}
   async function draw(job){remountIfNeeded();mount();
