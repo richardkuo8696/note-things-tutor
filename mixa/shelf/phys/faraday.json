@@ -80,21 +80,525 @@
       "面積越來越大，穿過這一圈的磁場就越來越多。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<line x1=\"69.0\" y1=\"69.0\" x2=\"81.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"81.0\" x2=\"81.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"69.0\" x2=\"126.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"81.0\" x2=\"126.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"69.0\" x2=\"171.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"81.0\" x2=\"171.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"69.0\" x2=\"216.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"81.0\" x2=\"216.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"69.0\" x2=\"261.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"81.0\" x2=\"261.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"69.0\" x2=\"306.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"81.0\" x2=\"306.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"69.0\" x2=\"351.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"81.0\" x2=\"351.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"69.0\" x2=\"396.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"81.0\" x2=\"396.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"114.0\" x2=\"81.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"126.0\" x2=\"81.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"114.0\" x2=\"126.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"126.0\" x2=\"126.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"114.0\" x2=\"171.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"126.0\" x2=\"171.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"114.0\" x2=\"216.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"126.0\" x2=\"216.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"114.0\" x2=\"261.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"126.0\" x2=\"261.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"114.0\" x2=\"306.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"126.0\" x2=\"306.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"114.0\" x2=\"351.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"126.0\" x2=\"351.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"114.0\" x2=\"396.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"126.0\" x2=\"396.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"159.0\" x2=\"81.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"171.0\" x2=\"81.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"159.0\" x2=\"126.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"171.0\" x2=\"126.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"159.0\" x2=\"171.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"171.0\" x2=\"171.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"159.0\" x2=\"216.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"171.0\" x2=\"216.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"159.0\" x2=\"261.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"171.0\" x2=\"261.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"159.0\" x2=\"306.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"171.0\" x2=\"306.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"159.0\" x2=\"351.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"171.0\" x2=\"351.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"159.0\" x2=\"396.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"171.0\" x2=\"396.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"204.0\" x2=\"81.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"216.0\" x2=\"81.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"204.0\" x2=\"126.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"216.0\" x2=\"126.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"204.0\" x2=\"171.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"216.0\" x2=\"171.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"204.0\" x2=\"216.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"216.0\" x2=\"216.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"204.0\" x2=\"261.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"216.0\" x2=\"261.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"204.0\" x2=\"306.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"216.0\" x2=\"306.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"204.0\" x2=\"351.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"216.0\" x2=\"351.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"204.0\" x2=\"396.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"216.0\" x2=\"396.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"430.0\" y2=\"40.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"250.0\" x2=\"430.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"40.0\" y2=\"120.0\" stroke=\"#555\" stroke-width=\"4\"/><line x1=\"40.0\" y1=\"175.0\" x2=\"40.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"55\" rx=\"4\" fill=\"#fff\" stroke=\"#555\" stroke-width=\"2\"/><text x=\"12\" y=\"153\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">R</text><line x1=\"220.0\" y1=\"34.0\" x2=\"220.0\" y2=\"256.0\" stroke=\"#e07b2a\" stroke-width=\"10\"/><line x1=\"230.0\" y1=\"145.0\" x2=\"288.8\" y2=\"145.0\" stroke=\"#2f8f57\" stroke-width=\"5\"/><polygon points=\"300.0,145.0 285.6,152.0 285.6,138.0\" fill=\"#2f8f57\"/><text x=\"282\" y=\"132\" font-size=\"20\" fill=\"#2f8f57\" text-anchor=\"middle\">v</text>",
-       "viewBox": "-5 5 460 270"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        12.4
+       ],
+       "y": [
+        0,
+        6.6
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           1.6,
+           1.8
+          ],
+          [
+           "(3.4+5.6*(p%1))",
+           1.8
+          ],
+          [
+           "(3.4+5.6*(p%1))",
+           4.6
+          ],
+          [
+           1.6,
+           4.6
+          ]
+         ],
+         "color": "藍",
+         "op": "A"
+        }
+       ],
+       "curves": [
+        {
+         "x": "2.4+1.25*(floor(t/2)%7)+(.13*(2.4*(t%1)-1))",
+         "y": "2.3+0.9*floor(floor(t/2)/7)+(.13*(2.4*(t%1)-1))*(1-2*(floor(t)%2))/(t%1<.85)",
+         "t": [
+          0,
+          42
+         ],
+         "color": "#9aa3c7",
+         "w": 4,
+         "op": "1"
+        },
+        {
+         "x": "1.6+.22*sin(12.566*t)",
+         "y": "2.5+1.4*t",
+         "t": [
+          0,
+          1
+         ],
+         "color": "橘",
+         "w": 7
+        },
+        {
+         "x": "(3.4+5.6*(p%1))-min(((3.4+5.6*(p%1))-1.6),max(0,(((floor(t)/12+u+9)%1)*(5.6+2*((3.4+5.6*(p%1))-1.6)))-2.8))+max(0,(((floor(t)/12+u+9)%1)*(5.6+2*((3.4+5.6*(p%1))-1.6)))-5.6-((3.4+5.6*(p%1))-1.6))",
+         "y": "1.8+min(2.8,(((floor(t)/12+u+9)%1)*(5.6+2*((3.4+5.6*(p%1))-1.6))))-min(2.8,max(0,(((floor(t)/12+u+9)%1)*(5.6+2*((3.4+5.6*(p%1))-1.6)))-2.8-((3.4+5.6*(p%1))-1.6)))/(t%1<.85)",
+         "t": [
+          0,
+          12
+         ],
+         "color": "橘",
+         "w": 17,
+         "op": "i"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          1.6,
+          1.8
+         ],
+         "to": [
+          10.6,
+          1.8
+         ],
+         "color": "#6b7280",
+         "w": 9
+        },
+        {
+         "from": [
+          1.6,
+          4.6
+         ],
+         "to": [
+          10.6,
+          4.6
+         ],
+         "color": "#6b7280",
+         "w": 9
+        },
+        {
+         "from": [
+          1.6,
+          1.8
+         ],
+         "to": [
+          1.6,
+          2.5
+         ],
+         "color": "#6b7280",
+         "w": 9
+        },
+        {
+         "from": [
+          1.6,
+          3.9
+         ],
+         "to": [
+          1.6,
+          4.6
+         ],
+         "color": "#6b7280",
+         "w": 9
+        },
+        {
+         "from": [
+          "(3.4+5.6*(p%1))",
+          1.6
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))",
+          4.8
+         ],
+         "color": "#b8722d",
+         "w": 18
+        },
+        {
+         "from": [
+          "(3.4+5.6*(p%1))-.4",
+          2.3
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))-.4",
+          4.1
+         ],
+         "color": "橘",
+         "w": 9,
+         "arrow": true,
+         "op": "j"
+        },
+        {
+         "from": [
+          "(3.4+5.6*(p%1))-.4",
+          4.1
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))-.4",
+          2.3
+         ],
+         "color": "橘",
+         "w": 9,
+         "arrow": true,
+         "op": "max(q*.6,-j)"
+        },
+        {
+         "from": [
+          "(3.4+5.6*(p%1))-.4",
+          2.3
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))-.4",
+          4.1
+         ],
+         "color": "橘",
+         "w": 9,
+         "arrow": true,
+         "op": "q*.6"
+        },
+        {
+         "from": [
+          "(3.4+5.6*(p%1))",
+          3.2
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))+1.6*F",
+          3.2
+         ],
+         "color": "紅",
+         "w": 13,
+         "arrow": true,
+         "op": "abs(F)*3"
+        },
+        {
+         "from": [
+          "(3.4+5.6*(p%1))",
+          3.9
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))+1.3*H",
+          3.9
+         ],
+         "color": "綠",
+         "w": 11,
+         "arrow": true,
+         "op": "H"
+        },
+        {
+         "from": [
+          "1.6",
+          0.95
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))",
+          0.95
+         ],
+         "color": "藍",
+         "w": 5,
+         "op": "l"
+        },
+        {
+         "from": [
+          "(3.4+5.6*(p%1))",
+          0.75
+         ],
+         "to": [
+          "(3.4+5.6*(p%1))",
+          1.15
+         ],
+         "color": "藍",
+         "w": 5,
+         "op": "l"
+        },
+        {
+         "from": [
+          1.6,
+          0.75
+         ],
+         "to": [
+          1.6,
+          1.15
+         ],
+         "color": "藍",
+         "w": 5,
+         "op": "l"
+        },
+        {
+         "from": [
+          8,
+          1.2
+         ],
+         "to": [
+          11,
+          5.2
+         ],
+         "color": "紅",
+         "w": 10,
+         "op": "B"
+        },
+        {
+         "from": [
+          8,
+          5.2
+         ],
+         "to": [
+          11,
+          1.2
+         ],
+         "color": "紅",
+         "w": 10,
+         "op": "B"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          "(3.4+5.6*(p%1))+.75",
+          3.9
+         ],
+         "name": "手",
+         "size": 70,
+         "op": "1-H-F*F*9"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          0.7,
+          3.2
+         ],
+         "t": "2 歐姆",
+         "color": "橘",
+         "size": 22,
+         "op": "1"
+        },
+        {
+         "at": [
+          "(1.6+(3.4+5.6*(p%1)))/2",
+          0.5
+         ],
+         "t": "x",
+         "color": "藍",
+         "size": 28,
+         "op": "l"
+        },
+        {
+         "at": [
+          11.1,
+          3.2
+         ],
+         "t": "L",
+         "color": "藍",
+         "size": 28,
+         "op": "l"
+        },
+        {
+         "at": [
+          6.2,
+          5.4
+         ],
+         "t": "磁通量 ＝ 磁場 × L × x",
+         "color": "藍",
+         "size": 30,
+         "op": "min(l,1-E)"
+        },
+        {
+         "at": [
+          6.2,
+          5.4
+         ],
+         "t": "變化率 ＝ 磁場 × L × 速度",
+         "color": "藍",
+         "size": 30,
+         "op": "min(E,2-E)"
+        },
+        {
+         "at": [
+          6.2,
+          6.05
+         ],
+         "t": "0.5 × 0.4 × 5 ＝ 1 伏特",
+         "color": "橘",
+         "size": 30,
+         "op": "min(E-1,3-E)"
+        },
+        {
+         "at": [
+          6.2,
+          5.4
+         ],
+         "t": "1 伏特 ÷ 2 歐姆 ＝ 0.5 安培",
+         "color": "橘",
+         "size": 30,
+         "op": "E-2"
+        },
+        {
+         "at": [
+          "(3.4+5.6*(p%1))-.8",
+          3.2
+         ],
+         "t": "？",
+         "color": "橘",
+         "size": 46,
+         "op": "q"
+        },
+        {
+         "at": [
+          4.6,
+          5.4
+         ],
+         "t": "面積變大",
+         "color": "藍",
+         "size": 28,
+         "op": "min(A*2-1,1-l,1-i)"
+        },
+        {
+         "at": [
+          "(3.4+5.6*(p%1))-.9",
+          1.25
+         ],
+         "t": "磁力 0.1",
+         "color": "紅",
+         "size": 24,
+         "op": "W"
+        },
+        {
+         "at": [
+          "(3.4+5.6*(p%1))+.9",
+          1.25
+         ],
+         "t": "拉 0.1",
+         "color": "綠",
+         "size": 24,
+         "op": "W"
+        },
+        {
+         "at": [
+          9.6,
+          5.6
+         ],
+         "t": "你每秒做功 0.5",
+         "color": "綠",
+         "size": 26,
+         "op": "V"
+        },
+        {
+         "at": [
+          2.6,
+          5.6
+         ],
+         "t": "電阻每秒發熱 0.5",
+         "color": "橘",
+         "size": 26,
+         "op": "V"
+        },
+        {
+         "at": [
+          6.2,
+          5.9
+         ],
+         "t": "大小看變化率，方向反抗變化",
+         "color": "黑",
+         "size": 30,
+         "op": "Z"
+        },
+        {
+         "at": [
+          6.2,
+          5.9
+         ],
+         "t": "改成每秒 10 公尺",
+         "color": "紅",
+         "size": 32,
+         "op": "Y"
+        }
+       ],
+       "v": {
+        "p": 0.1,
+        "u": 0,
+        "A": 0,
+        "i": 0,
+        "l": 0,
+        "E": 0,
+        "q": 0,
+        "j": 0,
+        "F": 0,
+        "H": 0,
+        "B": 0,
+        "W": 0,
+        "V": 0,
+        "Z": 0,
+        "Y": 0
+       },
+       "start": {
+        "p": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<line x1=\"69.0\" y1=\"69.0\" x2=\"81.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"81.0\" x2=\"81.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"69.0\" x2=\"126.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"81.0\" x2=\"126.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"69.0\" x2=\"171.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"81.0\" x2=\"171.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"69.0\" x2=\"216.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"81.0\" x2=\"216.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"69.0\" x2=\"261.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"81.0\" x2=\"261.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"69.0\" x2=\"306.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"81.0\" x2=\"306.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"69.0\" x2=\"351.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"81.0\" x2=\"351.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"69.0\" x2=\"396.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"81.0\" x2=\"396.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"114.0\" x2=\"81.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"126.0\" x2=\"81.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"114.0\" x2=\"126.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"126.0\" x2=\"126.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"114.0\" x2=\"171.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"126.0\" x2=\"171.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"114.0\" x2=\"216.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"126.0\" x2=\"216.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"114.0\" x2=\"261.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"126.0\" x2=\"261.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"114.0\" x2=\"306.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"126.0\" x2=\"306.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"114.0\" x2=\"351.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"126.0\" x2=\"351.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"114.0\" x2=\"396.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"126.0\" x2=\"396.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"159.0\" x2=\"81.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"171.0\" x2=\"81.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"159.0\" x2=\"126.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"171.0\" x2=\"126.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"159.0\" x2=\"171.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"171.0\" x2=\"171.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"159.0\" x2=\"216.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"171.0\" x2=\"216.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"159.0\" x2=\"261.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"171.0\" x2=\"261.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"159.0\" x2=\"306.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"171.0\" x2=\"306.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"159.0\" x2=\"351.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"171.0\" x2=\"351.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"159.0\" x2=\"396.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"171.0\" x2=\"396.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"204.0\" x2=\"81.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"216.0\" x2=\"81.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"204.0\" x2=\"126.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"216.0\" x2=\"126.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"204.0\" x2=\"171.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"216.0\" x2=\"171.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"204.0\" x2=\"216.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"216.0\" x2=\"216.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"204.0\" x2=\"261.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"216.0\" x2=\"261.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"204.0\" x2=\"306.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"216.0\" x2=\"306.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"204.0\" x2=\"351.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"216.0\" x2=\"351.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"204.0\" x2=\"396.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"216.0\" x2=\"396.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"430.0\" y2=\"40.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"250.0\" x2=\"430.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"40.0\" y2=\"120.0\" stroke=\"#555\" stroke-width=\"4\"/><line x1=\"40.0\" y1=\"175.0\" x2=\"40.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"55\" rx=\"4\" fill=\"#fff\" stroke=\"#555\" stroke-width=\"2\"/><text x=\"12\" y=\"153\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">R</text><line x1=\"300.0\" y1=\"34.0\" x2=\"300.0\" y2=\"256.0\" stroke=\"#e07b2a\" stroke-width=\"10\"/><line x1=\"310.0\" y1=\"145.0\" x2=\"368.8\" y2=\"145.0\" stroke=\"#2f8f57\" stroke-width=\"5\"/><polygon points=\"380.0,145.0 365.6,152.0 365.6,138.0\" fill=\"#2f8f57\"/><text x=\"362\" y=\"132\" font-size=\"20\" fill=\"#2f8f57\" text-anchor=\"middle\">v</text>",
-        "viewBox": "-5 5 460 270"
+       "g": {
+        "v": {
+         "p": 0.45,
+         "u": 1,
+         "A": 0,
+         "i": 1,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 0,
+         "F": 0,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 0.45,
+         "u": 1,
+         "A": 1,
+         "i": 0,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 0,
+         "F": 0,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 2.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 0.9,
+         "u": 1,
+         "A": 1,
+         "i": 0,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 0,
+         "F": 0,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 4
        }
       }
      ]
@@ -108,30 +612,95 @@
       "電阻 2 歐姆，電流就是 0.5 安培。"
      ],
      "fig": {
-      "d": {
-       "kind": "derive",
-       "steps": [
-        {
-         "l": "\\frac{d\\Phi}{dt}",
-         "r": "B L\\frac{dx}{dt}=BLv",
-         "note": "Φ = B × L × x"
-        }
-       ]
+      "g": {
+       "v": {
+        "p": 0.35,
+        "u": 1,
+        "A": 1,
+        "i": 0,
+        "l": 1,
+        "E": 0,
+        "q": 0,
+        "j": 0,
+        "F": 0,
+        "H": 0,
+        "B": 0,
+        "W": 0,
+        "V": 0,
+        "Z": 0,
+        "Y": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
       {
-       "d": {
-        "+steps": [
-         {
-          "r": "0.5\\times0.4\\times5=1\\ \\text{V}"
-         }
-        ]
+       "g": {
+        "v": {
+         "p": 0.9,
+         "u": 1,
+         "A": 1,
+         "i": 0,
+         "l": 1,
+         "E": 1,
+         "q": 0,
+         "j": 0,
+         "F": 0,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "p": 1.6,
+         "u": 2,
+         "A": 1,
+         "i": 1,
+         "l": 1,
+         "E": 2,
+         "q": 0,
+         "j": 0,
+         "F": 0,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 1.95,
+         "u": 3,
+         "A": 1,
+         "i": 1,
+         "l": 0,
+         "E": 3,
+         "q": 0,
+         "j": 0,
+         "F": 0,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 4
+       }
+      }
      ],
      "calc": [
       [
@@ -153,21 +722,93 @@
       "所以磁力一定往左，擋住你，電流在棒子裡就是往上。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<line x1=\"69.0\" y1=\"69.0\" x2=\"81.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"81.0\" x2=\"81.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"69.0\" x2=\"126.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"81.0\" x2=\"126.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"69.0\" x2=\"171.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"81.0\" x2=\"171.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"69.0\" x2=\"216.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"81.0\" x2=\"216.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"69.0\" x2=\"261.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"81.0\" x2=\"261.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"69.0\" x2=\"306.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"81.0\" x2=\"306.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"69.0\" x2=\"351.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"81.0\" x2=\"351.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"69.0\" x2=\"396.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"81.0\" x2=\"396.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"114.0\" x2=\"81.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"126.0\" x2=\"81.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"114.0\" x2=\"126.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"126.0\" x2=\"126.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"114.0\" x2=\"171.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"126.0\" x2=\"171.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"114.0\" x2=\"216.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"126.0\" x2=\"216.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"114.0\" x2=\"261.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"126.0\" x2=\"261.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"114.0\" x2=\"306.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"126.0\" x2=\"306.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"114.0\" x2=\"351.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"126.0\" x2=\"351.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"114.0\" x2=\"396.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"126.0\" x2=\"396.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"159.0\" x2=\"81.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"171.0\" x2=\"81.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"159.0\" x2=\"126.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"171.0\" x2=\"126.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"159.0\" x2=\"171.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"171.0\" x2=\"171.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"159.0\" x2=\"216.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"171.0\" x2=\"216.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"159.0\" x2=\"261.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"171.0\" x2=\"261.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"159.0\" x2=\"306.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"171.0\" x2=\"306.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"159.0\" x2=\"351.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"171.0\" x2=\"351.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"159.0\" x2=\"396.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"171.0\" x2=\"396.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"204.0\" x2=\"81.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"216.0\" x2=\"81.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"204.0\" x2=\"126.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"216.0\" x2=\"126.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"204.0\" x2=\"171.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"216.0\" x2=\"171.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"204.0\" x2=\"216.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"216.0\" x2=\"216.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"204.0\" x2=\"261.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"216.0\" x2=\"261.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"204.0\" x2=\"306.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"216.0\" x2=\"306.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"204.0\" x2=\"351.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"216.0\" x2=\"351.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"204.0\" x2=\"396.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"216.0\" x2=\"396.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"430.0\" y2=\"40.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"250.0\" x2=\"430.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"40.0\" y2=\"120.0\" stroke=\"#555\" stroke-width=\"4\"/><line x1=\"40.0\" y1=\"175.0\" x2=\"40.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"55\" rx=\"4\" fill=\"#fff\" stroke=\"#555\" stroke-width=\"2\"/><text x=\"12\" y=\"153\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">R</text><line x1=\"220.0\" y1=\"34.0\" x2=\"220.0\" y2=\"256.0\" stroke=\"#e07b2a\" stroke-width=\"10\"/><line x1=\"230.0\" y1=\"145.0\" x2=\"288.8\" y2=\"145.0\" stroke=\"#2f8f57\" stroke-width=\"5\"/><polygon points=\"300.0,145.0 285.6,152.0 285.6,138.0\" fill=\"#2f8f57\"/><text x=\"282\" y=\"132\" font-size=\"20\" fill=\"#2f8f57\" text-anchor=\"middle\">v</text>",
-       "viewBox": "-5 5 460 270"
+      "g": {
+       "v": {
+        "p": 2.2,
+        "u": 3,
+        "A": 0.4,
+        "i": 0,
+        "l": 0,
+        "E": 0,
+        "q": 1,
+        "j": 0,
+        "F": 0,
+        "H": 0,
+        "B": 0,
+        "W": 0,
+        "V": 0,
+        "Z": 0,
+        "Y": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<line x1=\"69.0\" y1=\"69.0\" x2=\"81.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"81.0\" x2=\"81.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"69.0\" x2=\"126.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"81.0\" x2=\"126.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"69.0\" x2=\"171.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"81.0\" x2=\"171.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"69.0\" x2=\"216.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"81.0\" x2=\"216.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"69.0\" x2=\"261.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"81.0\" x2=\"261.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"69.0\" x2=\"306.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"81.0\" x2=\"306.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"69.0\" x2=\"351.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"81.0\" x2=\"351.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"69.0\" x2=\"396.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"81.0\" x2=\"396.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"114.0\" x2=\"81.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"126.0\" x2=\"81.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"114.0\" x2=\"126.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"126.0\" x2=\"126.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"114.0\" x2=\"171.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"126.0\" x2=\"171.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"114.0\" x2=\"216.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"126.0\" x2=\"216.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"114.0\" x2=\"261.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"126.0\" x2=\"261.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"114.0\" x2=\"306.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"126.0\" x2=\"306.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"114.0\" x2=\"351.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"126.0\" x2=\"351.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"114.0\" x2=\"396.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"126.0\" x2=\"396.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"159.0\" x2=\"81.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"171.0\" x2=\"81.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"159.0\" x2=\"126.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"171.0\" x2=\"126.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"159.0\" x2=\"171.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"171.0\" x2=\"171.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"159.0\" x2=\"216.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"171.0\" x2=\"216.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"159.0\" x2=\"261.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"171.0\" x2=\"261.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"159.0\" x2=\"306.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"171.0\" x2=\"306.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"159.0\" x2=\"351.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"171.0\" x2=\"351.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"159.0\" x2=\"396.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"171.0\" x2=\"396.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"204.0\" x2=\"81.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"216.0\" x2=\"81.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"204.0\" x2=\"126.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"216.0\" x2=\"126.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"204.0\" x2=\"171.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"216.0\" x2=\"171.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"204.0\" x2=\"216.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"216.0\" x2=\"216.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"204.0\" x2=\"261.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"216.0\" x2=\"261.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"204.0\" x2=\"306.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"216.0\" x2=\"306.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"204.0\" x2=\"351.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"216.0\" x2=\"351.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"204.0\" x2=\"396.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"216.0\" x2=\"396.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"430.0\" y2=\"40.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"250.0\" x2=\"430.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"40.0\" y2=\"120.0\" stroke=\"#555\" stroke-width=\"4\"/><line x1=\"40.0\" y1=\"175.0\" x2=\"40.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"55\" rx=\"4\" fill=\"#fff\" stroke=\"#555\" stroke-width=\"2\"/><text x=\"12\" y=\"153\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">R</text><line x1=\"220.0\" y1=\"34.0\" x2=\"220.0\" y2=\"256.0\" stroke=\"#e07b2a\" stroke-width=\"10\"/><line x1=\"230.0\" y1=\"145.0\" x2=\"288.8\" y2=\"145.0\" stroke=\"#2f8f57\" stroke-width=\"5\"/><polygon points=\"300.0,145.0 285.6,152.0 285.6,138.0\" fill=\"#2f8f57\"/><text x=\"282\" y=\"132\" font-size=\"20\" fill=\"#2f8f57\" text-anchor=\"middle\">v</text><line x1=\"203.0\" y1=\"190.0\" x2=\"203.0\" y2=\"104.8\" stroke=\"#d64545\" stroke-width=\"4\"/><polygon points=\"203.0,95.0 209.1,107.6 196.9,107.6\" fill=\"#d64545\"/><text x=\"186\" y=\"105\" font-size=\"20\" fill=\"#d64545\" text-anchor=\"middle\">I</text><line x1=\"180.0\" y1=\"28.0\" x2=\"99.8\" y2=\"28.0\" stroke=\"#d64545\" stroke-width=\"4\"/><polygon points=\"90.0,28.0 102.6,21.9 102.6,34.1\" fill=\"#d64545\"/><line x1=\"210.0\" y1=\"215.0\" x2=\"141.2\" y2=\"215.0\" stroke=\"#7a4fc0\" stroke-width=\"5\"/><polygon points=\"130.0,215.0 144.4,208.0 144.4,222.0\" fill=\"#7a4fc0\"/><text x=\"150\" y=\"238\" font-size=\"18\" fill=\"#7a4fc0\" text-anchor=\"middle\">磁力</text>",
-        "viewBox": "-5 5 460 270"
+       "g": {
+        "v": {
+         "p": 2.35,
+         "u": 3,
+         "A": 0.4,
+         "i": 0,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": -1,
+         "F": 0.5,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 2.98,
+         "u": -1,
+         "A": 0.4,
+         "i": 1,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": -1,
+         "F": 1.6,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 3.5,
+         "u": 1,
+         "A": 0.4,
+         "i": 1,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 1,
+         "F": -1,
+         "H": 1,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 5
        }
       }
      ]
@@ -181,29 +822,95 @@
       "反抗不是規定出來的，是能量要對得起來。"
      ],
      "fig": {
-      "t": {
-       "kind": "table",
-       "head": [
-        "",
-        "每秒多少焦耳"
-       ],
-       "rows": [
-        [
-         "你拉棒子：0.1 N × 5 m/s",
-         "0.5"
-        ],
-        [
-         "電阻發熱：0.5² × 2",
-         "0.5"
-        ]
-       ]
+      "g": {
+       "v": {
+        "p": 3.8,
+        "u": 2,
+        "A": 0.4,
+        "i": 1,
+        "l": 0,
+        "E": 0,
+        "q": 0,
+        "j": 1,
+        "F": -1,
+        "H": 1,
+        "B": 0,
+        "W": 1,
+        "V": 0,
+        "Z": 0,
+        "Y": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 4.6,
+         "u": 3.4,
+         "A": 0.4,
+         "i": 1,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 1,
+         "F": -1,
+         "H": 1,
+         "B": 0,
+         "W": 0,
+         "V": 1,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 4.95,
+         "u": 4.1,
+         "A": 0.4,
+         "i": 1,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 1,
+         "F": -1,
+         "H": 1,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 1,
+         "Y": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 5.7,
+         "u": 5.4,
+         "A": 0.4,
+         "i": 1,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 1,
+         "F": -1,
+         "H": 1,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      }
      ],
      "calc": [
       [
@@ -227,15 +934,51 @@
       "同一根棒子，現在改成每秒 10 公尺去拉。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<line x1=\"69.0\" y1=\"69.0\" x2=\"81.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"81.0\" x2=\"81.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"69.0\" x2=\"126.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"81.0\" x2=\"126.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"69.0\" x2=\"171.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"81.0\" x2=\"171.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"69.0\" x2=\"216.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"81.0\" x2=\"216.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"69.0\" x2=\"261.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"81.0\" x2=\"261.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"69.0\" x2=\"306.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"81.0\" x2=\"306.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"69.0\" x2=\"351.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"81.0\" x2=\"351.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"69.0\" x2=\"396.0\" y2=\"81.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"81.0\" x2=\"396.0\" y2=\"69.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"114.0\" x2=\"81.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"126.0\" x2=\"81.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"114.0\" x2=\"126.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"126.0\" x2=\"126.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"114.0\" x2=\"171.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"126.0\" x2=\"171.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"114.0\" x2=\"216.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"126.0\" x2=\"216.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"114.0\" x2=\"261.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"126.0\" x2=\"261.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"114.0\" x2=\"306.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"126.0\" x2=\"306.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"114.0\" x2=\"351.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"126.0\" x2=\"351.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"114.0\" x2=\"396.0\" y2=\"126.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"126.0\" x2=\"396.0\" y2=\"114.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"159.0\" x2=\"81.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"171.0\" x2=\"81.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"159.0\" x2=\"126.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"171.0\" x2=\"126.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"159.0\" x2=\"171.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"171.0\" x2=\"171.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"159.0\" x2=\"216.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"171.0\" x2=\"216.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"159.0\" x2=\"261.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"171.0\" x2=\"261.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"159.0\" x2=\"306.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"171.0\" x2=\"306.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"159.0\" x2=\"351.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"171.0\" x2=\"351.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"159.0\" x2=\"396.0\" y2=\"171.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"171.0\" x2=\"396.0\" y2=\"159.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"204.0\" x2=\"81.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"69.0\" y1=\"216.0\" x2=\"81.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"204.0\" x2=\"126.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"114.0\" y1=\"216.0\" x2=\"126.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"204.0\" x2=\"171.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"159.0\" y1=\"216.0\" x2=\"171.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"204.0\" x2=\"216.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"204.0\" y1=\"216.0\" x2=\"216.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"204.0\" x2=\"261.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"249.0\" y1=\"216.0\" x2=\"261.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"204.0\" x2=\"306.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"294.0\" y1=\"216.0\" x2=\"306.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"204.0\" x2=\"351.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"339.0\" y1=\"216.0\" x2=\"351.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"204.0\" x2=\"396.0\" y2=\"216.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"384.0\" y1=\"216.0\" x2=\"396.0\" y2=\"204.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"430.0\" y2=\"40.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"250.0\" x2=\"430.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"5\"/><line x1=\"40.0\" y1=\"40.0\" x2=\"40.0\" y2=\"120.0\" stroke=\"#555\" stroke-width=\"4\"/><line x1=\"40.0\" y1=\"175.0\" x2=\"40.0\" y2=\"250.0\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"55\" rx=\"4\" fill=\"#fff\" stroke=\"#555\" stroke-width=\"2\"/><text x=\"12\" y=\"153\" font-size=\"20\" fill=\"#333\" text-anchor=\"middle\">R</text><line x1=\"300.0\" y1=\"34.0\" x2=\"300.0\" y2=\"256.0\" stroke=\"#e07b2a\" stroke-width=\"10\"/><line x1=\"310.0\" y1=\"145.0\" x2=\"368.8\" y2=\"145.0\" stroke=\"#2f8f57\" stroke-width=\"5\"/><polygon points=\"380.0,145.0 365.6,152.0 365.6,138.0\" fill=\"#2f8f57\"/><text x=\"362\" y=\"132\" font-size=\"20\" fill=\"#2f8f57\" text-anchor=\"middle\">v</text><line x1=\"283.0\" y1=\"190.0\" x2=\"283.0\" y2=\"104.8\" stroke=\"#d64545\" stroke-width=\"4\"/><polygon points=\"283.0,95.0 289.1,107.6 276.9,107.6\" fill=\"#d64545\"/><text x=\"266\" y=\"105\" font-size=\"20\" fill=\"#d64545\" text-anchor=\"middle\">I</text><line x1=\"180.0\" y1=\"28.0\" x2=\"99.8\" y2=\"28.0\" stroke=\"#d64545\" stroke-width=\"4\"/><polygon points=\"90.0,28.0 102.6,21.9 102.6,34.1\" fill=\"#d64545\"/><line x1=\"290.0\" y1=\"215.0\" x2=\"221.2\" y2=\"215.0\" stroke=\"#7a4fc0\" stroke-width=\"5\"/><polygon points=\"210.0,215.0 224.4,208.0 224.4,222.0\" fill=\"#7a4fc0\"/><text x=\"230\" y=\"238\" font-size=\"18\" fill=\"#7a4fc0\" text-anchor=\"middle\">磁力</text>",
-       "viewBox": "-5 5 460 270"
+      "g": {
+       "v": {
+        "p": 5.98,
+        "u": 4,
+        "A": 0.4,
+        "i": 1,
+        "l": 0,
+        "E": 0,
+        "q": 0,
+        "j": -1,
+        "F": 1.5,
+        "H": 0,
+        "B": 1,
+        "W": 0,
+        "V": 0,
+        "Z": 0,
+        "Y": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 7.9,
+         "u": 8,
+         "A": 0.4,
+         "i": 1,
+         "l": 0,
+         "E": 0,
+         "q": 0,
+         "j": 0,
+         "F": 0,
+         "H": 0,
+         "B": 0,
+         "W": 0,
+         "V": 0,
+         "Z": 0,
+         "Y": 1
+        },
+        "sec": 5
+       }
+      }
      ],
      "calc": [
       [
@@ -297,26 +1040,484 @@
       "很多人會選整個在裡面，因為那時候磁場最多。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"170\" y=\"40\" width=\"240\" height=\"190\" rx=\"2\" fill=\"#eef3fb\" stroke=\"#b7c6dd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"59.0\" x2=\"201.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"71.0\" x2=\"201.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"59.0\" x2=\"246.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"71.0\" x2=\"246.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"59.0\" x2=\"291.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"71.0\" x2=\"291.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"59.0\" x2=\"336.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"71.0\" x2=\"336.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"59.0\" x2=\"381.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"71.0\" x2=\"381.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"104.0\" x2=\"201.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"116.0\" x2=\"201.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"104.0\" x2=\"246.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"116.0\" x2=\"246.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"104.0\" x2=\"291.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"116.0\" x2=\"291.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"104.0\" x2=\"336.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"116.0\" x2=\"336.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"104.0\" x2=\"381.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"116.0\" x2=\"381.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"149.0\" x2=\"201.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"161.0\" x2=\"201.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"149.0\" x2=\"246.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"161.0\" x2=\"246.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"149.0\" x2=\"291.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"161.0\" x2=\"291.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"149.0\" x2=\"336.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"161.0\" x2=\"336.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"149.0\" x2=\"381.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"161.0\" x2=\"381.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"194.0\" x2=\"201.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"206.0\" x2=\"201.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"194.0\" x2=\"246.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"206.0\" x2=\"246.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"194.0\" x2=\"291.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"206.0\" x2=\"291.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"194.0\" x2=\"336.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"206.0\" x2=\"336.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"194.0\" x2=\"381.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"206.0\" x2=\"381.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><rect x=\"40\" y=\"95\" width=\"80\" height=\"80\" rx=\"2\" fill=\"none\" stroke=\"#e07b2a\" stroke-width=\"6\"/><line x1=\"130.0\" y1=\"135.0\" x2=\"165.2\" y2=\"135.0\" stroke=\"#2f8f57\" stroke-width=\"4\"/><polygon points=\"175.0,135.0 162.4,141.1 162.4,128.9\" fill=\"#2f8f57\"/><text x=\"290\" y=\"255\" font-size=\"18\" fill=\"#5a6f8f\" text-anchor=\"middle\">磁場往紙裡面</text>",
-       "viewBox": "20 20 560 250"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        12
+       ],
+       "y": [
+        0,
+        6.4
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           3.2,
+           3.65
+          ],
+          [
+           8,
+           3.65
+          ],
+          [
+           8,
+           6.1
+          ],
+          [
+           3.2,
+           6.1
+          ]
+         ],
+         "color": "藍",
+         "op": "K"
+        },
+        {
+         "pts": [
+          [
+           4,
+           0.15
+          ],
+          [
+           7.2,
+           0.15
+          ],
+          [
+           7.2,
+           3.1
+          ],
+          [
+           4,
+           3.1
+          ]
+         ],
+         "color": "黃",
+         "op": "h"
+        },
+        {
+         "pts": [
+          [
+           2.4,
+           0.15
+          ],
+          [
+           4,
+           0.15
+          ],
+          [
+           4,
+           3.1
+          ],
+          [
+           2.4,
+           3.1
+          ]
+         ],
+         "color": "紅",
+         "op": "r"
+        },
+        {
+         "pts": [
+          [
+           7.2,
+           0.15
+          ],
+          [
+           8.8,
+           0.15
+          ],
+          [
+           8.8,
+           3.1
+          ],
+          [
+           7.2,
+           3.1
+          ]
+         ],
+         "color": "紫",
+         "op": "r"
+        }
+       ],
+       "curves": [
+        {
+         "x": "3.6+0.8*(floor(t/2)%6)+(.13*(2.4*(t%1)-1))",
+         "y": "3.85+0.65*floor(floor(t/2)/6)+(.13*(2.4*(t%1)-1))*(1-2*(floor(t)%2))/(t%1<.85)",
+         "t": [
+          0,
+          48
+         ],
+         "color": "#9aa3c7",
+         "w": 4,
+         "op": "K"
+        },
+        {
+         "x": "(.4+9.5*(p%1))+min(1.6,max(0,t))-min(1.6,max(0,t-3.2))",
+         "y": "4+min(1.6,max(0,t-1.6))-min(1.6,max(0,t-4.8))",
+         "t": [
+          0,
+          6.4
+         ],
+         "color": "#b8722d",
+         "w": 12,
+         "op": "1-G"
+        },
+        {
+         "x": "2.4+min(1.6,max(0,t))-min(1.6,max(0,t-3.2))",
+         "y": "4+min(1.6,max(0,t-1.6))-min(1.6,max(0,t-4.8))",
+         "t": [
+          0,
+          6.4
+         ],
+         "color": "灰",
+         "w": 6,
+         "op": "G"
+        },
+        {
+         "x": "4.8+min(1.6,max(0,t))-min(1.6,max(0,t-3.2))",
+         "y": "4+min(1.6,max(0,t-1.6))-min(1.6,max(0,t-4.8))",
+         "t": [
+          0,
+          6.4
+         ],
+         "color": "灰",
+         "w": 6,
+         "op": "G"
+        },
+        {
+         "x": "7.2+min(1.6,max(0,t))-min(1.6,max(0,t-3.2))",
+         "y": "4+min(1.6,max(0,t-1.6))-min(1.6,max(0,t-4.8))",
+         "t": [
+          0,
+          6.4
+         ],
+         "color": "灰",
+         "w": 6,
+         "op": "G"
+        },
+        {
+         "x": "(.4+9.5*(p%1))+min(1.6,((floor(t)/8+.4*(max(0,min((.4+9.5*(p%1))+1.6,8)-max((.4+9.5*(p%1)),3.2))/1.6)+9)%1*6.4))-min(1.6,max(0,((floor(t)/8+.4*(max(0,min((.4+9.5*(p%1))+1.6,8)-max((.4+9.5*(p%1)),3.2))/1.6)+9)%1*6.4)-3.2))",
+         "y": "4+min(1.6,max(0,((floor(t)/8+.4*(max(0,min((.4+9.5*(p%1))+1.6,8)-max((.4+9.5*(p%1)),3.2))/1.6)+9)%1*6.4)-1.6))-min(1.6,max(0,((floor(t)/8+.4*(max(0,min((.4+9.5*(p%1))+1.6,8)-max((.4+9.5*(p%1)),3.2))/1.6)+9)%1*6.4)-4.8))/(t%1<.85)",
+         "t": [
+          0,
+          8
+         ],
+         "color": "橘",
+         "w": 19,
+         "op": "min(c,1-G)"
+        },
+        {
+         "x": "t+.8",
+         "y": "1.75+(max(0,min(t+1.6,8)-max(t,3.2))/1.6)",
+         "t": [
+          0.4,
+          "max(.41,(.4+9.5*(p%1)))"
+         ],
+         "color": "藍",
+         "w": 7,
+         "op": "g"
+        },
+        {
+         "x": "t+.8",
+         "y": "0.75+.42*((t>1.6)*(t<3.2)-(t>6.4)*(t<8))",
+         "t": [
+          0.4,
+          "max(.41,(.4+9.5*(p%1)))"
+         ],
+         "color": "橘",
+         "w": 7,
+         "op": "f"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          1,
+          1.75
+         ],
+         "to": [
+          11,
+          1.75
+         ],
+         "color": "灰",
+         "w": 2,
+         "op": "g"
+        },
+        {
+         "from": [
+          1,
+          0.75
+         ],
+         "to": [
+          11,
+          0.75
+         ],
+         "color": "灰",
+         "w": 2,
+         "op": "f"
+        },
+        {
+         "from": [
+          "(.4+9.5*(p%1))+.8",
+          3.9
+         ],
+         "to": [
+          "(.4+9.5*(p%1))+.8",
+          "1.75+(max(0,min((.4+9.5*(p%1))+1.6,8)-max((.4+9.5*(p%1)),3.2))/1.6)"
+         ],
+         "color": "藍",
+         "w": 3,
+         "dash": true,
+         "op": "g"
+        },
+        {
+         "from": [
+          9.5,
+          5.9
+         ],
+         "to": [
+          11.5,
+          5.9
+         ],
+         "color": "灰",
+         "w": 7,
+         "arrow": true,
+         "op": "v"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          9.9,
+          5.2
+         ],
+         "t": "磁場往紙裡",
+         "color": "藍",
+         "size": 24,
+         "op": "n"
+        },
+        {
+         "at": [
+          3.2,
+          4.65
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 44,
+         "op": "G"
+        },
+        {
+         "at": [
+          5.6,
+          4.65
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 44,
+         "op": "G"
+        },
+        {
+         "at": [
+          8,
+          4.65
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 44,
+         "op": "G"
+        },
+        {
+         "at": [
+          1.2,
+          2.1
+         ],
+         "t": "磁通量",
+         "color": "藍",
+         "size": 24,
+         "op": "g"
+        },
+        {
+         "at": [
+          1.2,
+          1.1
+         ],
+         "t": "電動勢",
+         "color": "橘",
+         "size": 24,
+         "op": "f"
+        },
+        {
+         "at": [
+          3,
+          3.37
+         ],
+         "t": "0.02 ÷ 0.5 ＝ 0.04",
+         "color": "橘",
+         "size": 20,
+         "op": "k"
+        },
+        {
+         "at": [
+          5.6,
+          2.35
+         ],
+         "t": "平的，電是 0",
+         "color": "黑",
+         "size": 22,
+         "op": "h"
+        },
+        {
+         "at": [
+          "(.4+9.5*(p%1))+.8",
+          4.8
+         ],
+         "t": "•",
+         "color": "綠",
+         "size": 90,
+         "op": "o"
+        },
+        {
+         "at": [
+          "(.4+9.5*(p%1))+.8",
+          4.75
+         ],
+         "t": "×",
+         "color": "綠",
+         "size": 60,
+         "op": "m"
+        },
+        {
+         "at": [
+          1.4,
+          6.05
+         ],
+         "t": "① 原本往哪",
+         "color": "黑",
+         "size": 24,
+         "op": "Y"
+        },
+        {
+         "at": [
+          1.4,
+          5.4
+         ],
+         "t": "② 變多變少",
+         "color": "黑",
+         "size": 24,
+         "op": "Y-1"
+        },
+        {
+         "at": [
+          1.4,
+          2.9
+         ],
+         "t": "③ 右手一比",
+         "color": "黑",
+         "size": 24,
+         "op": "Y-2"
+        },
+        {
+         "at": [
+          2.8,
+          3.37
+         ],
+         "t": "逆時針",
+         "color": "紅",
+         "size": 22,
+         "op": "z"
+        },
+        {
+         "at": [
+          7.4,
+          3.37
+         ],
+         "t": "順時針",
+         "color": "紫",
+         "size": 22,
+         "op": "z-1"
+        },
+        {
+         "at": [
+          10,
+          4.5
+         ],
+         "t": "磁場慢慢關小",
+         "color": "紅",
+         "size": 26,
+         "op": "1-K"
+        }
+       ],
+       "v": {
+        "p": 0.95,
+        "K": 1,
+        "G": 0,
+        "c": 1,
+        "g": 0,
+        "f": 0,
+        "h": 0,
+        "r": 0,
+        "k": 0,
+        "n": 0,
+        "o": 0,
+        "m": 0,
+        "z": 0,
+        "v": 1,
+        "Y": 0
+       },
+       "start": {
+        "p": 0,
+        "c": 1
+       },
+       "sec": 6
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<rect x=\"170\" y=\"40\" width=\"240\" height=\"190\" rx=\"2\" fill=\"#eef3fb\" stroke=\"#b7c6dd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"59.0\" x2=\"201.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"71.0\" x2=\"201.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"59.0\" x2=\"246.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"71.0\" x2=\"246.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"59.0\" x2=\"291.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"71.0\" x2=\"291.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"59.0\" x2=\"336.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"71.0\" x2=\"336.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"59.0\" x2=\"381.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"71.0\" x2=\"381.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"104.0\" x2=\"201.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"116.0\" x2=\"201.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"104.0\" x2=\"246.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"116.0\" x2=\"246.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"104.0\" x2=\"291.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"116.0\" x2=\"291.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"104.0\" x2=\"336.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"116.0\" x2=\"336.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"104.0\" x2=\"381.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"116.0\" x2=\"381.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"149.0\" x2=\"201.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"161.0\" x2=\"201.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"149.0\" x2=\"246.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"161.0\" x2=\"246.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"149.0\" x2=\"291.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"161.0\" x2=\"291.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"149.0\" x2=\"336.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"161.0\" x2=\"336.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"149.0\" x2=\"381.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"161.0\" x2=\"381.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"194.0\" x2=\"201.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"206.0\" x2=\"201.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"194.0\" x2=\"246.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"206.0\" x2=\"246.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"194.0\" x2=\"291.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"206.0\" x2=\"291.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"194.0\" x2=\"336.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"206.0\" x2=\"336.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"194.0\" x2=\"381.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"206.0\" x2=\"381.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><rect x=\"130\" y=\"95\" width=\"80\" height=\"80\" rx=\"2\" fill=\"none\" stroke=\"#e07b2a\" stroke-width=\"6\"/><line x1=\"220.0\" y1=\"135.0\" x2=\"255.2\" y2=\"135.0\" stroke=\"#2f8f57\" stroke-width=\"4\"/><polygon points=\"265.0,135.0 252.4,141.1 252.4,128.9\" fill=\"#2f8f57\"/><text x=\"290\" y=\"255\" font-size=\"18\" fill=\"#5a6f8f\" text-anchor=\"middle\">磁場往紙裡面</text>",
-        "viewBox": "20 20 560 250"
+       "g": {
+        "v": {
+         "p": 0.95,
+         "K": 1,
+         "G": 1,
+         "c": 1,
+         "g": 0,
+         "f": 0,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 0,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 3
        }
       },
       {
-       "s": {
-        "kind": "svg",
-        "src": "<rect x=\"170\" y=\"40\" width=\"240\" height=\"190\" rx=\"2\" fill=\"#eef3fb\" stroke=\"#b7c6dd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"59.0\" x2=\"201.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"71.0\" x2=\"201.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"59.0\" x2=\"246.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"71.0\" x2=\"246.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"59.0\" x2=\"291.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"71.0\" x2=\"291.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"59.0\" x2=\"336.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"71.0\" x2=\"336.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"59.0\" x2=\"381.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"71.0\" x2=\"381.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"104.0\" x2=\"201.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"116.0\" x2=\"201.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"104.0\" x2=\"246.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"116.0\" x2=\"246.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"104.0\" x2=\"291.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"116.0\" x2=\"291.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"104.0\" x2=\"336.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"116.0\" x2=\"336.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"104.0\" x2=\"381.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"116.0\" x2=\"381.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"149.0\" x2=\"201.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"161.0\" x2=\"201.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"149.0\" x2=\"246.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"161.0\" x2=\"246.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"149.0\" x2=\"291.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"161.0\" x2=\"291.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"149.0\" x2=\"336.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"161.0\" x2=\"336.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"149.0\" x2=\"381.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"161.0\" x2=\"381.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"194.0\" x2=\"201.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"206.0\" x2=\"201.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"194.0\" x2=\"246.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"206.0\" x2=\"246.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"194.0\" x2=\"291.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"206.0\" x2=\"291.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"194.0\" x2=\"336.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"206.0\" x2=\"336.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"194.0\" x2=\"381.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"206.0\" x2=\"381.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><rect x=\"250\" y=\"95\" width=\"80\" height=\"80\" rx=\"2\" fill=\"none\" stroke=\"#e07b2a\" stroke-width=\"6\"/><line x1=\"340.0\" y1=\"135.0\" x2=\"375.2\" y2=\"135.0\" stroke=\"#2f8f57\" stroke-width=\"4\"/><polygon points=\"385.0,135.0 372.4,141.1 372.4,128.9\" fill=\"#2f8f57\"/><text x=\"290\" y=\"255\" font-size=\"18\" fill=\"#5a6f8f\" text-anchor=\"middle\">磁場往紙裡面</text>",
-        "viewBox": "20 20 560 250"
+       "g": {
+        "v": {
+         "p": 1.46,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 0,
+         "f": 0,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 0,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 3
        }
       }
      ]
@@ -330,33 +1531,95 @@
       "斜的才有電，斜率是多少，電動勢就是多少，半秒變 0.02，就是 0.04 伏特。"
      ],
      "fig": {
-      "p": {
-       "kind": "plot",
-       "x": [
-        0,
-        2.2
-       ],
-       "y": [
-        0,
-        25
-       ],
-       "curves": [
-        {
-         "id": "f",
-         "f": "20*(abs(x)-abs(x-0.5)-abs(x-1.5)+abs(x-2))",
-         "label": "磁通量",
-         "color": "藍"
-        }
-       ],
-       "xlabel": "秒",
-       "ylabel": "毫韋伯"
+      "g": {
+       "v": {
+        "p": 1.5,
+        "K": 1,
+        "G": 0,
+        "c": 1,
+        "g": 1,
+        "f": 0,
+        "h": 0,
+        "r": 0,
+        "k": 0,
+        "n": 0,
+        "o": 0,
+        "m": 0,
+        "z": 0,
+        "v": 0,
+        "Y": 0
+       },
+       "sec": 2.5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 1.99,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 0,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 0,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 2.46,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 0,
+         "h": 1,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 0,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 2.96,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 1,
+         "h": 0,
+         "r": 1,
+         "k": 1,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 0,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 6
+       }
+      }
      ],
      "calc": [
       [
@@ -385,20 +1648,71 @@
       "第三，右手大拇指比向自己，四指彎的方向就是電流，逆時針。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"170\" y=\"40\" width=\"240\" height=\"190\" rx=\"2\" fill=\"#eef3fb\" stroke=\"#b7c6dd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"59.0\" x2=\"201.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"71.0\" x2=\"201.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"59.0\" x2=\"246.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"71.0\" x2=\"246.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"59.0\" x2=\"291.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"71.0\" x2=\"291.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"59.0\" x2=\"336.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"71.0\" x2=\"336.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"59.0\" x2=\"381.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"71.0\" x2=\"381.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"104.0\" x2=\"201.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"116.0\" x2=\"201.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"104.0\" x2=\"246.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"116.0\" x2=\"246.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"104.0\" x2=\"291.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"116.0\" x2=\"291.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"104.0\" x2=\"336.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"116.0\" x2=\"336.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"104.0\" x2=\"381.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"116.0\" x2=\"381.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"149.0\" x2=\"201.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"161.0\" x2=\"201.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"149.0\" x2=\"246.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"161.0\" x2=\"246.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"149.0\" x2=\"291.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"161.0\" x2=\"291.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"149.0\" x2=\"336.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"161.0\" x2=\"336.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"149.0\" x2=\"381.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"161.0\" x2=\"381.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"194.0\" x2=\"201.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"206.0\" x2=\"201.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"194.0\" x2=\"246.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"206.0\" x2=\"246.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"194.0\" x2=\"291.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"206.0\" x2=\"291.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"194.0\" x2=\"336.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"206.0\" x2=\"336.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"194.0\" x2=\"381.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"206.0\" x2=\"381.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><rect x=\"130\" y=\"95\" width=\"80\" height=\"80\" rx=\"2\" fill=\"none\" stroke=\"#e07b2a\" stroke-width=\"6\"/><line x1=\"220.0\" y1=\"135.0\" x2=\"255.2\" y2=\"135.0\" stroke=\"#2f8f57\" stroke-width=\"4\"/><polygon points=\"265.0,135.0 252.4,141.1 252.4,128.9\" fill=\"#2f8f57\"/><text x=\"290\" y=\"255\" font-size=\"18\" fill=\"#5a6f8f\" text-anchor=\"middle\">磁場往紙裡面</text>",
-       "viewBox": "20 20 560 250"
+      "g": {
+       "v": {
+        "p": 3.13,
+        "K": 1,
+        "G": 0,
+        "c": 1,
+        "g": 1,
+        "f": 0,
+        "h": 0,
+        "r": 0,
+        "k": 0,
+        "n": 1,
+        "o": 0,
+        "m": 0,
+        "z": 0,
+        "v": 0,
+        "Y": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<rect x=\"170\" y=\"40\" width=\"240\" height=\"190\" rx=\"2\" fill=\"#eef3fb\" stroke=\"#b7c6dd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"59.0\" x2=\"201.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"71.0\" x2=\"201.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"59.0\" x2=\"246.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"71.0\" x2=\"246.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"59.0\" x2=\"291.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"71.0\" x2=\"291.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"59.0\" x2=\"336.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"71.0\" x2=\"336.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"59.0\" x2=\"381.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"71.0\" x2=\"381.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"104.0\" x2=\"201.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"116.0\" x2=\"201.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"104.0\" x2=\"246.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"116.0\" x2=\"246.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"104.0\" x2=\"291.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"116.0\" x2=\"291.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"104.0\" x2=\"336.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"116.0\" x2=\"336.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"104.0\" x2=\"381.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"116.0\" x2=\"381.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"149.0\" x2=\"201.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"161.0\" x2=\"201.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"149.0\" x2=\"246.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"161.0\" x2=\"246.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"149.0\" x2=\"291.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"161.0\" x2=\"291.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"149.0\" x2=\"336.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"161.0\" x2=\"336.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"149.0\" x2=\"381.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"161.0\" x2=\"381.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"194.0\" x2=\"201.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"206.0\" x2=\"201.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"194.0\" x2=\"246.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"206.0\" x2=\"246.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"194.0\" x2=\"291.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"206.0\" x2=\"291.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"194.0\" x2=\"336.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"206.0\" x2=\"336.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"194.0\" x2=\"381.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"206.0\" x2=\"381.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><rect x=\"130\" y=\"95\" width=\"80\" height=\"80\" rx=\"2\" fill=\"none\" stroke=\"#e07b2a\" stroke-width=\"6\"/><line x1=\"220.0\" y1=\"135.0\" x2=\"255.2\" y2=\"135.0\" stroke=\"#2f8f57\" stroke-width=\"4\"/><polygon points=\"265.0,135.0 252.4,141.1 252.4,128.9\" fill=\"#2f8f57\"/><text x=\"170\" y=\"86\" font-size=\"18\" fill=\"#d64545\" text-anchor=\"middle\">逆時針</text><line x1=\"188.0\" y1=\"165.0\" x2=\"188.0\" y2=\"116.4\" stroke=\"#d64545\" stroke-width=\"3\"/><polygon points=\"188.0,108.0 193.2,118.8 182.8,118.8\" fill=\"#d64545\"/><line x1=\"152.0\" y1=\"105.0\" x2=\"152.0\" y2=\"153.6\" stroke=\"#d64545\" stroke-width=\"3\"/><polygon points=\"152.0,162.0 146.8,151.2 157.2,151.2\" fill=\"#d64545\"/><text x=\"290\" y=\"255\" font-size=\"18\" fill=\"#5a6f8f\" text-anchor=\"middle\">磁場往紙裡面</text>",
-        "viewBox": "20 20 560 250"
+       "g": {
+        "v": {
+         "p": 3.21,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 0,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 1,
+         "m": 0,
+         "z": 0,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 3.28,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 0,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 1,
+         "m": 0,
+         "z": 1,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 4
        }
       }
      ]
@@ -412,23 +1726,95 @@
       "大小看變多快，那是法拉第定律，兩個常常一起考。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"170\" y=\"40\" width=\"240\" height=\"190\" rx=\"2\" fill=\"#eef3fb\" stroke=\"#b7c6dd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"59.0\" x2=\"201.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"71.0\" x2=\"201.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"59.0\" x2=\"246.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"71.0\" x2=\"246.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"59.0\" x2=\"291.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"71.0\" x2=\"291.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"59.0\" x2=\"336.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"71.0\" x2=\"336.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"59.0\" x2=\"381.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"71.0\" x2=\"381.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"104.0\" x2=\"201.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"116.0\" x2=\"201.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"104.0\" x2=\"246.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"116.0\" x2=\"246.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"104.0\" x2=\"291.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"116.0\" x2=\"291.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"104.0\" x2=\"336.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"116.0\" x2=\"336.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"104.0\" x2=\"381.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"116.0\" x2=\"381.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"149.0\" x2=\"201.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"161.0\" x2=\"201.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"149.0\" x2=\"246.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"161.0\" x2=\"246.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"149.0\" x2=\"291.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"161.0\" x2=\"291.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"149.0\" x2=\"336.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"161.0\" x2=\"336.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"149.0\" x2=\"381.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"161.0\" x2=\"381.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"194.0\" x2=\"201.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"206.0\" x2=\"201.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"194.0\" x2=\"246.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"206.0\" x2=\"246.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"194.0\" x2=\"291.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"206.0\" x2=\"291.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"194.0\" x2=\"336.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"206.0\" x2=\"336.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"194.0\" x2=\"381.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"206.0\" x2=\"381.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><rect x=\"370\" y=\"95\" width=\"80\" height=\"80\" rx=\"2\" fill=\"none\" stroke=\"#e07b2a\" stroke-width=\"6\"/><line x1=\"460.0\" y1=\"135.0\" x2=\"495.2\" y2=\"135.0\" stroke=\"#2f8f57\" stroke-width=\"4\"/><polygon points=\"505.0,135.0 492.4,141.1 492.4,128.9\" fill=\"#2f8f57\"/><text x=\"290\" y=\"255\" font-size=\"18\" fill=\"#5a6f8f\" text-anchor=\"middle\">磁場往紙裡面</text>",
-       "viewBox": "20 20 560 250"
+      "g": {
+       "v": {
+        "p": 3.7,
+        "K": 1,
+        "G": 0,
+        "c": 1,
+        "g": 1,
+        "f": 0,
+        "h": 0,
+        "r": 0,
+        "k": 0,
+        "n": 0,
+        "o": 0,
+        "m": 0,
+        "z": 0,
+        "v": 0,
+        "Y": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<rect x=\"170\" y=\"40\" width=\"240\" height=\"190\" rx=\"2\" fill=\"#eef3fb\" stroke=\"#b7c6dd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"59.0\" x2=\"201.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"71.0\" x2=\"201.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"59.0\" x2=\"246.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"71.0\" x2=\"246.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"59.0\" x2=\"291.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"71.0\" x2=\"291.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"59.0\" x2=\"336.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"71.0\" x2=\"336.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"59.0\" x2=\"381.0\" y2=\"71.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"71.0\" x2=\"381.0\" y2=\"59.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"104.0\" x2=\"201.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"116.0\" x2=\"201.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"104.0\" x2=\"246.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"116.0\" x2=\"246.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"104.0\" x2=\"291.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"116.0\" x2=\"291.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"104.0\" x2=\"336.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"116.0\" x2=\"336.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"104.0\" x2=\"381.0\" y2=\"116.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"116.0\" x2=\"381.0\" y2=\"104.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"149.0\" x2=\"201.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"161.0\" x2=\"201.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"149.0\" x2=\"246.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"161.0\" x2=\"246.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"149.0\" x2=\"291.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"161.0\" x2=\"291.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"149.0\" x2=\"336.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"161.0\" x2=\"336.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"149.0\" x2=\"381.0\" y2=\"161.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"161.0\" x2=\"381.0\" y2=\"149.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"194.0\" x2=\"201.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"189.0\" y1=\"206.0\" x2=\"201.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"194.0\" x2=\"246.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"234.0\" y1=\"206.0\" x2=\"246.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"194.0\" x2=\"291.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"279.0\" y1=\"206.0\" x2=\"291.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"194.0\" x2=\"336.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"324.0\" y1=\"206.0\" x2=\"336.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"194.0\" x2=\"381.0\" y2=\"206.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><line x1=\"369.0\" y1=\"206.0\" x2=\"381.0\" y2=\"194.0\" stroke=\"#8aa0bd\" stroke-width=\"2\"/><rect x=\"370\" y=\"95\" width=\"80\" height=\"80\" rx=\"2\" fill=\"none\" stroke=\"#e07b2a\" stroke-width=\"6\"/><line x1=\"460.0\" y1=\"135.0\" x2=\"495.2\" y2=\"135.0\" stroke=\"#2f8f57\" stroke-width=\"4\"/><polygon points=\"505.0,135.0 492.4,141.1 492.4,128.9\" fill=\"#2f8f57\"/><text x=\"410\" y=\"86\" font-size=\"18\" fill=\"#d64545\" text-anchor=\"middle\">順時針</text><line x1=\"392.0\" y1=\"165.0\" x2=\"392.0\" y2=\"116.4\" stroke=\"#d64545\" stroke-width=\"3\"/><polygon points=\"392.0,108.0 397.2,118.8 386.8,118.8\" fill=\"#d64545\"/><line x1=\"428.0\" y1=\"105.0\" x2=\"428.0\" y2=\"153.6\" stroke=\"#d64545\" stroke-width=\"3\"/><polygon points=\"428.0,162.0 422.8,151.2 433.2,151.2\" fill=\"#d64545\"/><text x=\"290\" y=\"255\" font-size=\"18\" fill=\"#5a6f8f\" text-anchor=\"middle\">磁場往紙裡面</text>",
-        "viewBox": "20 20 560 250"
+       "g": {
+        "v": {
+         "p": 3.77,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 0,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 1,
+         "z": 2,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 4
        }
       },
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 4.98,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 1,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 2,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 4.98,
+         "K": 1,
+         "G": 0,
+         "c": 1,
+         "g": 1,
+         "f": 1,
+         "h": 0,
+         "r": 1,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 2,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -438,30 +1824,51 @@
       "現在方框停在磁場正中間不動，改成把磁場慢慢關小。"
      ],
      "fig": {
-      "b": {
-       "kind": "compare",
-       "cols": [
-        {
-         "title": "方框",
-         "color": "橘",
-         "items": [
-          "停在磁場裡，沒有動"
-         ]
-        },
-        {
-         "title": "磁場",
-         "color": "藍",
-         "items": [
-          "往紙裡面",
-          "正在慢慢變弱"
-         ]
-        }
-       ]
+      "g": {
+       "v": {
+        "p": 5.27,
+        "K": 1,
+        "G": 0,
+        "c": 1,
+        "g": 0,
+        "f": 0,
+        "h": 0,
+        "r": 0,
+        "k": 0,
+        "n": 0,
+        "o": 0,
+        "m": 0,
+        "z": 0,
+        "v": 0,
+        "Y": 3
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "p": 5.463,
+         "K": 0.35,
+         "G": 0,
+         "c": 1,
+         "g": 0,
+         "f": 0,
+         "h": 0,
+         "r": 0,
+         "k": 0,
+         "n": 0,
+         "o": 0,
+         "m": 0,
+         "z": 0,
+         "v": 0,
+         "Y": 0
+        },
+        "sec": 5
+       }
+      }
      ],
      "ask": "方框會有電流嗎？順時針還是逆時針？",
      "qt": "do",
@@ -503,95 +1910,439 @@
      ],
      "fig": {
       "g": {
-       "kind": "geo",
-       "points": {
-        "A": [
-         -1.6,
-         0
-        ],
-        "B": [
-         1.6,
-         0
-        ],
-        "P": [
-         -3,
-         1.2
-        ],
-        "Q": [
-         3,
-         1.2
-        ],
-        "R": [
-         -3,
-         -1.2
-        ],
-        "S": [
-         3,
-         -1.2
-        ],
-        "K": [
-         0,
-         -1.5
-        ],
-        "L": [
-         0,
-         1.5
-        ]
-       },
-       "labels": {
-        "A": "",
-        "B": "",
-        "P": "",
-        "Q": "磁場",
-        "R": "",
-        "S": "",
-        "K": "",
-        "L": "線圈（從側面看）"
-       },
-       "segs": [
+       "kind": "live",
+       "x": [
+        0,
+        12
+       ],
+       "y": [
+        0,
+        6.4
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
         {
-         "from": "P",
-         "to": "Q",
+         "x": "5.6+t*.45",
+         "y": "4.6+1.1*cos(t)",
+         "t": [
+          0,
+          "c+.01"
+         ],
          "color": "藍",
-         "arrow": true
+         "w": 7,
+         "op": "g"
         },
         {
-         "from": "R",
-         "to": "S",
-         "color": "藍",
-         "arrow": true
-        },
-        {
-         "from": "K",
-         "to": "L",
-         "color": "橘"
+         "x": "5.6+t*.45",
+         "y": "1.6+1.1*s*sin(t)",
+         "t": [
+          0,
+          "c+.01"
+         ],
+         "color": "橘",
+         "w": 7,
+         "op": "f"
         }
        ],
-       "cap": "線圈正對磁場"
+       "circles": [
+        {
+         "c": [
+          2.6,
+          3.6
+         ],
+         "r": 1.5,
+         "color": "灰"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          0.4,
+          2.4
+         ],
+         "to": [
+          4.9,
+          2.4
+         ],
+         "color": "#9db4e6",
+         "w": 5,
+         "arrow": true
+        },
+        {
+         "from": [
+          0.4,
+          3.2
+         ],
+         "to": [
+          4.9,
+          3.2
+         ],
+         "color": "#9db4e6",
+         "w": 5,
+         "arrow": true
+        },
+        {
+         "from": [
+          0.4,
+          4
+         ],
+         "to": [
+          4.9,
+          4
+         ],
+         "color": "#9db4e6",
+         "w": 5,
+         "arrow": true
+        },
+        {
+         "from": [
+          0.4,
+          4.8
+         ],
+         "to": [
+          4.9,
+          4.8
+         ],
+         "color": "#9db4e6",
+         "w": 5,
+         "arrow": true
+        },
+        {
+         "from": [
+          "2.6+1.5*sin(q+c)+0*n*cos(q+c)",
+          "3.6-1.5*cos(q+c)+0*n*sin(q+c)"
+         ],
+         "to": [
+          "2.6-1.5*sin(q+c)+0*n*cos(q+c)",
+          "3.6+1.5*cos(q+c)+0*n*sin(q+c)"
+         ],
+         "color": "#b8722d",
+         "w": 13,
+         "op": "1"
+        },
+        {
+         "from": [
+          "2.6+1.5*sin(q+c)+.18*n*cos(q+c)",
+          "3.6-1.5*cos(q+c)+.18*n*sin(q+c)"
+         ],
+         "to": [
+          "2.6-1.5*sin(q+c)+.18*n*cos(q+c)",
+          "3.6+1.5*cos(q+c)+.18*n*sin(q+c)"
+         ],
+         "color": "#b8722d",
+         "w": 13,
+         "op": "n"
+        },
+        {
+         "from": [
+          "2.6+1.5*sin(q+c)-.18*n*cos(q+c)",
+          "3.6-1.5*cos(q+c)-.18*n*sin(q+c)"
+         ],
+         "to": [
+          "2.6-1.5*sin(q+c)-.18*n*cos(q+c)",
+          "3.6+1.5*cos(q+c)-.18*n*sin(q+c)"
+         ],
+         "color": "#b8722d",
+         "w": 13,
+         "op": "n"
+        },
+        {
+         "from": [
+          "5.2",
+          "3.6-1.5*abs(cos(q+c))"
+         ],
+         "to": [
+          "5.2",
+          "3.6+1.5*abs(cos(q+c))"
+         ],
+         "color": "藍",
+         "w": 14,
+         "op": "1-g"
+        },
+        {
+         "from": [
+          5.6,
+          4.6
+         ],
+         "to": [
+          11.4,
+          4.6
+         ],
+         "color": "灰",
+         "w": 2,
+         "op": "g"
+        },
+        {
+         "from": [
+          5.6,
+          1.6
+         ],
+         "to": [
+          11.4,
+          1.6
+         ],
+         "color": "灰",
+         "w": 2,
+         "op": "f"
+        },
+        {
+         "from": [
+          "(5.6+c*.45)-.6",
+          "4.6+1.1*cos(c)+1.47*sin(c)*1"
+         ],
+         "to": [
+          "(5.6+c*.45)+.6",
+          "4.6+1.1*cos(c)-1.47*sin(c)*1"
+         ],
+         "color": "紅",
+         "w": 7,
+         "op": "h"
+        },
+        {
+         "from": [
+          "(5.6+c*.45)",
+          1.6
+         ],
+         "to": [
+          "(5.6+c*.45)",
+          "1.6+1.1*s*sin(c)"
+         ],
+         "color": "橘",
+         "w": 9,
+         "arrow": true,
+         "op": "min(f,abs(sin(c))*4)"
+        },
+        {
+         "from": [
+          "(5.6+c*.45)",
+          "4.6+1.1*cos(c)"
+         ],
+         "to": [
+          "(5.6+c*.45)",
+          "4.6+1.1*cos(c)"
+         ],
+         "color": "藍",
+         "w": 22,
+         "op": "g"
+        },
+        {
+         "from": [
+          5.6,
+          2.7
+         ],
+         "to": [
+          11.4,
+          2.7
+         ],
+         "color": "橘",
+         "w": 3,
+         "dash": true,
+         "op": "V"
+        },
+        {
+         "from": [
+          5.6,
+          0.5
+         ],
+         "to": [
+          11.4,
+          0.5
+         ],
+         "color": "橘",
+         "w": 3,
+         "dash": true,
+         "op": "V"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          2.6,
+          1
+         ],
+         "name": "燈泡",
+         "size": 84,
+         "op": "Q"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          3.4,
+          1.1
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 46,
+         "op": "Q"
+        },
+        {
+         "at": [
+          9.85,
+          5.75
+         ],
+         "t": "穿過多少",
+         "color": "藍",
+         "size": 24,
+         "op": "g"
+        },
+        {
+         "at": [
+          9.13,
+          0.85
+         ],
+         "t": "電動勢",
+         "color": "橘",
+         "size": 24,
+         "op": "f"
+        },
+        {
+         "at": [
+          2.6,
+          5.7
+         ],
+         "t": "{(q+c)*57.2958%360|0}°",
+         "color": "黑",
+         "size": 26,
+         "op": "1-w"
+        },
+        {
+         "at": [
+          2.7,
+          0.9
+         ],
+         "t": "電動勢 ＝ −（磁通量的變化率）",
+         "color": "黑",
+         "size": 22,
+         "op": "L"
+        },
+        {
+         "at": [
+          5.4,
+          2.7
+         ],
+         "t": "+75",
+         "color": "橘",
+         "size": 22,
+         "anchor": "end",
+         "op": "V"
+        },
+        {
+         "at": [
+          5.4,
+          0.5
+         ],
+         "t": "−75",
+         "color": "橘",
+         "size": 22,
+         "anchor": "end",
+         "op": "V"
+        },
+        {
+         "at": [
+          2.7,
+          0.9
+         ],
+         "t": "100 圈 × 0.1 × 0.02 × 377",
+         "color": "橘",
+         "size": 24,
+         "op": "w"
+        },
+        {
+         "at": [
+          2.6,
+          1.4
+         ],
+         "t": "每秒轉 {60*r|0} 圈",
+         "color": "紅",
+         "size": 28,
+         "op": "R"
+        }
+       ],
+       "v": {
+        "q": 6.2832,
+        "c": 0,
+        "g": 0,
+        "f": 0,
+        "s": -1,
+        "h": 0,
+        "n": 0,
+        "Q": 0,
+        "L": 0,
+        "V": 0,
+        "w": 0,
+        "R": 0,
+        "r": 1
+       },
+       "start": {
+        "q": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
       {
        "g": {
-        "points": {
-         "K": [
-          -1.5,
-          0
-         ],
-         "L": [
-          1.5,
-          0
-         ]
+        "v": {
+         "q": 12.5664,
+         "c": 0,
+         "g": 0,
+         "f": 0,
+         "s": -1,
+         "h": 0,
+         "n": 0,
+         "Q": 1,
+         "L": 0,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
         },
-        "labels": {
-         "L": "線圈（從側面看）"
-        },
-        "cap": "線圈平行磁場"
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "q": 14.137,
+         "c": 0,
+         "g": 0,
+         "f": 0,
+         "s": -1,
+         "h": 0,
+         "n": 0,
+         "Q": 1,
+         "L": 0,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 0,
+         "g": 0,
+         "f": 0,
+         "s": -1,
+         "h": 0,
+         "n": 0,
+         "Q": 0,
+         "L": 0,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -602,51 +2353,65 @@
       "90 度雖然是 0，線卻最陡，從正的變成負的，變得最快。"
      ],
      "fig": {
-      "p": {
-       "kind": "plot",
-       "x": [
-        0,
-        360
-       ],
-       "y": [
-        -1.3,
-        1.3
-       ],
-       "curves": [
-        {
-         "id": "f",
-         "f": "cos(x*pi/180)",
-         "label": "磁通量",
-         "color": "藍"
-        }
-       ],
-       "xlabel": "轉了幾度",
-       "xticks": {
-        "0": "0°",
-        "90": "90°",
-        "180": "180°",
-        "270": "270°",
-        "360": "360°"
-       }
+      "g": {
+       "v": {
+        "q": 18.85,
+        "c": 6.2832,
+        "g": 1,
+        "f": 0,
+        "s": -1,
+        "h": 0,
+        "n": 0,
+        "Q": 0,
+        "L": 0,
+        "V": 0,
+        "w": 0,
+        "R": 0,
+        "r": 1
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
       {
-       "p": {
-        "points": [
-         {
-          "on": "f",
-          "x": 0,
-          "label": "最平"
-         },
-         {
-          "on": "f",
-          "x": 90,
-          "label": "最陡"
-         }
-        ]
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 0.01,
+         "g": 1,
+         "f": 0,
+         "s": -1,
+         "h": 1,
+         "n": 0,
+         "Q": 0,
+         "L": 0,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 1.5708,
+         "g": 1,
+         "f": 0,
+         "s": -1,
+         "h": 1,
+         "n": 0,
+         "Q": 0,
+         "L": 0,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 3
        }
       }
      ]
@@ -660,45 +2425,87 @@
       "那個負號是冷次定律，說感應出來的電，永遠在反抗變化。"
      ],
      "fig": {
-      "p": {
-       "kind": "plot",
-       "x": [
-        0,
-        360
-       ],
-       "y": [
-        -1.3,
-        1.3
-       ],
-       "curves": [
-        {
-         "id": "f",
-         "f": "cos(x*pi/180)",
-         "label": "磁通量",
-         "color": "藍"
-        },
-        {
-         "id": "e",
-         "f": "sin(x*pi/180)",
-         "label": "電動勢",
-         "color": "橘"
-        }
-       ],
-       "xlabel": "轉了幾度",
-       "xticks": {
-        "0": "0°",
-        "90": "90°",
-        "180": "180°",
-        "270": "270°",
-        "360": "360°"
-       }
+      "g": {
+       "v": {
+        "q": 18.85,
+        "c": 6.2832,
+        "g": 1,
+        "f": 1,
+        "s": 1,
+        "h": 1,
+        "n": 0,
+        "Q": 0,
+        "L": 0,
+        "V": 0,
+        "w": 0,
+        "R": 0,
+        "r": 1
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 9.42,
+         "g": 1,
+         "f": 1,
+         "s": 0.999,
+         "h": 0,
+         "n": 0,
+         "Q": 0,
+         "L": 0,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 11,
+         "g": 1,
+         "f": 1,
+         "s": 0.999,
+         "h": 1,
+         "n": 0,
+         "Q": 0,
+         "L": 1,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 12.4,
+         "g": 1,
+         "f": 1,
+         "s": 0.999,
+         "h": 1,
+         "n": 0,
+         "Q": 0,
+         "L": 1,
+         "V": 0,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -709,36 +2516,65 @@
       "最大大約 75 伏特，一正一負，每秒來回 60 次，就是交流電。"
      ],
      "fig": {
-      "d": {
-       "kind": "derive",
-       "steps": [
-        {
-         "l": "\\varepsilon",
-         "r": "NBA\\,\\omega\\sin\\omega t"
-        }
-       ]
+      "g": {
+       "v": {
+        "q": 18.85,
+        "c": 6.2832,
+        "g": 1,
+        "f": 1,
+        "s": 0.999,
+        "h": 0,
+        "n": 1,
+        "Q": 0,
+        "L": 0,
+        "V": 0,
+        "w": 0,
+        "R": 1,
+        "r": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "d": {
-        "+steps": [
-         {
-          "l": "\\varepsilon_{max}",
-          "r": "100\\times0.1\\times0.02\\times377"
-         }
-        ]
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 9.42,
+         "g": 1,
+         "f": 1,
+         "s": 0.999,
+         "h": 0,
+         "n": 1,
+         "Q": 0,
+         "L": 0,
+         "V": 0,
+         "w": 1,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 6
        }
       },
       {
-       "d": {
-        "+steps": [
-         {
-          "r": "75\\ \\text{V}",
-          "note": "大約"
-         }
-        ]
+       "g": {
+        "v": {
+         "q": 18.85,
+         "c": 12.55,
+         "g": 1,
+         "f": 1,
+         "s": 0.999,
+         "h": 0,
+         "n": 1,
+         "Q": 0,
+         "L": 0,
+         "V": 1,
+         "w": 0,
+         "R": 0,
+         "r": 1
+        },
+        "sec": 5
        }
       }
      ],
@@ -760,30 +2596,47 @@
       "同一個線圈，現在改成每秒轉 120 圈。"
      ],
      "fig": {
-      "p2": {
-       "kind": "plot",
-       "x": [
-        0,
-        2
-       ],
-       "y": [
-        -1.3,
-        1.3
-       ],
-       "curves": [
-        {
-         "id": "e",
-         "f": "sin(2*pi*x)",
-         "label": "現在的電動勢",
-         "color": "橘"
-        }
-       ],
-       "xlabel": "1/60 秒"
+      "g": {
+       "v": {
+        "q": 18.85,
+        "c": 7.854,
+        "g": 1,
+        "f": 1,
+        "s": 0.999,
+        "h": 1,
+        "n": 0,
+        "Q": 0,
+        "L": 0,
+        "V": 0,
+        "w": 0,
+        "R": 0,
+        "r": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "q": 56.55,
+         "c": 0,
+         "g": 0,
+         "f": 0,
+         "s": 0.999,
+         "h": 0,
+         "n": 0,
+         "Q": 0,
+         "L": 0,
+         "V": 0,
+         "w": 0,
+         "R": 1,
+         "r": 2
+        },
+        "sec": 6
+       }
+      }
      ],
      "calc": [
       [

@@ -39,7 +39,7 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 # 塗一塗擦掉（app/scratch.js），有專利疑慮，要能整個拿掉：這裡改成 SCRATCH = ''，或在做好的頁面刪掉 /*NT_RUB*/ 到 /*NT_RUB_END*/ 之間，功能和設定的開關就都沒有了
 OPS = R('app/opstyle.js') + '\n'   # 操作風格的名稱和小動畫（畫面上不寫別家 App 名稱），gest.js、move.js 共用
 SCRATCH = '/*NT_RUB*/\n' + R('app/scratch.js') + '\n/*NT_RUB_END*/\n'
-LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js') + '\n' + SCRATCH + OPS + R('app/gest.js'))
+LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/subs.js') + '\n' + R('app/tell.js') + '\n' + SCRATCH + OPS + R('app/gest.js'))
 WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
 # 是不是第一次用：要在別的程式寫東西進 localStorage 之前看，所以放在 <head> 最前面。說明在 app/first.js
 FIRST0 = "<script>try{const L=localStorage;if(L.getItem('nt_first')===null)L.setItem('nt_first',['nt_srv_sess','nt_flow','nt_told','nt_tutor','v5_mode'].some(k=>L.getItem(k)!==null)?'old':'new');if(L.getItem('nt_first')==='new')document.documentElement.classList.add('ntFirst','ntFirstW');}catch(e){}</script>"
