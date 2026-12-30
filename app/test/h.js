@@ -53,8 +53,8 @@ async function open(o = {}) {
     if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: text.show ? sseShow(text.show) : text.tool ? sseTool(text.tool, text.input || {}) : sse(text) }).catch(() => {});
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: bd.model, content: text ? [{ type: 'text', text }] : [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 } }) }).catch(() => {});
   });
-  await ctx.routeWebSocket(/qwen-relay/, async ws => { if (st.offline) return ws.close(); const me = {}; if (st.slowWs) { const q = []; ws.onMessage(m => q.push(m)); await sleep(st.slowWs); setTimeout(() => q.forEach(m => on(m)), 0); } wss.push(ws); ws.onMessage(m => on(m)); function on(m) { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
-    if (h.action === 'run-task') { me.task = j.payload.task; if (me.task === 'asr') asr = { ws, id: h.task_id }; ws.send(JSON.stringify({ header: { event: 'task-started', task_id: h.task_id }, payload: {} })); }
+  await ctx.routeWebSocket(/qwen-relay/, async ws => { if (st.offline) return ws.close(); const me = {}; if (st.slowWs) { const q = []; ws.onMessage(m => q.push(m)); await sleep(st.slowWs); setTimeout(() => q.forEach(m => on(m)), 0); } wss.push(ws); st.wsN = (st.wsN || 0) + 1; ws.onMessage(m => on(m)); function on(m) { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
+    if (h.action === 'run-task') { me.said = 0; me.task = j.payload.task; if (me.task === 'asr') asr = { ws, id: h.task_id }; ws.send(JSON.stringify({ header: { event: 'task-started', task_id: h.task_id }, payload: {} })); }
     else if (h.action === 'continue-task' && me.task === 'tts' && st.ttsFail) { st.ttsFail--; try { ws.send(JSON.stringify({ header: { event: 'task-failed', task_id: h.task_id, error_code: 'InvalidParameter', error_message: 'Please ensure input text is valid.' }, payload: {} })); } catch (e) {} }
     else if (h.action === 'continue-task' && me.task === 'tts') { const txt = String(((j.payload || {}).input || {}).text || ''); if (txt.trim()) me.said = 1; if (txt) tts.push(txt); if (st.voice) { const bufs = st.voice(txt); for (const b of bufs) try { ws.send(b); } catch (e) {} return; }   /* 自己做的聲音（有快有慢、有停頓） */
       const n = Math.max(1, Math.round(txt.length * +(process.env.TTSK || 0.22) * 24000 * 2 / 4800)); (async () => { for (let i = 0; i < n; i++) { const a = Buffer.alloc(4800); for (let k = 0; k < 2400; k++) a.writeInt16LE(Math.round(Math.sin(k / 3.5) * 800), k * 2); try { ws.send(a); } catch (e) { return; } await sleep(15); } })(); }
@@ -73,6 +73,8 @@ async function open(o = {}) {
     /* 斷網：切斷所有連線，之後的請求都失敗；online(true) 恢復 */
     /* 只有聽寫那條連線被伺服器關掉，網路是好的 */
     dropAsr: async code => { const w = asr && asr.ws; asr = null; if (w) await w.close({ code: code || 1011, reason: 'x' }).catch(() => {}); },
+    /* 念稿的連線全部被切掉（聽寫那條留著） */
+    dropTts: async () => { for (const w of wss.splice(0)) { if (asr && w === asr.ws) { wss.push(w); continue; } try { await w.close({ code: 1011, reason: 'x' }); } catch (e) {} } },
     online: async on => { st.offline = !on; await ctx.setOffline(!on).catch(() => {}); if (!on) for (const w of wss.splice(0)) try { await w.close(); } catch (e) {} },
     /* 切到背景／回來 */
     hide: async h => { for (const f of pg.frames()) await f.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, h).catch(() => {}); },
