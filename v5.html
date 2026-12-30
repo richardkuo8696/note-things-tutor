@@ -27,7 +27,7 @@ body.S #sdiv{display:grid}
 /* 12/15 他：不知道怎麼取消並排、太不直觀 → 中間分隔線上方放一顆「結束並排」 */
 #sx{position:fixed;z-index:56;left:var(--a);top:calc(50% - 74px);translate:-50% 0;display:none;align-items:center;gap:6px;height:36px;padding:0 14px 0 10px;border-radius:18px;border:1px solid var(--hair);background:var(--s1);color:var(--ink,currentColor);box-shadow:var(--sh);font:13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;letter-spacing:.04em;white-space:nowrap;cursor:pointer;opacity:0;transition:opacity .3s ease,scale .2s ease}
 #sx svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
-body.S.left #sx{left:var(--b)}body.S #sx{display:flex;opacity:1}body.S.drag #sx{opacity:0;pointer-events:none}#sx:active{scale:.95}
+body.S.left #sx{left:var(--b)}body.S #sx{display:flex;opacity:1}body.S.drag #sx{opacity:0;pointer-events:none}
 #sdiv::before{content:"";position:absolute;top:0;bottom:0;left:13.5px;width:1px;background:var(--hair)}
 #sdiv i{position:relative;width:6px;height:56px;border-radius:3px;background:var(--s1);border:1px solid var(--hair);box-shadow:var(--sh);transition:height .2s var(--ez),background .2s}
 #sdiv:hover i,body.drag #sdiv i{height:80px;background:var(--g2)}

@@ -152,7 +152,7 @@
   .lnG b{font-size:17px;font-weight:500;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
   .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .lnG:has(u) span{display:flex;align-items:center;gap:8px;overflow:visible;opacity:1;margin-top:3px}.lnG span i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}.lnG:has(u) span i{opacity:.72}
-  .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}.lnG u:active{scale:.95}
+  .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}
   .lnG:focus-visible,.lnG u:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   html.lnS body :is(#rail,#inkBar,#cvBar,#ntq,#v15mute,#v15depth,#mxVidBtn,#dock,#mxKb,#mxMicP,#v15bar,#v15kb,#gst,#uxHand,#nttBtn){opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
   html.lnS body :is(#v15kb,#v15bar,#rail,#cvBar,#inkBar) :is(button,textarea,input,select,label,#agPlus,.v15subj),html.lnZ body #v15kb :is(button,textarea,input,select,label,#agPlus,.v15subj){pointer-events:none!important}   /* 裡面的鍵自己開了 auto：看不見的「＋」會蓋在「看不懂」上面，按了變成開選單。不可寫成 *：html 的 class 一變，整頁每個元件都會重算 */
@@ -183,13 +183,13 @@
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important}
   html.ln body #cvBar#cvBar{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 「對話」收進右上角「⋯」（more.js），主畫面不放 */
-  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:38px;top:calc(var(--lnCy,var(--lnLY,0px)) - var(--lnCo,66px));bottom:auto}html.ln body.u2home:not(.v15m) #nttBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 73px)}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
+  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:12px;top:calc(var(--lnCy,var(--lnLY,0px)) - var(--lnCo,66px));bottom:auto}html.ln body.u2home:not(.v15m) #nttBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 73px)}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
   html.ln.lnTwo body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:12px}   /* 上課中右邊多一顆一樣大的「下課」：兩顆的左右緣剛好對齊上面那張縮圖卡（12～108px） */
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
   #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:15px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
   html.ln body:not(.v15m) #lnRc{width:96px;height:84px;padding:5px;flex-direction:column;gap:4px;font-size:12px;border-radius:16px}html.ln body:not(.v15m) #lnRc .lnPic{width:86px;height:52px;border-radius:12px}#lnRc s{display:none}
-  #lnRc.on{display:flex}#lnRc:active{scale:.96}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
+  #lnRc.on{display:flex}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnRc em{font-style:normal;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
   .lnPic iframe{color-scheme:light;position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
@@ -203,13 +203,13 @@
   html.gd #lnTr{background:var(--gdG);border-color:var(--gdE);box-shadow:var(--gdGs);-webkit-backdrop-filter:var(--ntBl,blur(20px) saturate(1.5));backdrop-filter:var(--ntBl,blur(20px) saturate(1.5))}
   .lnTh{all:unset;box-sizing:border-box;flex:none;width:148px;cursor:pointer;color:var(--ink,#111);-webkit-tap-highlight-color:transparent;transition:translate .2s cubic-bezier(.2,.8,.2,1)}
   .lnTh .lnPic{width:148px;height:92px;border-radius:13px;transition:box-shadow .2s}.lnTh span{display:block;margin:7px 2px 0;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:600}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
+  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:600}@media(hover:hover){.lnTh:hover{translate:0 -3px}}
   body.v15m #lnRc{width:54px;height:40px;padding:4px;border-radius:13px;font-size:12px}body.v15m #lnRc::after{content:"";position:absolute;inset:-3px}body.v15m #lnRc .lnPic{width:46px;height:32px;border-radius:10px}body.v15m #lnRc em{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;line-height:20px;text-align:center;opacity:1;font-weight:600;background:var(--ink,#111);color:var(--pane,#fff)}
   #lnView{position:fixed;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
   #lnView.on{opacity:1;visibility:visible;transition:opacity .22s ease}
   #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}#lnView.on iframe{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
   .lnPill{all:unset;box-sizing:border-box;height:44px;padding:0 20px;border-radius:22px;display:inline-flex;align-items:center;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;background:var(--ink,#111);color:var(--pane,#fff);-webkit-tap-highlight-color:transparent;transition:scale .15s}
-  .lnPill:active{scale:.95}.lnPill.w{background:var(--pane,#fff);color:var(--ink,#111);box-shadow:inset 0 0 0 1.5px var(--ink,#111)}
+.lnPill.w{background:var(--pane,#fff);color:var(--ink,#111);box-shadow:inset 0 0 0 1.5px var(--ink,#111)}
   #lnBack{position:fixed;z-index:22;left:50%;translate:-50% 8px;opacity:0;pointer-events:none;transition:opacity .2s,translate .3s cubic-bezier(.2,.8,.2,1),scale .15s}#lnBack.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.ln body #triThink{background:var(--ink,#111)!important;color:var(--pane,#fff)!important;box-shadow:none!important}html.ln body #triThink i{background:currentColor!important}
   #sbOv{transform-origin:0 0}
@@ -233,7 +233,7 @@
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
   #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:var(--lnMoT,calc(var(--v15st,env(safe-area-inset-top,0px)) + 14px));right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
-  #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
+#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
@@ -433,13 +433,14 @@
      語音鍵裡的音條一直在變，但鍵本身沒動，不算（算進去等於整堂課每一格都重量、重畫）。 */
   const BEAD = ['lnEnd', 'lnCue', 'vbtn', 'mxKb', 'mxMicP', 'lnGoB', 'lnMp', 'lnTip', 'nttBtn', 'qPanel', 'qMini', 'v15kb', 'v15bar'], beadS = '#' + BEAD.join(',#'); let beadT = 0, beadL = [], beadK = '';
   function beadRead() {
-    beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - SH || q.top > LY + SH)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o]); }
-    const k = beadL.map(b => b.map(v => v.toFixed(1)).join()).join(';'), ch = k !== beadK; beadK = k; return ch;
+    beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - SH || q.top > LY + SH)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o, id]); }
+    const k = beadL.map(b => b.map(v => v.toFixed ? v.toFixed(1) : v).join()).join(';'), ch = k !== beadK; beadK = k; return ch;
   }
   function beads(now) {
-    if (now < beadT) beadRead(); if (!beadL.length) return;
+    if (now < beadT) beadRead(); const G = window.__ntLq && __ntLq.shape && __ntLq.shape(); if (!beadL.length && !G) return;
     cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
-    for (const [x, y, w, h, rd, o] of beadL) { cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
+    if (G) { cx.globalAlpha = 1; cx.fill(G.path); }   /* 玻璃的鍵照玻璃自己的輪廓挖（黏在一起的頸子也算），不然線會疊兩層 */
+    for (const [x, y, w, h, rd, o, id] of beadL) { if (G && G.ids[id]) continue; cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
     cx.globalAlpha = 1;
     cx.globalCompositeOperation = 'source-over';
   }

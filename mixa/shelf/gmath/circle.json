@@ -247,7 +247,7 @@
          "color": "灰",
          "size": 22,
          "anchor": "start",
-         "op": "l*(1-k)"
+         "op": "max(0,l-k)"
         },
         {
          "at": [
@@ -258,7 +258,7 @@
          "color": "黑",
          "size": 26,
          "anchor": "start",
-         "op": "k"
+         "op": "k*min(1,max(0,(abs(sin(A*pi/180))-0.3)*5))"
         },
         {
          "at": [
@@ -278,7 +278,7 @@
          "t": "{abs(R*cos(A*pi/180))}",
          "color": "灰",
          "size": 22,
-         "op": "l*(1-k)"
+         "op": "max(0,l-k)"
         },
         {
          "at": [

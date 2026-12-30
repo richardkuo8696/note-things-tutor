@@ -68,15 +68,630 @@
       "往上升的空氣會變冷，水氣凝成雨，所以赤道附近幾乎天天下雨。"
      ],
      "fig": {
-      "a": {
-       "kind": "svg",
-       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>熱，往上升</text>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "axes": false,
+       "areas": [
+        {
+         "f": "1.4",
+         "g": ".8",
+         "from": 0,
+         "to": 16,
+         "color": "橘",
+         "op": "A"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          0,
+          1.4
+         ],
+         "to": [
+          16,
+          1.4
+         ],
+         "color": "#7a6a4f",
+         "w": 6,
+         "op": "A"
+        },
+        {
+         "from": [
+          6,
+          2.2
+         ],
+         "to": [
+          6,
+          "2.2+2.6*min(1,a*3)"
+         ],
+         "color": "紅",
+         "w": 11,
+         "op": "A",
+         "arrow": true
+        },
+        {
+         "from": [
+          9,
+          5.4
+         ],
+         "to": [
+          9,
+          "5.4-2.6*max(0,min(1,a*4-2.2))"
+         ],
+         "color": "藍",
+         "w": 11,
+         "op": "A*max(0,min(1,a*4-2.2))",
+         "arrow": true
+        },
+        {
+         "from": [
+          12,
+          2.2
+         ],
+         "to": [
+          12,
+          4.8
+         ],
+         "color": "紅",
+         "w": 11,
+         "op": "A*f",
+         "arrow": true
+        },
+        {
+         "from": [
+          15,
+          5.4
+         ],
+         "to": [
+          15,
+          2.8
+         ],
+         "color": "藍",
+         "w": 11,
+         "op": "A*f",
+         "arrow": true
+        },
+        {
+         "from": [
+          4.3,
+          4.1
+         ],
+         "to": [
+          11.7,
+          4.1
+         ],
+         "color": "紅",
+         "w": 4,
+         "op": "(1-A)"
+        },
+        {
+         "from": [
+          4.8,
+          5.95
+         ],
+         "to": [
+          11.2,
+          5.95
+         ],
+         "color": "藍",
+         "w": 4,
+         "op": "(1-A)"
+        },
+        {
+         "from": [
+          6.14,
+          7.3
+         ],
+         "to": [
+          9.86,
+          7.3
+         ],
+         "color": "紅",
+         "w": 4,
+         "op": "(1-A)*w"
+        },
+        {
+         "from": [
+          4.8,
+          2.25
+         ],
+         "to": [
+          11.2,
+          2.25
+         ],
+         "color": "藍",
+         "w": 4,
+         "op": "(1-A)*z"
+        },
+        {
+         "from": [
+          "8+.75*d",
+          5.75
+         ],
+         "to": [
+          "8-.75*d",
+          4.35
+         ],
+         "color": "黑",
+         "w": 13,
+         "op": "(1-A)*k",
+         "arrow": true
+        },
+        {
+         "from": [
+          7.25,
+          6.1
+         ],
+         "to": [
+          8.75,
+          7.15
+         ],
+         "color": "黑",
+         "w": 11,
+         "op": "(1-A)*w",
+         "arrow": true
+        },
+        {
+         "from": [
+          8,
+          2.4
+         ],
+         "to": [
+          8,
+          3.9
+         ],
+         "color": "黑",
+         "w": 13,
+         "op": "(1-A)*z",
+         "arrow": true
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          6,
+          7.6
+         ],
+         "name": "太陽",
+         "size": 96,
+         "op": "A*s"
+        },
+        {
+         "at": [
+          6,
+          6.3
+         ],
+         "name": "雲",
+         "size": 120,
+         "op": "A*r"
+        },
+        {
+         "at": [
+          9.1,
+          3.1
+         ],
+         "name": "沙漠",
+         "size": 100,
+         "op": "A*c"
+        },
+        {
+         "at": [
+          "7.9+2.2*c",
+          2
+         ],
+         "name": "駱駝",
+         "size": 70,
+         "op": "A*c"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          3.0,
+          0.25
+         ],
+         "t": "南緯 30",
+         "size": 24,
+         "color": "灰",
+         "op": "A"
+        },
+        {
+         "at": [
+          6.0,
+          0.25
+         ],
+         "t": "赤道",
+         "size": 24,
+         "color": "灰",
+         "op": "A"
+        },
+        {
+         "at": [
+          9.0,
+          0.25
+         ],
+         "t": "北緯 30",
+         "size": 24,
+         "color": "灰",
+         "op": "A"
+        },
+        {
+         "at": [
+          12.0,
+          0.25
+         ],
+         "t": "北緯 60",
+         "size": 24,
+         "color": "灰",
+         "op": "A"
+        },
+        {
+         "at": [
+          14.700000000000001,
+          0.25
+         ],
+         "t": "北極",
+         "size": 24,
+         "color": "灰",
+         "op": "A"
+        },
+        {
+         "at": [
+          6,
+          1.6
+         ],
+         "t": "低壓",
+         "size": 30,
+         "color": "紅",
+         "op": "A*l"
+        },
+        {
+         "at": [
+          9,
+          1.6
+         ],
+         "t": "高壓",
+         "size": 30,
+         "color": "藍",
+         "op": "A*h"
+        },
+        {
+         "at": [
+          3,
+          1.6
+         ],
+         "t": "高壓",
+         "size": 30,
+         "color": "藍",
+         "op": "A*h"
+        },
+        {
+         "at": [
+          12,
+          1.6
+         ],
+         "t": "低壓",
+         "size": 30,
+         "color": "紅",
+         "op": "A*f"
+        },
+        {
+         "at": [
+          14.7,
+          1.6
+         ],
+         "t": "高壓",
+         "size": 30,
+         "color": "藍",
+         "op": "A*f"
+        },
+        {
+         "at": [
+          10.6,
+          3.5
+         ],
+         "t": "撒哈拉",
+         "size": 28,
+         "color": "橘",
+         "op": "A*c*(1-f)",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          3.9,
+          4
+         ],
+         "t": "赤道：低壓",
+         "size": 26,
+         "color": "紅",
+         "op": "(1-A)",
+         "anchor": "end"
+        },
+        {
+         "at": [
+          4.4,
+          5.85
+         ],
+         "t": "30 度：高壓",
+         "size": 26,
+         "color": "藍",
+         "op": "(1-A)",
+         "anchor": "end"
+        },
+        {
+         "at": [
+          5.7,
+          7.2
+         ],
+         "t": "60 度：低壓",
+         "size": 26,
+         "color": "紅",
+         "op": "(1-A)*w",
+         "anchor": "end"
+        },
+        {
+         "at": [
+          8,
+          4.85
+         ],
+         "t": "？",
+         "size": 56,
+         "color": "紫",
+         "op": "(1-A)*q"
+        },
+        {
+         "at": [
+          12.2,
+          4.9
+         ],
+         "t": "東北信風",
+         "size": 34,
+         "color": "#c4501d",
+         "op": "(1-A)*g",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          11.8,
+          6.4
+         ],
+         "t": "西風",
+         "size": 34,
+         "color": "綠",
+         "op": "(1-A)*w",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          10.4,
+          7.55
+         ],
+         "t": "極地東風",
+         "size": 30,
+         "color": "藍",
+         "op": "(1-A)*o",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          11.9,
+          2.7
+         ],
+         "t": "這邊偏左手邊",
+         "size": 30,
+         "color": "紫",
+         "op": "(1-A)*z",
+         "anchor": "start"
+        }
+       ],
+       "curves": [
+        {
+         "x": "7.5-1.5*cos(((floor(t)/24+p)%1)*6.283-1)",
+         "y": "(3.95+2.2*sin(((floor(t)/24+p)%1)*6.283-1))/(t%1<0.9&&((floor(t)/24+p)%1<a))",
+         "t": [
+          0.0001,
+          24.0001
+         ],
+         "color": "#e0662f",
+         "w": 14,
+         "op": "A"
+        },
+        {
+         "x": "4.5+1.5*cos(((floor(t)/24+p)%1)*6.283-1)",
+         "y": "(3.95+2.2*sin(((floor(t)/24+p)%1)*6.283-1))/(t%1<0.9&&((floor(t)/24+p)%1<a))",
+         "t": [
+          0.0001,
+          24.0001
+         ],
+         "color": "#e0662f",
+         "w": 14,
+         "op": "A"
+        },
+        {
+         "x": "10.5+1.5*cos(((floor(t)/24+p)%1)*6.283-1)",
+         "y": "(3.95+2.2*sin(((floor(t)/24+p)%1)*6.283-1))/(t%1<0.9)",
+         "t": [
+          0.0001,
+          24.0001
+         ],
+         "color": "#3f86d8",
+         "w": 14,
+         "op": "A*f"
+        },
+        {
+         "x": "13.5-1.5*cos(((floor(t)/24+p)%1)*6.283-1)",
+         "y": "(3.95+2.2*sin(((floor(t)/24+p)%1)*6.283-1))/(t%1<0.9)",
+         "t": [
+          0.0001,
+          24.0001
+         ],
+         "color": "#5aa2ea",
+         "w": 14,
+         "op": "A*f"
+        },
+        {
+         "x": "5.2+(floor(t)*.7549)%1*1.6",
+         "y": "(2+(1-(floor(t)*.5698+p*2)%1)*3.8)/(t%1<0.9)",
+         "t": [
+          0.0001,
+          24.0001
+         ],
+         "color": "#2f6fd6",
+         "w": 9,
+         "op": "A*r"
+        },
+        {
+         "x": "4.7+(floor(t)*.5698)%1*6.6+d*1.6*(.5-((floor(t)*.7549+p)%1))",
+         "y": "(4.1+1.85*(1-((floor(t)*.7549+p)%1)))/(t%1<0.75&&(abs(4.7+(floor(t)*.5698)%1*6.6+d*1.6*(.5-((floor(t)*.7549+p)%1))-8)<sqrt(max(0,13.4-(4.1+1.85*(1-((floor(t)*.7549+p)%1))-4.1)^2))))",
+         "t": [
+          0.0001,
+          60.0001
+         ],
+         "color": "#e0662f",
+         "w": 12,
+         "op": "(1-A)*k"
+        },
+        {
+         "x": "4.9+(floor(t)*.5698)%1*6.2+w*1.6*(((floor(t)*.7549+p)%1)-.5)",
+         "y": "(5.95+1.35*((floor(t)*.7549+p)%1))/(t%1<0.81&&(abs(4.9+(floor(t)*.5698)%1*6.2+w*1.6*(((floor(t)*.7549+p)%1)-.5)-8)<sqrt(max(0,13.4-(5.95+1.35*((floor(t)*.7549+p)%1)-4.1)^2))))",
+         "t": [
+          0.0001,
+          45.0001
+         ],
+         "color": "#2e8b4f",
+         "w": 12,
+         "op": "(1-A)*w"
+        },
+        {
+         "x": "6.4+(floor(t)*.5698)%1*3.2+1*(.5-((floor(t)*.7549+p)%1))",
+         "y": "(7.3+.45*(1-((floor(t)*.7549+p)%1)))/(t%1<0.92&&(abs(6.4+(floor(t)*.5698)%1*3.2+1*(.5-((floor(t)*.7549+p)%1))-8)<sqrt(max(0,13.4-(7.3+.45*(1-((floor(t)*.7549+p)%1))-4.1)^2))))",
+         "t": [
+          0.0001,
+          18.0001
+         ],
+         "color": "#2f6fd6",
+         "w": 12,
+         "op": "(1-A)*o"
+        },
+        {
+         "x": "4.7+(floor(t)*.5698)%1*6.6",
+         "y": "(4.1-1.85*(1-((floor(t)*.7549+p)%1)))/(t%1<0.833&&(abs(4.7+(floor(t)*.5698)%1*6.6-8)<sqrt(max(0,13.4-(4.1-1.85*(1-((floor(t)*.7549+p)%1))-4.1)^2))))",
+         "t": [
+          0.0001,
+          40.0001
+         ],
+         "color": "#9a6bd0",
+         "w": 12,
+         "op": "(1-A)*z"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          8,
+          4.1
+         ],
+         "r": 3.7,
+         "color": "藍",
+         "fill": true,
+         "op": "(1-A)"
+        }
+       ],
+       "v": {
+        "A": 1,
+        "a": 0.28,
+        "p": 1,
+        "s": 1,
+        "l": 0,
+        "r": 0,
+        "h": 0,
+        "c": 0,
+        "f": 0,
+        "k": 0,
+        "d": 0,
+        "g": 0,
+        "w": 0,
+        "o": 0,
+        "q": 0,
+        "z": 0
+       },
+       "start": {
+        "A": 1,
+        "a": 0,
+        "p": 0,
+        "s": 0,
+        "l": 0,
+        "r": 0,
+        "h": 0,
+        "c": 0,
+        "f": 0,
+        "k": 0,
+        "d": 0,
+        "g": 0,
+        "w": 0,
+        "o": 0,
+        "q": 0,
+        "z": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 0.28,
+         "p": 2,
+         "s": 1,
+         "l": 1,
+         "r": 0,
+         "h": 0,
+         "c": 0,
+         "f": 0,
+         "k": 0,
+         "d": 0,
+         "g": 0,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 0.28,
+         "p": 3,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 0,
+         "c": 0,
+         "f": 0,
+         "k": 0,
+         "d": 0,
+         "g": 0,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -88,26 +703,99 @@
       "你猜，空氣一直往下沉的地方，會多雨還是少雨？少雨，撒哈拉沙漠就在這一帶。"
      ],
      "fig": {
-      "a": {
-       "kind": "svg",
-       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>熱，往上升</text>"
+      "g": {
+       "v": {
+        "A": 1,
+        "a": 0.47,
+        "p": 4,
+        "s": 1,
+        "l": 1,
+        "r": 1,
+        "h": 0,
+        "c": 0,
+        "f": 0,
+        "k": 0,
+        "d": 0,
+        "g": 0,
+        "w": 0,
+        "o": 0,
+        "q": 0,
+        "z": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "a": {
-        "kind": "svg",
-        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>上升</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>下沉</text>"
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 0.8,
+         "p": 5,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 0,
+         "c": 0,
+         "f": 0,
+         "k": 0,
+         "d": 0,
+         "g": 0,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4
        }
       },
       {
-       "a": {
-        "kind": "svg",
-        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 0.8,
+         "p": 6,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 1,
+         "c": 0,
+         "f": 0,
+         "k": 0,
+         "d": 0,
+         "g": 0,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 0.8,
+         "p": 7,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 1,
+         "c": 1,
+         "f": 0,
+         "k": 0,
+         "d": 0,
+         "g": 0,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -119,63 +807,97 @@
       "往南吹的風偏右，就變成從東北方吹來，叫東北信風。"
      ],
      "fig": {
-      "a": {
-       "kind": "svg",
-       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+      "g": {
+       "v": {
+        "A": 0,
+        "a": 0.8,
+        "p": 7,
+        "s": 1,
+        "l": 1,
+        "r": 1,
+        "h": 1,
+        "c": 1,
+        "f": 0,
+        "k": 0,
+        "d": 0,
+        "g": 0,
+        "w": 0,
+        "o": 0,
+        "q": 1,
+        "z": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "a": {
-        "kind": "svg",
-        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 0.8,
+         "p": 8,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 1,
+         "c": 1,
+         "f": 0,
+         "k": 1,
+         "d": 0,
+         "g": 0,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4
        }
       },
-      null,
       {
        "g": {
-        "kind": "geo",
-        "points": {
-         "H": [
-          0,
-          3
-         ],
-         "L": [
-          0,
-          0
-         ],
-         "S": [
-          0,
-          2.8
-         ],
-         "W": [
-          -2.2,
-          0.3
-         ]
+        "v": {
+         "A": 0,
+         "a": 0.8,
+         "p": 9,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 1,
+         "c": 1,
+         "f": 0,
+         "k": 1,
+         "d": 1,
+         "g": 0,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
         },
-        "labels": {
-         "H": "30° 高壓",
-         "L": "赤道 低壓",
-         "S": "",
-         "W": ""
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 0.8,
+         "p": 10,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 1,
+         "c": 1,
+         "f": 0,
+         "k": 1,
+         "d": 1,
+         "g": 1,
+         "w": 0,
+         "o": 0,
+         "q": 0,
+         "z": 0
         },
-        "segs": [
-         {
-          "from": "S",
-          "to": "L",
-          "dash": true,
-          "arrow": true,
-          "label": "本來"
-         },
-         {
-          "from": "S",
-          "to": "W",
-          "arrow": true,
-          "label": "偏右"
-         }
-        ],
-        "cap": "北半球，上面是北"
+        "sec": 3.5
        }
       }
      ]
@@ -189,23 +911,97 @@
       "整個地球拼起來，就是行星風系。"
      ],
      "fig": {
-      "a": {
-       "kind": "svg",
-       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+      "g": {
+       "v": {
+        "A": 0,
+        "a": 0.8,
+        "p": 11,
+        "s": 1,
+        "l": 1,
+        "r": 1,
+        "h": 1,
+        "c": 1,
+        "f": 0,
+        "k": 1,
+        "d": 1,
+        "g": 1,
+        "w": 1,
+        "o": 0,
+        "q": 0,
+        "z": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "a": {
-        "kind": "svg",
-        "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><line x1='305' y1='275' x2='431' y2='275' stroke='#e08a1e' stroke-width='5'/><polygon points='440,275 426,268 426,282' fill='#e08a1e' stroke='none'/><line x1='610' y1='275' x2='494' y2='275' stroke='#7a55c7' stroke-width='5'/><polygon points='485,275 499,282 499,268' fill='#7a55c7' stroke='none'/><line x1='460' y1='285' x2='460' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='460,110 453,124 467,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text><text x='460' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='620' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 0.8,
+         "p": 12,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 1,
+         "c": 1,
+         "f": 0,
+         "k": 1,
+         "d": 1,
+         "g": 1,
+         "w": 1,
+         "o": 1,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4
        }
       },
-      null,
       {
-       "w": {
-        "kind": "wind_belts"
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 1,
+         "p": 13,
+         "s": 1,
+         "l": 1,
+         "r": 0,
+         "h": 1,
+         "c": 0,
+         "f": 1,
+         "k": 1,
+         "d": 1,
+         "g": 1,
+         "w": 1,
+         "o": 1,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 1,
+         "p": 14.5,
+         "s": 1,
+         "l": 1,
+         "r": 0,
+         "h": 1,
+         "c": 0,
+         "f": 1,
+         "k": 1,
+         "d": 1,
+         "g": 1,
+         "w": 1,
+         "o": 1,
+         "q": 0,
+         "z": 0
+        },
+        "sec": 4
        }
       }
      ]
@@ -217,14 +1013,53 @@
       "南半球只有一件事相反，那邊的風是偏向左手邊。"
      ],
      "fig": {
-      "a": {
-       "kind": "svg",
-       "src": "<rect x='40' y='300' width='620' height='14' fill='#b99b72' stroke='none'/><text x='100' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>赤道 0°</text><text x='280' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30°</text><text x='460' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60°</text><text x='630' y='345' font-size='24' text-anchor='middle' fill='#333' stroke='none'>極地</text><line x1='100' y1='285' x2='100' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='100,110 93,124 107,124' fill='#d9482b' stroke='none'/><line x1='120' y1='90' x2='256' y2='90' stroke='#888' stroke-width='5'/><polygon points='265,90 251,83 251,97' fill='#888' stroke='none'/><line x1='280' y1='110' x2='280' y2='276' stroke='#2f6fd6' stroke-width='5'/><polygon points='280,285 287,271 273,271' fill='#2f6fd6' stroke='none'/><line x1='255' y1='275' x2='139' y2='275' stroke='#2e9e5b' stroke-width='5'/><polygon points='130,275 144,282 144,268' fill='#2e9e5b' stroke='none'/><line x1='305' y1='275' x2='431' y2='275' stroke='#e08a1e' stroke-width='5'/><polygon points='440,275 426,268 426,282' fill='#e08a1e' stroke='none'/><line x1='610' y1='275' x2='494' y2='275' stroke='#7a55c7' stroke-width='5'/><polygon points='485,275 499,282 499,268' fill='#7a55c7' stroke='none'/><line x1='460' y1='285' x2='460' y2='119' stroke='#d9482b' stroke-width='5'/><polygon points='460,110 453,124 467,124' fill='#d9482b' stroke='none'/><text x='100' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='280' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text><text x='460' y='60' font-size='22' text-anchor='middle' fill='#d9482b' stroke='none'>低壓</text><text x='620' y='60' font-size='22' text-anchor='middle' fill='#2f6fd6' stroke='none'>高壓</text>"
+      "g": {
+       "v": {
+        "A": 1,
+        "a": 1,
+        "p": 16,
+        "s": 1,
+        "l": 1,
+        "r": 1,
+        "h": 1,
+        "c": 1,
+        "f": 1,
+        "k": 1,
+        "d": 1,
+        "g": 1,
+        "w": 1,
+        "o": 1,
+        "q": 0,
+        "z": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 1,
+         "p": 17.5,
+         "s": 1,
+         "l": 1,
+         "r": 1,
+         "h": 1,
+         "c": 1,
+         "f": 1,
+         "k": 1,
+         "d": 1,
+         "g": 1,
+         "w": 1,
+         "o": 1,
+         "q": 0,
+         "z": 1
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "南半球的三十度也是高壓，風也是往赤道吹，不過那邊的風偏向左邊。那裡的信風是從哪個方向吹來的？",
      "qt": "val",
@@ -264,58 +1099,685 @@
       "反過來了，高雄377毫米，基隆只有120毫米。"
      ],
      "fig": {
-      "b": {
-       "kind": "bars",
-       "unit": " 毫米",
-       "items": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        -0.7,
+        7.7
+       ],
+       "axes": false,
+       "areas": [
         {
-         "label": "基隆",
-         "v": 327.8,
-         "color": "藍"
+         "f": "1.6-.7",
+         "g": ".7-.7",
+         "from": 0,
+         "to": 2,
+         "color": "藍",
+         "op": "A"
+        },
+        {
+         "f": "1.6-.7",
+         "g": ".7-.7",
+         "from": 14,
+         "to": 16,
+         "color": "藍",
+         "op": "A"
+        },
+        {
+         "f": "(1.6+2.9*exp(-((x-8)/1.7)^2))-.7",
+         "g": ".7-.7",
+         "from": 2,
+         "to": 14,
+         "color": "綠",
+         "op": "A"
+        },
+        {
+         "f": "1.8-.7",
+         "g": ".7-.7",
+         "from": 0,
+         "to": 7.5,
+         "color": "橘",
+         "op": "(1-A)"
+        },
+        {
+         "f": "1.6-.7",
+         "g": ".7-.7",
+         "from": 7.5,
+         "to": 16,
+         "color": "藍",
+         "op": "(1-A)"
         }
        ],
-       "cap": "1 月平均雨量"
+       "curves": [
+        {
+         "f": "(1.6+2.9*exp(-((x-8)/1.7)^2))-.7",
+         "color": "#4c8b4f",
+         "w": 6,
+         "from": 2,
+         "to": 14,
+         "op": "A"
+        },
+        {
+         "x": "(15.6-15.2*((floor(t)*.618+p)%1))",
+         "y": "(2.2+(floor(t)%4)*.5+2.9*exp(-(((15.6-15.2*((floor(t)*.618+p)%1))-8)/2)^2)-.7)/(t%1<0.833)",
+         "t": [
+          0.0001,
+          40.0001
+         ],
+         "color": "#3f86d8",
+         "w": 13,
+         "op": "A*k*w"
+        },
+        {
+         "x": "(15.6-15.2*(1-((floor(t)*.618+p)%1)))",
+         "y": "(2.2+(floor(t)%4)*.5+2.9*exp(-(((15.6-15.2*(1-((floor(t)*.618+p)%1)))-8)/2)^2)-.7)/(t%1<0.833)",
+         "t": [
+          0.0001,
+          40.0001
+         ],
+         "color": "#e0862f",
+         "w": 13,
+         "op": "A*k*(1-w)"
+        },
+        {
+         "x": "9.8+(floor(t)*.7549)%1*2.9",
+         "y": "(2.2+(1-(floor(t)*.5698+p*2)%1)*3.1-.7)/(t%1<0.833)",
+         "t": [
+          0.0001,
+          40.0001
+         ],
+         "color": "#2f6fd6",
+         "w": 9,
+         "op": "A*r*w"
+        },
+        {
+         "x": "3.3+(floor(t)*.7549)%1*2.9",
+         "y": "(2.2+(1-(floor(t)*.5698+p*2)%1)*3.1-.7)/(t%1<0.833)",
+         "t": [
+          0.0001,
+          40.0001
+         ],
+         "color": "#2f6fd6",
+         "w": 9,
+         "op": "A*r*(1-w)"
+        },
+        {
+         "x": "1+(floor(t)*.7549)%1*5",
+         "y": "(2.1+(1-(floor(t)*.5698+p)%1)*4-.7)/(t%1<0.833)",
+         "t": [
+          0.0001,
+          40.0001
+         ],
+         "color": "#3f86d8",
+         "w": 13,
+         "op": "(1-A)*w*h"
+        },
+        {
+         "x": "1+(floor(t)*.7549)%1*5",
+         "y": "(2.1+((floor(t)*.5698+p)%1)*4-.7)/(t%1<0.833)",
+         "t": [
+          0.0001,
+          40.0001
+         ],
+         "color": "#e0662f",
+         "w": 13,
+         "op": "(1-A)*(1-w)*h"
+        },
+        {
+         "x": "6.6+((floor(t)*.618+p)%1)*8.6",
+         "y": "(2.2+(floor(t)%4)*.5-.7)/(t%1<0.875)",
+         "t": [
+          0.0001,
+          30.0001
+         ],
+         "color": "#3f86d8",
+         "w": 13,
+         "op": "(1-A)*k*w"
+        },
+        {
+         "x": "6.6+(1-(floor(t)*.618+p)%1)*8.6",
+         "y": "(2.2+(floor(t)%4)*.5-.7)/(t%1<0.875)",
+         "t": [
+          0.0001,
+          30.0001
+         ],
+         "color": "#2f7fd8",
+         "w": 13,
+         "op": "(1-A)*k*(1-w)"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          4.2,
+          1.4
+         ],
+         "name": "房子",
+         "size": 76,
+         "op": "A"
+        },
+        {
+         "at": [
+          11.8,
+          1.4
+         ],
+         "name": "房子",
+         "size": 76,
+         "op": "A"
+        },
+        {
+         "at": [
+          11.2,
+          5.0
+         ],
+         "name": "雲",
+         "size": 140,
+         "op": "A*r*w"
+        },
+        {
+         "at": [
+          10,
+          5.7
+         ],
+         "name": "雲",
+         "size": 110,
+         "op": "A*r*w"
+        },
+        {
+         "at": [
+          12.9,
+          1.7
+         ],
+         "name": "雨傘",
+         "size": 76,
+         "op": "A*w*max(r,j)"
+        },
+        {
+         "at": [
+          4.8,
+          5.0
+         ],
+         "name": "雲",
+         "size": 140,
+         "op": "A*r*(1-w)"
+        },
+        {
+         "at": [
+          6,
+          5.7
+         ],
+         "name": "雲",
+         "size": 110,
+         "op": "A*r*(1-w)"
+        },
+        {
+         "at": [
+          3,
+          1.7
+         ],
+         "name": "雨傘",
+         "size": 76,
+         "op": "A*(1-w)*max(r,j)"
+        },
+        {
+         "at": [
+          3,
+          5.7
+         ],
+         "name": "太陽",
+         "size": 90,
+         "op": "A*s*w"
+        },
+        {
+         "at": [
+          4.4,
+          6.2
+         ],
+         "name": "閃電",
+         "size": 90,
+         "op": "A*c"
+        },
+        {
+         "at": [
+          1.6,
+          3.9
+         ],
+         "name": "颱風",
+         "size": 110,
+         "op": "A*c"
+        },
+        {
+         "at": [
+          2,
+          2.7
+         ],
+         "name": "雪花",
+         "size": 84,
+         "op": "(1-A)*w"
+        },
+        {
+         "at": [
+          3.4,
+          6.6
+         ],
+         "name": "太陽",
+         "size": 100,
+         "op": "(1-A)*(1-w)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          4.2,
+          0.25
+         ],
+         "t": "高雄",
+         "size": 32,
+         "color": "紅",
+         "op": "A"
+        },
+        {
+         "at": [
+          11.8,
+          0.25
+         ],
+         "t": "基隆",
+         "size": 32,
+         "color": "藍",
+         "op": "A"
+        },
+        {
+         "at": [
+          1,
+          -0.6
+         ],
+         "t": "西南",
+         "size": 26,
+         "color": "灰",
+         "op": "A"
+        },
+        {
+         "at": [
+          15,
+          -0.6
+         ],
+         "t": "東北",
+         "size": 26,
+         "color": "灰",
+         "op": "A"
+        },
+        {
+         "at": [
+          13.6,
+          6.0
+         ],
+         "t": "東北季風",
+         "size": 32,
+         "color": "藍",
+         "op": "A*k*w"
+        },
+        {
+         "at": [
+          2.6,
+          6.0
+         ],
+         "t": "西南季風",
+         "size": 32,
+         "color": "橘",
+         "op": "A*k*(1-w)"
+        },
+        {
+         "at": [
+          11.6,
+          6.8
+         ],
+         "t": "迎風面：雨多",
+         "size": 32,
+         "color": "藍",
+         "op": "A*o*w"
+        },
+        {
+         "at": [
+          4.4,
+          6.8
+         ],
+         "t": "背風面：雨少",
+         "size": 32,
+         "color": "橘",
+         "op": "A*o*w"
+        },
+        {
+         "at": [
+          13.5,
+          ".9+0.0135*m*(g*328+(1-g)*120)-.7"
+         ],
+         "t": "{g*328+(1-g)*120|0} 毫米",
+         "size": 30,
+         "color": "藍",
+         "op": "A*q*m"
+        },
+        {
+         "at": [
+          2.4,
+          "max(1.95,.9+0.0135*m*(g*19+(1-g)*377))-.7"
+         ],
+         "t": "{g*19+(1-g)*377|0} 毫米",
+         "size": 30,
+         "color": "橘",
+         "op": "A*q*m*i"
+        },
+        {
+         "at": [
+          8,
+          6.8
+         ],
+         "t": "1 月",
+         "size": 40,
+         "color": "黑",
+         "op": "A*q*(g>.95)"
+        },
+        {
+         "at": [
+          8,
+          6.8
+         ],
+         "t": "7 月",
+         "size": 40,
+         "color": "黑",
+         "op": "A*q*(g<.05)"
+        },
+        {
+         "at": [
+          8,
+          5.7
+         ],
+         "t": "？",
+         "size": 56,
+         "color": "紫",
+         "op": "A*z"
+        },
+        {
+         "at": [
+          3.4,
+          0.3
+         ],
+         "t": "亞洲大陸",
+         "size": 30,
+         "color": "黑",
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          12.6,
+          0.3
+         ],
+         "t": "海洋",
+         "size": 30,
+         "color": "黑",
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          3.4,
+          5.7
+         ],
+         "t": "冷，往下沉：高壓",
+         "size": 32,
+         "color": "藍",
+         "op": "(1-A)*w*h"
+        },
+        {
+         "at": [
+          11.6,
+          5.7
+         ],
+         "t": "大陸：高壓還是低壓？",
+         "size": 32,
+         "color": "紫",
+         "op": "(1-A)*z"
+        },
+        {
+         "at": [
+          6.9,
+          5.9
+         ],
+         "t": "低壓",
+         "size": 34,
+         "color": "紅",
+         "op": "(1-A)*(1-w)*h"
+        },
+        {
+         "at": [
+          11.6,
+          4.7
+         ],
+         "t": "冬天：陸地吹向海",
+         "size": 30,
+         "color": "藍",
+         "op": "(1-A)*k*w",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          11.6,
+          4.7
+         ],
+         "t": "夏天：海吹向陸地",
+         "size": 30,
+         "color": "橘",
+         "op": "(1-A)*k*(1-w)",
+         "anchor": "start"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          14.8,
+          5.5
+         ],
+         "to": [
+          12.8,
+          5.5
+         ],
+         "color": "藍",
+         "w": 14,
+         "op": "A*k*w",
+         "arrow": true
+        },
+        {
+         "from": [
+          1.2,
+          5.5
+         ],
+         "to": [
+          3.2,
+          5.5
+         ],
+         "color": "橘",
+         "w": 14,
+         "op": "A*k*(1-w)",
+         "arrow": true
+        },
+        {
+         "from": [
+          0,
+          1.1
+         ],
+         "to": [
+          7.5,
+          1.1
+         ],
+         "color": "#7a6a4f",
+         "w": 7,
+         "op": "(1-A)"
+        },
+        {
+         "from": [
+          7.5,
+          0.95
+         ],
+         "to": [
+          16,
+          0.95
+         ],
+         "color": "#3b82d6",
+         "w": 7,
+         "op": "(1-A)"
+        },
+        {
+         "from": [
+          8.4,
+          4.2
+         ],
+         "to": [
+          11.4,
+          4.2
+         ],
+         "color": "黑",
+         "w": 15,
+         "op": "(1-A)*k*w",
+         "arrow": true
+        },
+        {
+         "from": [
+          11.4,
+          4.2
+         ],
+         "to": [
+          8.4,
+          4.2
+         ],
+         "color": "黑",
+         "w": 15,
+         "op": "(1-A)*k*(1-w)",
+         "arrow": true
+        }
+       ],
+       "rects": [
+        {
+         "f": "1*0.0135*m*(g*328+(1-g)*120)",
+         "from": 12.8,
+         "to": 14.2,
+         "n": 1,
+         "color": "藍",
+         "op": "A*q"
+        },
+        {
+         "f": "0.0135*m*(g*19+(1-g)*377)",
+         "from": 1.8,
+         "to": 3.2,
+         "n": 1,
+         "color": "橘",
+         "op": "A*q"
+        }
+       ],
+       "v": {
+        "A": 1,
+        "w": 1,
+        "g": 1,
+        "m": 1,
+        "q": 1,
+        "k": 0,
+        "r": 0,
+        "s": 0,
+        "o": 0,
+        "p": 0,
+        "h": 0,
+        "z": 0,
+        "c": 0,
+        "j": 1,
+        "i": 0
+       },
+       "start": {
+        "A": 1,
+        "w": 1,
+        "g": 1,
+        "m": 0,
+        "q": 1,
+        "k": 0,
+        "r": 0,
+        "s": 0,
+        "o": 0,
+        "p": 0,
+        "h": 0,
+        "z": 0,
+        "c": 0,
+        "j": 0,
+        "i": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "b": {
-        "kind": "bars",
-        "unit": " 毫米",
-        "items": [
-         {
-          "label": "基隆",
-          "v": 327.8,
-          "color": "藍"
-         },
-         {
-          "label": "高雄",
-          "v": 19.1,
-          "color": "橘"
-         }
-        ],
-        "cap": "1 月平均雨量"
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 1,
+         "g": 1,
+         "m": 1,
+         "q": 1,
+         "k": 0,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 0.6,
+         "h": 0,
+         "z": 0,
+         "c": 0,
+         "j": 1,
+         "i": 1
+        },
+        "sec": 3.5
        }
       },
-      null,
       {
-       "b": {
-        "kind": "bars",
-        "unit": " 毫米",
-        "items": [
-         {
-          "label": "基隆",
-          "v": 119.5,
-          "color": "藍"
-         },
-         {
-          "label": "高雄",
-          "v": 377.2,
-          "color": "橘"
-         }
-        ],
-        "cap": "7 月平均雨量"
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 1,
+         "g": 1,
+         "m": 1,
+         "q": 1,
+         "k": 0,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 0.6,
+         "h": 0,
+         "z": 1,
+         "c": 0,
+         "j": 1,
+         "i": 1
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 0,
+         "g": 0,
+         "m": 1,
+         "q": 1,
+         "k": 0,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 0.6,
+         "h": 0,
+         "z": 0,
+         "c": 0,
+         "j": 1,
+         "i": 1
+        },
+        "sec": 4.5
        }
       }
      ]
@@ -328,82 +1790,71 @@
       "風就從大陸吹向海洋，到臺灣的時候，是從東北方來的。"
      ],
      "fig": {
-      "s": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
-        {
-         "id": "l",
-         "label": "亞洲大陸"
-        },
-        {
-         "id": "t",
-         "label": "臺灣"
-        },
-        {
-         "id": "s",
-         "icon": "海浪",
-         "label": "太平洋"
-        }
-       ]
+      "g": {
+       "v": {
+        "A": 0,
+        "w": 1,
+        "g": 0,
+        "m": 1,
+        "q": 0,
+        "k": 0,
+        "r": 0,
+        "s": 0,
+        "o": 0,
+        "p": 1,
+        "h": 0,
+        "z": 0,
+        "c": 0,
+        "j": 0,
+        "i": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "scene",
-        "layout": "row",
-        "items": [
-         {
-          "id": "l",
-          "label": "亞洲大陸",
-          "note": "冷，高壓",
-          "color": "藍"
-         },
-         {
-          "id": "t",
-          "label": "臺灣"
-         },
-         {
-          "id": "s",
-          "icon": "海浪",
-          "label": "太平洋",
-          "note": "比較暖"
-         }
-        ]
+       "g": {
+        "v": {
+         "A": 0,
+         "w": 1,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 0,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 2.5,
+         "h": 1,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
        }
       },
       {
-       "m": {
-        "kind": "map",
-        "region": "臺灣",
-        "places": [
-         {
-          "name": "基隆",
-          "label": "基隆"
-         },
-         {
-          "name": "高雄",
-          "label": "高雄"
-         },
-         {
-          "name": "海東北",
-          "label": "海上",
-          "lon": 122.7,
-          "lat": 25.75
-         }
-        ],
-        "routes": [
-         {
-          "path": [
-           "海東北",
-           "基隆"
-          ],
-          "label": "東北季風",
-          "color": "藍"
-         }
-        ]
+       "g": {
+        "v": {
+         "A": 0,
+         "w": 1,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 4,
+         "h": 1,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4.5
        }
       }
      ]
@@ -417,60 +1868,95 @@
       "這種雨叫地形雨。迎著風的那一面下得多，背著風的那一面下得少。"
      ],
      "fig": {
-      "m": {
-       "kind": "map",
-       "region": "臺灣",
-       "places": [
-        {
-         "name": "基隆",
-         "label": "基隆"
-        },
-        {
-         "name": "高雄",
-         "label": "高雄"
-        },
-        {
-         "name": "海東北",
-         "label": "海上",
-         "lon": 122.7,
-         "lat": 25.75
-        }
-       ],
-       "routes": [
-        {
-         "path": [
-          "海東北",
-          "基隆"
-         ],
-         "label": "東北季風",
-         "color": "藍"
-        }
-       ]
+      "g": {
+       "v": {
+        "A": 1,
+        "w": 1,
+        "g": 0,
+        "m": 1,
+        "q": 0,
+        "k": 1,
+        "r": 0,
+        "s": 0,
+        "o": 0,
+        "p": 5,
+        "h": 1,
+        "z": 0,
+        "c": 0,
+        "j": 0,
+        "i": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
       {
-       "b": {
-        "kind": "bars",
-        "unit": " 毫米",
-        "items": [
-         {
-          "label": "基隆",
-          "v": 327.8,
-          "color": "藍"
-         },
-         {
-          "label": "高雄",
-          "v": 19.1,
-          "color": "橘"
-         }
-        ],
-        "cap": "1 月平均雨量"
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 1,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 1,
+         "s": 0,
+         "o": 0,
+         "p": 6,
+         "h": 1,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 1,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 1,
+         "s": 1,
+         "o": 0,
+         "p": 7,
+         "h": 1,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 1,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 1,
+         "s": 1,
+         "o": 1,
+         "p": 8,
+         "h": 1,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -482,86 +1968,95 @@
       "再加上夏天的雷雨和颱風，南部的雨就集中在這幾個月。"
      ],
      "fig": {
-      "s": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
-        {
-         "id": "l",
-         "label": "亞洲大陸",
-         "note": "？"
-        },
-        {
-         "id": "t",
-         "label": "臺灣"
-        },
-        {
-         "id": "s",
-         "icon": "海浪",
-         "label": "太平洋"
-        }
-       ]
+      "g": {
+       "v": {
+        "A": 0,
+        "w": 0,
+        "g": 0,
+        "m": 1,
+        "q": 0,
+        "k": 0,
+        "r": 0,
+        "s": 0,
+        "o": 0,
+        "p": 9,
+        "h": 0,
+        "z": 1,
+        "c": 0,
+        "j": 0,
+        "i": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "scene",
-        "layout": "row",
-        "items": [
-         {
-          "id": "l",
-          "label": "亞洲大陸",
-          "note": "熱，低壓",
-          "color": "橘"
-         },
-         {
-          "id": "t",
-          "label": "臺灣"
-         },
-         {
-          "id": "s",
-          "icon": "海浪",
-          "label": "海洋",
-          "note": "比較涼"
-         }
-        ]
+       "g": {
+        "v": {
+         "A": 0,
+         "w": 0,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 10.5,
+         "h": 1,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
        }
       },
       {
-       "m": {
-        "kind": "map",
-        "region": "臺灣",
-        "places": [
-         {
-          "name": "基隆",
-          "label": "基隆"
-         },
-         {
-          "name": "高雄",
-          "label": "高雄"
-         },
-         {
-          "name": "海西南",
-          "label": "海上",
-          "lon": 119.3,
-          "lat": 21.9
-         }
-        ],
-        "routes": [
-         {
-          "path": [
-           "海西南",
-           "高雄"
-          ],
-          "label": "西南季風",
-          "color": "橘"
-         }
-        ]
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 0,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 11.5,
+         "h": 0,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 0,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 1,
+         "s": 0,
+         "o": 0,
+         "p": 13,
+         "h": 0,
+         "z": 0,
+         "c": 1,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -571,27 +2066,51 @@
       "要判斷臺灣哪裡會下雨，先問現在吹什麼風，再看那個地方在山的哪一邊。"
      ],
      "fig": {
-      "b": {
-       "kind": "bars",
-       "unit": " 毫米",
-       "items": [
-        {
-         "label": "基隆",
-         "v": 327.8,
-         "color": "藍"
-        },
-        {
-         "label": "高雄",
-         "v": 19.1,
-         "color": "橘"
-        }
-       ],
-       "cap": "1 月平均雨量"
+      "g": {
+       "v": {
+        "A": 0,
+        "w": 1,
+        "g": 0,
+        "m": 1,
+        "q": 0,
+        "k": 1,
+        "r": 0,
+        "s": 0,
+        "o": 0,
+        "p": 14.5,
+        "h": 1,
+        "z": 0,
+        "c": 0,
+        "j": 0,
+        "i": 1
+       },
+       "sec": 4.5
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "w": 1,
+         "g": 0,
+         "m": 1,
+         "q": 0,
+         "k": 1,
+         "r": 0,
+         "s": 0,
+         "o": 0,
+         "p": 16,
+         "h": 0,
+         "z": 0,
+         "c": 0,
+         "j": 0,
+         "i": 1
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "宜蘭在東北部，臺中在中央山脈的西邊。十二月吹東北季風，哪一邊比較常下雨？為什麼？",
      "qt": "why",

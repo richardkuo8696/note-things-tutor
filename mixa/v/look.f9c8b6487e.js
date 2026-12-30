@@ -10,8 +10,9 @@
    外觀從外層頁面讀：html.gd（白金）、.gdK（黑金）、data-lk（midnight／chalk／paper）；單獨開 engine.html 時沒有外觀，照原樣。
    12/30 Richard：元件質感再大幅提升、增加色彩。根因有四個：①一塊顏色從頭到尾只有同一個色相的亮和暗（像老式按鈕，中間還有一道硬的分界線）②線和點是平的，沒有前後 ③沒上色的方塊一律灰白 ④卡片底是一片空白。
      做法：jewel()＝同一個顏色往隔壁色相走一點（藍→天藍、橘→金橘、綠→翠綠、紫→玫紫），名字還是那個顏色；
-           曲線沿著走有色彩變化、背後一圈光；點是有光的小球；色塊下面有自己顏色的影子；灰白方塊帶邊框的顏色；卡片兩個角有很淡的色光。
+           曲線沿著走有色彩變化、背後一圈光；點是有光的小球；灰白方塊帶邊框的顏色；卡片兩個角有很淡的色光。
      光和影子是多出來的形狀（data-glow，也標 data-own、data-noink）：本尊怎麼動，MutationObserver 就照抄，所以變形、描線、live 滑動都貼著走。換圖變形（data-flow）時先不見，變完淡入。
+   12/30 晚 Richard：「有顏色的元素外面可以增加一些發光的光暈」「再增加一些液態玻璃的效果」。光暈（HALO、lit）取代影子；玻璃（glass、face、lip）照定案樣本：外緣深一圈、裡面一條亮邊、面是透的，不蓋白霧。
    原本的顏色留在 data-f0／data-s0，標註層要問「這塊是什麼顏色」時用 SB.inkOf(e, 'fill')。
    檢查：node mixa/test/looks.js */
 (function () {
@@ -46,10 +47,10 @@
   const TURN = [[0, 10], [28, 9], [50, 15], [85, 8], [110, 8], [150, -12], [195, 10], [235, -12], [262, -20], [290, 10], [310, 18], [340, 12], [360, 10]];
   const jewel = (c, a, l) => { const v = parse(c), [L, x, y] = toLab(v[0], v[1], v[2]), C = Math.hypot(x, y); if (C < .025) return mix(c, a > 0 ? '#ffffff' : '#000000', Math.abs(l) * 1.4); const d = ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360; let t = 0; for (let i = 1; i < TURN.length; i++) if (d <= TURN[i][0]) { const [p, q] = TURN[i - 1], [r, w] = TURN[i]; t = q + (w - q) * (d - p) / (r - p); break; } return hex(toRgb(cl(L + l), C * (a > 0 ? 1.02 : 1), (d + t * a) * Math.PI / 180)); };
   const lg = (d, id, x2, y2, S, ex) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2, y2, ...ex }, d); S.forEach(([o, c, k]) => el('stop', { offset: o, 'stop-color': c, ...(k == null ? {} : { 'stop-opacity': k }) }, g)); return g; };
-  /* 色塊：左上亮、右下深，中間沒有分界線 */
-  const face = (up, dn) => (d, id, c) => lg(d, id, .55, 1, [[0, jewel(c, 1, up)], [.5, c], [1, jewel(c, -.32, -dn)]]);
-  /* 色塊的邊：上緣一道光，往下融進去 */
-  const lip = (hi, k, dn) => (d, id, c) => lg(d, id, .2, 1, [[0, mix(jewel(c, 1, .06), hi, k)], [.4, c], [1, jewel(c, -.6, -dn)]]);
+  /* 色塊：有顏色的玻璃。左上進光亮，中間偏下最深，光穿過去後在右下角又亮回來（同色系的亮，不是蓋一層白，蓋白會變毛玻璃） */
+  const face = (up, dn) => (d, id, c) => lg(d, id, .3, 1, [[0, jewel(c, 1, up)], [.24, jewel(c, .45, up * .42)], [.5, c], [.7, jewel(c, -.22, -dn * .6)], [.84, jewel(c, -.1, -dn * .3)], [1, jewel(c, .18, up * .4)]]);
+  /* 色塊的邊：玻璃邊緣光折掉了，比面深一圈；亮邊另外畫在裡面（glass） */
+  const lip = (hi, k, dn) => (d, id, c) => lg(d, id, .6, 1, [[0, jewel(c, .4, -dn * .4)], [.5, jewel(c, -.5, -dn)], [1, jewel(c, -.3, -dn * .7)]]);
   /* 框線：環形的兩處亮（和主按鈕那圈一樣），亮的地方換到隔壁色 */
   const rim = (hi, k, dn) => (d, id, c) => lg(d, id, 1, 1, [[0, jewel(c, 1, .05)], [.18, mix(jewel(c, 1, .08), hi, k)], [.42, c], [.6, jewel(c, -.6, -dn)], [.82, mix(jewel(c, 1, .06), hi, k * .8)], [1, c]]);
   /* 灰白、淡色的方塊和圓：帶一點邊框的顏色。key 是「底色-邊色」 */
@@ -100,11 +101,13 @@
     if (f && !anim && lgE && SOLID.test(t) && chroma(f) > .05) {
       if (fo > .5) { put('fill', 'f', f); if (!s && !e.getAttribute('stroke') && t !== 'path') { const T = TEX[lk]; if (T.l) { e.setAttribute('data-s0', f); e.setAttribute('stroke', tex(svg, 'l', f)); e.setAttribute('stroke-width', 1.4); } else { const c = EDGE[lk](f); e.setAttribute('stroke', c); e.setAttribute('stroke-width', 1.2); } } if (!own && (t !== 'path' || boxy(e)) && thick(e)) st.sh.push([e, f]); }
       else if (fo > .08 && !own) put('fill', 'a', f); }
+    /* 灰色的長條、方塊：同樣是玻璃，只是不發光 */
+    if (f && !s && !anim && !own && t === 'rect' && lgE && fo > .5 && TEX[lk].f && thick(e) && chroma(f) >= 0 && chroma(f) <= .05 && !e.getAttribute('stroke')) { const v = parse(f), L = toLab(v[0], v[1], v[2])[0]; if (L > .42 && L < .8) { put('fill', 'f', f); e.setAttribute('data-s0', f); e.setAttribute('stroke', TEX[lk].l ? tex(svg, 'l', f) : EDGE[lk](f)); e.setAttribute('stroke-width', 1.4); st.sh.push([e, f, true]); } }
     /* 小圓點：有光的小球（半透明的光圈不算） */
     if (f && !anim && t === 'circle' && !lgE && num(e, 'r') >= 3 && chroma(f) > .05 && fo > .5) put('fill', 'o', f);
     /* 有底色的方塊、圓：外框換成金屬邊，底帶一點邊的顏色 */
     if (s && !anim && (t !== 'path' || boxy(e)) && lgE && SOLID.test(t) && TEX[lk].n && f && num(e, 'stroke-width') <= 7 && !e.getAttribute('stroke-dasharray')) { const cs = chroma(s), cf = chroma(f), v = parse(f), Lf = v ? toLab(v[0], v[1], v[2])[0] : 0, Lk = toLab(...parse(K.card))[0];
-      if (fo > .5 && cf >= 0 && cf <= .05 && Math.abs(Lf - Lk) < .16) { put('fill', 'n', f, cs > .05 && !e.closest('[data-k="ask:b"]') ? s : TINT[lk]); if (!own && thick(e)) st.sh.push([e, cs > .05 ? s : TINT[lk]]); if (cs >= 0 && cs <= .05 && faintB(s)) e.setAttribute('stroke', mix(s, TINT[lk], .34)); }
+      if (fo > .5 && cf >= 0 && cf <= .05 && Math.abs(Lf - Lk) < .16) { put('fill', 'n', f, cs > .05 && !e.closest('[data-k="ask:b"]') ? s : TINT[lk]); if (!own && thick(e)) st.sh.push([e, s, cs <= .05]); if (cs >= 0 && cs <= .05 && faintB(s)) e.setAttribute('stroke', mix(s, TINT[lk], .34)); }
       if (cs > .05 && num(e, 'stroke-width') >= 1.2 && TEX[lk].r) put('stroke', 'r', s); return; }
     const w = num(e, 'stroke-width'); if (!s || anim || !LINE.test(t) || w < 1.8 || chroma(s) < 0) return;
     if (lk === 'chalk') { put('stroke', 's', s); if (!e.getAttribute('stroke-linecap')) e.setAttribute('stroke-linecap', 'round'); }
@@ -120,12 +123,27 @@
   const faintB = c => { const v = parse(c); return v && toLab(v[0], v[1], v[2])[0] > .3; };
   /* 沒有顏色的方塊帶一點這個色 */
   const TINT = { gold: '#5b7fd4', goldnight: '#d6ae62', midnight: '#5fb4ff', chalk: '#cfe6c8', paper: '#4a6fae' };
-  const GLOW = { /* [粗幾倍, 多濃, 往下幾點]；淺色底是影子（發光會像螢光筆），深色底才發光 */ gold: [[2.3, .07, 4], [1.25, .13, 3]], goldnight: [[3.6, .13]], midnight: [[2.6, .16], [5, .08]], paper: [[2, .07, 3], [1.2, .11, 2.5]] }, SHADE = { gold: [[3, 4, .1], [6, 9, .055]], goldnight: [[3, 4, .34], [6, 9, .2]], midnight: [[0, 5, .14], [0, 12, .07]], paper: [[2, 3, .1], [5, 7, .05]] };
+  /* 光暈（12/30 Richard：「有顏色的元素外面可以增加一些發光的光暈」）：同一個顏色一圈一圈疊，裡面密、外面疏，看起來是連續淡出去的；圈數太少會看到一階一階，只有一圈會像螢光筆。[伸出去幾點, 全部多濃, 幾圈] */
+  const HALO = { gold: [18, .46, 8], goldnight: [21, .5, 8], midnight: [23, .6, 9], chalk: [18, .42, 8], paper: [17, .42, 8] };
+  /* 光的顏色：同一個色相，拉到夠鮮。照抄本尊的淡藍，在深色底會變成灰霧 */
+  const LUM = { gold: [.7, .15], goldnight: [.66, .16], midnight: [.64, .19], chalk: [.74, .13], paper: [.68, .13] };
+  const lit = c => { const v = parse(c), [, x, y] = toLab(v[0], v[1], v[2]), [L, C] = LUM[lk]; return hex(toRgb(L, Math.max(C, Math.min(.2, Math.hypot(x, y))), Math.atan2(y, x))); };
+  /* 玻璃的光（照定案樣本）：左上一道亮邊、右下弱一點，中間透明；亮邊兩側帶一點冷、暖色（色散）。面上只有上緣一層薄光、底下一點透過來的光。k＝邊多亮、m＝面多亮 */
+  const GLASS = { gold: [1, .3], goldnight: [.8, .13], midnight: [.9, .14], chalk: [.6, .08], paper: [.85, .2] };
+  const sheen = (d, k, m) => { lg(d, 'lkGe', 1, 1, [[0, '#ffffff', k], [.14, '#ffffff', k * .85], [.24, '#cfe9ff', k * .4], [.4, '#ffffff', k * .06], [.62, '#ffffff', k * .05], [.78, '#ffe6cc', k * .3], [.88, '#ffffff', k * .62], [1, '#ffffff', k * .7]]); lg(d, 'lkGf', .12, 1, [[0, '#ffffff', m], [.2, '#ffffff', m * .42], [.44, '#ffffff', 0], [1, '#ffffff', 0]]); };
+  /* 方塊的亮邊往裡縮一點：外面一圈深、裡面一條亮，才有玻璃的厚度 */
+  function glass(e) { const s = e.ownerSVGElement, d = s && defsOf(s); if (!d) return; if (!d.__ids.has('lkG')) { d.__ids.add('lkG'); sheen(d, ...GLASS[lk]); }
+    const k = num(e, 'stroke-width') / 2 + .6, inset = e.tagName === 'rect' && !e.querySelector('animate') ? g => { const w = num(e, 'width'), h = num(e, 'height'), i = Math.min(k, w / 2, h / 2), rx = num(e, 'rx'); for (const [a, v] of [['x', num(e, 'x') + i], ['y', num(e, 'y') + i], ['width', w - 2 * i], ['height', h - 2 * i], ['rx', Math.max(0, rx - i)]]) g.setAttribute(a, +v.toFixed(2)); g.removeAttribute('ry'); } : e.tagName === 'circle' && !e.querySelector('animate') ? g => g.setAttribute('r', Math.max(0, num(e, 'r') - k).toFixed(2)) : null;
+    shadow(e, [{ fill: 'url(#lkGf)', stroke: 'url(#lkGe)', 'stroke-width': 1.4, 'fill-opacity': 1, 'stroke-opacity': 1 }], true, inset); }
   /* 光和影子照抄本尊的一切變化 */
   const SKIP = /^(id|class|data-.*|marker-.*|stroke|fill|stroke-width|stroke-opacity|fill-opacity|filter)$/;
-  function shadow(e, set, dy) { const g = e.cloneNode(true); [...g.attributes].forEach(a => { if (/^(id|class|data-.*|marker-.*)$/.test(a.name)) g.removeAttribute(a.name); }); [...g.children].forEach(c => { c.removeAttribute('id'); if (/^(fill|stroke|stroke-width)$/.test(c.getAttribute('attributeName') || '')) c.remove(); });
-    for (const k in set) g.setAttribute(k, set[k]); for (const k of ['data-glow', 'data-own', 'data-noink', 'aria-hidden']) g.setAttribute(k, k === 'aria-hidden' ? 'true' : 1); const tf = () => { const t = e.getAttribute('transform'); if (dy || t) g.setAttribute('transform', (dy ? `translate(0,${dy})` : '') + (t || '')); }; tf(); e.parentNode.insertBefore(g, e);
-    new MutationObserver(L => { for (const m of L) { const n = m.attributeName; if (n === 'transform') tf(); else if (!SKIP.test(n)) { const v = e.getAttribute(n); if (v == null) g.removeAttribute(n); else if (g.getAttribute(n) !== v) g.setAttribute(n, v); } } }).observe(e, { attributes: true }); }
+  /* sets：每一圈的樣子。好幾圈包成一組，移動只改組，淡入也只有一個動畫。透明度要給每一圈：給整組的話，每一格都要另開一張暫存圖來合成，滑動的圖會變慢 */
+  const GRP = /^(transform|style)$/;
+  function shadow(e, sets, at, fix) { const c0 = e.cloneNode(true); [...c0.attributes].forEach(a => { if (/^(id|class|data-.*|marker-.*|transform|style)$/.test(a.name)) c0.removeAttribute(a.name); }); [...c0.children].forEach(c => { c.removeAttribute('id'); if (/^(fill|stroke|stroke-width)$/.test(c.getAttribute('attributeName') || '')) c.remove(); });
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); for (const k of ['data-glow', 'data-own', 'data-noink', 'aria-hidden']) g.setAttribute(k, k === 'aria-hidden' ? 'true' : 1);
+    const put = (q, n) => { const v = e.getAttribute(n); if (v == null) q.removeAttribute(n); else if (q.getAttribute(n) !== v) q.setAttribute(n, v); if (n === 'style' && q === g) { const o = g.style.opacity; if (o !== '') { g.style.opacity = ''; } for (const r of R) if (r.style.opacity !== o) r.style.opacity = o; } }, R = [];
+    sets.forEach((set, i) => { const r = i ? c0.cloneNode(true) : c0; for (const k in set) r.setAttribute(k, set[k]); if (fix) fix(r); g.appendChild(r); R.push(r); }); for (const n of ['transform', 'style']) if (e.hasAttribute(n)) put(g, n); e.parentNode.insertBefore(g, at === true ? e.nextSibling : at || e);
+    new MutationObserver(M => { const N = new Set(); for (const m of M) if (!SKIP.test(m.attributeName)) N.add(m.attributeName); if (!N.size) return; let geo = false; for (const n of N) if (GRP.test(n)) put(g, n); else { geo = true; for (const r of R) put(r, n); } if (fix && geo) for (const r of R) fix(r); }).observe(e, { attributes: true }); }
   const EDGE = { gold: f => mix(f, '#5a3f10', .3), goldnight: f => mix(f, '#f0d79c', .3), midnight: f => mix(f, '#c8f0ff', .45), chalk: f => mix(f, '#ffffff', .45), paper: f => mix(f, '#1c1408', .38) };
   /* 真實顏色的圖（realc）：顏色有意義，不換色也不轉色相，只加上緣亮、下緣沉的光影 */
   const REAL = { f: (d, id, c) => lg(d, id, .4, 1, [[0, jewel(c, .001, .065)], [.5, c], [1, jewel(c, -.001, -.055)]]), o: (d, id, c) => { const g = el('radialGradient', { id, cx: .5, cy: .5, r: .58, fx: .34, fy: .28 }, d); [[0, mix(c, '#ffffff', .5)], [.35, jewel(c, .001, .04)], [.75, c], [1, jewel(c, -.001, -.07)]].forEach(([o, q]) => el('stop', { offset: o, 'stop-color': q }, g)); } };
@@ -136,8 +154,10 @@
     if (t === 'defs' || t === 'marker' || t === 'pattern') { const p = st.plain; st.plain = true; one(e, svg, st); [...e.children].forEach(k => walk(k, svg, st)); st.plain = p; return; }
     one(e, svg, st); for (let k = e.firstElementChild; k; k = k.nextElementSibling) walk(k, svg, st); }
   function dress(n) { if (!lk || !n || n.nodeType !== 1) return n; try { const st = { plain: false, glow: [], sh: [] }; walk(n, n.ownerSVGElement || null, st);
-    if (st.glow.length <= 14) for (const [e, s, w] of st.glow) for (const [k, o, dy] of GLOW[lk] || []) shadow(e, { stroke: s, 'stroke-width': +(w * k).toFixed(1), 'stroke-opacity': o, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, dy || 0);
-    const Q = SHADE[lk]; if (Q && st.sh.length <= 16) for (const [e, c] of st.sh) for (const Q1 of [...Q].reverse()) { const k = lk === 'goldnight' ? '#000000' : jewel(c, -.6, -.06); shadow(e, { fill: k, stroke: k, 'stroke-width': Q1[1], 'fill-opacity': Q1[2], 'stroke-opacity': Q1[2], 'stroke-linejoin': 'round' }, Q1[0]); }
+    const [R0, A, N] = HALO[lk], H = st.sh.filter(q => !q[2]), cnt = st.glow.length + H.length, m0 = cnt > 16 ? 4 : cnt > 8 ? 5 : cnt > 5 ? N - 2 : N, first = new Map(), under = e => { const q = e.parentNode; if (!first.has(q)) { let a = e; for (const [x] of H) if (x.parentNode === q && x.compareDocumentPosition(a) & 4) a = x; first.set(q, a); } return first.get(q); }, /* 光一律墊在同一組所有方塊底下，才不會染到隔壁那塊 */ halo = (e, c, w, fix) => { const live = e.closest('[data-live]'), m = live ? Math.min(m0, 6) : m0, t = e.tagName, sz = t === 'line' ? Math.hypot(num(e, 'x2') - num(e, 'x1'), num(e, 'y2') - num(e, 'y1')) / 70 : t === 'rect' ? Math.min(num(e, 'width'), num(e, 'height')) / 30 : t === 'circle' ? num(e, 'r') / 18 : 1, /* 小東西的光也要小，不然光比東西還大 */ R = R0 * (live ? .85 : Math.max(.5, Math.min(1, sz))), /* 一直在滑的圖每一格都要重畫，圈數少一點 */ h = lit(c), at = w ? e : under(e), Q = []; for (let i = m; i > 0; i--) Q.push({ fill: 'none', stroke: h, 'stroke-width': +(w + 2 * R * Math.pow(i / m, 1.15)).toFixed(1), 'stroke-opacity': +(A / m * (2.05 - 2 * (i - .5) / m)).toFixed(3), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); shadow(e, Q, at, fix); };
+    if (st.glow.length <= 14) for (const [e, s, w] of st.glow) halo(e, s, w);
+    if (H.length <= 24) { const seen = new Set(), X = (e, a) => num(e, a); for (const [e, c] of H) { if (seen.has(e)) continue; let z = e, w = X(e, 'width'); if (e.tagName === 'rect' && !e.firstElementChild) for (const [o, c2] of H) if (o !== e && o.tagName === 'rect' && !o.firstElementChild && c2 === c && o.parentNode === e.parentNode && Math.abs(X(o, 'x') - X(z, 'x') - X(z, 'width')) < 2 && Math.abs(X(o, 'y') - X(e, 'y')) < .5 && Math.abs(X(o, 'height') - X(e, 'height')) < .5) { seen.add(o); w = X(o, 'x') + X(o, 'width') - X(e, 'x'); z = o; } /* 緊接著的同色格子算一條，接縫才不會多亮一團 */ halo(e, c, 0, z === e ? null : g => g.setAttribute('width', w)); } }
+    if (st.sh.length <= 60) for (const [e] of st.sh) glass(e);
   } catch (x) { console.warn('[look]', x); } return n; }
   SB.dress = dress; SB.inkOf = (e, a) => e.getAttribute(a === 'fill' ? 'data-f0' : 'data-s0') || e.getAttribute(a) || '';
   const skin0 = SB.skin; SB.skin = n => dress(skin0 ? skin0(n) : n);
@@ -192,7 +212,7 @@
   tab('chalk', { tl: 'rgba(241,245,236,.38)', tk: '#f6b1a6', th: 'linear-gradient(180deg,#3a5145,#2c4236 49%,#263a30 51%,#30473b)', tt: '#2e463a', tz: '#2a4034', tb: '#e9eee4', tbc: '#24372d' });
   tab('paper', { tl: '#cbb888', tk: '#34609f', th: 'linear-gradient(180deg,#fdf6e2,#efe0ba 49%,#e8d6a8 51%,#f4e8c8)', tt: '#f3e7c9', tz: '#f6ecd4', tb: 'linear-gradient(180deg,#34609f,#1f4279)', tbc: '#fdf7e8' });
   /* 光、影子：換圖變形的時候先不見，變完再淡入 */
-  { const c = document.createElement('style'); c.textContent = '@keyframes lkGl{from{opacity:0}}[data-glow]{animation:lkGl .7s ease-out;pointer-events:none}.panel:has([data-flow]) [data-glow]{animation:none;opacity:0!important}'; document.head.appendChild(c); }
+  { const c = document.createElement('style'); c.textContent = '@keyframes lkGl{from{opacity:0}}[data-glow]{animation:lkGl .7s ease-out;pointer-events:none}.panel:has([data-flow]) [data-glow]{animation:none;visibility:hidden!important}'; document.head.appendChild(c); }
   let sh = null;
   const read = () => { const q = /[?&]look=(\w+)/.exec(location.search); if (q) return q[1]; try { const p = window.parent !== window && window.parent.document.documentElement; if (!p) return ''; const d = p.dataset.lk; if (d) return LK[d] ? d : ''; return p.classList.contains('gd') ? (p.classList.contains('gdK') ? 'goldnight' : 'gold') : ''; } catch (e) { return ''; } };
   function look(k) { k = LK[k] ? k : ''; if (k === lk) return; lk = k; K = LK[k]; CA.clear(); if (k) H.dataset.lk = k; else delete H.dataset.lk; if (!sh) { sh = document.createElement('style'); sh.id = 'lkCard'; document.head.appendChild(sh); } sh.textContent = (SHEET[k] || '') + ask(k); askDef(k); SB.themeApply && SB.themeApply(); }

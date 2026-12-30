@@ -34,3 +34,4 @@
 - 退回：對這次合併的 commit 做 `git revert -m 1`，再跑 `python3 app/build.py`；平板、iPad 會自動更新回去，電腦重新整理就好。
 - 測試用開關：localStorage `nt_glass=0` 整個關掉；`nt_lqS=0` 不自動換成省電玻璃。介面上沒有切換選項。
 - 程式：`app/glass.js`（學習頁、選單、靜態玻璃、順暢度）、`app/edge-veil.js`（筆記工具列）。
+- 當晚第二版：電腦上整個介面改成即時折射 `app/lens.js`（看得到的才掛濾鏡，收起來的不算，不然上課每秒只剩 18 格）；學習頁水滴改成依距離分合；按鍵按下、滑鼠移上去都不可以動（`app/spring.py` 的 `still()` 統一拿掉，檢查 `node app/test/press.js`）。退回這一版：revert 那次合併再依序跑 `mixa/build.py`、`v5/build.py`、`app/build.py`。
