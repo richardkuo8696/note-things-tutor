@@ -1,0 +1,608 @@
+{
+ "id": "gearth/boundary",
+ "subj": "地球科學",
+ "lv": [
+  "學測"
+ ],
+ "name": "從證據認出三種板塊邊界",
+ "re": "板塊邊界|張裂型|聚合型|錯動型|隱沒帶|班氏帶|震源深度|中洋脊|海底擴張",
+ "gives": [
+  "板塊邊界",
+  "隱沒"
+ ],
+ "need": [],
+ "sym": {},
+ "facts": [
+  {
+   "n": "張裂型",
+   "v": "兩塊分開，岩漿上來變成新的海底，例如大西洋中洋脊；地震淺、有火山"
+  },
+  {
+   "n": "聚合型",
+   "v": "兩塊靠近；海洋板塊鑽下去會有海溝、火山、有淺有深的地震；大陸撞大陸會擠出高山"
+  },
+  {
+   "n": "錯動型",
+   "v": "兩塊水平擦過去，地面不增不減；地震淺，通常沒有火山，例如聖安地列斯斷層"
+  },
+  {
+   "n": "海底的年齡",
+   "v": "離中洋脊越遠越老，兩邊對稱"
+  },
+  {
+   "n": "地震的深度",
+   "v": "往一邊越來越深，就是有板塊往那邊鑽下去"
+  }
+ ],
+ "angles": [
+  {
+   "id": "age",
+   "by": "從海底岩石的年紀看",
+   "fit": [
+    "第一次學",
+    "不懂怎麼知道板塊在動"
+   ],
+   "life": "age",
+   "facts": [
+    {
+     "n": "海底往一邊移動",
+     "v": "假設每年 2 公分"
+    },
+    {
+     "n": "離中洋脊 100 公里",
+     "v": "大約 500 萬年"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "一條長長的海底山",
+     "core": [
+      "大西洋正中間的海底，有一條很長的山，從北到南，叫中洋脊。",
+      "科學家在它兩邊挖海底的岩石，量每一塊有多老。",
+      "你猜，離這條山越遠，岩石會越老，還是越年輕？",
+      "還是到處都差不多？先選一個。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='40' y='120' width='620' height='60' fill='#dcebf7' stroke='none'/><rect x='290' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='350' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='230' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='410' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='170' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='470' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='110' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='530' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='50' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><rect x='590' y='180' width='60' height='60' fill='#cfd4da' stroke='#8a94a6' stroke-width='1'/><path d='M330,180 L350,150 L370,180 Z' fill='#e0662a' stroke='none'/><text x='350' y='140' font-size='18' text-anchor='middle' fill='#333' stroke='none'>中洋脊</text>"
+      }
+     }
+    },
+    {
+     "goal": "兩邊剛好對稱",
+     "core": [
+      "量出來，山頂附近最年輕，是剛形成的，往兩邊走，越來越老。",
+      "而且左右對稱，左邊一百公里的地方，跟右邊一百公里，年紀差不多。",
+      "所以是地底的岩漿從中間冒出來，變成新的海底，再往兩邊推開。",
+      "兩塊分開的地方，叫張裂型邊界，冰島就是中洋脊露出海面的一段。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='40' y='120' width='620' height='60' fill='#dcebf7' stroke='none'/><rect x='290' y='180' width='60' height='60' fill='#f2b08a' stroke='#8a94a6' stroke-width='1'/><rect x='350' y='180' width='60' height='60' fill='#f2b08a' stroke='#8a94a6' stroke-width='1'/><rect x='230' y='180' width='60' height='60' fill='#f6cf9b' stroke='#8a94a6' stroke-width='1'/><rect x='410' y='180' width='60' height='60' fill='#f6cf9b' stroke='#8a94a6' stroke-width='1'/><rect x='170' y='180' width='60' height='60' fill='#f3e6b0' stroke='#8a94a6' stroke-width='1'/><rect x='470' y='180' width='60' height='60' fill='#f3e6b0' stroke='#8a94a6' stroke-width='1'/><rect x='110' y='180' width='60' height='60' fill='#cfe3b8' stroke='#8a94a6' stroke-width='1'/><rect x='530' y='180' width='60' height='60' fill='#cfe3b8' stroke='#8a94a6' stroke-width='1'/><rect x='50' y='180' width='60' height='60' fill='#a9cfd6' stroke='#8a94a6' stroke-width='1'/><rect x='590' y='180' width='60' height='60' fill='#a9cfd6' stroke='#8a94a6' stroke-width='1'/><path d='M330,180 L350,150 L370,180 Z' fill='#e0662a' stroke='none'/><text x='350' y='140' font-size='18' text-anchor='middle' fill='#333' stroke='none'>中洋脊</text><text x='350' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>剛形成</text><text x='530' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>越來越老</text><text x='170' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>越來越老</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<rect x='40' y='120' width='620' height='60' fill='#dcebf7' stroke='none'/><rect x='290' y='180' width='60' height='60' fill='#f2b08a' stroke='#8a94a6' stroke-width='1'/><rect x='350' y='180' width='60' height='60' fill='#f2b08a' stroke='#8a94a6' stroke-width='1'/><rect x='230' y='180' width='60' height='60' fill='#f6cf9b' stroke='#8a94a6' stroke-width='1'/><rect x='410' y='180' width='60' height='60' fill='#f6cf9b' stroke='#8a94a6' stroke-width='1'/><rect x='170' y='180' width='60' height='60' fill='#f3e6b0' stroke='#8a94a6' stroke-width='1'/><rect x='470' y='180' width='60' height='60' fill='#f3e6b0' stroke='#8a94a6' stroke-width='1'/><rect x='110' y='180' width='60' height='60' fill='#cfe3b8' stroke='#8a94a6' stroke-width='1'/><rect x='530' y='180' width='60' height='60' fill='#cfe3b8' stroke='#8a94a6' stroke-width='1'/><rect x='50' y='180' width='60' height='60' fill='#a9cfd6' stroke='#8a94a6' stroke-width='1'/><rect x='590' y='180' width='60' height='60' fill='#a9cfd6' stroke='#8a94a6' stroke-width='1'/><path d='M330,180 L350,150 L370,180 Z' fill='#e0662a' stroke='none'/><text x='350' y='140' font-size='18' text-anchor='middle' fill='#333' stroke='none'>中洋脊</text><text x='350' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>剛形成</text><text x='530' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>越來越老</text><text x='170' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>越來越老</text><path d='M300,215 L200,215 M212,206 L200,215 L212,224' fill='none' stroke='#e0662a' stroke-width='5'/><path d='M400,215 L500,215 M488,206 L500,215 L488,224' fill='none' stroke='#e0662a' stroke-width='5'/>"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "算一算多快",
+     "core": [
+      "假設往一邊，每年走兩公分，比指甲長得還慢，走一百公里要多久？",
+      "一百公里是一千萬公分，除以二，五百萬年。",
+      "倒過來也行，量到距離和年紀，相除就是速度。",
+      "那海底一直長出來，地球怎麼沒有越來越大？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='40' y='120' width='620' height='60' fill='#dcebf7' stroke='none'/><rect x='290' y='180' width='60' height='60' fill='#f2b08a' stroke='#8a94a6' stroke-width='1'/><rect x='350' y='180' width='60' height='60' fill='#f2b08a' stroke='#8a94a6' stroke-width='1'/><rect x='230' y='180' width='60' height='60' fill='#f6cf9b' stroke='#8a94a6' stroke-width='1'/><rect x='410' y='180' width='60' height='60' fill='#f6cf9b' stroke='#8a94a6' stroke-width='1'/><rect x='170' y='180' width='60' height='60' fill='#f3e6b0' stroke='#8a94a6' stroke-width='1'/><rect x='470' y='180' width='60' height='60' fill='#f3e6b0' stroke='#8a94a6' stroke-width='1'/><rect x='110' y='180' width='60' height='60' fill='#cfe3b8' stroke='#8a94a6' stroke-width='1'/><rect x='530' y='180' width='60' height='60' fill='#cfe3b8' stroke='#8a94a6' stroke-width='1'/><rect x='50' y='180' width='60' height='60' fill='#a9cfd6' stroke='#8a94a6' stroke-width='1'/><rect x='590' y='180' width='60' height='60' fill='#a9cfd6' stroke='#8a94a6' stroke-width='1'/><path d='M330,180 L350,150 L370,180 Z' fill='#e0662a' stroke='none'/><text x='350' y='140' font-size='18' text-anchor='middle' fill='#333' stroke='none'>中洋脊</text><text x='350' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>剛形成</text><text x='530' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>越來越老</text><text x='170' y='268' font-size='16' text-anchor='middle' fill='#333' stroke='none'>越來越老</text><path d='M300,215 L200,215 M212,206 L200,215 L212,224' fill='none' stroke='#e0662a' stroke-width='5'/><path d='M400,215 L500,215 M488,206 L500,215 L488,224' fill='none' stroke='#e0662a' stroke-width='5'/>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "kind": "tex",
+        "src": [
+         "10{,}000{,}000\\div2=5{,}000{,}000\\ \\text{年}"
+        ]
+       }
+      },
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "100*1000*100",
+       "10000000"
+      ],
+      [
+       "10000000/2",
+       "5000000"
+      ]
+     ]
+    },
+    {
+     "goal": "有生就有消失",
+     "core": [
+      "因為在別的地方，老的海底又鑽回地底下，剛好抵掉。",
+      "兩塊靠過來，比較重的海洋板塊往下鑽，叫隱沒，海溝就在那裡，這是聚合型。",
+      "第三種，兩塊只是擦過去，不長也不消失，叫錯動型。",
+      "所以最老的海底，也不到兩億年，再老的，早就鑽下去了。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plate_boundary",
+       "type": "convergent"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "p": {
+        "kind": "plate_boundary",
+        "type": "transform"
+       }
+      },
+      null
+     ],
+     "ask": "海底有一塊岩石，離中洋脊 300 公里，往一邊移動每年 3 公分。它大約多老？比離 100 公里的那塊老還是年輕？",
+     "qt": "do",
+     "pt": "距離除以每年走的，單位先換一樣",
+     "key": [
+      "大約 1000 萬年",
+      "比較老，越遠越早形成"
+     ],
+     "trap": "忘了把公里換成公分；300 公里是 3000 萬公分。"
+    }
+   ]
+  },
+  {
+   "id": "depth",
+   "by": "從地震有多深看",
+   "fit": [
+    "看過三種邊界但分不出來",
+    "考題常給震源分布圖"
+   ],
+   "life": "depth",
+   "facts": [
+    {
+     "n": "2020 年 12 月 10 日宜蘭外海地震",
+     "v": "規模 6.7，深度約 77 公里"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "地震發生在哪裡",
+     "core": [
+      "把一個地方發生過的地震，照位置和深度，一個一個點在圖上。",
+      "靠近海溝的地方，地震都很淺，在幾十公里以內。",
+      "那往陸地走，下面的地震會更淺、一樣深，還是更深？",
+      "越來越深，一百公里、三百公里，有的地方到六百多公里。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='40' y='90' width='300' height='16' fill='#7fb0f5' stroke='none'/><path d='M340,106 L340,84 L420,76 L660,76 L660,140 L372,140 Z' fill='#d9b98a' stroke='none'/><circle cx='338' cy='124' r='7' fill='#d23b3b' stroke='none'/><circle cx='352' cy='136' r='7' fill='#d23b3b' stroke='none'/><circle cx='372' cy='152' r='7' fill='#d23b3b' stroke='none'/><text x='170' y='80' font-size='18' text-anchor='middle' fill='#333' stroke='none'>海</text><text x='560' y='66' font-size='18' text-anchor='middle' fill='#333' stroke='none'>陸地</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<rect x='40' y='90' width='300' height='16' fill='#7fb0f5' stroke='none'/><path d='M340,106 L340,84 L420,76 L660,76 L660,140 L372,140 Z' fill='#d9b98a' stroke='none'/><circle cx='338' cy='124' r='7' fill='#d23b3b' stroke='none'/><circle cx='352' cy='136' r='7' fill='#d23b3b' stroke='none'/><circle cx='372' cy='152' r='7' fill='#d23b3b' stroke='none'/><circle cx='410' cy='180' r='7' fill='#d23b3b' stroke='none'/><circle cx='438' cy='206' r='7' fill='#d23b3b' stroke='none'/><circle cx='465' cy='226' r='7' fill='#d23b3b' stroke='none'/><circle cx='505' cy='262' r='7' fill='#d23b3b' stroke='none'/><circle cx='540' cy='292' r='7' fill='#d23b3b' stroke='none'/><circle cx='570' cy='316' r='7' fill='#d23b3b' stroke='none'/><text x='170' y='80' font-size='18' text-anchor='middle' fill='#333' stroke='none'>海</text><text x='560' y='66' font-size='18' text-anchor='middle' fill='#333' stroke='none'>陸地</text>"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "連成一條斜線",
+     "core": [
+      "這些點沒有亂散，排起來像一條往下斜的帶子。",
+      "地底那麼深又那麼熱，岩石早就軟了，應該不會斷裂才對，怎麼會有地震？",
+      "因為有一塊又冷又硬的板塊，從海溝往下鑽，地震就沿著它發生。",
+      "這條斜斜的地震帶，叫班氏帶，等於幫看不見的板塊照了一張相。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='40' y='90' width='300' height='16' fill='#7fb0f5' stroke='none'/><path d='M340,106 L340,84 L420,76 L660,76 L660,140 L372,140 Z' fill='#d9b98a' stroke='none'/><circle cx='338' cy='124' r='7' fill='#d23b3b' stroke='none'/><circle cx='352' cy='136' r='7' fill='#d23b3b' stroke='none'/><circle cx='372' cy='152' r='7' fill='#d23b3b' stroke='none'/><circle cx='410' cy='180' r='7' fill='#d23b3b' stroke='none'/><circle cx='438' cy='206' r='7' fill='#d23b3b' stroke='none'/><circle cx='465' cy='226' r='7' fill='#d23b3b' stroke='none'/><circle cx='505' cy='262' r='7' fill='#d23b3b' stroke='none'/><circle cx='540' cy='292' r='7' fill='#d23b3b' stroke='none'/><circle cx='570' cy='316' r='7' fill='#d23b3b' stroke='none'/><text x='170' y='80' font-size='18' text-anchor='middle' fill='#333' stroke='none'>海</text><text x='560' y='66' font-size='18' text-anchor='middle' fill='#333' stroke='none'>陸地</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<rect x='40' y='90' width='300' height='16' fill='#7fb0f5' stroke='none'/><path d='M340,106 L340,84 L420,76 L660,76 L660,140 L372,140 Z' fill='#d9b98a' stroke='none'/><path d='M40,106 L335,106 L600,330 L560,350 L310,142 L40,142 Z' fill='#8a94a6' stroke='none' opacity='.55'/><circle cx='338' cy='124' r='7' fill='#d23b3b' stroke='none'/><circle cx='352' cy='136' r='7' fill='#d23b3b' stroke='none'/><circle cx='372' cy='152' r='7' fill='#d23b3b' stroke='none'/><circle cx='410' cy='180' r='7' fill='#d23b3b' stroke='none'/><circle cx='438' cy='206' r='7' fill='#d23b3b' stroke='none'/><circle cx='465' cy='226' r='7' fill='#d23b3b' stroke='none'/><circle cx='505' cy='262' r='7' fill='#d23b3b' stroke='none'/><circle cx='540' cy='292' r='7' fill='#d23b3b' stroke='none'/><circle cx='570' cy='316' r='7' fill='#d23b3b' stroke='none'/><text x='170' y='80' font-size='18' text-anchor='middle' fill='#333' stroke='none'>海</text><text x='560' y='66' font-size='18' text-anchor='middle' fill='#333' stroke='none'>陸地</text>"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "臺灣就有",
+     "core": [
+      "二〇二〇年十二月十日，宜蘭外海地震，規模六點七，深度七十幾公里。",
+      "那裡的菲律賓海板塊，正往北鑽到歐亞板塊的下面。",
+      "鑽下去的板塊帶著水，讓上面的岩石比較容易融化，變成岩漿往上冒。",
+      "所以隱沒的地方，會有海溝、又淺又深的地震，還有一排火山。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "map",
+       "highlight": [
+        "臺灣"
+       ],
+       "places": [
+        {
+         "name": "宜蘭外海",
+         "lon": 122.0,
+         "lat": 24.8
+        }
+       ],
+       "region": "臺灣"
+      }
+     }
+    },
+    {
+     "goal": "拿來分三種",
+     "core": [
+      "張裂的地方，下面的岩石很熱，只有上面薄薄一層會斷，所以地震都很淺。",
+      "錯動的地方，兩塊擦過去，地震也淺，而且沒有板塊鑽下去，通常沒有火山。",
+      "所以看到又淺又深、往一邊越來越深，就是隱沒，兩塊正在靠近。",
+      "看到只有淺的，再看有沒有火山，有就是張裂，沒有就是錯動。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "邊界",
+        "地震",
+        "火山"
+       ],
+       "rows": [
+        [
+         "聚合（隱沒）",
+         "有淺有深",
+         "有"
+        ],
+        [
+         "張裂",
+         "淺",
+         "有"
+        ],
+        [
+         "錯動",
+         "淺",
+         "通常沒有"
+        ]
+       ]
+      }
+     },
+     "ask": "有一個地方，西邊的地震都很淺，越往東越深，東邊還有一排火山。這是哪一種邊界？往下鑽的是哪一邊的板塊？",
+     "qt": "if",
+     "pt": "地震往哪邊變深，板塊就往哪邊鑽",
+     "key": [
+      "聚合型的隱沒",
+      "西邊的板塊往東鑽下去"
+     ],
+     "trap": "以為東邊地震深，就是東邊的板塊在鑽；是西邊的伸到東邊下面。"
+    }
+   ]
+  },
+  {
+   "id": "fence",
+   "by": "從一道斷掉的籬笆看",
+   "fit": [
+    "以為地震一定是上下動",
+    "錯動型最不熟"
+   ],
+   "life": "fence",
+   "facts": [
+    {
+     "n": "1906 年舊金山大地震",
+     "v": "一道籬笆水平錯開約 5.5 公尺"
+    },
+    {
+     "n": "聖安地列斯斷層",
+     "v": "兩邊平均每年約錯開 5 公分"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "籬笆斷成兩截",
+     "core": [
+      "美國加州的牧場裡，有一道直直的籬笆，剛好跨過一條斷層。",
+      "一九〇六年舊金山大地震，一瞬間，籬笆斷成兩截，錯開五公尺半。",
+      "奇怪的是，地面沒有高起來，也沒有裂成大洞，只是往旁邊移。",
+      "從這道籬笆，你看得出兩邊的地是怎麼動的嗎？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='40' y='60' width='620' height='130' fill='#dfeccf' stroke='none'/><rect x='40' y='190' width='620' height='130' fill='#ece3c8' stroke='none'/><path d='M40,190 L660,190' fill='none' stroke='#c0392b' stroke-width='4' stroke-dasharray='8 6'/><rect x='346' y='75' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='93' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='111' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='129' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='147' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='165' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='183' width='8' height='14' fill='#7a5230' stroke='none'/><path d='M350,68 L350,186' fill='none' stroke='#7a5230' stroke-width='3'/><rect x='346' y='200' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='218' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='236' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='254' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='272' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='290' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='308' width='8' height='14' fill='#7a5230' stroke='none'/><path d='M350,194 L350,312' fill='none' stroke='#7a5230' stroke-width='3'/><text x='600' y='182' font-size='18' text-anchor='middle' fill='#c0392b' stroke='none'>斷層</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<rect x='40' y='60' width='620' height='130' fill='#dfeccf' stroke='none'/><rect x='40' y='190' width='620' height='130' fill='#ece3c8' stroke='none'/><path d='M40,190 L660,190' fill='none' stroke='#c0392b' stroke-width='4' stroke-dasharray='8 6'/><rect x='466' y='75' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='93' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='111' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='129' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='147' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='165' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='183' width='8' height='14' fill='#7a5230' stroke='none'/><path d='M470,68 L470,186' fill='none' stroke='#7a5230' stroke-width='3'/><rect x='346' y='200' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='218' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='236' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='254' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='272' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='290' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='308' width='8' height='14' fill='#7a5230' stroke='none'/><path d='M350,194 L350,312' fill='none' stroke='#7a5230' stroke-width='3'/><text x='600' y='182' font-size='18' text-anchor='middle' fill='#c0392b' stroke='none'>斷層</text><path d='M500,110 L580,110 M568,101 L580,110 L568,119' fill='none' stroke='#e0662a' stroke-width='5'/><path d='M200,270 L120,270 M132,261 L120,270 L132,279' fill='none' stroke='#e0662a' stroke-width='5'/>"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "只是擦過去",
+     "core": [
+      "兩邊沒有靠近，也沒有分開，是貼著對方，往相反的方向滑。",
+      "這裡是兩塊大板塊的交界，太平洋板塊往西北，北美洲板塊相對往東南。",
+      "這種叫錯動型邊界，沒有新的地面長出來，也沒有舊的鑽下去。",
+      "沒有板塊鑽下去，也沒有裂開，岩漿沒有路上來，所以通常沒有火山。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='40' y='60' width='620' height='130' fill='#dfeccf' stroke='none'/><rect x='40' y='190' width='620' height='130' fill='#ece3c8' stroke='none'/><path d='M40,190 L660,190' fill='none' stroke='#c0392b' stroke-width='4' stroke-dasharray='8 6'/><rect x='466' y='75' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='93' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='111' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='129' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='147' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='165' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='466' y='183' width='8' height='14' fill='#7a5230' stroke='none'/><path d='M470,68 L470,186' fill='none' stroke='#7a5230' stroke-width='3'/><rect x='346' y='200' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='218' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='236' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='254' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='272' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='290' width='8' height='14' fill='#7a5230' stroke='none'/><rect x='346' y='308' width='8' height='14' fill='#7a5230' stroke='none'/><path d='M350,194 L350,312' fill='none' stroke='#7a5230' stroke-width='3'/><text x='600' y='182' font-size='18' text-anchor='middle' fill='#c0392b' stroke='none'>斷層</text><path d='M500,110 L580,110 M568,101 L580,110 L568,119' fill='none' stroke='#e0662a' stroke-width='5'/><path d='M200,270 L120,270 M132,261 L120,270 L132,279' fill='none' stroke='#e0662a' stroke-width='5'/>"
+      }
+     }
+    },
+    {
+     "goal": "平常怎麼不動",
+     "core": [
+      "兩塊板塊平均一年只差五公分，籬笆怎麼會一次錯開五公尺半？",
+      "因為斷層的地方卡住了，遠處一直動，這裡不動，岩石就一直被扭彎。",
+      "五百五十公分除以五，大約一百一十年份，存到撐不住，一次滑開。",
+      "所以地震，就是把好幾十年、上百年沒走的路，一次補走。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "x": [
+        0,
+        220
+       ],
+       "y": [
+        0,
+        12
+       ],
+       "xlabel": "年",
+       "ylabel": "斷層錯開（公尺）",
+       "curves": [
+        {
+         "id": "c0",
+         "f": "0+0*sqrt(110-x)",
+         "label": "",
+         "color": "藍"
+        },
+        {
+         "id": "c1",
+         "f": "5.5+0*sqrt(x-110)",
+         "label": "",
+         "color": "藍"
+        },
+        {
+         "id": "c2",
+         "f": "0.05*x",
+         "label": "遠處的板塊",
+         "color": "灰",
+         "dash": true
+        }
+       ],
+       "points": [],
+       "lines": [],
+       "shade": []
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "kind": "tex",
+        "src": [
+         "550\\div5=110\\ \\text{年}"
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "5.5*100",
+       "550"
+      ],
+      [
+       "550/5",
+       "110"
+      ]
+     ]
+    },
+    {
+     "goal": "三種放一起",
+     "core": [
+      "擦過去的是錯動型，留下的證據，是錯開的籬笆、馬路和小溪。",
+      "分開的是張裂型，中間會裂開、冒岩漿，像大西洋的中洋脊。",
+      "靠近的是聚合型，一塊鑽下去，或是一起擠高，像喜馬拉雅山。",
+      "先看兩邊往哪裡動，再想地面會多出來、消失，還是只有錯開。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plate_boundary",
+       "type": "transform"
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "kind": "plate_boundary",
+        "type": "divergent"
+       }
+      },
+      {
+       "p": {
+        "kind": "plate_boundary",
+        "type": "convergent"
+       }
+      },
+      null
+     ],
+     "ask": "一條直直的馬路跨過邊界。要是那裡是張裂型，過了很久，馬路會變怎樣？要是錯動型呢？",
+     "qt": "if",
+     "pt": "兩邊往哪裡動",
+     "key": [
+      "張裂型：中間被拉開，出現裂縫，長度變長",
+      "錯動型：左右錯開，接不起來"
+     ],
+     "trap": "以為只要是板塊邊界就會上下斷開；要先看兩邊的方向。"
+    }
+   ]
+  }
+ ],
+ "terms": [
+  "張裂型邊界",
+  "聚合型邊界",
+  "錯動型邊界",
+  "隱沒",
+  "中洋脊",
+  "海溝",
+  "震源深度",
+  "班氏帶"
+ ],
+ "quiz": [
+  {
+   "ask": "海底一塊岩石離中洋脊 {d} 公里，那一邊的海底每年移動 {v} 公分。它大約多少萬年前形成？",
+   "qt": "do",
+   "pt": "每年 1 公分，100 萬年走 10 公里",
+   "key": [
+    "大約 {t} 萬年前",
+    "{c} 萬公分 ÷ {v}"
+   ],
+   "trap": "沒有把公里換成公分；1 公里是 10 萬公分。",
+   "miss": "公里和公分沒換",
+   "var": {
+    "d": [
+     60,
+     120,
+     180,
+     240,
+     300,
+     600
+    ],
+    "v": [
+     2,
+     3
+    ]
+   },
+   "let": {
+    "c": "d*10",
+    "t": "d*10/v"
+   }
+  },
+  {
+   "ask": "一條錯動的斷層卡住了 {y} 年，兩邊的板塊平均每年錯開 {r} 公分。要是一次全部滑開，會錯開幾公尺？",
+   "qt": "do",
+   "pt": "每年的乘上年數，再換成公尺",
+   "key": [
+    "{m} 公尺",
+    "{c} 公分"
+   ],
+   "trap": "算出 {c} 就說公尺；要除以 100。",
+   "miss": "忘了把公分換公尺",
+   "var": {
+    "y": [
+     50,
+     80,
+     100,
+     120,
+     150
+    ],
+    "r": [
+     3,
+     4,
+     5
+    ]
+   },
+   "let": {
+    "c": "y*r",
+    "m": "y*r/100"
+   }
+  },
+  {
+   "ask": "一個地方的地震全部都很淺，也沒有火山，可是馬路和小溪都往旁邊錯開。這是哪一種邊界？",
+   "qt": "if",
+   "pt": "地面有沒有多出來或消失",
+   "key": [
+    "錯動型",
+    "兩塊水平擦過去，沒有板塊鑽下去"
+   ],
+   "trap": "看到地震就說是隱沒；隱沒的地震會有深的，還會有火山。",
+   "miss": "有地震就當成隱沒"
+  },
+  {
+   "ask": "為什麼海底最老的岩石不到兩億年，陸地上卻有幾十億年的石頭？",
+   "qt": "why",
+   "pt": "老的海底去了哪裡",
+   "key": [
+    "老的海底在隱沒的地方鑽回地底",
+    "大陸比較輕，不容易鑽下去，所以留得久"
+   ],
+   "trap": "以為海底是最近才有水；是海底一直在換新。",
+   "miss": "不知道海底會消失"
+  },
+  {
+   "ask": "有人說：「板塊分開的地方會裂成一個大洞，一直空在那裡。」哪裡錯了？",
+   "qt": "spot",
+   "pt": "什麼東西會補上來",
+   "key": [
+    "岩漿會上來，冷卻變成新的海底",
+    "所以中間的岩石最年輕"
+   ],
+   "trap": "以為分開就是空的；下面熱的岩石會上來補。",
+   "miss": "忘了岩漿會補上"
+  },
+  {
+   "ask": "東邊是海、西邊是陸地。地震從海溝往西越來越深。哪一塊板塊在往下鑽？為什麼是它？",
+   "qt": "why",
+   "pt": "比較重的會往下",
+   "key": [
+    "東邊的海洋板塊，往西鑽到陸地下面",
+    "海洋板塊比較重"
+   ],
+   "trap": "以為地震深的那一邊是往下鑽的板塊；是海洋板塊伸到陸地下面。",
+   "miss": "鑽的方向看反"
+  },
+  {
+   "ask": "喜馬拉雅山是兩塊大陸撞在一起，那裡幾乎沒有火山，跟一般的隱沒帶不一樣。為什麼？",
+   "qt": "why",
+   "pt": "兩塊都很輕，會有一塊深深鑽下去嗎",
+   "key": [
+    "兩塊大陸都比較輕，很難深深鑽下去",
+    "岩層被擠高疊厚，不太容易有岩漿冒上來"
+   ],
+   "trap": "以為聚合就一定有火山；要有海洋板塊鑽下去才容易有。",
+   "miss": "聚合一定有火山"
+  }
+ ]
+}

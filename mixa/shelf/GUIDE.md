@@ -59,6 +59,7 @@ Richard 要的：學測五科包山包海、大學各科與研究所考科，一
 - 圖上不可以先看得到 ask 的答案。
 - 踩過的坑：hanoi 會自己印出 2ⁿ−1；numline 的 marks 要從小排到大；長條圖是 kind:"bars"，kind:"stack" 是資料結構；lintrans 固定標 A 並顯示行列式；plot 的連線只吃有名字的點、不吃 arrows；同一個 id 不能換 kind，要換圖就用新 id；globe 的 center 用洲名或經緯度；market 有畫出上下限仍報 unused 可以不理。圖示長相要看圖確認（士兵是羅馬兵、軍艦是古帆船、教士和貴族是現代小孩、烤箱像微波爐），不合時代就不用圖示。
 - 更多坑：phscale 的 note 不自己寫會先露出「差 10 倍」；dna 圖把轉譯標成「翻譯」，旁邊要自己註明；歷史地圖要加 year，不然會標今天的國名，國界仍是今天的，要註明；plot 的 curves 不吃 from／to 和空心點；geo 的點不要叫 O；steps 的字不要寫「回到」（會畫成循環）。
+- 還有：bars 六項以上會自己照大小重排，要留原順序寫 style:"col"；dist 的 binomial n 不超過 40；標籤寫「項羽」會畫成羅馬兵（改「項王」）；句首分詞用 sentence 面板，不用 clause；beats 的 calc 裡 round 不吃位數。
 - 引擎會自己算的（交點、面積、比例…）讓它算。
 
 ## 6. 題目（Richard：每次的題目也不要一樣）

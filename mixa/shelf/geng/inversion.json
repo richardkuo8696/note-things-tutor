@@ -1,0 +1,919 @@
+{
+ "id": "geng/inversion",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "倒裝和強調",
+ "re": "倒裝|inversion|強調句|(never|seldom|only|not until|hardly).{0,12}(倒裝|放句首)|it is.{0,6}that",
+ "gives": [
+  "什麼時候要倒裝",
+  "助動詞怎麼搬",
+  "it is … that 怎麼用"
+ ],
+ "need": [],
+ "terms": [
+  "倒裝",
+  "強調句",
+  "助動詞",
+  "never",
+  "only",
+  "not until",
+  "so",
+  "there",
+  "句首"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "否定字放句首",
+   "v": "never、seldom、hardly、not until 搬到最前面，後面要像問句一樣，助動詞在主詞前面"
+  },
+  {
+   "n": "沒有助動詞",
+   "v": "一般動詞就請 do、does、did 來，動詞變回原形"
+  },
+  {
+   "n": "only 放句首",
+   "v": "only 加時間、地方或方法放最前面，後面也要倒裝"
+  },
+  {
+   "n": "地方放句首",
+   "v": "地方放最前面，可以把整個動詞搬到主詞前，不用 do；主詞是 he、it 這種代名詞就不搬"
+  },
+  {
+   "n": "強調句",
+   "v": "It is 或 It was 加要強調的，再加 that，拿掉也還是完整句子"
+  }
+ ],
+ "angles": [
+  {
+   "id": "ask",
+   "by": "從問句的順序來學倒裝",
+   "fit": [
+    "第一次學",
+    "不知道哪個字要搬"
+   ],
+   "life": "question",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "問句早就會了",
+     "core": [
+      "你看過雪，You have seen snow.",
+      "變成問句，Have you seen snow? have 跑到 you 前面。",
+      "這個順序，助動詞在前，主詞在後，你問問題的時候天天在用。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "You",
+         "tag": ""
+        },
+        {
+         "t": "have",
+         "tag": ""
+        },
+        {
+         "t": "seen",
+         "tag": ""
+        },
+        {
+         "t": "snow.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        0,
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "Have",
+          "tag": "助動詞先"
+         },
+         {
+          "t": "you",
+          "tag": "主詞"
+         },
+         {
+          "t": "seen",
+          "tag": ""
+         },
+         {
+          "t": "snow?",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         0,
+         1
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "把從來沒有放前面",
+     "core": [
+      "我從來沒看過雪，你想把「從來沒有」講得很重，就把 never 搬到最前面。",
+      "先猜，後面還是 I have 嗎？",
+      "後面換成問句的順序，never have I seen，這就是倒裝。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "have",
+         "tag": ""
+        },
+        {
+         "t": "never",
+         "tag": "從來沒有"
+        },
+        {
+         "t": "seen snow.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "n": {
+        "words": [
+         {
+          "t": "Never",
+          "tag": "搬到最前面"
+         },
+         {
+          "t": "have",
+          "tag": "助動詞先"
+         },
+         {
+          "t": "I",
+          "tag": "主詞"
+         },
+         {
+          "t": "seen snow.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         0,
+         1,
+         2
+        ],
+        "tr": "我從來沒看過雪"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "沒有 have 可以搬",
+     "core": [
+      "她很少吃早餐，seldom 是很少，也算否定，搬到前面看看。",
+      "可是這句沒有 have，也沒有 can，問句的時候你怎麼辦？",
+      "請 does 來，does she eat，動詞變回原形，跟問句一模一樣。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "She",
+         "tag": ""
+        },
+        {
+         "t": "seldom",
+         "tag": "很少"
+        },
+        {
+         "t": "eats",
+         "tag": ""
+        },
+        {
+         "t": "breakfast.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "d": {
+        "words": [
+         {
+          "t": "Seldom",
+          "tag": "很少"
+         },
+         {
+          "t": "does",
+          "tag": "請來的助動詞"
+         },
+         {
+          "t": "she",
+          "tag": "主詞"
+         },
+         {
+          "t": "eat",
+          "tag": "原形"
+         },
+         {
+          "t": "breakfast.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         0,
+         1,
+         3
+        ],
+        "tr": "她很少吃早餐"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "only 也會這樣",
+     "core": [
+      "還有一個字也會這樣，only，只有。",
+      "到那時我才懂，only then 放前面，後面是 did I。",
+      "那 not until 呢？直到幾點才，也是否定，一樣要倒裝。"
+     ],
+     "fig": {
+      "o": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Only then",
+         "tag": "到那時才"
+        },
+        {
+         "t": "did",
+         "tag": ""
+        },
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "understand.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        0,
+        1
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "前面重，後面變問句",
+     "core": [
+      "所以記一件事，否定的字、only 搬到最前面，後面就排成問句的樣子。",
+      "有助動詞就搬它，沒有就請 do、does、did。",
+      "句尾不是問號，還是句號，因為你不是在問。",
+      "生日那天，你看到一個從來沒看過的超大蛋糕。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Never",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "such a big cake.",
+         "tag": "這麼大的蛋糕"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "I have never seen such a big cake. 把 never 搬到最前面，整句怎麼寫？",
+     "qt": "do",
+     "pt": "否定詞放句首要倒裝",
+     "key": [
+      "Never have I seen such a big cake."
+     ],
+     "trap": "寫 Never I have seen：never 搬走以後，後面要跟問句一樣，have 在 I 前面"
+    }
+   ]
+  },
+  {
+   "id": "light",
+   "by": "從想把燈打在哪一塊，選用哪一種強調",
+   "fit": [
+    "會倒裝但不知道為什麼用",
+    "寫作想加分"
+   ],
+   "life": "light",
+   "facts": [
+    {
+     "n": "do 強調",
+     "v": "在動詞前加 do、does、did，表示真的有，像 I did call you"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "誰打破窗戶",
+     "core": [
+      "老師問窗戶怎麼了，你說 Tom 昨天打破的。",
+      "這句裡有三塊，誰、什麼東西、什麼時候，看起來一樣重。",
+      "如果老師以為是你，你要把燈打在哪一塊？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Tom",
+         "tag": "誰"
+        },
+        {
+         "t": "broke",
+         "tag": ""
+        },
+        {
+         "t": "the window",
+         "tag": "什麼"
+        },
+        {
+         "t": "yesterday.",
+         "tag": "什麼時候"
+        }
+       ],
+       "hl": []
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "用 it was 當燈",
+     "core": [
+      "打在 Tom 上，用 It was 把 Tom 框起來，後面接 that。",
+      "意思是，是 Tom 打破的，不是我。",
+      "想強調昨天，框裡就換成 yesterday，剩下的放後面。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "It was",
+         "tag": "開燈"
+        },
+        {
+         "t": "Tom",
+         "tag": "照這裡"
+        },
+        {
+         "t": "that",
+         "tag": ""
+        },
+        {
+         "t": "broke the window.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "t": {
+        "words": [
+         {
+          "t": "It was",
+          "tag": "開燈"
+         },
+         {
+          "t": "yesterday",
+          "tag": "照這裡"
+         },
+         {
+          "t": "that",
+          "tag": ""
+         },
+         {
+          "t": "Tom broke the window.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "怎麼認出來",
+     "core": [
+      "他走了很可惜，也有 it is 和 that，先猜，這是強調句嗎？",
+      "把 it is 和 that 拿掉，剩下的不成句子，所以不是。",
+      "換成 Tom 那句，拿掉，Tom broke it，通，這才是。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "It is",
+         "tag": ""
+        },
+        {
+         "t": "a pity",
+         "tag": "可惜"
+        },
+        {
+         "t": "that",
+         "tag": ""
+        },
+        {
+         "t": "he left.",
+         "tag": "他走了"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "c": {
+        "words": [
+         {
+          "t": "It was",
+          "tag": "拿掉"
+         },
+         {
+          "t": "Tom",
+          "tag": ""
+         },
+         {
+          "t": "that",
+          "tag": "拿掉"
+         },
+         {
+          "t": "broke it.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         0,
+         2
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "燈打在動作上",
+     "core": [
+      "要是朋友說你都沒打給我，你其實有打。",
+      "燈要打在動作上，在 call 前面加 did，I did call you.",
+      "打在「從來沒有」上，就把 never 放最前面，後面變成問句的順序。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "did",
+         "tag": "真的有"
+        },
+        {
+         "t": "call",
+         "tag": "原形"
+        },
+        {
+         "t": "you.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "先決定照哪裡",
+     "core": [
+      "所以先想，聽的人弄錯的是哪一塊，燈就打在那裡。",
+      "人、東西、時間、地方，用 it was 加 that 框起來，動作用 do。",
+      "整句還是在講同一件事，只是輕重不同。",
+      "你在公園撿到一隻貓，朋友卻以為是在學校。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "It was",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "that",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": null,
+     "ask": "I found the cat in the park. 朋友以為你是在學校撿到的。用 It was … that 改寫，要框哪一塊？整句怎麼寫？",
+     "qt": "do",
+     "pt": "強調句框住要強調的部分",
+     "key": [
+      "框 in the park",
+      "It was in the park that I found the cat."
+     ],
+     "trap": "框 the cat：朋友弄錯的是地方，不是撿到什麼"
+    }
+   ]
+  },
+  {
+   "id": "stage",
+   "by": "從把地方先擺出來、主角最後出場來看",
+   "fit": [
+    "There is 句型會但倒裝不會",
+    "閱讀看不懂主詞在哪"
+   ],
+   "life": "stage",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "一直都在用的倒裝",
+     "core": [
+      "There is a dog，桌子下有隻狗，主詞是哪個？",
+      "是 a dog，它在動詞 is 後面，這句早就倒過來了。",
+      "先告訴你有東西，再讓那隻狗出來。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "There",
+         "tag": ""
+        },
+        {
+         "t": "is",
+         "tag": "動詞"
+        },
+        {
+         "t": "a dog",
+         "tag": "主詞"
+        },
+        {
+         "t": "under the table.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "把地方放前面",
+     "core": [
+      "山上有間老廟，照平常的寫，廟在前，山在後。",
+      "先帶你到山上，on the hill，再讓廟出來。",
+      "先猜，這裡要不要請 does 來？",
+      "不用，地方放前面，是整個動詞直接搬過來。"
+     ],
+     "fig": {
+      "h": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "An old temple",
+         "tag": "主詞"
+        },
+        {
+         "t": "stands",
+         "tag": ""
+        },
+        {
+         "t": "on the hill.",
+         "tag": "地方"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "h": {
+        "words": [
+         {
+          "t": "On the hill",
+          "tag": "先看地方"
+         },
+         {
+          "t": "stands",
+          "tag": "整個動詞搬"
+         },
+         {
+          "t": "an old temple.",
+          "tag": "主角最後"
+         }
+        ],
+        "hl": [
+         0,
+         1
+        ],
+        "tr": "山上有一間老廟"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "主角是代名詞就不搬",
+     "core": [
+      "公車來了，Here comes the bus. 動詞在前，公車在後。",
+      "要是說它來了，Here it comes. 主詞是 it，就不搬。",
+      "因為 it 你早就知道是誰了，不用留到最後才揭曉。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Here",
+         "tag": ""
+        },
+        {
+         "t": "comes",
+         "tag": "動詞先"
+        },
+        {
+         "t": "the bus.",
+         "tag": "主詞"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "b": {
+        "words": [
+         {
+          "t": "Here",
+          "tag": ""
+         },
+         {
+          "t": "it",
+          "tag": "代名詞"
+         },
+         {
+          "t": "comes.",
+          "tag": "不搬"
+         }
+        ],
+        "hl": [
+         1,
+         2
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "讀長句找主詞",
+     "core": [
+      "讀文章碰到介系詞開頭，後面直接是動詞，就往動詞後面找主詞。",
+      "門後站著兩個人，stood 後面的 two tall men 才是主詞。",
+      "動詞的單複數，也是看後面那個主詞。"
+     ],
+     "fig": {
+      "l": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Behind the door",
+         "tag": "地方"
+        },
+        {
+         "t": "stood",
+         "tag": "動詞"
+        },
+        {
+         "t": "two tall men.",
+         "tag": "主詞"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "主角在最後",
+     "core": [
+      "這種倒裝，是先把場景擺好，主角最後才出來。",
+      "地方放前面，整個動詞搬到主詞前，不請 do。",
+      "never 那種搬的是助動詞，兩種不要混。",
+      "奶奶的抽屜裡有個盒子，你打開來看。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "In the box",
+         "tag": "盒子裡"
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "three old letters.",
+         "tag": "三封舊信"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "In the box ___ three old letters. 該填 was 還是 were？你怎麼找到主詞的？",
+     "qt": "do",
+     "pt": "地方倒裝時主詞在動詞後",
+     "key": [
+      "were",
+      "主詞是後面的 three old letters，複數"
+     ],
+     "trap": "看到 the box 是單數就填 was：the box 在介系詞後面，不是主詞"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "Never I have eaten such spicy food. 錯在哪裡？怎麼改？",
+   "qt": "spot",
+   "pt": "否定詞放句首要倒裝",
+   "key": [
+    "never 放最前面，後面要像問句，have 在 I 前面",
+    "Never have I eaten such spicy food."
+   ],
+   "trap": "在 eaten 上找錯：動詞形式沒錯，錯的是 have 和 I 的順序",
+   "miss": "句首否定沒倒裝"
+  },
+  {
+   "ask": "He seldom goes out at night. 把 seldom 搬到最前面，goes 會變成什麼樣子？整句怎麼寫？",
+   "qt": "do",
+   "pt": "請 does 來，動詞變原形",
+   "key": [
+    "Seldom does he go out at night.",
+    "goes 變成 does 加原形 go"
+   ],
+   "trap": "寫 Seldom goes he out：一般動詞不能直接搬，要請 does",
+   "miss": "一般動詞直接搬"
+  },
+  {
+   "ask": "Only after the game ___ his phone. 選 he found 還是 did he find？為什麼？",
+   "qt": "why",
+   "pt": "only 放句首要倒裝",
+   "key": [
+    "did he find",
+    "only 加時間放最前面，後面要跟問句一樣的順序"
+   ],
+   "trap": "選 he found：那是 only 沒有放在最前面的時候",
+   "miss": "句首否定沒倒裝"
+  },
+  {
+   "ask": "Not until midnight did the rain stop. 雨是幾點停的？白話怎麼說？",
+   "qt": "val",
+   "pt": "not until 是直到…才",
+   "key": [
+    "半夜才停",
+    "直到半夜，雨才停"
+   ],
+   "trap": "翻成雨下到半夜都沒停：not until 是直到那時才發生",
+   "miss": "not until 意思弄反"
+  },
+  {
+   "ask": "It was in Hualien that they met. 這句想強調的是人、地方，還是時間？把 It was 和 that 拿掉，剩下的還通嗎？",
+   "qt": "do",
+   "pt": "認出強調句",
+   "key": [
+    "地方，花蓮",
+    "They met in Hualien. 通，所以是強調句"
+   ],
+   "trap": "說強調他們：框在 It was 和 that 中間的才是重點",
+   "miss": "找錯強調的部分"
+  },
+  {
+   "ask": "On the wall ___ two photos. 有人填 hangs，因為 the wall 是單數。他錯在哪？",
+   "qt": "spot",
+   "pt": "地方倒裝的主詞在後面",
+   "key": [
+    "主詞是後面的 two photos，複數",
+    "要填 hang"
+   ],
+   "trap": "加 does：地方放前面，動詞直接搬，不用請 do",
+   "miss": "主詞找錯"
+  },
+  {
+   "ask": "朋友說「你沒有寫功課吧」，你其實寫了。I finished my homework. 要在哪裡加一個字，表示我真的有寫？",
+   "qt": "if",
+   "pt": "do 強調動作",
+   "key": [
+    "在動詞前加 did，動詞變原形",
+    "I did finish my homework."
+   ],
+   "trap": "寫 I did finished：did 已經是過去，後面用原形",
+   "miss": "did 後面沒用原形"
+  }
+ ]
+}

@@ -1,0 +1,700 @@
+{
+ "id": "gearth/season",
+ "subj": "地球科學",
+ "lv": [
+  "學測"
+ ],
+ "name": "四季、晝夜和太陽位置",
+ "re": "四季|季節(成因|變化)?|夏至|冬至|春分|秋分|太陽(仰角|高度角?)|直射|晝夜長短|永晝|永夜|日出.{0,6}方位|地軸",
+ "gives": [
+  "四季是怎麼來的",
+  "算正午太陽多高",
+  "晝夜長短怎麼變"
+ ],
+ "need": [],
+ "terms": [
+  "地軸傾斜",
+  "四季",
+  "直射",
+  "夏至",
+  "冬至",
+  "春分",
+  "秋分",
+  "北回歸線",
+  "正午太陽仰角",
+  "永晝",
+  "永夜"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "四季的原因",
+   "v": "地軸斜 23.5 度，方向一直不變；哪個半球偏向太陽，就曬得比較直、白天比較長，是夏天，南北半球相反"
+  },
+  {
+   "n": "直射的地方",
+   "v": "夏至在北緯 23.5 度，冬至在南緯 23.5 度，春分秋分在赤道，不會超出這個範圍"
+  },
+  {
+   "n": "正午太陽仰角",
+   "v": "90 度減掉你的緯度和直射緯度的差；一南一北就用加的"
+  },
+  {
+   "n": "白天多長",
+   "v": "夏至時越往北白天越長，北極圈裡一整天都有太陽；冬至相反；赤道整年都差不多 12 小時"
+  },
+  {
+   "n": "日出方位",
+   "v": "春分秋分從正東，夏天偏東北，冬天偏東南"
+  }
+ ],
+ "angles": [
+  {
+   "id": "far",
+   "by": "從一月離太陽反而最近看",
+   "fit": [
+    "第一次學",
+    "以為夏天是因為離太陽近"
+   ],
+   "life": "perihelion",
+   "facts": [
+    {
+     "n": "離太陽",
+     "v": "一月初最近，約 1.47 億公里；七月初最遠，約 1.52 億公里"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "離得近就比較熱嗎",
+     "core": [
+      "為什麼夏天熱、冬天冷？很多人會說，因為冬天的時候，地球離太陽比較遠。",
+      "可是真的去量，一月初離太陽最近，大約1.47億公里，七月初反而最遠。",
+      "那臺灣怎麼會是七月熱、一月冷？"
+     ],
+     "fig": {
+      "o": {
+       "kind": "svg",
+       "src": "<ellipse cx='350' cy='180' rx='270' ry='105' fill='none' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><circle cx='342' cy='180' r='34' fill='#e8b030' stroke='none'/><text x='342' y='187' font-size='18' text-anchor='middle' fill='#5a3c00' stroke='none'>太陽</text><circle cx='80' cy='180' r='24' fill='#2f6fd6' stroke='none'/><text x='80' y='250' font-size='19' text-anchor='middle' fill='#333' stroke='none'>一月初</text><text x='80' y='273' font-size='17' text-anchor='middle' fill='#777' stroke='none'>1.47 億公里</text><circle cx='620' cy='180' r='24' fill='#2f6fd6' stroke='none'/><text x='620' y='250' font-size='19' text-anchor='middle' fill='#333' stroke='none'>七月初</text><text x='620' y='273' font-size='17' text-anchor='middle' fill='#777' stroke='none'>1.52 億公里</text>",
+       "cap": "太陽、地球的大小沒有照比例"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "澳洲一月在幹嘛",
+     "core": [
+      "再看一個線索，澳洲人過年是在海灘上，一月是他們的夏天。",
+      "臺灣和澳洲在同一個地球上，同一天離太陽一樣遠，季節卻剛好相反。",
+      "所以遠近不是主要的原因，要找一個會讓南邊和北邊不一樣的東西。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "臺灣的一月",
+         "color": "藍",
+         "items": [
+          "冬天"
+         ]
+        },
+        {
+         "title": "澳洲的一月",
+         "color": "橘",
+         "items": [
+          "夏天，海邊過年"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "地球是歪著繞的",
+     "core": [
+      "原因是地軸斜了23.5度，而且繞太陽一圈，斜的方向都不變。",
+      "看右邊，七月的時候，北邊歪向太陽，北半球就曬得比較直，白天也比較長。",
+      "跑到左邊，一月了，斜的方向一樣，太陽卻在另一邊。",
+      "這時候換成南半球歪向太陽，北邊曬得斜斜的，白天也短。"
+     ],
+     "fig": {
+      "o": {
+       "kind": "svg",
+       "src": "<ellipse cx='350' cy='180' rx='270' ry='105' fill='none' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><circle cx='342' cy='180' r='34' fill='#e8b030' stroke='none'/><text x='342' y='187' font-size='18' text-anchor='middle' fill='#5a3c00' stroke='none'>太陽</text><circle cx='80' cy='180' r='24' fill='#2f6fd6' stroke='none'/><line x1='96.7' y1='218.5' x2='63.3' y2='141.5' stroke='#c0392b' stroke-width='4'/><text x='63.25253910513966' y='133.4834768758248' font-size='17' text-anchor='middle' fill='#c0392b' stroke='none'>北</text><text x='80' y='250' font-size='19' text-anchor='middle' fill='#333' stroke='none'>一月初</text><text x='80' y='273' font-size='17' text-anchor='middle' fill='#777' stroke='none'>1.47 億公里</text><circle cx='620' cy='180' r='24' fill='#2f6fd6' stroke='none'/><line x1='636.7' y1='218.5' x2='603.3' y2='141.5' stroke='#c0392b' stroke-width='4'/><text x='603.2525391051397' y='133.4834768758248' font-size='17' text-anchor='middle' fill='#c0392b' stroke='none'>北</text><text x='620' y='250' font-size='19' text-anchor='middle' fill='#333' stroke='none'>七月初</text><text x='620' y='273' font-size='17' text-anchor='middle' fill='#777' stroke='none'>1.52 億公里</text>",
+       "cap": "太陽、地球的大小沒有照比例"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "差那一點點不算什麼",
+     "core": [
+      "遠近其實只差大約3%，畫成長條幾乎看不出來，影響比不上地軸斜的。",
+      "太陽曬得直不直，加上白天長不長，才是臺灣冷熱的關鍵。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "items": [
+        {
+         "label": "一月初",
+         "v": 1.47,
+         "color": "藍"
+        },
+        {
+         "label": "七月初",
+         "v": 1.52,
+         "color": "橘"
+        }
+       ],
+       "unit": " 億公里",
+       "cap": "地球離太陽多遠"
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "(1.52-1.47)/1.47*100",
+       "3.4"
+      ]
+     ]
+    },
+    {
+     "goal": "想季節先看歪哪邊",
+     "core": [
+      "以後想到季節，不要看遠近，看這個半球是歪向太陽，還是歪離太陽。",
+      "歪向太陽的是夏天，另一邊就是冬天，一定相反。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "graph",
+       "src": "flowchart LR\n A[這個半球歪向太陽] --> B[曬得比較直]\n A --> C[白天比較長]\n B --> D[夏天]\n C --> D"
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "如果地軸完全沒有斜，直直地繞太陽，地球離太陽的遠近還是照舊。臺灣還會有明顯的夏天和冬天嗎？為什麼？",
+     "qt": "if",
+     "pt": "斜才會有季節",
+     "key": [
+      "不會有明顯的四季",
+      "每天曬的角度和白天長短都一樣，遠近差一點點影響很小"
+     ],
+     "trap": "以為還有遠近的差別，所以還有四季；那個差別只有大約 3%。"
+    }
+   ]
+  },
+  {
+   "id": "noon",
+   "by": "從正午影子有多短看",
+   "fit": [
+    "太陽仰角的題目不會算",
+    "不知道為什麼曬得直就比較熱"
+   ],
+   "life": "noonsun",
+   "facts": [
+    {
+     "n": "臺北",
+     "v": "北緯約 25 度"
+    },
+    {
+     "n": "地軸",
+     "v": "斜 23.5 度，所以直射的地方在南北緯 23.5 度之間來回"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "影子不見了",
+     "core": [
+      "六月下旬的正午，站在臺北的操場上，影子縮到腳下，幾乎看不到。",
+      "十二月下旬同樣是正午，影子卻拖得長長的，比你的人還長一點。",
+      "太陽是同一個，為什麼高度差這麼多？"
+     ],
+     "fig": {
+      "p": {
+       "kind": "svg",
+       "src": "<line x1='80' y1='290' x2='620' y2='290' stroke='#9aa3ad' stroke-width='5'/><line x1='400' y1='290' x2='392' y2='290' stroke='#333' stroke-width='12'/><line x1='402' y1='60' x2='396' y2='290' stroke='#e8b030' stroke-width='4' stroke-dasharray='9 6'/><circle cx='402' cy='42' r='22' fill='#e8b030' stroke='none'/><line x1='400' y1='290' x2='400' y2='154' stroke='#2f6fd6' stroke-width='16' stroke-linecap='round'/><circle cx='400' cy='136' r='17' fill='#2f6fd6' stroke='none'/><text x='396.0' y='322' font-size='19' text-anchor='middle' fill='#333' stroke='none'>影子</text><text x='150' y='60' font-size='20' text-anchor='middle' fill='#333' stroke='none'>六月下旬的正午</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "kind": "svg",
+        "src": "<line x1='80' y1='290' x2='620' y2='290' stroke='#9aa3ad' stroke-width='5'/><line x1='400' y1='290' x2='208' y2='290' stroke='#333' stroke-width='12'/><line x1='445' y1='80' x2='208' y2='290' stroke='#e8b030' stroke-width='4' stroke-dasharray='9 6'/><circle cx='458' cy='68' r='22' fill='#e8b030' stroke='none'/><line x1='400' y1='290' x2='400' y2='154' stroke='#2f6fd6' stroke-width='16' stroke-linecap='round'/><circle cx='400' cy='136' r='17' fill='#2f6fd6' stroke='none'/><text x='303.924977159251' y='322' font-size='19' text-anchor='middle' fill='#333' stroke='none'>影子</text><text x='150' y='60' font-size='20' text-anchor='middle' fill='#333' stroke='none'>十二月下旬的正午</text>",
+        "cap": ""
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "太陽正上方在哪裡",
+     "core": [
+      "每天都有一個緯度，正午太陽剛好在頭頂，叫做直射。",
+      "因為地軸是斜的，這個位置會來回移動，夏至在北緯23.5度，冬至在南緯23.5度。",
+      "你離直射的地方差幾度，正午的太陽就比頭頂低幾度。"
+     ],
+     "fig": {
+      "n": {
+       "kind": "numline",
+       "from": -30,
+       "to": 30,
+       "marks": [
+        {
+         "x": -23.5,
+         "label": "冬至"
+        },
+        {
+         "x": 0,
+         "label": "春分、秋分"
+        },
+        {
+         "x": 23.5,
+         "label": "夏至"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "算臺北",
+     "core": [
+      "臺北在北緯25度，夏至直射23.5，只差1.5度。",
+      "90減1.5，太陽有88.5度高，差不多就在頭頂。",
+      "冬至直射在南邊，25加23.5，差了48.5度，太陽只剩41.5度高。",
+      "一個在北、一個在南，差距是用加的，這裡最容易算錯。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "臺北，北緯 25 度",
+        "太陽直射",
+        "正午多高"
+       ],
+       "rows": [
+        [
+         "夏至，六月下旬",
+         "北緯 23.5",
+         "88.5 度"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "t": {
+        "kind": "table",
+        "head": [
+         "臺北，北緯 25 度",
+         "太陽直射",
+         "正午多高"
+        ],
+        "rows": [
+         [
+          "夏至，六月下旬",
+          "北緯 23.5",
+          "88.5 度"
+         ],
+         [
+          "冬至，十二月下旬",
+          "南緯 23.5",
+          "41.5 度"
+         ]
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "25-23.5",
+       "1.5"
+      ],
+      [
+       "90-1.5",
+       "88.5"
+      ],
+      [
+       "25+23.5",
+       "48.5"
+      ],
+      [
+       "90-48.5",
+       "41.5"
+      ]
+     ]
+    },
+    {
+     "goal": "斜斜照就散開了",
+     "core": [
+      "高一點低一點，有差這麼多嗎？看一束一樣粗的陽光。",
+      "斜斜照下來，同樣的光要分給1.5倍大的地面，每一塊分到的就變少。",
+      "所以太陽越高，地面越熱，加上夏天白天又長，差別就更大。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M310,280 L390,280 L396,50 L316,50 Z' fill='#e8b030' fill-opacity='0.45' stroke='none'/><line x1='80' y1='280' x2='620' y2='280' stroke='#777' stroke-width='5'/><line x1='310' y1='280' x2='390' y2='280' stroke='#c0392b' stroke-width='9'/><text x='350' y='320' font-size='21' text-anchor='middle' fill='#333' stroke='none'>夏至：光集中在一小塊</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<path d='M290,280 L410,280 L670,50 L550,50 Z' fill='#e8b030' fill-opacity='0.45' stroke='none'/><line x1='80' y1='280' x2='620' y2='280' stroke='#777' stroke-width='5'/><line x1='290' y1='280' x2='410' y2='280' stroke='#c0392b' stroke-width='9'/><text x='350' y='320' font-size='21' text-anchor='middle' fill='#333' stroke='none'>冬至：同一束光攤在 1.5 倍大的地面</text>",
+        "cap": ""
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "sin(88.5*3.14159265/180)/sin(41.5*3.14159265/180)",
+       "1.509"
+      ]
+     ]
+    },
+    {
+     "goal": "三步算出來",
+     "core": [
+      "碰到正午太陽高度，先問今天直射哪裡，再算你跟它差幾度，最後用90去減。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "steps",
+       "items": [
+        "今天直射哪個緯度",
+        "跟你差幾度",
+        "90 減掉它"
+       ]
+      }
+     },
+     "move": [
+      null
+     ],
+     "ask": "春分那天，太陽直射赤道，也就是0度。臺北在北緯25度，正午的太陽有多高？影子會比夏至長還是短？",
+     "qt": "val",
+     "pt": "90 減掉差幾度",
+     "key": [
+      "65 度",
+      "比較長，太陽比夏至低"
+     ],
+     "trap": "直接說 25 度；25 是太陽離頭頂差幾度，要用 90 去減。"
+    }
+   ]
+  },
+  {
+   "id": "day",
+   "by": "從半夜還有太陽的地方看",
+   "fit": [
+    "晝夜長短搞不清楚",
+    "想知道為什麼有永晝"
+   ],
+   "life": "midnight",
+   "facts": [
+    {
+     "n": "臺北",
+     "v": "夏至白天約 13.7 小時，冬至約 10.6 小時"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "半夜十二點還亮著",
+     "core": [
+      "挪威最北邊，六月半夜十二點，太陽還掛在天上，可以在外面打球。",
+      "同一天在赤道，白天還是大約12小時，跟平常一樣。",
+      "臺北介在中間，你猜那天的白天有多長？"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "items": [
+        {
+         "label": "赤道",
+         "v": 12.1,
+         "color": "灰"
+        }
+       ],
+       "unit": " 小時",
+       "cap": "夏至這天，白天多長"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "越往北越長",
+     "core": [
+      "臺北那天大約13.7小時，日出五點多，日落快七點。",
+      "再往北到北緯60度，白天快19小時，天幾乎不會全黑。",
+      "同一天，越往北白天越長，為什麼？這要從太空看才看得懂。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "items": [
+        {
+         "label": "赤道",
+         "v": 12.1,
+         "color": "灰"
+        },
+        {
+         "label": "臺北",
+         "v": 13.7,
+         "color": "橘"
+        }
+       ],
+       "unit": " 小時",
+       "cap": "夏至這天，白天多長"
+      }
+     },
+     "move": [
+      null,
+      {
+       "b": {
+        "kind": "bars",
+        "items": [
+         {
+          "label": "赤道",
+          "v": 12.1,
+          "color": "灰"
+         },
+         {
+          "label": "臺北",
+          "v": 13.7,
+          "color": "橘"
+         },
+         {
+          "label": "北緯 60 度",
+          "v": 18.9,
+          "color": "紅"
+         }
+        ],
+        "unit": " 小時",
+        "cap": "夏至這天，白天多長"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "從旁邊看地球",
+     "core": [
+      "陽光從右邊照過來，永遠只照亮半個地球，左邊那一半就是晚上。",
+      "地軸斜了23.5度，六月的時候，北極這一頭歪向太陽。",
+      "地球自轉一圈，每個地方就沿著一條橫線，繞過亮的和暗的。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "svg",
+       "src": "<circle cx='300' cy='185' r='140' fill='#cfe0f5' stroke='none'/><path d='M300,45 A140,140 0 0 0 300,325 Z' fill='#3b4a63' stroke='none'/><line x1='234' y1='336' x2='366' y2='34' stroke='#c0392b' stroke-width='4'/><line x1='660' y1='75' x2='500' y2='75' stroke='#e8b030' stroke-width='4'/><path d='M488,75 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='130' x2='500' y2='130' stroke='#e8b030' stroke-width='4'/><path d='M488,130 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='185' x2='500' y2='185' stroke='#e8b030' stroke-width='4'/><path d='M488,185 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='240' x2='500' y2='240' stroke='#e8b030' stroke-width='4'/><path d='M488,240 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='295' x2='500' y2='295' stroke='#e8b030' stroke-width='4'/><path d='M488,295 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><text x='585' y='55' font-size='19' text-anchor='middle' fill='#9a6b00' stroke='none'>陽光</text><text x='371.8733461864507' y='27.50167571157752' font-size='17' text-anchor='start' fill='#c0392b' stroke='none'>北極</text>",
+       "cap": "夏至"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "看橫線亮的有多長",
+     "core": [
+      "赤道那條，亮的和暗的各一半，所以12小時。",
+      "臺北那條，亮的比較長，北極圈那條，整圈都在亮的那邊。",
+      "所以轉一整天太陽都不會下山，這叫永晝。",
+      "同一時間，南極那頭整圈都在暗的，叫永夜。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "svg",
+       "src": "<circle cx='300' cy='185' r='140' fill='#cfe0f5' stroke='none'/><path d='M300,45 A140,140 0 0 0 300,325 Z' fill='#3b4a63' stroke='none'/><line x1='234' y1='336' x2='366' y2='34' stroke='#c0392b' stroke-width='4'/><line x1='660' y1='75' x2='500' y2='75' stroke='#e8b030' stroke-width='4'/><path d='M488,75 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='130' x2='500' y2='130' stroke='#e8b030' stroke-width='4'/><path d='M488,130 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='185' x2='500' y2='185' stroke='#e8b030' stroke-width='4'/><path d='M488,185 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='240' x2='500' y2='240' stroke='#e8b030' stroke-width='4'/><path d='M488,240 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='660' y1='295' x2='500' y2='295' stroke='#e8b030' stroke-width='4'/><path d='M488,295 l16,-8 l0,16 z' fill='#e8b030' stroke='none'/><text x='585' y='55' font-size='19' text-anchor='middle' fill='#9a6b00' stroke='none'>陽光</text><text x='371.8733461864507' y='27.50167571157752' font-size='17' text-anchor='start' fill='#c0392b' stroke='none'>北極</text><line x1='300.0' y1='45.0' x2='300.0' y2='45.0' stroke='#9fb4d8' stroke-width='6'/><line x1='300.0' y1='45.0' x2='402.4' y2='89.5' stroke='#e0662a' stroke-width='6'/><text x='290.0' y='50.99999999999999' font-size='18' text-anchor='end' fill='#333' stroke='none'>北極圈</text><line x1='207.2' y1='80.1' x2='300.0' y2='120.5' stroke='#9fb4d8' stroke-width='6'/><line x1='300.0' y1='120.5' x2='440.0' y2='181.3' stroke='#e0662a' stroke-width='6'/><text x='197.23319324979673' y='86.14619908953972' font-size='18' text-anchor='end' fill='#333' stroke='none'>臺北</text><line x1='171.6' y1='129.2' x2='300.0' y2='185.0' stroke='#9fb4d8' stroke-width='6'/><line x1='300.0' y1='185.0' x2='428.4' y2='240.8' stroke='#e0662a' stroke-width='6'/><text x='161.61158958608263' y='135.17513035046554' font-size='18' text-anchor='end' fill='#333' stroke='none'>赤道</text>",
+       "cap": "夏至"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "半年後反過來",
+     "core": [
+      "再過半年，地軸斜的方向沒變，陽光卻從另一邊照過來，亮的暗的整個對調。",
+      "所以臺北冬至的白天，就只剩大約10.6小時，比夏至少了三個小時。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "svg",
+       "src": "<circle cx='300' cy='185' r='140' fill='#cfe0f5' stroke='none'/><path d='M300,45 A140,140 0 0 1 300,325 Z' fill='#3b4a63' stroke='none'/><line x1='234' y1='336' x2='366' y2='34' stroke='#c0392b' stroke-width='4'/><line x1='-60' y1='75' x2='100' y2='75' stroke='#e8b030' stroke-width='4'/><path d='M112,75 l-16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='-60' y1='130' x2='100' y2='130' stroke='#e8b030' stroke-width='4'/><path d='M112,130 l-16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='-60' y1='185' x2='100' y2='185' stroke='#e8b030' stroke-width='4'/><path d='M112,185 l-16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='-60' y1='240' x2='100' y2='240' stroke='#e8b030' stroke-width='4'/><path d='M112,240 l-16,-8 l0,16 z' fill='#e8b030' stroke='none'/><line x1='-60' y1='295' x2='100' y2='295' stroke='#e8b030' stroke-width='4'/><path d='M112,295 l-16,-8 l0,16 z' fill='#e8b030' stroke='none'/><text x='20' y='55' font-size='19' text-anchor='middle' fill='#9a6b00' stroke='none'>陽光</text><text x='371.8733461864507' y='27.50167571157752' font-size='17' text-anchor='start' fill='#c0392b' stroke='none'>北極</text>",
+       "cap": "冬至"
+      }
+     },
+     "move": [
+      null,
+      null
+     ],
+     "ask": "十二月下旬冬至那天，挪威最北邊的一整天會是什麼樣子？同一天，赤道的白天大概多長？",
+     "qt": "val",
+     "pt": "歪離太陽就反過來",
+     "key": [
+      "一整天太陽都不會出來，是永夜",
+      "赤道還是大約 12 小時"
+     ],
+     "trap": "以為全世界冬天的白天都一樣短；越靠近極區差越多，赤道幾乎不變。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "春分那天太陽直射赤道。在北緯 {a} 度的地方，正午的太陽仰角是幾度？",
+   "qt": "val",
+   "pt": "90 減掉差幾度",
+   "key": [
+    "{h} 度",
+    "跟直射的地方差 {a} 度"
+   ],
+   "trap": "直接把緯度 {a} 當成仰角；那是太陽離頭頂差幾度。",
+   "miss": "忘了用 90 去減",
+   "var": {
+    "a": [
+     10,
+     22,
+     25,
+     35,
+     40,
+     52
+    ]
+   },
+   "let": {
+    "h": "90-a"
+   }
+  },
+  {
+   "ask": "冬至那天，太陽直射南緯 23.5 度。在北緯 {a} 度的地方，正午太陽仰角是幾度？",
+   "qt": "val",
+   "pt": "一南一北，差距用加的",
+   "key": [
+    "{h} 度",
+    "差 {a} 加 23.5，再用 90 去減"
+   ],
+   "trap": "用減的算差距；一個在北、一個在南，要加起來。",
+   "miss": "南北差距用減的",
+   "var": {
+    "a": [
+     10,
+     20,
+     25,
+     30,
+     40,
+     45
+    ]
+   },
+   "let": {
+    "h": "90-a-23.5"
+   }
+  },
+  {
+   "ask": "有人說：「夏天比較熱，是因為地球離太陽比較近。」用北半球和南半球的季節，說明哪裡不對。",
+   "qt": "spot",
+   "pt": "南北季節相反",
+   "key": [
+    "同一天離太陽一樣遠，南北半球的季節卻相反",
+    "真正的原因是地軸斜，照的角度和白天長短不同"
+   ],
+   "trap": "只說遠近差很小；題目要用南北相反來反駁。",
+   "miss": "把遠近當成原因"
+  },
+  {
+   "ask": "六月下旬，臺灣是夏天。同一天在紐西蘭，是哪個季節？那裡的白天比較長還是比較短？",
+   "qt": "val",
+   "pt": "南北半球相反",
+   "key": [
+    "冬天",
+    "白天比較短"
+   ],
+   "trap": "以為全世界同時是夏天。",
+   "miss": "忘了南半球相反"
+  },
+  {
+   "ask": "高雄在北緯 22.6 度，比北回歸線還南邊一點。夏至正午，太陽在頭頂偏北還是偏南？影子會往哪邊？",
+   "qt": "if",
+   "pt": "直射的地方在你北邊",
+   "key": [
+    "太陽偏北",
+    "影子往南，很短"
+   ],
+   "trap": "以為在臺灣，正午太陽一定在南邊；北回歸線以南，夏至附近太陽會跑到北邊。",
+   "miss": "以為太陽總在南邊"
+  },
+  {
+   "ask": "一個國家在赤道上，那裡夏至和冬至的白天，會像臺北一樣差很多嗎？",
+   "qt": "if",
+   "pt": "越靠赤道差越少",
+   "key": [
+    "不會，整年都差不多 12 小時"
+   ],
+   "trap": "以為每個地方夏天的白天都會變長；赤道幾乎不變，越往兩極差越多。",
+   "miss": "忘了跟緯度有關"
+  },
+  {
+   "ask": "有人在臺北說：「冬天的太陽從正東邊出來，夏天也是。」哪裡不對？哪兩天才是從正東出來？",
+   "qt": "spot",
+   "pt": "日出方位會移動",
+   "key": [
+    "夏天偏東北，冬天偏東南",
+    "春分和秋分才是正東"
+   ],
+   "trap": "以為太陽永遠從正東升起；那只有春分、秋分附近才對。",
+   "miss": "以為永遠從正東"
+  },
+  {
+   "ask": "臺北某天正午，竹竿的影子是一整年裡最長的。這大概是哪一天？那天正午的太陽，直射在哪裡？",
+   "qt": "val",
+   "pt": "影子最長就是太陽最低",
+   "key": [
+    "冬至，十二月下旬",
+    "南緯 23.5 度"
+   ],
+   "trap": "把影子長跟太陽高連在一起；太陽越低，影子才越長。",
+   "miss": "影子長短弄反"
+  }
+ ]
+}
