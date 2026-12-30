@@ -9,5 +9,6 @@ let md='# 教案庫進度（程式自動產生）\n',all=0,ok=0;const ids=new Se
 for(const f of fs.readdirSync(D+'/catalog').filter(f=>f.endsWith('.txt')).sort()){md+='\n## '+f+'\n';let cur=null;const S=[];for(const l of fs.readFileSync(D+'/catalog/'+f,'utf8').split('\n')){if(!l.trim()||l[0]==='#')continue;if(l[0]==='@'){const m=l.slice(1).split(' ');cur={k:m[0],n:m.slice(1).join(' '),y:0,no:[]};S.push(cur);continue;}const id=cur.k+'/'+l.split(' ')[0];ids.add(id);all++;if(have.has(id)){cur.y++;ok++;}else cur.no.push(l);}
 for(const c of S)md+=`- ${c.n}（${c.k}）：${c.y}/${c.y+c.no.length}`+(c.no.length?`，還缺：${c.no.map(x=>x.split(' ').slice(1).join(' ')).join('、')}`:' 全部寫完')+'\n';}
 md+=`\n合計 ${ok}/${all} 個重點，${I.reduce((n,u)=>n+u.a.length,0)} 種切入角度。\n`;fs.writeFileSync(D+'/PROGRESS.md',md);
+const nm={};for(const u of I){const k=u.i.split('/')[0]+u.n;if(nm[k])console.log('同一科名字重複：',nm[k],u.i);nm[k]=u.i;}
 const lost=I.flatMap(u=>u.d.filter(d=>!ids.has(d)&&!have.has(d)).map(d=>u.i+'→'+d));if(lost.length)console.log('need 指到不存在的重點：',lost.join('、'));
 console.log(`${ok}/${all} 個重點，${I.reduce((n,u)=>n+u.a.length,0)} 種角度`);
