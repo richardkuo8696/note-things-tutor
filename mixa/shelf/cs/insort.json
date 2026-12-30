@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "插入排序",
- "re": "插入(式)?排序|insertion ?sort|插入法排|逆序對|inversion",
+ "re": "插入(式)?排序|insertionsort|插入法排|逆序對|inversion",
  "gives": [
   "一步一步手動排出來",
   "寫程式時為什麼要先存 key",
