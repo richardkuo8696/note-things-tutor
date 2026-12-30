@@ -22,3 +22,5 @@ jobs:
         run: node mixa/test/trans.js
       - name: 線一筆一筆畫、箭頭跟著尖端、不閃不跳格
         run: node mixa/test/pop.js
+      - name: 離場不可以一下就不見、換圖不可以整張空著
+        run: node mixa/test/bye.js
