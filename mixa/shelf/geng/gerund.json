@@ -1,0 +1,995 @@
+{
+ "id": "geng/gerund",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "動名詞和不定詞",
+ "re": "動名詞|不定詞|gerund|infinitive|to V|V-?ing|Ving|(remember|stop|forget|enjoy).{0,10}(to|ing)",
+ "gives": [
+  "動詞後面接 to 還是 ing",
+  "remember 兩種接法差在哪",
+  "look forward to 為什麼接 ing"
+ ],
+ "need": [],
+ "terms": [
+  "動名詞",
+  "不定詞",
+  "V-ing",
+  "to V",
+  "remember",
+  "stop",
+  "enjoy",
+  "look forward to",
+  "介系詞"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "不定詞",
+   "v": "to 加原形動詞，多半是還沒做、想去做的事，像 want to go"
+  },
+  {
+   "n": "動名詞",
+   "v": "動詞加 ing，當名詞用，多半是做過、正在做、或這件事本身，像 enjoy swimming"
+  },
+  {
+   "n": "兩種都行但意思不同",
+   "v": "remember to do 是記得要去做，remember doing 是記得做過；forget 也一樣"
+  },
+  {
+   "n": "stop",
+   "v": "stop to do 是停下來去做另一件事，stop doing 是不再做這件事"
+  },
+  {
+   "n": "介系詞後面",
+   "v": "in、at、about 這類字後面接動詞，要用 ing"
+  }
+ ],
+ "angles": [
+  {
+   "id": "time",
+   "by": "從這件事做了沒，決定用 to 還是 ing",
+   "fit": [
+    "第一次學",
+    "remember 這種最容易錯"
+   ],
+   "life": "door",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "記得鎖門",
+     "core": [
+      "媽媽早上出門前交代，Remember to lock the door.",
+      "門鎖了沒？還沒，是等一下要去做的事。",
+      "下午你躺在沙發上說，I remember locking it. 我記得鎖過了。",
+      "同一個動作，還沒做用 to，做過了用 ing。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Remember",
+         "tag": "記得"
+        },
+        {
+         "t": "to lock",
+         "tag": "還沒做"
+        },
+        {
+         "t": "the door.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "remember",
+          "tag": "記得"
+         },
+         {
+          "t": "locking",
+          "tag": "做過了"
+         },
+         {
+          "t": "it.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "to 往前指",
+     "core": [
+      "to 平常就是「去」哪裡，go to school，人還沒到。",
+      "所以 to lock，是朝著鎖門這件事走過去，還沒做。",
+      "ing 是已經在做的樣子，所以多半是做過，或正在做。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "to V",
+         "color": "orange",
+         "items": [
+          "還沒做",
+          "往前看"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "c": {
+        "cols": [
+         {
+          "title": "to V",
+          "color": "orange",
+          "items": [
+           "還沒做",
+           "往前看"
+          ]
+         },
+         {
+          "title": "V-ing",
+          "color": "blue",
+          "items": [
+           "做過、正在做",
+           "這件事本身"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "停下來喝水？",
+     "core": [
+      "再試 stop，stopped to drink water，先猜，他喝了沒？",
+      "他本來在跑步，停下來，是為了去喝水。",
+      "換成 stopped drinking，停掉的就是喝這件事，他不喝了。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He",
+         "tag": ""
+        },
+        {
+         "t": "stopped",
+         "tag": "停下來"
+        },
+        {
+         "t": "to drink",
+         "tag": "？"
+        },
+        {
+         "t": "water.",
+         "tag": "水"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "words": [
+         {
+          "t": "He",
+          "tag": ""
+         },
+         {
+          "t": "stopped",
+          "tag": "停下跑步"
+         },
+         {
+          "t": "to drink",
+          "tag": "為了去喝"
+         },
+         {
+          "t": "water.",
+          "tag": "水"
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "他停下來去喝水"
+       }
+      },
+      {
+       "p": {
+        "words": [
+         {
+          "t": "He",
+          "tag": ""
+         },
+         {
+          "t": "stopped",
+          "tag": "停掉"
+         },
+         {
+          "t": "drinking",
+          "tag": "喝這件事"
+         },
+         {
+          "t": "soda.",
+          "tag": "汽水"
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "他不再喝汽水了"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "試試看也有兩種",
+     "core": [
+      "try 也一樣，窗戶卡住了，try to open，努力去打開。",
+      "房間太熱，try opening，窗戶真的開了，再看涼不涼。",
+      "一個是要費力才做得到，一個是做了看結果。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Try",
+         "tag": "努力"
+        },
+        {
+         "t": "to open",
+         "tag": "還沒打開"
+        },
+        {
+         "t": "the window.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "words": [
+         {
+          "t": "Try",
+          "tag": "試試看"
+         },
+         {
+          "t": "opening",
+          "tag": "真的去開"
+         },
+         {
+          "t": "the window.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "問它做了沒",
+     "core": [
+      "碰到兩種都能接的動詞，就問一句，這件事做了沒？",
+      "還沒做，朝它走過去，用 to，做過了，或正在做，用 ing。",
+      "晚上你最後一個離開教室，老師在走廊上喊你。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Don't forget",
+         "tag": "別忘了"
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "the lights.",
+         "tag": "關燈"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "老師喊 Don't forget ___ the lights. 要你等一下把燈關掉。該填 to turn off 還是 turning off？為什麼？",
+     "qt": "why",
+     "pt": "還沒做的事用 to",
+     "key": [
+      "to turn off",
+      "燈還沒關，是等一下要去做的事"
+     ],
+     "trap": "填 turning off：那是說別忘記你關過燈，事情已經做過了"
+    }
+   ]
+  },
+  {
+   "id": "slot",
+   "by": "從它站在句子的哪個位子來看",
+   "fit": [
+    "介系詞後面老是寫錯",
+    "look forward to 想不通"
+   ],
+   "life": "seat",
+   "facts": [
+    {
+     "n": "look forward to",
+     "v": "這個 to 是介系詞，後面接名詞或 ing"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "主詞的椅子",
+     "core": [
+      "一句話裡，有些椅子只給名詞坐，is fun 前面那張就是。",
+      "Music is fun. 音樂是名詞。",
+      "那 swim 是動詞，想坐怎麼辦？",
+      "加上 ing，Swimming is fun. 游泳這件事，就變成名詞了。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "？",
+         "tag": "主詞"
+        },
+        {
+         "t": "is",
+         "tag": ""
+        },
+        {
+         "t": "fun.",
+         "tag": "好玩"
+        }
+       ],
+       "hl": [
+        0
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "Music",
+          "tag": "名詞"
+         },
+         {
+          "t": "is",
+          "tag": ""
+         },
+         {
+          "t": "fun.",
+          "tag": "好玩"
+         }
+        ],
+        "hl": [
+         0
+        ],
+        "tr": null
+       }
+      },
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "Swimming",
+          "tag": "當名詞"
+         },
+         {
+          "t": "is",
+          "tag": ""
+         },
+         {
+          "t": "fun.",
+          "tag": "好玩"
+         }
+        ],
+        "hl": [
+         0
+        ],
+        "tr": "游泳很好玩"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "介系詞後面那張",
+     "core": [
+      "at、in、about、for，這些小字叫介系詞，後面也只給名詞坐。",
+      "good at math，換成動詞 draw，就要變成 drawing。",
+      "寫成 good at to draw 就錯了。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "She",
+         "tag": ""
+        },
+        {
+         "t": "is good at",
+         "tag": "很會"
+        },
+        {
+         "t": "？.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "words": [
+         {
+          "t": "She",
+          "tag": ""
+         },
+         {
+          "t": "is good at",
+          "tag": "很會"
+         },
+         {
+          "t": "drawing.",
+          "tag": "當名詞"
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "她很會畫畫"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "兩個 to 長得一樣",
+     "core": [
+      "look forward to，期待，後面先猜，接 see 還是 seeing？",
+      "試試看放名詞 the trip，期待旅行，通，它後面坐名詞。",
+      "所以要接 seeing you，這個 to 是介系詞。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "look forward to",
+         "tag": "期待"
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "you.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "look forward to",
+          "tag": "期待"
+         },
+         {
+          "t": "the trip.",
+          "tag": "名詞"
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": null
+       }
+      },
+      {
+       "t": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "look forward to",
+          "tag": "期待"
+         },
+         {
+          "t": "seeing",
+          "tag": "當名詞"
+         },
+         {
+          "t": "you.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "我很期待見到你"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "換名詞進去試",
+     "core": [
+      "同一招拿來試 want to，want to the trip，不通。",
+      "那這個 to 就是不定詞的 to，後面接原形。",
+      "be used to 是習慣了，後面放 the noise，通，所以接 ing。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "table",
+       "head": [
+        "放名詞進去",
+        "通嗎",
+        "後面接"
+       ],
+       "rows": [
+        [
+         "want to the trip",
+         "不通",
+         "原形：want to go"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "k": {
+        "rows": [
+         [
+          "want to the trip",
+          "不通",
+          "原形：want to go"
+         ],
+         [
+          "be used to the noise",
+          "通",
+          "ing：be used to getting up early"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "先看是誰的椅子",
+     "core": [
+      "要不要加 ing，先看那張椅子給誰坐。",
+      "主詞的椅子、介系詞後面的椅子，都給名詞，動詞來坐就加 ing。",
+      "碰到 to 分不出來，放一個名詞進去試試看。",
+      "班上有人對彈吉他很有興趣。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He",
+         "tag": ""
+        },
+        {
+         "t": "is interested in",
+         "tag": "有興趣"
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "the guitar.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "He is interested in ___ the guitar. 該填 play、to play 還是 playing？你是看哪個字決定的？",
+     "qt": "do",
+     "pt": "介系詞後接動名詞",
+     "key": [
+      "playing",
+      "看 in，介系詞後面要接名詞，動詞要加 ing"
+     ],
+     "trap": "填 to play：in 已經是介系詞，後面不能再接 to 加原形"
+    }
+   ]
+  },
+  {
+   "id": "mean",
+   "by": "從前面那個動詞的意思，猜它帶誰",
+   "fit": [
+    "動詞表背不完",
+    "考試選 to 還是 ing"
+   ],
+   "life": "verbs",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "想做的還沒做",
+     "core": [
+      "想要、希望、計畫，你在說這些的時候，事情做了沒？",
+      "還沒，都是以後的事，所以後面接 to，像 want to go。",
+      "決定、答應、拒絕也一樣，都是對還沒做的事表態。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "接 to V",
+         "color": "orange",
+         "items": [
+          "want 想要",
+          "hope 希望",
+          "plan 計畫"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "c": {
+        "cols": [
+         {
+          "title": "接 to V",
+          "color": "orange",
+          "items": [
+           "want 想要",
+           "hope 希望",
+           "plan 計畫",
+           "decide 決定",
+           "promise 答應",
+           "refuse 拒絕"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "享受的一定碰過",
+     "core": [
+      "先猜，enjoy 是享受，沒做過的事，可以享受嗎？",
+      "要在做，才會享受，才能做完，才能戒掉，所以都接 ing。",
+      "I enjoy cooking. 煮菜的時候我很開心。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "接 V-ing",
+         "color": "blue",
+         "items": [
+          "enjoy 享受"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "d": {
+        "cols": [
+         {
+          "title": "接 V-ing",
+          "color": "blue",
+          "items": [
+           "enjoy 享受",
+           "finish 做完",
+           "quit 戒掉",
+           "practice 練習"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "躲開的也接 ing",
+     "core": [
+      "avoid 是避開，mind 是介意，deny 是否認。",
+      "這些都是有一件事擺在那裡，你去躲它、介意它、否認它。",
+      "denied stealing，偷東西這件事擺在那裡，他說不是我。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He",
+         "tag": ""
+        },
+        {
+         "t": "avoids",
+         "tag": "躲開"
+        },
+        {
+         "t": "talking",
+         "tag": "說話這件事"
+        },
+        {
+         "t": "to me.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "words": [
+         {
+          "t": "He",
+          "tag": ""
+         },
+         {
+          "t": "denied",
+          "tag": "否認"
+         },
+         {
+          "t": "stealing",
+          "tag": "偷這件事"
+         },
+         {
+          "t": "it.",
+          "tag": ""
+         }
+        ],
+        "hl": [
+         2
+        ],
+        "tr": "他否認偷了它"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "有幾個不聽話",
+     "core": [
+      "這個方法不是每次都準，suggest 是建議，consider 是考慮。",
+      "想起來都是以後的事，可是英文偏偏接 ing。",
+      "用意思先猜，猜對大半，剩下這幾個，才需要特別記。"
+     ],
+     "fig": {
+      "f": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "例外",
+         "color": "red",
+         "items": [
+          "suggest going 建議去",
+          "consider going 考慮去"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "先想意思再填",
+     "core": [
+      "所以一長串動詞，不用一個一個背。",
+      "還沒做、想去做的，帶 to，要碰到、在做、做過的，帶 ing。",
+      "不合的另外記，就那幾個。",
+      "班上在教室刷油漆，刷了一整個下午。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "We",
+         "tag": ""
+        },
+        {
+         "t": "finished",
+         "tag": "做完"
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "the wall.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "We finished ___ the wall at five. 該填 to paint 還是 painting？用 finish 的意思說說看為什麼。",
+     "qt": "why",
+     "pt": "用動詞意思選 ing",
+     "key": [
+      "painting",
+      "要一直在刷，才談得上刷完，所以接 ing"
+     ],
+     "trap": "填 to paint：to 是還沒做、要去做，還沒做的事沒辦法做完"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "I remember to meet him in Taipei last year. 這句想說「我記得去年在臺北見過他」，錯在哪裡？",
+   "qt": "spot",
+   "pt": "remember doing 表示做過",
+   "key": [
+    "去年已經見過，是做過的事，要用 ing",
+    "改成 I remember meeting him"
+   ],
+   "trap": "說沒錯：remember to meet 是記得要去見，事情還沒做",
+   "miss": "沒看事情做了沒"
+  },
+  {
+   "ask": "醫生說 You should stop smoking. 和司機說 I stopped to buy coffee. 兩個 stop 後面的事，各是停掉，還是要去做？",
+   "qt": "do",
+   "pt": "stop 的兩種接法",
+   "key": [
+    "stop smoking：停掉抽菸",
+    "stopped to buy coffee：停下來，去買咖啡"
+   ],
+   "trap": "兩個都翻成停止：to buy 是停下來的目的",
+   "miss": "stop 兩種混在一起"
+  },
+  {
+   "ask": "I am looking forward to ___ from you. 填 hear 還是 hearing？look forward to the party 這樣寫是對的，這給你什麼線索？",
+   "qt": "why",
+   "pt": "to 是介系詞",
+   "key": [
+    "hearing",
+    "這個 to 後面可以放名詞 the party，是介系詞，動詞要加 ing"
+   ],
+   "trap": "看到 to 就接原形：先放一個名詞進去試",
+   "miss": "看到 to 就接原形"
+  },
+  {
+   "ask": "She is good at ___. 括號裡是 sing。該怎麼變？為什麼？",
+   "qt": "do",
+   "pt": "介系詞後接動名詞",
+   "key": [
+    "singing",
+    "at 是介系詞，後面接動詞要加 ing"
+   ],
+   "trap": "寫 to sing：介系詞後面不接 to 加原形",
+   "miss": "介系詞後面沒加 ing"
+  },
+  {
+   "ask": "We hope ___ you soon. 填 to see 還是 seeing？希望的事做了沒？",
+   "qt": "why",
+   "pt": "還沒做的事用 to",
+   "key": [
+    "to see",
+    "希望的是以後的事，還沒發生"
+   ],
+   "trap": "填 seeing：ing 多半是做過或正在做的事",
+   "miss": "沒看事情做了沒"
+  },
+  {
+   "ask": "如果把 Don't forget to call Grandma. 改成 I'll never forget calling Grandma that night. 打電話這件事，從還沒做變成怎樣？",
+   "qt": "if",
+   "pt": "forget 的兩種接法",
+   "key": [
+    "變成已經打過了",
+    "第二句是永遠不會忘記那晚打過的電話"
+   ],
+   "trap": "說意思一樣、都是別忘記打：後面的 that night 是過去，事情做過了",
+   "miss": "沒看事情做了沒"
+  },
+  {
+   "ask": "___ too much sugar is bad for your teeth. 括號裡是 eat，它坐在主詞的位子。該怎麼變？",
+   "qt": "do",
+   "pt": "動名詞當主詞",
+   "key": [
+    "Eating",
+    "主詞的位子要名詞，動詞加 ing 才能當名詞"
+   ],
+   "trap": "直接寫 Eat：原形放句首會變成命令別人吃",
+   "miss": "動詞直接當主詞"
+  }
+ ]
+}
