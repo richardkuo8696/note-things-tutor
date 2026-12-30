@@ -341,8 +341,6 @@
           "5*sin(q)"
          ],
          "color": "橘",
-         "label": "{abs(5*sin(q))}",
-         "dir": "r",
          "op": "l*(1-r)*(cos(q)<0)"
         }
        ],
@@ -530,6 +528,17 @@
          "color": "綠",
          "size": 20,
          "anchor": "end"
+        },
+        {
+         "at": [
+          "5*cos(q)+0.55",
+          "(sin(q)>0)*2.5*sin(q)+(sin(q)<=0)*min(-1.5,2.5*sin(q))"
+         ],
+         "t": "{abs(5*sin(q))}",
+         "color": "橘",
+         "size": 21,
+         "anchor": "start",
+         "op": "l*(1-r)*(cos(q)<0)*min(1,max(0,(abs(sin(q))*5-2.8)*5))"
         }
        ],
        "start": {
