@@ -1320,29 +1320,29 @@
            1.6,
            -1.4
           ],
-          "label": "一步"
+          "label": "第 1 步"
          },
          {
           "at": [
            0.64,
            1.96
           ],
-          "label": "兩步"
+          "label": "第 2 步"
          }
         ],
         "lines": [
          {
           "through": [
            "出發",
-           "一步"
+           "第 1 步"
           ],
           "extend": false,
           "label": ""
          },
          {
           "through": [
-           "一步",
-           "兩步"
+           "第 1 步",
+           "第 2 步"
           ],
           "extend": false,
           "label": ""
