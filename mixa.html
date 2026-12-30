@@ -291,7 +291,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.1445）
+/* Note Things Beta：三段式語音轉接層（build 1230.1536）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16436,7 +16436,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.b623e96c88.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.0a76f014e0.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.2b8fa728b2.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.0a76f014e0.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -17580,7 +17580,9 @@ const SBV=(()=>{
   function sfOnly(p){const x={name:p.name,secs:p.ids.map(sfN)};SF.of.set(x.secs,p.ids);OL.plans=[x];sfTake(0);OL.plT=OL.pkT;}
   const sfKey=st=>st.epoch+'|'+shSig(st.secs)+'|'+st.sec;
   /* 把這一節的教案放進來（要抓檔，所以是非同步）。同一節還沒開始教就沿用抽好的角度；教過了再來一次就換下一種 */
-  function sfFill(st){const id=sfId(st);if(!id||sfHard()||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);
+  /* 整堂都是庫裡的節才整份照用。老師排的路線只有中間一節剛好對到（兩圈電路裡的「高斯消去」），整份照搬會突然換成別的例子（12/30 模擬：電路講到一半變早餐收據），這時當底改寫；第一節還沒有例子，可以照用 */
+  const sfMixed=st=>st.sec>0&&!st.secs.every((x,k)=>sfId(Object.assign({},st,{sec:k})));
+  function sfFill(st){const id=sfId(st);if(!id||sfHard()||sfMixed(st)||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);
     /* 一堂課用同一個例子：前一節用什麼就接著用；第一節（或前一節的接不下去）就挑後面最多節也用得到的那一個。
        12/30 模擬課：第一節備料單、第二節飲料店客人，沒基礎的學生問「怎麼突然講飲料」 */
     const U=SF.by.get(id),pl=pr&&pr.L&&pr.L.life||'',own=U.a.map(a=>a[1]).filter(Boolean),run=w=>{let n=0;for(let j=st.sec+1;j<st.secs.length;j++){const y=SF.by.get(sfId(Object.assign({},st,{sec:j})));if(!y||!y.a.some(a=>a[1]===w))break;n++;}return n;},far=own.map(run),mx=Math.max(0,...far),top=own.filter((w,j)=>far[j]===mx),nh=top.filter(w=>U.a.some(a=>a[1]===w&&!m.h.includes(a[0]))),lf=own.includes(pl)?pl:mx?(nh.length?nh:top)[Math.floor(Math.random()*(nh.length||top.length))]:'';
@@ -17596,14 +17598,20 @@ const SBV=(()=>{
   /* 節名多半是老師自己取的，跟庫裡的名稱對不上（「兩圈的電路」要用到歐姆定律）。選好路線就請 Haiku 把每一節會用到的課本主題列出來，一堂一次，送的長度固定 */
   const SFQ=new WeakMap(),SFKW='一個學生要上一堂課。請幫每一節列出「教這一節時用得到的課本主題」，要拿去教案庫裡找現成的教案。用課本目錄上的標準名稱，2～8 個字，像「高斯消去法」「歐姆定律」「指數函數」。先寫這一節最核心的，再寫講之前要先會的；跨兩個學科的，兩邊都要寫。每節 4～6 個，不要寫太大的（數學、物理、線性代數）。只輸出 JSON，鍵是節號：{"1":["…","…"],"2":["…"]}';
   function sfKw(secs){if(!SFQ.has(secs)){const lv=sfLv('');SFQ.set(secs,Claude.call({system:SFKW,messages:[{role:'user',content:(OL.name?'這堂課：'+OL.name+'\n':'')+'科目：'+(subjNow()||'沒說')+(lv?'\n學生：'+lv:'')+'\n大綱：\n'+secs.slice(0,12).map((x,i)=>(i+1)+'. '+x).join('\n')}],m:'claude-haiku-5-5',effort:'low',max_tokens:2500,timeout:12000,task:'mxkw'}).then(r=>{const o=jsonOf(r&&r.text);tlog('教案庫','每一節用得到的主題：'+JSON.stringify(o).slice(0,300));return o||{};}).catch(e=>{tlog('教案庫','沒問到用得到的主題，只比對節名：'+String(e&&e.message||e).slice(0,40));return {};}));}return SFQ.get(secs);}
-  function sfMix(st){if(!sfOn()||!st)return null;return sfKw(st.secs).then(K=>{const b=LVB[sfLv('')],C={},U=[],add=(id,n)=>{const I=SF.by.get(id);if(!I||U.length>=n||U.includes(id)||SF.bad.has(id)||(C[I.s]||0)>=3||b==='大學'&&/國小|國中/.test(sfBand(I)))return;C[I.s]=(C[I.s]||0)+1;U.push(id);};
+  /* 開場的例子決定後面用不用得到庫裡的圖（12/30：老師自己編例子開場，十五節一節都沒用到；同一題改用庫裡的例子開場，四段全用上，教案短一半以上）。所以現寫第一段之前先給他看最近的三份 */
+  const SFO={m:new Map(),ids:null,t:0};
+  function sfOpen(stu){if(!sfOn()||!stu||OL.cur||covTxt())return null;const st=OL.secs?msStamp():{secs:[String(stu).slice(0,80)],sec:0,epoch:MS.ep};if(!st||ML.sheet(st))return null;SFO.ids=null;const p=sfMix(st);return p&&p.then(L=>(L||[]).slice(0,3)).catch(()=>[]);}
+  function sfOpenTxt(L){if(!L||!L.length)return '';SFO.ids=L.map(x=>x.id);SFO.t=Date.now();tlog('教案庫','開場給老師看現成的例子：'+L.map(x=>x.name).join('、'));
+    return '\n\n【庫裡現成的例子】下面幾份教案的圖都畫好、數字都核對過，這堂課後面可以直接拿來用，前提是例子跟開場一樣。所以這次要是直接開始教，先看有沒有一份正好能說明他要的事：有就用它的例子、數字和名稱開場，只講到它最前面的一兩段，後面的留著之後講；他自己有說要用在哪裡（像他開的店），就把東西換成他的，數字和變化的關係照舊。都不合適就自己想一個，不要硬用，也不要提到有這幾份。\n'+L.map((x,i)=>(i+1)+'. '+x.name+'（'+x.subj+'）：'+x.beats.slice(0,2).map(b=>[].concat(b.core||[]).join('')).join('').slice(0,240)).join('\n');}
+  function sfMix(st){if(!sfOn()||!st)return null;return sfKw(st.secs).then(K=>{const own=sfId(st),b=LVB[sfLv('')],C={},U=[],add=(id,n)=>{const I=SF.by.get(id);if(!I||U.length>=n||U.includes(id)||SF.bad.has(id)||(C[I.s]||0)>=3||b==='大學'&&/國小|國中/.test(sfBand(I)))return;C[I.s]=(C[I.s]||0)+1;U.push(id);};
+    if(own)add(own,5);if(st.sec===0&&SFO.ids&&Date.now()-SFO.t<18e5)SFO.ids.forEach(i=>add(i,5));
     const kw=(Array.isArray(K[st.sec+1])?K[st.sec+1]:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,6);
     kw.forEach(w=>{const h=SF.S.find(w,{max:6}).filter(x=>x.exact||x.score>=7).map(x=>({id:x.id,v:x.score+(x.exact?6:0)+(b&&sfBand(SF.by.get(x.id))===b?8:0)})).sort((x,y)=>y.v-x.v)[0];if(h)add(h.id,5);});
     if(U.length<2)sfNear(st.secs[st.sec]).filter(x=>x.v>=6.5).slice(0,3).forEach(x=>add(x.id,3));
     if(!U.length)return null;
     /* 例子盡量同一個：前一節用的，不然挑最多份都有的 */
     const pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1}))),pl=pr&&pr.L&&pr.L.life||'',N={};U.forEach(i=>new Set(SF.by.get(i).a.map(a=>a[1]).filter(Boolean)).forEach(w=>{N[w]=(N[w]||0)+(w===pl?9:1);}));const lf=Object.keys(N).sort((x,y)=>N[y]-N[x])[0]||'';
-    return Promise.all(U.map(id=>SF.S.lesson(id,{heard:sfM(id).h,life:lf}).then(L=>L&&{name:SF.by.get(id).n,subj:SF.by.get(id).s,by:L.by,beats:L.sheet.beats,pron:L.pron}).catch(()=>null))).then(L=>L.filter(Boolean));});}
+    return Promise.all(U.map(id=>{const k=SFO.m.get(id);if(k&&Date.now()-k.t<36e5)return k.L;/* 同一堂拿同一份：開場用了哪個例子，後面就是那個例子的圖 */const L=SF.S.lesson(id,{heard:sfM(id).h,life:lf}).then(L=>L&&{id,name:SF.by.get(id).n,subj:SF.by.get(id).s,by:L.by,beats:L.sheet.beats,pron:L.pron}).catch(()=>null);SFO.m.set(id,{t:Date.now(),L});return L;})).then(L=>L.filter(Boolean));});}
   /* 接著上次的上：要同一個角度，所以放進來的也存一份 */
   function sfAt(st,x){if(!SHON())return;const {it,p}=shOf(st.secs),d=ML.pack(st);if(!d)return;it.sh[p+'.'+st.sec]={v:SHV,sig:paceSig(),facts:d.facts,beats:d.beats,terms:d.terms||[],...(d.pron?{pron:d.pron}:{}),sf:x.id,ang:x.L.angle};it.t=Date.now();shWrite();}
   const sfWait=async(st,ms)=>{const p=st&&!ML.sheet(st)&&sfFill(st);if(!p)return false;return Promise.race([p,new Promise(z=>setTimeout(()=>z(false),ms||2500))]);};
@@ -17701,7 +17709,9 @@ const SBV=(()=>{
   const msFill=k=>{const L=FILL[k];let t=L[MS.fill++%L.length];if(MS.leads.slice(-4).includes(t))t=L[MS.fill++%L.length];return t;};
   /* 還沒選的舊路線，跟他這句指名要學的新主題對不上：舊的作廢，不能再被選到 */
   const plOld=u=>!!OL.plans&&newTp(u)&&!OL.plans.some(p=>plHit(u,p));
-  async function msGo(job,a,P0,prevA,h,ms0){if(!ML)return null;if(!DRY&&plOld(P0.stu)){tlog('大綱','他要學新的主題，之前沒選的路線作廢');dfDrop();olReset();CUT=ms0.cut;P0=prep(job,a,prevA,h.ctx);}if(!msPlain(job,a,P0)){dfDrop();/* 說要從頭學：第一段要想五六秒，先應一句 */if(!(a.fr&&P0.stu&&!P0.img&&!a.rx&&!a.lead&&h.ack))return null;const L='好，我們從最基本的地方開始。先不看式子，我拿一個生活裡會碰到的例子，帶你看它在說什麼。';h.ack(L,true,true);a.mxL=L;msLead(L);tlog('先接一句',L);return {user:P0.user+'\n\n（老師剛剛已經先說了「'+L+'」。第 0 格直接進入內容，不要再說一次。）'};}
+  async function msGo(job,a,P0,prevA,h,ms0){const op=P0&&P0.stu&&!P0.img&&a.jump==null&&!msRef(P0.stu)&&/【開課先給路線】|【學生要從頭學】|第 1 節/.test(P0.user)?sfOpen(P0.stu):null,r=await msGo0(job,a,P0,prevA,h,ms0);
+    if(!op||!r||r.t||r.dead||!r.user||a.dead)return r;const L=await Promise.race([op,new Promise(z=>setTimeout(z,1800))]);r.user+=sfOpenTxt(L);return r;}
+  async function msGo0(job,a,P0,prevA,h,ms0){if(!ML)return null;if(!DRY&&plOld(P0.stu)){tlog('大綱','他要學新的主題，之前沒選的路線作廢');dfDrop();olReset();CUT=ms0.cut;P0=prep(job,a,prevA,h.ctx);}if(!msPlain(job,a,P0)){dfDrop();/* 說要從頭學：第一段要想五六秒，先應一句 */if(!(a.fr&&P0.stu&&!P0.img&&!a.rx&&!a.lead&&h.ack))return null;const L='好，我們從最基本的地方開始。先不看式子，我拿一個生活裡會碰到的例子，帶你看它在說什麼。';h.ack(L,true,true);a.mxL=L;msLead(L);tlog('先接一句',L);return {user:P0.user+'\n\n（老師剛剛已經先說了「'+L+'」。第 0 格直接進入內容，不要再說一次。）'};}
     const cut=ms0.cut,okRx=!!(a.rx&&a.rx.k==='ok'),said=()=>a.rx?(a.msO&&a.mxL!==a.rx.t?a.mxL:''):a.mxL||'',live=l=>({user:msUser(a,P0,l==null?said():l)+(a.rx||a.jump!=null?'':sfTell(P0.stu))});
     const redo=()=>{CUT=cut;if(window.__hoDone)window.__hoDone.told=ms0.ho;P0=prep(job,a,prevA,h.ctx);};
     const lead=say=>{if(!say)return;h.ack(say,true,msStay(a,prevA));a.mxL=(a.mxL||'')+say;msLead(say);tlog('先接一句',say);},fill=k=>{if(!a.mxL)lead(msFill(k));};

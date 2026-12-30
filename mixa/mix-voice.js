@@ -1486,7 +1486,9 @@ const SBV=(()=>{
   function sfOnly(p){const x={name:p.name,secs:p.ids.map(sfN)};SF.of.set(x.secs,p.ids);OL.plans=[x];sfTake(0);OL.plT=OL.pkT;}
   const sfKey=st=>st.epoch+'|'+shSig(st.secs)+'|'+st.sec;
   /* 把這一節的教案放進來（要抓檔，所以是非同步）。同一節還沒開始教就沿用抽好的角度；教過了再來一次就換下一種 */
-  function sfFill(st){const id=sfId(st);if(!id||sfHard()||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);
+  /* 整堂都是庫裡的節才整份照用。老師排的路線只有中間一節剛好對到（兩圈電路裡的「高斯消去」），整份照搬會突然換成別的例子（12/30 模擬：電路講到一半變早餐收據），這時當底改寫；第一節還沒有例子，可以照用 */
+  const sfMixed=st=>st.sec>0&&!st.secs.every((x,k)=>sfId(Object.assign({},st,{sec:k})));
+  function sfFill(st){const id=sfId(st);if(!id||sfHard()||sfMixed(st)||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);
     /* 一堂課用同一個例子：前一節用什麼就接著用；第一節（或前一節的接不下去）就挑後面最多節也用得到的那一個。
        12/30 模擬課：第一節備料單、第二節飲料店客人，沒基礎的學生問「怎麼突然講飲料」 */
     const U=SF.by.get(id),pl=pr&&pr.L&&pr.L.life||'',own=U.a.map(a=>a[1]).filter(Boolean),run=w=>{let n=0;for(let j=st.sec+1;j<st.secs.length;j++){const y=SF.by.get(sfId(Object.assign({},st,{sec:j})));if(!y||!y.a.some(a=>a[1]===w))break;n++;}return n;},far=own.map(run),mx=Math.max(0,...far),top=own.filter((w,j)=>far[j]===mx),nh=top.filter(w=>U.a.some(a=>a[1]===w&&!m.h.includes(a[0]))),lf=own.includes(pl)?pl:mx?(nh.length?nh:top)[Math.floor(Math.random()*(nh.length||top.length))]:'';
@@ -1502,14 +1504,16 @@ const SBV=(()=>{
   /* 節名多半是老師自己取的，跟庫裡的名稱對不上（「兩圈的電路」要用到歐姆定律）。選好路線就請 Haiku 把每一節會用到的課本主題列出來，一堂一次，送的長度固定 */
   const SFQ=new WeakMap(),SFKW='一個學生要上一堂課。請幫每一節列出「教這一節時用得到的課本主題」，要拿去教案庫裡找現成的教案。用課本目錄上的標準名稱，2～8 個字，像「高斯消去法」「歐姆定律」「指數函數」。先寫這一節最核心的，再寫講之前要先會的；跨兩個學科的，兩邊都要寫。每節 4～6 個，不要寫太大的（數學、物理、線性代數）。只輸出 JSON，鍵是節號：{"1":["…","…"],"2":["…"]}';
   function sfKw(secs){if(!SFQ.has(secs)){const lv=sfLv('');SFQ.set(secs,Claude.call({system:SFKW,messages:[{role:'user',content:(OL.name?'這堂課：'+OL.name+'\n':'')+'科目：'+(subjNow()||'沒說')+(lv?'\n學生：'+lv:'')+'\n大綱：\n'+secs.slice(0,12).map((x,i)=>(i+1)+'. '+x).join('\n')}],m:'claude-haiku-5-5',effort:'low',max_tokens:2500,timeout:12000,task:'mxkw'}).then(r=>{const o=jsonOf(r&&r.text);tlog('教案庫','每一節用得到的主題：'+JSON.stringify(o).slice(0,300));return o||{};}).catch(e=>{tlog('教案庫','沒問到用得到的主題，只比對節名：'+String(e&&e.message||e).slice(0,40));return {};}));}return SFQ.get(secs);}
-  function sfMix(st){if(!sfOn()||!st)return null;return sfKw(st.secs).then(K=>{const b=LVB[sfLv('')],C={},U=[],add=(id,n)=>{const I=SF.by.get(id);if(!I||U.length>=n||U.includes(id)||SF.bad.has(id)||(C[I.s]||0)>=3||b==='大學'&&/國小|國中/.test(sfBand(I)))return;C[I.s]=(C[I.s]||0)+1;U.push(id);};
+  const SFO=new Map();
+  function sfMix(st){if(!sfOn()||!st)return null;return sfKw(st.secs).then(K=>{const own=sfId(st),b=LVB[sfLv('')],C={},U=[],add=(id,n)=>{const I=SF.by.get(id);if(!I||U.length>=n||U.includes(id)||SF.bad.has(id)||(C[I.s]||0)>=3||b==='大學'&&/國小|國中/.test(sfBand(I)))return;C[I.s]=(C[I.s]||0)+1;U.push(id);};
+    if(own)add(own,5);
     const kw=(Array.isArray(K[st.sec+1])?K[st.sec+1]:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,6);
     kw.forEach(w=>{const h=SF.S.find(w,{max:6}).filter(x=>x.exact||x.score>=7).map(x=>({id:x.id,v:x.score+(x.exact?6:0)+(b&&sfBand(SF.by.get(x.id))===b?8:0)})).sort((x,y)=>y.v-x.v)[0];if(h)add(h.id,5);});
     if(U.length<2)sfNear(st.secs[st.sec]).filter(x=>x.v>=6.5).slice(0,3).forEach(x=>add(x.id,3));
     if(!U.length)return null;
     /* 例子盡量同一個：前一節用的，不然挑最多份都有的 */
     const pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1}))),pl=pr&&pr.L&&pr.L.life||'',N={};U.forEach(i=>new Set(SF.by.get(i).a.map(a=>a[1]).filter(Boolean)).forEach(w=>{N[w]=(N[w]||0)+(w===pl?9:1);}));const lf=Object.keys(N).sort((x,y)=>N[y]-N[x])[0]||'';
-    return Promise.all(U.map(id=>SF.S.lesson(id,{heard:sfM(id).h,life:lf}).then(L=>L&&{name:SF.by.get(id).n,subj:SF.by.get(id).s,by:L.by,beats:L.sheet.beats,pron:L.pron}).catch(()=>null))).then(L=>L.filter(Boolean));});}
+    return Promise.all(U.map(id=>{const k=SFO.get(id);if(k&&Date.now()-k.t<36e5)return k.L;/* 同一堂每一節都拿同一種角度，例子才接得起來 */const L=SF.S.lesson(id,{heard:sfM(id).h,life:lf}).then(L=>L&&{id,name:SF.by.get(id).n,subj:SF.by.get(id).s,by:L.by,beats:L.sheet.beats,pron:L.pron}).catch(()=>null);SFO.set(id,{t:Date.now(),L});return L;})).then(L=>L.filter(Boolean));});}
   /* 接著上次的上：要同一個角度，所以放進來的也存一份 */
   function sfAt(st,x){if(!SHON())return;const {it,p}=shOf(st.secs),d=ML.pack(st);if(!d)return;it.sh[p+'.'+st.sec]={v:SHV,sig:paceSig(),facts:d.facts,beats:d.beats,terms:d.terms||[],...(d.pron?{pron:d.pron}:{}),sf:x.id,ang:x.L.angle};it.t=Date.now();shWrite();}
   const sfWait=async(st,ms)=>{const p=st&&!ML.sheet(st)&&sfFill(st);if(!p)return false;return Promise.race([p,new Promise(z=>setTimeout(()=>z(false),ms||2500))]);};
