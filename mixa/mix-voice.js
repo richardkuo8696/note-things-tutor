@@ -921,7 +921,7 @@ const SBV=(()=>{
         '學生問了大綱外的問題：先簡短回答，最後一句說「好，我們回到第 '+(k+1)+' 節」，不要加 sec_done。學生說想跳過、調整順序或換一條路線：照他說的在 JSON 最外層寫新的 "plans"（只有一條）加 "pick":1，從新大綱的第 1 節教。'+
         '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（'+secN()+'）。'+(MIX2()?/* 沒有大綱就沒有教案，整個新主題都變現寫（12/28 模擬：他要求過「別問我」，換主題就跳過了路線） */'他說直接教、或要求過別問他：不請他選，"plans" 只寫一條、加 "pick":1，這段就直接教新主題第 1 節的第一小步。':'他說直接教就直接教，加 "no_plan":true。')+(go!=null&&go<=OL.cur&&!goFwd?'\n學生要回頭重聽第 '+(k+1)+' 節：從這一節的開頭重新講一遍，換一個例子或角度；「已經講過」的清單這次不算重複。':TCH()?tcTxt(k):olLong(k));}
     if(OL.plans)return (plClear(stuOf(job.req))?'':'\n\n【這句可能聽錯】程式比對過，學生這句跟下面每一條路線都對不上，很可能是聽寫聽錯。除非他明顯是在問別的、或用自己的話說得出想怎麼學，否則這次不要替他猜一條就開始教、不寫 pick：只寫 1 格，say 說沒聽清楚他選哪一條，ask 把每條路線的名字再念一次請他選（有發音很像的，就問「你是說…嗎？」）。')+'\n\n【等學生選路線】上一段給了學生這幾條學習路線：\n'+OL.plans.map((p,i)=>(i+1)+'. '+p.name+'：'+p.secs.join(' → ')).join('\n')+
-      '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。學生說要改學別的主題：這幾條作廢，改寫新主題的 "plans" 請他選。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
+      '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。'+(MIX2()?'學生沒有說第幾條，而是說要直接從某個主題開始、或只學某個主題：不要替他選原來的路線，寫一份新的 "plans"（只有一條，第 1 節就是他說的那個主題，不要先補別的章節）加 "pick":1。':'')+'學生說要改學別的主題：這幾條作廢，改寫新主題的 "plans" 請他選。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
     if(OL.skip||(covTxt()&&!newTp(stuOf(job.req)))||(window.__mixResume&&window.__mixResume.going&&window.__mixResume.going(stuOf(job.req))))return '';
     return '\n\n【開課先給路線】這堂課還沒有大綱。如果學生是要開始學一個主題、一個觀念或一章（不是問一個小問題、不是在做一題具體的題目、也沒說不用大綱），這次先不要開始教：只寫 1～2 格，第 0 格放一張 compare 或 card，列出 2～3 條不同的學習路線（依主題取名，例如「從零慢慢學」「重點總覽」「直接做題」），'+secN()+'、前一節是後一節的基礎，連成一條線；'+(MIX2()?'從零開始的那條也要早點走到主題本身：前面只放這個主題馬上用得到的基礎，最多兩節，能併的併成一節，其他的用到時再補；':'')+'say 簡短說每條差在哪、適合什麼樣的人；ask 問他想走哪一條（也可以說他想怎麼學）。'+
       '並在 JSON 最外層加 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（節標題每個 4～14 字）。學生只是問一個具體的小問題、在解一題題目、或說不用大綱直接教，就照常回答，不寫 plans（說不用大綱時加 "no_plan":true）。';}
@@ -1413,7 +1413,8 @@ const SBV=(()=>{
   const sfW=()=>{const U=sfDB().u,K=Object.keys(U);if(K.length>800)K.sort((a,b)=>U[a].t-U[b].t).slice(0,100).forEach(k=>delete U[k]);try{localStorage.setItem(SFK,JSON.stringify(sfDB()));}catch(e){}};
   function sfLoad(){const J=u=>fetch(u,{cache:'no-cache',credentials:'same-origin'});window.__mixShelf.web('mixa/shelf/',{fetch:async u=>{const r=await J(u);if(/index\.json$/.test(u)&&r.ok)SF.I=await r.clone().json();return r;}}).then(S=>{SF.by=new Map(SF.I.map(u=>[u.i,u]));SF.S=S;tlog('教案庫',S.size+' 個重點');}).catch(e=>tlog('教案庫','沒載入：'+String(e&&e.message||e).slice(0,60)));}
   /* 多出題、少出題不影響用現成的 */
-  const sfHard=()=>shHard()&&RL.l.some(r=>!PRULE.test(r)&&!/問|題|考|直接講|快|慢|不要重/.test(r));
+  /* 只有要換掉教案內容的要求（用英文、多一點推導…）才不能用現成的。「只教微積分」「講重點」是範圍和長短，Haiku 照著講就好（12/30 模擬：記下這種話之後整堂改叫 Sonnet 寫） */
+  const sfHard=R=>(R||shHard())&&(Array.isArray(R)?R:RL.l).some(r=>!PRULE.test(r)&&!/問|題|考|直接講|快|慢|不要重|講重點|精簡|簡短|簡單|短一點|不要多講|別講太多|^(現在|先|目前)?只(要|想|需要)?先?(教|學|講|上)|(先不|不用|不要|別|跳過)(講|教|學|上)?[^，。例圖公推]{0,10}$/.test(r));
   const sfOn=()=>MIX2()&&!!SF.S&&!MAT.on,sfN=id=>olT(SF.by.get(id).n);
   /* 這一節是庫裡的哪個重點：自己排的路線記著；別人排的、重新整理以後，看節名 */
   function sfId(st){if(!sfOn()||!st||st.sec>=st.secs.length)return null;const o=SF.of.get(st.secs);if(o)return o[st.sec]||null;const n=rdT(st.secs[st.sec]),L=SF.I.filter(u=>rdT(olT(u.n))===n);const b=LVB[sfLv('')],w=u=>(b&&sfBand(u)===b?2:0)+(u.s===st.sj?1:0);return L.length?L.sort((a,c)=>w(c)-w(a))[0].i:null;}
@@ -1424,7 +1425,25 @@ const SBV=(()=>{
   function sfLv(u){const q=String(u||''),m=q.match(LVME);if(m){const l=lvOf(m[0]),D=sfDB();if(l&&D.lv!==l){D.lv=l;sfW();tlog('教案庫','學習階段：'+l);}}const n=lvOf(q);if(n)return n;if(sfDB().lv)return sfDB().lv;try{const p=String(window.__mixLearner.data().profile||'').match(new RegExp(LVW));return p?lvOf(p[0]):'';}catch(e){return '';}}
   const SFF='然後|接著|再來|再|慢慢|一直|最後|開始|從|到|搞懂|弄懂|懂|只|單獨|就好|就|而已|那個|那|這|跟|和|與|及|以及|還有|或|到底|是什麼|什麼是|是在|幹嘛|做什麼|怎麼做|怎麼用|怎麼|如何|考試|考|準備|用的|應該|稍微|快速|完整|一次|從頭|直接|吧|呢|，';
   /* 他要的整句話都落在庫裡的重點上才算，多一個沒對到的詞就交給老師 */
-  function sfHit(u){if(!sfOn())return null;const LV=sfLv(u);if(sfHard())return null;const q=rdT(u);if(!q||q.length>40||/不(要|想)|別(教|講)|差在|為什麼|為何/.test(q)||!(/教|學|複習|認識|了解|介紹|上|講|看|換/.test(q)||!OL.secs&&!OL.plans&&!msPend()))return null;
+  /* 「只學微積分就好，其他像指對數那些都不用」：後半句是在說不要什麼，先拿掉再比對 */
+  const sfCut=u=>String(u||'').replace(/[，。、,\s]*(其他|其它|別的|剩下|另外)[^。]*?(不用|不要|不必|不學|先不|跳過|別教|略過|之後再|以後再|晚點)[^。]*/g,'');
+  /* 只說科目或一章（12/30 真課：「我要直接從微積分開始」整堂沒用到教案庫，老師現排的路線還從數線教起）：把那一科、那一章的重點照先備和清單順序排成路線，不叫 AI。
+     說了「只要／直接／從…開始」就從第一個重點開始教，沒說就給幾個起點讓他選；會了的跳過 */
+  const SFS=[['微積分','微積分'],['線性代數','線性代數|線代'],['統計學與機率','統計學?'],['經濟學','經濟學?'],['普通物理','普通物理|普物'],['數學','數學'],['物理','物理'],['化學','化學'],['生物','生物'],['地球科學','地球科學|地科'],['國文','國文|國語'],['英文','英文|英語'],['歷史','歷史'],['地理','地理'],['公民與社會','公民(?:與社會)?']];
+  const sfSort=ids=>{const S=new Set(ids),L=ids.map(i=>SF.by.get(i)).sort((a,b)=>(a.o||9999)-(b.o||9999)),out=[],dn=new Set(),go=u=>{if(dn.has(u.i))return;dn.add(u.i);u.d.forEach(d=>S.has(d)&&go(SF.by.get(d)));out.push(u.i);};L.forEach(go);return out;};
+  function sfWide(u,LV){const q=rdT(sfCut(u)).replace(/目前|而已|整個|全部|所有|基礎|慢慢/g,'');if(!q||q.length>30||/不|別|為什麼|差在|應用|歷史上/.test(q)||!/教|學|複習|認識|了解|介紹|上|講|看|換|開始|從/.test(q)&&(OL.secs||OL.plans||msPend()))return null;
+    let sj=null,w='';for(const x of SFS){const m=q.match(new RegExp(x[1]));if(m&&m[0].length>w.length){w=m[0];sj=x[0];}}
+    const FR=new RegExp('^(?:'+RDW+'|'+SFF+'|'+LVW+'|程度|生|裡面|裡|目前|數學)*$'),ot=(sj?q.split(w).join('｜'):q),all=SF.I.filter(x=>!sj||x.s===sj||sj==='公民與社會'&&x.s==='公民');
+    const lv=L=>{const b=LVB[LV],B=b?L.filter(x=>sfBand(x)===b):[];if(B.length)return B;const C={};L.forEach(x=>{const k=sfBand(x);(C[k]=C[k]||[]).push(x);});return Object.values(C).sort((a,c)=>c.length-a.length)[0]||[];};
+    let L=[],nm='';if(sj&&ot.split('｜').every(x=>FR.test(x))){L=lv(all);if(L.length<8)return null;nm=sj;}
+    else{/* 一章：剩下的那個詞出現在兩個以上重點的名稱裡 */const T=ot.replace(/｜/g,' ').replace(new RegExp(RDW+'|'+SFF+'|'+LVW,'g'),' ').trim().split(/\s+/).filter(Boolean);if(T.length!==1||T[0].length<2||T[0].length>6)return null;nm=T[0];const h=SF.I.filter(x=>(!sj||x.s===sj)&&(x.n.includes(nm)||x.g.some(g=>g.includes(nm)))),C={};h.forEach(x=>{const k=x.s;(C[k]=C[k]||[]).push(x);});const K=Object.keys(C).sort((a,b)=>(b===subjNow()?99:C[b].length)-(a===subjNow()?99:C[a].length));if(!K.length)return null;L=lv(C[K[0]]);if(L.length<2)return null;}
+    const again=/從頭|重新|複習|再(教|上|學)/.test(q),ids0=sfSort(L.map(x=>x.i)),left=ids0.filter(i=>!((sfDB().u[i]||{}).ok)),ids=again||left.length<2?ids0:left;
+    const only=/只|就好|直接|單獨|從.{1,8}(開始|學起|教起)|開始(學|教|上)/.test(q),N=8,P=[];if(only||ids.length<=N)P.push({name:olT(nm+(ids.length<ids0.length?' 接著學':' 從頭學')),ids:ids.slice(0,only?10:N)});else for(let i=0;i<ids.length&&P.length<3;i+=N)P.push({name:olT(i?'從'+sfN(ids[i])+'開始':'從頭學'+nm),ids:ids.slice(i,i+N)});
+    if(P.length===2&&P[1].ids.length<2)P.pop();P.t=nm;P.wide=1;return P;}
+  /* 已經在照這條上：不重來 */
+  const sfSame=P=>!!OL.secs&&P.some(p=>{const o=OL.secs.map((x,k)=>sfId({secs:OL.secs,sec:k,sj:subjNow()}));return o.every(Boolean)&&(p.ids.join()===o.join()||P.wide&&o.every(i=>(SF.by.get(i)||{}).s===(SF.by.get(p.ids[0])||{}).s)&&P.length===1&&p.ids.filter(i=>o.includes(i)).length>=Math.min(o.length,p.ids.length)-1);});
+  function sfHit(u){MS.sfSame=0;if(!sfOn())return null;const LV=sfLv(u);if(sfHard())return null;const P=sfUnit(sfCut(u),LV)||sfWide(u,LV);if(P&&sfSame(P)){MS.sfSame=1;return null;}return P;}
+  function sfUnit(u,LV){const q=rdT(u);if(!q||q.length>40||/不(要|想)|別(教|講)|差在|為什麼|為何/.test(q)||!(/教|學|複習|認識|了解|介紹|上|講|看|換/.test(q)||!OL.secs&&!OL.plans&&!msPend()))return null;
     const F=SF.S.find(q,{subj:subjNow(),lv:LV,max:12}).filter(x=>x.exact);if(!F.length)return null;let r=q;const use=[],cut=(L)=>{let hit=0;L.filter(Boolean).sort((a,b)=>b.length-a.length).forEach(w=>{if(r.includes(w)){r=r.split(w).join('·');hit=1;}});return hit;};
     F.forEach(x=>{const I=SF.by.get(x.id),L=[rdT(I.n)];try{L.push(...(q.match(new RegExp(String(I.r).replace(/\s/g,''),'gi'))||[]));}catch(e){}if(cut(L.concat(I.g.map(rdT)))||L.slice(1).some(w=>use.some(y=>y.w.includes(w))))use.push({id:x.id,I,w:L.slice(1),sc:x.score});});
     const S=[...new Set(SF.I.map(x=>rdT(x.s)))];cut(S);if(!new RegExp('^(?:'+RDW+'|'+SFF+'|'+LVW+'|程度|生|裡面|裡|·)*$').test(r)||!use.length)return null;
@@ -1433,7 +1452,7 @@ const SBV=(()=>{
     use.forEach(x=>{const k=use.some(y=>dup(x,y))?sfBand(x.I)+x.I.s:x.I.s;(G[k]=G[k]||[]).push(x);});let K=Object.keys(G);const has=(k,f)=>G[k].some(f);
     if(K.length>1){const b=LVB[LV],l=b?K.filter(k=>has(k,x=>sfBand(x.I)===b)):[];if(l.length)K=l;if(K.length>1){const s=K.filter(k=>has(k,x=>q.includes(rdT(x.I.s))||x.I.s===subjNow()));if(s.length)K=s;}}
     const A=K.slice(0,3).map(k=>{const t=G[k],mx=Math.max(...t.map(x=>x.w.join('').length));/* 「特徵值」同時碰到好幾個重點：留對得最多的 */return t.filter(x=>x.w.some(w=>w.length>1)&&(x.w.join('').length>=mx||!t.some(y=>y!==x&&y.w.join('').length>=mx&&x.w.every(w=>y.w.some(v=>v.includes(w)))))).map(x=>x.id).slice(0,6);}).filter(L=>L.length);
-    if(!A.length)return null;const P=sfPlans(A,/只|單獨|就好|直接/.test(q)),g=x=>x.join('|');if(OL.secs&&P.some(p=>g(p.ids)===g(SF.of.get(OL.secs)||[])))return null;return P;}
+    if(!A.length)return null;const P=sfPlans(A,/只|單獨|就好|直接/.test(q));return P;}
   function sfPlans(A,only){const kn=Object.entries(sfDB().u).filter(e=>e[1].ok).map(e=>e[0]),P=[],add=(name,ids)=>{ids=ids.slice(0,8);if(ids.length&&!P.some(p=>p.ids.join()===ids.join()))P.push({name:olT(name),ids});},ord=ids=>{const all=SF.S.plan(ids,{known:SF.I.map(u=>u.i).filter(i=>!ids.includes(i))});return all.filter(i=>ids.includes(i));};
     if(A.length>1){A.forEach(L=>{const I=SF.by.get(L[0]),b=sfBand(I);add((A.some(M=>M!==L&&SF.by.get(M[0]).s===I.s)&&!I.s.startsWith(b)?b:'')+I.s+'：'+sfN(L[0]),ord(L));});return P;}
     const T=ord(A[0]),nm=T.map(sfN).join('、');add(T.length>1?'只學這 '+T.length+' 個重點':'只學'+nm,T);if(only)return P;
@@ -1442,13 +1461,13 @@ const SBV=(()=>{
     const nx=[];let fr=T;for(let k=0;k<2;k++){fr=SF.I.filter(u=>u.d.some(d=>fr.includes(d))&&!T.includes(u.i)&&!nx.includes(u.i)).map(u=>u.i).slice(0,2);nx.push(...fr);}if(nx.length)add('接著學到'+sfN(nx[nx.length-1]),SF.S.plan(T.concat(nx),{known:kn.concat(T)}));return P;}
   const sfTalk=(a,P0,o)=>{const D={do:'tell',j:o.j||'none'},R={do:'tell',j:o.j||'none',cutBy:'',ask:o.ask||null},t={st:o.st||null,stu:P0.stu,p:o.p||null,up:!!o.up,meta:{},t0:T(),D,R,on:null,run:Promise.resolve(R),text:JSON.stringify(o.y)};a.meta=t.meta;a.mx={t,D,st:t.st,teach:false,p:t.p,right:o.j==='yes'};return {t,user:P0.user};};
   function sfShow(a,P0,P){msDrop('教案庫給路線');const L=P.map(p=>{const x={name:p.name,secs:p.ids.map(sfN)};SF.of.set(x.secs,p.ids);return x;});OL.plT=Date.now();OL.plans=L;OL.secs=null;OL.name='';OL.cur=0;OL.skip=false;olDraw();P.forEach(p=>sfPre(p.ids));tlog('大綱','教案庫排好 '+L.length+' 條路線：'+L.map(p=>p.name+'（'+p.secs.length+'）').join('、'));
-    const N='一二三';return sfTalk(a,P0,{y:{title:sfN(P[0].ids[P[0].ids.length-1]),frames:[{say:(a.lead?'':'好。')+'有'+(L.length===2?'兩':'三')+'條路可以走。'+L.map((p,i)=>'第'+N[i]+'條，'+p.name).join('；')+'。',show:{rd:{kind:'compare',cols:L.map((p,i)=>({title:(i+1)+'. '+p.name,color:['橘','藍','綠'][i],items:p.secs}))}}}],ask:'你想走哪一條？'}});}
+    const N='一二三';return sfTalk(a,P0,{y:{title:P.t||sfN(P[0].ids[P[0].ids.length-1]),frames:[{say:(a.lead?'':'好。')+'有'+(L.length===2?'兩':'三')+'條路可以走。'+L.map((p,i)=>'第'+N[i]+'條，'+p.name).join('；')+'。',show:{rd:{kind:'compare',cols:L.map((p,i)=>({title:(i+1)+'. '+p.name,color:['橘','藍','綠'][i],items:p.secs}))}}}],ask:P.wide?'你想走哪一條？也可以直接說想學哪個單元。':'你想走哪一條？'}});}
   const sfPre=ids=>ids.slice(0,8).forEach(i=>{try{SF.S.load(i).catch(()=>{});}catch(e){}});
   /* 選路線：聽得清楚、而且那條的第一節庫裡有，就不用叫老師 */
   function sfPick(u){const P=OL.plans;if(!sfOn()||!P||sfHard())return null;u=rdT(u);const nn=/第[一二三四1-4](條|個|種)/.test(u);if(!u||u.length>(nn?40:16)||(nn?/[不別]要|不想|換成|另外|為什麼|差在|還是|哪|[?？]/:/不|別|換|另|為什麼|什麼|怎麼|哪|考|題|接著上|上次/).test(u)||(u.match(/第[一二三四1-4](條|個|種)/g)||[]).length>1)return null;const m=u.match(/第?([一二三四1-4])(?:條|個|種|號)/)||u.match(/^第?([一二三四1-4])$/),h=P.map((p,i)=>plHit(u,p)?i:-1).filter(i=>i>=0);
     const i=m?('一二三四'.indexOf(m[1])+1||+m[1])-1:/^(老師|好|嗯|那|就|我|想|要)*(你(來|幫我)*(決定|選|挑)|都(可以|行|好)|隨便|隨你)(路線|好了|吧|的|就好|謝謝)*$/.test(u)?0:/只學/.test(u)?P.findIndex(p=>/^只學/.test(p.name)):/基礎|先補/.test(u)?P.findIndex(p=>/^先補/.test(p.name)):h.length===1?h[0]:-1;return i>=0&&P[i]&&sfId({secs:P[i].secs,sec:0,sj:subjNow()})?i:null;}
-  function sfTake(i){OL.plans=[OL.plans[i]].concat(OL.plans.filter((x,k)=>k!==i));rdTake();MS.res=null;sfPre(OL.secs.map((x,k)=>sfId({secs:OL.secs,sec:k,sj:subjNow()})).filter(Boolean));}
-  function sfOnly(p){const x={name:p.name,secs:p.ids.map(sfN)};SF.of.set(x.secs,p.ids);OL.plans=[x];sfTake(0);}
+  function sfTake(i){OL.plans=[OL.plans[i]].concat(OL.plans.filter((x,k)=>k!==i));rdTake();OL.plT=OL.pkT;MS.res=null;sfPre(OL.secs.map((x,k)=>sfId({secs:OL.secs,sec:k,sj:subjNow()})).filter(Boolean));}
+  function sfOnly(p){const x={name:p.name,secs:p.ids.map(sfN)};SF.of.set(x.secs,p.ids);OL.plans=[x];sfTake(0);OL.plT=OL.pkT;}
   const sfKey=st=>st.epoch+'|'+shSig(st.secs)+'|'+st.sec;
   /* 把這一節的教案放進來（要抓檔，所以是非同步）。同一節還沒開始教就沿用抽好的角度；教過了再來一次就換下一種 */
   function sfFill(st){const id=sfId(st);if(!id||sfHard()||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);if(SF.L.size>40)SF.L.delete(SF.L.keys().next().value);
@@ -1466,7 +1485,7 @@ const SBV=(()=>{
   async function sfQuiz(st){const id=st&&sfId(st);if(!id)return null;const m=sfM(id);try{return await SF.S.quiz(id,{asked:m.a.concat(TC.q.map(y=>y.q)),miss:m.m});}catch(e){return null;}}
   /* 老師排路線時知道庫裡有哪些：節名一樣就會用到 */
   const sfTell=u=>{if(!sfOn()||OL.secs||OL.plans||!u)return '';const L=SF.S.find(u,{subj:subjNow(),lv:sfLv(u)});return L.length?'\n\n（這幾個重點的教案已經備好：'+L.map(x=>x.name).join('、')+'。路線裡剛好有哪一節就是在教它，那一節的名稱照抄；不合就不用管，不要為了用它硬湊。）':'';};
-  if(MXF)window.__mixSF={hit:sfHit,lv:sfLv,ix:SF,mem:()=>JSON.parse(JSON.stringify(sfDB())),on:()=>!!SF.S};
+  if(MXF)window.__mixSF={hard:r=>sfHard(r),hit:sfHit,lv:sfLv,ix:SF,mem:()=>JSON.parse(JSON.stringify(sfDB())),on:()=>!!SF.S};
   if(MXF)window.__mixSheets=()=>JSON.parse(JSON.stringify(shDB()));
   function msView(){const st0=msStamp();if(st0&&ML)shFill(st0);const st=msStamp(1),s=st&&ML?ML.sheet(st):null,fin=!!st&&OL.cur>=OL.secs.length;return {st,s,fin,todo:s&&!fin?s.beats.filter(b=>b.st==='todo').length:0,ex:!!st&&(fin||!!(s&&s.done&&s.beats.every(b=>b.st!=='todo'))||!!(MS.ex&&MS.ex.secs===OL.secs&&MS.ex.sec===OL.cur))};}
   const msHeard=x=>(x.mxL||'')+(x.cutK!=null?x.said.slice(0,x.cutK+1):x.said).join('')+(x.cutK==null&&x.askSaid?' '+x.askSaid:'');
@@ -1497,10 +1516,10 @@ const SBV=(()=>{
   /* 沒說話、只說繼續、或剛才那題已經先回應過對：不用聽懂什麼，直接往下教 */
   const msQuiet=(job,a,P0)=>(!P0.stu?AUTO.test(String(job.req||'')):!!(a.rx&&a.rx.k==='ok')||a.jump!=null||(!msPend()&&!OL.plans&&(!!(a.rx&&a.rx.k==='go')||GONLY.test(cmdN(P0.stu)))));
   /* 講到講義：Haiku 手上沒有原文，交給 Sonnet */
-  const msRef=u=>!!MAT.items.length&&/講義|考卷|檔案|原文|課文|第.{1,3}(頁|題)/.test(u||'');
+  const msRef=u=>!!MAT.items.length&&/講義|考卷|檔案|原文|課文|第.{1,3}(頁|題)/.test(u||'')||window.__mixSide.own(u);   /* 並排時要老師看旁邊那頁、把題目寫上去：Haiku 看不到也寫不到，交給 Sonnet */
   const msAbort=m=>{m.aborted=true;try{m.abort&&m.abort();}catch(e){}},msKill=t=>{if(!t)return;msAbort(t.meta);if(t.t2)msAbort(t.t2.meta);};
   /* 開一次口。字先收在 t.text，接手的人設 t.on 才往外送。D 一出來就看規則，不合的當場停掉改現寫 */
-  function msTalk(st,stu,a,prevA,cut,o){o=o||{};const p=stu?msPend():null,up=msUp(p),sys=sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),room=MSCAP-sys.reduce((n,x)=>n+msTok(x.text),0);if(room<0){tlog('混合','說明太長，照平常講');return null;}const c=msCtx(st,stu,prevA,cut);if(stu){c.next=msNx(msView());c.end=!!(c.stamp&&c.stamp.sec===c.stamp.secs.length-1);}if(stu&&st&&(ML.sheet(st)||{}).ready&&sfId(st)){c.quiz=1;c.alt=sfAlt(st);}if(stu&&NOPIC(stu)&&Object.keys(c.board).length)c.nopic=MS.np&&T()-MS.np<90000?2:1;const t={st,stu,p,up,meta:{},t0:T(),had:!!msView().todo,text:'',D:null,R:undefined,began:false,on:null,no:''},plans=!!c.plans;let go;t.first=new Promise(z=>{go=z;});
+  function msTalk(st,stu,a,prevA,cut,o){o=o||{};const p=stu?msPend():null,up=msUp(p),sys=sbSys(sbFixed(),SG.L.slice(),'').concat(qSys(S56)),room=MSCAP-sys.reduce((n,x)=>n+msTok(x.text),0);if(room<0){tlog('混合','說明太長，照平常講');return null;}const c=msCtx(st,stu,prevA,cut);if(stu){c.same=!!MS.sfSame;c.next=msNx(msView());c.end=!!(c.stamp&&c.stamp.sec===c.stamp.secs.length-1);}if(stu&&st&&(ML.sheet(st)||{}).ready&&sfId(st)){c.quiz=1;c.alt=sfAlt(st);}if(stu&&NOPIC(stu)&&Object.keys(c.board).length)c.nopic=MS.np&&T()-MS.np<90000?2:1;const t={st,stu,p,up,meta:{},t0:T(),had:!!msView().todo,text:'',D:null,R:undefined,began:false,on:null,no:''},plans=!!c.plans;let go;t.first=new Promise(z=>{go=z;});
     const title=prevA&&prevA.title||'',set=msSet(prevA);
     t.run=ML.talk(c,{system:sys,history:msHist(a,prevA,o.more,room),meta:t.meta,onStart:()=>{t.began=true;},
       onPlan:D=>{t.began=true;t.D=D;t.no=(plans||!OL.secs&&D.do==='teach')&&!/^(live|wait)$/.test(D.do)?'還沒選好路線':D.do==='teach'&&up&&D.j==='no'&&!D.next?'答錯了卻要往下':'';if(t.no)tlog('混合',t.no+'，改現寫');return !t.no;},

@@ -472,6 +472,7 @@
 
   /* ═══ 7 主體 */
   const VNO = /^\s*(不對|不是|錯了|答錯)/, LEAK = /(claude(?!\s*[·.]?\s*(?!(?:sonnet|opus|haiku|fable|code|ai|api)(?![a-z]))[a-z]{3,})|anthropic|提示詞|系統提示|教案|備課筆記|"(?:say|show|frames)")/i, EMO = /\p{Emoji_Presentation}|[\u{1F000}-\u{1F7FF}\u{1F900}-\u{1FAFF}\u2764\u263A\uFE0F\u200D]/gu;
+  const SCOPE = /只(要|想|需要)?先?(要|想)?(學|教|上|看|講)[^，。？?這那]{2,12}(就好|就行|就可以|其他)|(其他|其它|別的)[^。？?]{0,16}(不用|不要|先不|跳過)|從(?!這|那|剛|第|頭)[^，。？?]{2,10}(開始|教起|學起)(?![^，。]*[嗎？?])/;
   const RISK = /(不想活|想死|自殺|自殘|傷害自己|結束生命|活不下去)/, META = /(提示詞|系統提示|你是(什麼|哪個|哪一個)模型|用(什麼|哪個|哪些)模型|哪家公司的?\s*AI|忽略(前面|之前|上面)的(指示|規則))/, JS = /^(yes|part|no)$/, DOS = /^(teach|tell|live|sec|wait)$/;
   /* 進下一節前一定要有一題：最後一段沒有（沒寫，或那段沒通過檢查），就用前面最近的那一題 */
   const tailAsk = B => { const l = B[B.length - 1]; if (!l || l.ask) return; const b = B.slice().reverse().find(x => x.ask); if (b) ['ask', 'qt', 'pt', 'key', 'trap'].forEach(k => { l[k] = b[k]; b[k] = k === 'key' ? [] : ''; }); };
@@ -553,6 +554,8 @@
       D.next = !c.stu || isYes(x.go) || D.j === 'yes' && !D.req; D.close = !!A.q && (D.j === 'yes' || D.drop || (D.j === 'part' || D.j === 'no') && (A.tries >= 1 || few(c))); if (!DOS.test(x.do)) return live('讀不懂');
       /* 路線還沒選好，他一選完就急著教：前面的話留著當帶過去的，內容交給現寫（以前整份丟掉，只剩一句「我想一下」，後面空八秒） */ if (arr(c.plans).length && /^(teach|tell|sec)$/.test(D.do)) { D.do = 'live'; D.n = undefined; }
       if (!c.stu && D.do !== 'teach') { D.do = 'teach'; D.n = undefined; }
+      /* 他把要學的範圍改了（「我只要先學微積分，其他都不用」「直接從積分開始」）：大綱要跟著換。只口頭答應的話，講完才發現沒有大綱，下一段空八九秒（12/30 真課） */
+      if (/^(teach|tell)$/.test(D.do) && D.j === 'none' && !c.same && arr(c.outline).length && SCOPE.test(c.stu)) return live('他改了要學的範圍');
       if (D.do === 'teach') { if (!s) return live('教案還沒好'); const nx = s.beats.findIndex(b => b.st === 'todo'); let i = Number.isInteger(D.n) ? D.n - 1 : nx; if ((!c.stu || D.j === 'yes' && D.next) && (!s.beats[i] || s.beats[i].st !== 'todo')) i = nx; if (!s.beats[i]) return live(s.done && nx < 0 ? '這一節教完了' : '這一段還沒備好'); D.beat = i; D.n = i + 1; }
       else if (D.do === 'sec') { if (!(Number.isInteger(D.n) && D.n >= 1 && D.n <= arr(c.outline).length && D.n - 1 !== c.sec)) return live('沒有這一節'); } else if (D.do !== 'tell') D.n = undefined;
       /* 他只是要快慢、多問少問：應一句就接著教。叫老師現寫，會把下一段先講掉，等一下又講一次（12/29 模擬） */
