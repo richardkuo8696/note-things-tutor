@@ -22056,7 +22056,7 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
     const r = place(); save(); build(); paint(); undoPill(); label(); done(r); }
 
   const hoOK = () => { try { const w = parent !== window && parent.document.getElementById('fN'); return !!(w && w.contentWindow.__ntHandout && parent.document.getElementById('bFolder')); } catch (e) { return false; } };
-  function handout(topic) { close(); try { const d = parent.document, w = d.getElementById('fN').contentWindow; if (!(w.__ntFiles.shown && w.__ntFiles.shown())) d.getElementById('bFolder').click(); setTimeout(() => w.__ntHandout.open({ topic: topic.slice(0, 60) }), 450); } catch (e) { log('講義打不開：' + (e.message || e)); } }
+  function handout(topic) { close(); try { const d = parent.document, w = d.getElementById('fN').contentWindow; d.getElementById('bFolder').click(); setTimeout(() => w.__ntHandout.open({ topic: topic.slice(0, 60) }), 450); } catch (e) { log('講義打不開：' + (e.message || e)); } }
   /* 主畫面那顆：今天有課就直接寫今天上什麼 */
   function label() { const s = btn.querySelector('span'), k = key(now()), x = !C && P.lessons.filter(y => !y.done && y.at && key(y.at) === k)[0], t = C ? '第 ' + no(C.x) + ' 堂　' + Math.max(0, Math.ceil(C.min - C.ms / 60000)) + ' 分' : x ? '今天：' + (x.t.length > 9 ? x.t.slice(0, 8) + '…' : x.t) : '家教模式'; if (s.textContent !== t) { s.textContent = t; btn.setAttribute('aria-label', x || C ? '家教模式，' + t : '家教模式'); } btn.classList.toggle('on', !!C); }
 
@@ -24888,7 +24888,7 @@ function palOf(L){const id=effId(L);let b;
     if (p.at === 'tutor') { br.go('tutor'); return; }
     const F = w.__ntFiles, A = w.__ntFilesApi;
     if (p.files) {
-      if (at() !== p.at) { if (p.at === 'split') $('bSplit').click(); else if (!F.shown() || at() === 'split') { $('bFolder').click(); } }
+      if (at() !== p.at) { if (p.at === 'split') $('bSplit').click(); else $('bFolder').click(); }
       if (p.at === 'split' ? !F.shown() : at() === 'notes' && !F.shown()) { if (p.at === 'split') F.show(); else $('bFolder').click(); }
       for (let i = 0; i < 20 && !F.shown(); i++) await new Promise(r => setTimeout(r, 30));
       if (A.sel() !== p.sel) A.go(p.sel); const l = w.document.getElementById('nfList'); if (l && p.y) l.scrollTop = p.y; return; }
@@ -24896,7 +24896,7 @@ function palOf(L){const id=effId(L);let b;
     if (w.__nqMode && w.__nqMode() !== p.lib) await A.switchTo(p.lib);
     if (w.__hnqLib().get().currentId !== p.nb) await w.__hnqOpen(p.nb);
     if (at() !== p.at) { if (p.at === 'split') $('bSplit').click(); else br.go('notes'); }
-    else if (F.shown()) { if (p.at === 'split') F.hide(); else $('bFolder').click(); } };
+    else if (F.shown()) { if (p.at === 'split') F.hide(); else br.go('notes'); } };
   const nav = () => { if (!fr().length) return false; if (busy > Date.now()) return true; mark(); if (!now) return false;
     let p; do p = past.pop(); while (p && (!alive(p) || key(p) === key(now)));
     /* 一打開就在某一本筆記裡（上次停在那裡）：上一層是檔案頁 */
