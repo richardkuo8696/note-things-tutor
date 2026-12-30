@@ -42,7 +42,7 @@ const used=p=>{const R=new RegExp('^'+p.ask.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'
 let L=P.map(p=>{const F=combos(p).map(v=>fill(p,v));return {p,F,N:F.filter(x=>!A.includes(x.ask)),n:used(p)};});const M=q.miss?L.filter(x=>x.p.miss===q.miss&&x.N.length):[],nw=M.length?M:L.filter(x=>x.N.length);if(nw.length)L=nw;const mn=Math.min(...L.map(x=>x.n)),x=any(L.filter(x=>x.n===mn));return any(x.N.length?x.N:x.F);}
 async function lesson(id,q){q=q||{};const a=pick(id,q);if(!a)return null;const u=await load(id),g=u.angles.find(x=>x.id===a),beats=JSON.parse(JSON.stringify(g.beats)),e=beats[beats.length-1];
 const x=ask1(u,g,q);if(x)Object.assign(e,x);
-return {unit:u,angle:a,by:g.by,life:g.life||'',sheet:{facts:(g.facts||[]).concat(u.facts||[]).slice(0,8),beats},terms:(u.terms||[]).slice(0,12),fresh:!(q.heard||[]).includes(a)};}
+return {unit:u,angle:a,by:g.by,life:g.life||'',sheet:{facts:(g.facts||[]).concat(u.facts||[]).slice(0,8),beats},terms:(u.terms||[]).slice(0,12),pron:u.pron||null,fresh:!(q.heard||[]).includes(a)};}
 const brief=L=>L.slice(0,5).map(x=>x.id+'｜'+(x.lv||'')+x.subj+'｜'+x.name).join('\n');
 const quiz=async(id,q)=>ask1(await load(id),null,q||{});
 return {find,plan,pick,load,lesson,quiz,brief,size:I.length};};

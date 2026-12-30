@@ -203,6 +203,13 @@ const BIT_SJ = /數位(邏輯|電路|系統)|邏輯(設計|電路)|計算機(組
 const BIT_NO = '(?!\\d|[.,:/^×*%]|\\s*(?:個|種|題|次|頁|年|人|倍|分|秒|元|塊|毫|微|奈|千|萬|億|公|度|伏|安培|歐姆|瓦|焦|赫|位元|位數|進位|進制|行|列|組|條|顆|步|節|多|[A-Za-zΩμ°℃]))';
 const bitSay = (t, cx) => { const all = String(cx || '') + t; let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} if (!BIT_SJ.test(sj) && !BIT_W.test(all)) return t; const two = /(^|[^\d.,])0[01](?![\d.,])/.test(all);
   return t.replace(new RegExp('(^|[^\\d.,:/^×*+\\-−A-Za-z第])(\\s*)([01]{2,16})' + BIT_NO, 'g'), (m, a, b, d) => d.length > 2 || two ? a + b + [...d].map(c => c === '1' ? '一' : '零').join('') : m); };
+/*@@READ@@*/
+/* 這一課自己的讀音：教案或老師寫在 pron 欄位（{"不亦說乎":"bu2 yi4 yue4 hu1"}），送千問時跟共用的讀音表一起帶。只留最近 80 個。localStorage nt_read=0 關掉整個指定讀音 */
+const PRON = (() => { const M = new Map(); let v = 0, at = -1, L = null;
+  return { add(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return; let c = 0; Object.entries(o).slice(0, 40).forEach(([w, p]) => { if (sayReadOk(w, p) && M.get(w) !== p) { M.delete(w); M.set(w, p); c++; } }); while (M.size > 80) M.delete(M.keys().next().value); if (c) { v++; try { Log.add('念稿', '這一課的讀音：' + Object.keys(o).slice(0, 8).join('、')); } catch (e) {} } },
+    ver: () => v, has: t => [...M.keys()].some(w => t.includes(w)), on: () => LS.get('nt_read', '1') !== '0', list() { if (at !== v) { L = sayReads(Object.fromEntries(M)); at = v; } return L; } }; })();
+window.__sayPron = o => PRON.add(o);
+let SAIDCX = '';   /* 剛念過的話：判斷「行」要念哪個音時看上下文 */
 const speakable = (t, cx) => { t = preZH(texSay(preTex(bitSay(String(t), cx)))); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
   t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
@@ -500,7 +507,7 @@ window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快�
 const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
   const take = () => { const p = warmP || QW.open(); warmP = null; return p; };
   const prewarm = () => { if (warmP || !QW.ready()) return; const p = QW.open(); warmP = p; p.then(w => { w.onclose = () => { if (warmP === p) warmP = null; }; }).catch(() => { if (warmP === p) warmP = null; }); };
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, w = null, ready = false, dead = false, q = [], got = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
     const fin = () => { if (dead) return; dead = true; if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
       if (!got && sent.trim()) err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); try { w && w.close(1000); } catch (e) {} onFinal(); };
     const snd = o => { try { w.send(JSON.stringify(o)); } catch (e) {} };
@@ -525,14 +532,18 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(); } };
       w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { err('語音：' + QW.why(ev) + '（伺服器的每日語音上限）'); sent = ''; fin(); return; } again('千問念稿連線中斷'); } };
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
-        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false }, input: {} } }); })
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); })
       .catch(e => { if (/還沒設定|網址不對/.test(e.message || '')) { err(e.message); fin(); } else again(e.message); });
     link(take());
     /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
        大腦中途停下來（例如在寫畫圖的 JSON）時，千問等不到後文，就先把手上那一兩個字念掉，後面的字來了再念 → 字和字之間斷開。
        現在先存著，湊成完整的句子或子句（或 bridge 說要送 flush）才一次送出，千問每次拿到的都是能連著念的一句。 */
     let pend = '';
-    const ship = () => { if (!pend) return; const t = pend; pend = ''; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
+    const ship = () => { if (!pend) return; let t = pend; pend = '';
+      if (PRON.on()) { let sj = ''; try { sj = String((window.__v15 || {}).subj || ''); } catch (e) {} const raw = t; t = sayHang(t, sj + SAIDCX); SAIDCX = (SAIDCX + raw).slice(-300);
+        /* 讀音比開工單晚到（第一格的 pron 跟字一起來）：還沒送過字，而且這句真的用得到，就換一張新的工單 */
+        if (!sent && pv >= 0 && pv !== PRON.ver() && PRON.has(t)) { const o = w; w = null; ready = false; q = []; id = QW.tid(); pv = -1; try { if (o) { o.onclose = o.onmessage = null; o.close(1000); } } catch (e) {} link(take()); } }
+      sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
         if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
       /* 12/27 根因：自動接著教時一開頭就換格，第一段還沒有字就收尾 → 千問回「input text is valid」、畫面跳出錯誤。沒有字的段不送，直接算念完 */
