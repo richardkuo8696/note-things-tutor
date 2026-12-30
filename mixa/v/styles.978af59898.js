@@ -459,8 +459,8 @@
       else if (isFinite(num(h)) && String(h).trim() !== '') { const r = num(h); (arr(rows[r]).length ? arr(rows[r]) : [0]).forEach((_, j) => out.push([r, j])); } });
     return { ...p, hl: out.filter(a => a.every(Number.isFinite)) }; };
   { const f0 = R.table; R.table = async p => { p = hlNorm(p || {}); const d = await f0(p);
-      try { const t = d.querySelector('table'); if (!t) return d; const I = tbInfo(p), r0 = arr(p.rows)[0], c = col(p.color, hash(String((p.head || [])[0] || '') + (p.rows || []).length) % 5);
-        let k = keep('table', p, [I.H[0], I.H[1], Array.isArray(r0) ? r0[0] : ''].join('|'), () => pickTable(p, I)); if (!fits(k, I)) k = 'grid';   /* 下一格多了一欄、T 字放不下：退回全格線 */
+      try { const t = d.querySelector('table'); if (!t) return d; const I = tbInfo(p), r0 = arr(p.rows)[0], c = col(p.color, hash(String((p.head || [])[0] || (p.rows || []).length)) % 5);
+        let k = keep('table', p, (I.H[0] || I.H[1] ? [I.H[0], I.H[1]] : [Array.isArray(r0) ? r0[0] : '']).join('|'), () => pickTable(p, I)); if (!fits(k, I)) k = 'grid';   /* 下一格多了一欄、T 字放不下：退回全格線 */
         t.classList.add('s2', 't' + k); t.dataset.sty = k; t.style.setProperty('--tc', c); t.style.setProperty('--tz2', soft(c, .1)); if (p.rowhead || p.rowHead) t.classList.add('rh');
         const RW = [...t.rows], hd = RW[0] && RW[0].querySelector('th') ? RW[0] : null; if (hd) hd.classList.add('hr'); RW.filter(r => r !== hd).forEach((r, i) => i % 2 && r.classList.add('od')); if (I.tot) RW[RW.length - 1].classList.add('tot');
         t.querySelectorAll('td[data-hl]').forEach(x => x.classList.add('hlc'));
