@@ -96,7 +96,7 @@
     const anim = [...e.children].some(c => /^(fill|stroke)$/.test(c.getAttribute('attributeName') || ''));
     /* 字的襯底：跟卡片同色，留一點透，卡片角落的色光才不會被切出一塊方的 */
     if (t === 'rect' && f && !s && !anim && num(e, 'height') < 44 && !e.getAttribute('fill-opacity') && near(f)) { e.setAttribute('fill', K.card); e.setAttribute('fill-opacity', .8); return; }
-    const fo = e.getAttribute('fill-opacity') || 1, own = !!e.closest('[data-own],[data-loop],[data-late]'), put = (a, k, c, x) => { const u = tex(svg, k, c, x); if (u === c) return false; e.setAttribute(a === 'fill' ? 'data-f0' : 'data-s0', c); e.setAttribute(a, u); return true; };
+    /* 題目卡（ask）的顏色由外觀的樣式表整套決定，影子跟不上，不加 */ const fo = e.getAttribute('fill-opacity') || 1, own = !!e.closest('[data-own],[data-loop],[data-late],[data-k="ask:b"]'), put = (a, k, c, x) => { const u = tex(svg, k, c, x); if (u === c) return false; e.setAttribute(a === 'fill' ? 'data-f0' : 'data-s0', c); e.setAttribute(a, u); return true; };
     if (f && !anim && lgE && SOLID.test(t) && chroma(f) > .05) {
       if (fo > .5) { put('fill', 'f', f); if (!s && !e.getAttribute('stroke') && t !== 'path') { const T = TEX[lk]; if (T.l) { e.setAttribute('data-s0', f); e.setAttribute('stroke', tex(svg, 'l', f)); e.setAttribute('stroke-width', 1.4); } else { const c = EDGE[lk](f); e.setAttribute('stroke', c); e.setAttribute('stroke-width', 1.2); } } if (!own && (t !== 'path' || boxy(e)) && thick(e)) st.sh.push([e, f]); }
       else if (fo > .08 && !own) put('fill', 'a', f); }
@@ -104,7 +104,7 @@
     if (f && !anim && t === 'circle' && !lgE && num(e, 'r') >= 3 && chroma(f) > .05 && fo > .5) put('fill', 'o', f);
     /* 有底色的方塊、圓：外框換成金屬邊，底帶一點邊的顏色 */
     if (s && !anim && (t !== 'path' || boxy(e)) && lgE && SOLID.test(t) && TEX[lk].n && f && num(e, 'stroke-width') <= 7 && !e.getAttribute('stroke-dasharray')) { const cs = chroma(s), cf = chroma(f), v = parse(f), Lf = v ? toLab(v[0], v[1], v[2])[0] : 0, Lk = toLab(...parse(K.card))[0];
-      if (fo > .5 && cf >= 0 && cf <= .05 && Math.abs(Lf - Lk) < .16) { put('fill', 'n', f, cs > .05 ? s : TINT[lk]); if (!own && thick(e)) st.sh.push([e, cs > .05 ? s : TINT[lk]]); if (cs >= 0 && cs <= .05 && faintB(s)) e.setAttribute('stroke', mix(s, TINT[lk], .34)); }
+      if (fo > .5 && cf >= 0 && cf <= .05 && Math.abs(Lf - Lk) < .16) { put('fill', 'n', f, cs > .05 && !e.closest('[data-k="ask:b"]') ? s : TINT[lk]); if (!own && thick(e)) st.sh.push([e, cs > .05 ? s : TINT[lk]]); if (cs >= 0 && cs <= .05 && faintB(s)) e.setAttribute('stroke', mix(s, TINT[lk], .34)); }
       if (cs > .05 && num(e, 'stroke-width') >= 1.2 && TEX[lk].r) put('stroke', 'r', s); return; }
     const w = num(e, 'stroke-width'); if (!s || anim || !LINE.test(t) || w < 1.8 || chroma(s) < 0) return;
     if (lk === 'chalk') { put('stroke', 's', s); if (!e.getAttribute('stroke-linecap')) e.setAttribute('stroke-linecap', 'round'); }
@@ -173,7 +173,7 @@
     P(k) + `.panel .cap{left:20px!important;top:-20px!important;box-sizing:border-box;height:34px;max-width:calc(100% - 40px);padding:0 16px!important;line-height:30.500px;border:1.75px solid transparent;border-radius:17px;overflow:hidden;text-overflow:ellipsis;font-size:18px!important;font-weight:600;letter-spacing:.02em;color:${m.on}!important;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 46%) padding-box,${m.plate} padding-box,${cg(m.ring)}!important;box-shadow:0 0 0 2.500px ${LK[k].card},0 0 0 3.500px ${m.halo}!important}`; };
   /* 老師出的題目：和主按鈕同一圈金屬邊、同一種底 */
   const ASK = { gold: ['#fffdf6', '#f3e4c2'], goldnight: ['#2a261f', '#100f0d'], midnight: ['#16254f', '#080f22'], chalk: ['#2f463a', '#15211a'], paper: ['#fffaf0', '#f3e6c6'] };
-  const ask = k => !MET[k] ? '' : P(k) + '[data-k="ask:b"]>rect:nth-of-type(1){fill:url(#lkAskF) ' + ASK[k][0] + '!important;stroke:url(#lkAsk) ' + MET[k].ring.split(',')[0] + '!important;stroke-width:2.25px!important}' + P(k) + '[data-k="ask:b"]>rect:nth-of-type(2){stroke:none!important}';
+  const ask = k => !MET[k] ? '' : P(k) + '[data-k="ask:b"]>rect[data-ask=card]{fill:url(#lkAskF) ' + ASK[k][0] + '!important;stroke:url(#lkAsk) ' + MET[k].ring.split(',')[0] + '!important;stroke-width:2.25px!important}' + P(k) + '[data-k="ask:b"]>rect[data-ask=tag]{stroke:none!important}';
   let defs = null;
   const askDef = k => { if (defs) defs.remove(); defs = null; if (!MET[k]) return; const st = MET[k].ring.split(','), v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('width', 0); v.setAttribute('height', 0); v.setAttribute('aria-hidden', 'true'); v.style.position = 'absolute';
     v.innerHTML = '<defs><linearGradient id="lkAsk" x1="0" y1="0" x2="1" y2="1">' + st.map((x, i) => { const [c, o] = x.trim().split(' '); return `<stop offset="${o || (i ? '100%' : '0%')}" stop-color="${c}"/>`; }).join('') + `</linearGradient><linearGradient id="lkAskF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ASK[k][0]}"/><stop offset="1" stop-color="${ASK[k][1]}"/></linearGradient></defs>`; (document.body || H).append(v); defs = v; };
