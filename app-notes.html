@@ -3069,10 +3069,10 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .28s cubic-b
 })();
 
 </script>
-<script charset="utf-8" src="mixa/v/notes6.dca0e473cf.js"></script>
+<script charset="utf-8" src="mixa/v/notes6.51cf9c4953.js"></script>
 <script charset="utf-8" src="mixa/v/notes7.5f25883790.js"></script>
 <script charset="utf-8" src="mixa/v/notes8.085e2252dc.js"></script>
-<script charset="utf-8" src="mixa/v/notes9.6f9f5f75a9.js"></script>
+<script charset="utf-8" src="mixa/v/notes9.f8fc0b99c3.js"></script>
 <script>
 /* 檔案管理「上課影片」（12/20 晚 Richard：上課時按「做成影片」做好的精華影片，要能在檔案管理直接看）。
    上課紀錄和精華影片存在學習頁（同一個 App 裡的 MIX A，iframe #fT）的 IndexedDB「mixa_study」，播放器也在那邊
@@ -3510,7 +3510,7 @@ document.addEventListener('click', function (e) {
 
   /* 原地亮（暗）一下：整塊同一個顏色，只有淡入淡出，不移動 */
   const WASH = { light: 'rgba(127,118,100,.13)', dark: 'rgba(246,232,204,.13)', midnight: 'rgba(150,214,255,.18)', chalk: 'rgba(246,248,240,.15)' };
-  const wash = (c, r, rad, soft) => { const b = box('wash', 'position:absolute;inset:0'); fit(b, r, rad); b.i.style.background = c; const o = soft ? .5 : 1; done(b, [play(b.i, [{ opacity: o }, { opacity: o, offset: .25 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })]); };
+  const wash = (c, r, rad, soft, x, y) => { const b = box('wash', 'position:absolute;inset:0'); fit(b, r, rad); b.i.style.background = `radial-gradient(circle ${Math.round(Math.max(46, Math.min(120, r.width * .7)))}px at ${Math.round(x - r.left)}px ${Math.round(y - r.top)}px,rgba(255,255,255,${H.classList.contains('gdK') ? .3 : .62}),transparent),${c}`;   /* Apple：從手指底下亮起來，往外變淡；停在原地，不掃過去 */ const o = soft ? .5 : 1; done(b, [play(b.i, [{ opacity: o }, { opacity: o, offset: .25 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })]); };
   const TAP = {
     midnight(r, rad, x, y, soft) { if (soft || r.width > 420) return; const c = pool.cor && pool.cor.isConnected ? pool.cor : pool.cor = node(FIX + `background:${corner('#8fe0ff')};opacity:0`, 0, 1), g = 5; Object.assign(c.style, { left: r.left - g + 'px', top: r.top - g + 'px', width: r.width + g * 2 + 'px', height: r.height + g * 2 + 'px' }); c.__a && c.__a.cancel();
       c.__a = play(c, [{ transform: 'none', opacity: 0 }, { transform: 'none', opacity: 1, offset: .34, easing: 'linear' }, { transform: 'none', opacity: 1, offset: .62 }, { transform: 'none', opacity: 0 }], { duration: 420, easing: EO }); },
@@ -3529,13 +3529,13 @@ document.addEventListener('click', function (e) {
   const LAND = { chalk: r => puff(r.left + r.width / 2, r.bottom - 4, r.width * .8, 8) };
   window.__ntFeel = {
     kind,
-    tap: (r, rad, x, y, soft) => { const k = kind(), f = TAP[k], w = WASH[k]; if (!f && !w) return false; w && wash(w, r, rad, soft); f && f(r, rad, x, y, soft); return true; },
+    tap: (r, rad, x, y, soft) => { const k = kind(), f = TAP[k], w = WASH[k]; if (!f && !w) return false; w && wash(w, r, rad, soft, x, y); f && f(r, rad, x, y, soft); return true; },
     mark: s => { const f = MARK[kind()]; return f ? f(s) : null; },
     land: el => { const f = LAND[kind()]; if (!f || !el.isConnected) return; const r = el.getBoundingClientRect(); if (r.width < 90 || r.height < 60 || r.width > innerWidth * .96) return; f({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, rad: getComputedStyle(el).borderRadius }); }
   };
 })();
 
-</script><script id="ntGlass" charset="utf-8" src="mixa/v/notes11.bdc3166bd7.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes12.203c1afb8f.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes13.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes14.c6f950b8ed.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes15.6ed5efe8cd.js"></script><script>
+</script><script id="ntGlass" charset="utf-8" src="mixa/v/notes11.2a87961cb2.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes12.275fa7bbc9.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes13.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes14.c6f950b8ed.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes15.6ed5efe8cd.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。

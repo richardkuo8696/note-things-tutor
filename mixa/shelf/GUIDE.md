@@ -63,6 +63,7 @@ Richard 要的：學測五科包山包海、大學各科與研究所考科，一
 
 ## 5. 畫面
 - **先讀 `TOP.md`（頂級畫面的標準）**：拿掉所有字也要看得懂。數學、物理、經濟這類有量在變的，主圖一律用 live，不要用 plot、numline、table 當主圖。
+- `"pron":{"葉公":"she4 gong1"}`（寫在最外層，可省略）：這一課才有、老師可能念錯的破音字，用台灣教育部讀音，每個字一組拼音加聲調 1～5（輕聲 5），ü 寫 v。只影響念出來的聲音，core、ask 照常寫原字，不要換同音字。常見的詞和「幾行幾列」已經有共用表（beta/say-read.js），先跑 `node mixa/test/read.js "句子" "科目"` 看會怎麼念。
 - 面板種類和欄位照 `/mnt/project-files/mix-1228/ready/q/integ.txt`（1～107 種）。先找專用的圖（math、physics、chem 幾乎都有），沒有才用 scene、geo、plot、steps、compare。kin 不要用。
 - 每段都要有 fig，整份盡量同一張主圖，最多兩張小的配角。同一份裡沿用同一張圖就寫同一個 id、只寫有變的欄位；第 1 段一律寫完整。
 - move 跟 core 一句對一句（長度相同，沒變寫 null），fig 是第 1 句的畫面，move[0] 通常是 null。話講到什麼，那一句畫面就要出現什麼。

@@ -341,7 +341,7 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
     const r = place(); save(); build(); paint(); undoPill(); label(); done(r); }
 
   const hoOK = () => { try { const w = parent !== window && parent.document.getElementById('fN'); return !!(w && w.contentWindow.__ntHandout && parent.document.getElementById('bFolder')); } catch (e) { return false; } };
-  function handout(topic) { close(); try { const d = parent.document, w = d.getElementById('fN').contentWindow; if (!(w.__ntFiles.shown && w.__ntFiles.shown())) d.getElementById('bFolder').click(); setTimeout(() => w.__ntHandout.open({ topic: topic.slice(0, 60) }), 450); } catch (e) { log('講義打不開：' + (e.message || e)); } }
+  function handout(topic) { close(); try { const d = parent.document, w = d.getElementById('fN').contentWindow; d.getElementById('bFolder').click(); setTimeout(() => w.__ntHandout.open({ topic: topic.slice(0, 60) }), 450); } catch (e) { log('講義打不開：' + (e.message || e)); } }
   /* 主畫面那顆：今天有課就直接寫今天上什麼 */
   function label() { const s = btn.querySelector('span'), k = key(now()), x = !C && P.lessons.filter(y => !y.done && y.at && key(y.at) === k)[0], t = C ? '第 ' + no(C.x) + ' 堂　' + Math.max(0, Math.ceil(C.min - C.ms / 60000)) + ' 分' : x ? '今天：' + (x.t.length > 9 ? x.t.slice(0, 8) + '…' : x.t) : '家教模式'; if (s.textContent !== t) { s.textContent = t; btn.setAttribute('aria-label', x || C ? '家教模式，' + t : '家教模式'); } btn.classList.toggle('on', !!C); }
 

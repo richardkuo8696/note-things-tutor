@@ -47,7 +47,7 @@
     if (p.at === 'tutor') { br.go('tutor'); return; }
     const F = w.__ntFiles, A = w.__ntFilesApi;
     if (p.files) {
-      if (at() !== p.at) { if (p.at === 'split') $('bSplit').click(); else if (!F.shown() || at() === 'split') { $('bFolder').click(); } }
+      if (at() !== p.at) { if (p.at === 'split') $('bSplit').click(); else $('bFolder').click(); }
       if (p.at === 'split' ? !F.shown() : at() === 'notes' && !F.shown()) { if (p.at === 'split') F.show(); else $('bFolder').click(); }
       for (let i = 0; i < 20 && !F.shown(); i++) await new Promise(r => setTimeout(r, 30));
       if (A.sel() !== p.sel) A.go(p.sel); const l = w.document.getElementById('nfList'); if (l && p.y) l.scrollTop = p.y; return; }
@@ -55,7 +55,7 @@
     if (w.__nqMode && w.__nqMode() !== p.lib) await A.switchTo(p.lib);
     if (w.__hnqLib().get().currentId !== p.nb) await w.__hnqOpen(p.nb);
     if (at() !== p.at) { if (p.at === 'split') $('bSplit').click(); else br.go('notes'); }
-    else if (F.shown()) { if (p.at === 'split') F.hide(); else $('bFolder').click(); } };
+    else if (F.shown()) { if (p.at === 'split') F.hide(); else br.go('notes'); } };
   const nav = () => { if (!fr().length) return false; if (busy > Date.now()) return true; mark(); if (!now) return false;
     let p; do p = past.pop(); while (p && (!alive(p) || key(p) === key(now)));
     /* 一打開就在某一本筆記裡（上次停在那裡）：上一層是檔案頁 */
