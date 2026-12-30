@@ -1,0 +1,18 @@
+/* 中文夾英文時多出來的空隙（12/30 Richard：念中文切到 AND 會斷斷續續）
+   根因：千問的複製聲音念完英文、切回中文時自己多停一下（實測「NOT 把」「log 再」0.15～0.28 秒；中文字和字之間平均 0.03 秒）。
+   大小寫、空格、language_hints、instruction、直接標英文發音都試過，沒有用 → 聲音回來後，把這種長度的空隙縮成 90 毫秒。
+   只縮 110～260 毫秒的：更短的是子音本來就有的；更長的是逗號、句號的停頓，要留著（換圖也靠它對時間）。
+   GAPCUT() 一段念稿開一個。push(Int16Array) → 可以送去播的 Int16Array（可能是空的）；end() → 還扣著的。只在安靜時扣住聲音，最多 0.27 秒。 */
+const GAPCUT = (sr = 24000) => { const F = sr / 100, MIN = 11, MAX = 26, KEEP = 9; let rest = new Int16Array(0), hold = [], over = false, peak = 0, heard = false;
+  const cat = L => { const o = new Int16Array(L.reduce((n, x) => n + x.length, 0)); let k = 0; L.forEach(x => { o.set(x, k); k += x.length; }); return o; };
+  const db = f => { let s = 0; for (let i = 0; i < f.length; i++) s += f[i] * f[i]; return 10 * Math.log10(s / f.length + 1); };
+  const cut = H => { if (H.length < MIN || H.length > MAX) return H; const a = Math.floor(KEEP / 2), A = H.slice(0, a), B = H.slice(H.length - (KEEP - a)), x = A[a - 1], y = H[H.length - (KEEP - a) - 1], m = new Int16Array(F);
+    for (let i = 0; i < F; i++) m[i] = x[i] * (1 - i / F) + y[i] * (i / F); A[a - 1] = m; return A.concat(B); };
+  return { push(p) { const all = cat([rest, p]), out = []; let i = 0;
+      for (; i + F <= all.length; i += F) { const f = all.slice(i, i + F), v = db(f); peak = Math.max(v, peak - .02);
+        if (heard && v < peak - 30) { if (over) { out.push(f); continue; } hold.push(f); if (hold.length > MAX) { out.push(...hold); hold = []; over = true; } }
+        else { if (v > 45) heard = true; if (hold.length) { out.push(...cut(hold)); hold = []; } over = false; out.push(f); } }
+      rest = all.slice(i); return cat(out); },
+    end() { const o = cat(hold.concat([rest])); hold = []; rest = new Int16Array(0); return o; } }; };
+/* 有中文又有兩個字母以上的英文才需要；純中文、只有 x、y 這種單一字母的照舊 */
+const gapNeed = t => /[\u3400-\u9fff]/.test(t) && /[A-Za-z]{2,}/.test(t);
