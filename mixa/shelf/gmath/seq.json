@@ -278,7 +278,7 @@
      "core": [
       "第十天甲還是贏，可是乙已經有甲的一半多了。",
       "第十二天，甲存一千二，乙已經是兩千零四十八，追過去了。",
-      "所以一開始差多少不重要，一直用加的，早晚會輸給一直用乘的。",
+      "所以一開始差多少不重要，每天加一樣多的，早晚會輸給每天變兩倍的。",
       "看到一串數，先拿後面減前面，再拿後面除前面，就知道是哪一種。"
      ],
      "fig": {
@@ -402,19 +402,40 @@
      ],
      "fig": {
       "h": {
-       "kind": "hanoi",
-       "n": 2
+       "kind": "svg",
+       "src": "<g stroke='none'><rect x='20' y='230' width='620' height='10' fill='#9aa3ad'/><rect x='126' y='90' width='8' height='140' fill='#9aa3ad'/><text x='130' y='268' font-size='24' text-anchor='middle' fill='#333'>甲</text><rect x='326' y='90' width='8' height='140' fill='#9aa3ad'/><text x='330' y='268' font-size='24' text-anchor='middle' fill='#333'>乙</text><rect x='526' y='90' width='8' height='140' fill='#9aa3ad'/><text x='530' y='268' font-size='24' text-anchor='middle' fill='#333'>丙</text><rect id='d2' x='80' y='200' width='100' height='28' rx='6' fill='#e0662a'/><rect id='d1' x='100' y='168' width='60' height='28' rx='6' fill='#2f6fd6'/></g>",
+       "cap": "兩個盤子：從甲搬到丙"
       }
      },
      "move": [
       null,
-      null,
       {
        "h": {
-        "n": 3
+        "src": "<g stroke='none'><rect x='20' y='230' width='620' height='10' fill='#9aa3ad'/><rect x='126' y='90' width='8' height='140' fill='#9aa3ad'/><text x='130' y='268' font-size='24' text-anchor='middle' fill='#333'>甲</text><rect x='326' y='90' width='8' height='140' fill='#9aa3ad'/><text x='330' y='268' font-size='24' text-anchor='middle' fill='#333'>乙</text><rect x='526' y='90' width='8' height='140' fill='#9aa3ad'/><text x='530' y='268' font-size='24' text-anchor='middle' fill='#333'>丙</text><rect id='d2' x='480' y='200' width='100' height='28' rx='6' fill='#e0662a'/><rect id='d1' x='500' y='168' width='60' height='28' rx='6' fill='#2f6fd6'/></g>",
+        "cap": "兩個盤子：3 步搬完"
        }
       },
-      null
+      {
+       "h": {
+        "src": "<g stroke='none'><rect x='20' y='230' width='620' height='10' fill='#9aa3ad'/><rect x='126' y='90' width='8' height='140' fill='#9aa3ad'/><text x='130' y='268' font-size='24' text-anchor='middle' fill='#333'>甲</text><rect x='326' y='90' width='8' height='140' fill='#9aa3ad'/><text x='330' y='268' font-size='24' text-anchor='middle' fill='#333'>乙</text><rect x='526' y='90' width='8' height='140' fill='#9aa3ad'/><text x='530' y='268' font-size='24' text-anchor='middle' fill='#333'>丙</text><rect id='d3' x='60' y='200' width='140' height='28' rx='6' fill='#2e9b57'/><rect id='d2' x='80' y='168' width='100' height='28' rx='6' fill='#e0662a'/><rect id='d1' x='100' y='136' width='60' height='28' rx='6' fill='#2f6fd6'/></g>",
+        "cap": "三個盤子：最少 7 步"
+       }
+      },
+      {
+       "t": {
+        "kind": "cells",
+        "cells": [
+         "1 步",
+         "3 步",
+         "7 步"
+        ],
+        "marks": {
+         "0": "1 個盤子",
+         "1": "2 個",
+         "2": "3 個"
+        }
+       }
+      }
      ],
      "calc": [
       [

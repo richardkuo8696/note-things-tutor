@@ -391,7 +391,23 @@
      "move": [
       null,
       null,
-      null
+      {
+       "s": {
+        "items": [
+         {
+          "id": "g",
+          "icon": "瓦斯桶",
+          "label": "丙烷 44 克"
+         },
+         {
+          "id": "c",
+          "label": "CO₂ 132 克",
+          "color": "灰",
+          "state": "hot"
+         }
+        ]
+       }
+      }
      ],
      "calc": []
     },

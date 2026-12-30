@@ -341,8 +341,58 @@
      "move": [
       null,
       null,
-      null,
-      null
+      {
+       "s": {
+        "items": [
+         {
+          "id": "c",
+          "label": "圓黃",
+          "color": "黃"
+         },
+         {
+          "id": "d",
+          "label": "再下一代：？",
+          "color": "灰"
+         }
+        ],
+        "arrows": [
+         {
+          "from": "c",
+          "to": "d",
+          "label": "自己授粉"
+         }
+        ]
+       }
+      },
+      {
+       "s": {
+        "items": [
+         {
+          "id": "d1",
+          "label": "圓黃",
+          "color": "黃"
+         },
+         {
+          "id": "d2",
+          "label": "圓綠",
+          "color": "綠",
+          "state": "hot"
+         },
+         {
+          "id": "d3",
+          "label": "皺黃",
+          "color": "黃",
+          "state": "hot"
+         },
+         {
+          "id": "d4",
+          "label": "皺綠",
+          "color": "綠"
+         }
+        ],
+        "arrows": []
+       }
+      }
      ],
      "calc": []
     },

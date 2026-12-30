@@ -733,7 +733,14 @@
         "def": "只有全部走零步，才會回到原點"
        }
       },
-      null,
+      {
+       "c": {
+        "kind": "card",
+        "term": "線性相依",
+        "en": "Linearly dependent",
+        "def": "有別的走法，也能走回原點"
+       }
+      },
       {
        "e": {
         "kind": "tex",
