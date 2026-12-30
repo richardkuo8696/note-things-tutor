@@ -22,7 +22,7 @@
   #lnHit{position:fixed;z-index:5;left:32px;right:32px;height:48px;display:none;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#lnHit.on{display:block}
   html.ln body.live #vbtn#vbtn{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #lnEnd{all:unset;box-sizing:border-box;position:fixed;z-index:20;left:var(--lnEx,64px);top:calc(var(--lnCy,0px) - var(--lnCo,66px));width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transition:top .42s ease,opacity .5s ease,visibility 0s .5s}
-  #lnEnd.on{opacity:1;visibility:visible;pointer-events:auto;transition:top .42s ease,opacity .3s ease,visibility 0s}
+  #lnEnd.on{opacity:1;visibility:visible;pointer-events:auto;transition:top .42s ease,opacity .3s ease .18s,visibility 0s}
   #lnEnd:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   /* 手機：下課在語音鍵右邊，和左邊的「＋」對稱 */
   body.v15m #v15kb#v15kb #lnEnd#lnEnd{position:static;order:9;flex:none;width:52px;height:52px;padding:0;border-radius:50%;justify-content:center;font-size:14px;display:none;color:var(--ink,#111)!important;transform:none!important;background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))}
