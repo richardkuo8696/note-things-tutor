@@ -1316,6 +1316,8 @@ const SBV=(()=>{
   /* 他每一題答得怎樣，寫下一節教案時給 Sonnet 看，由它判斷要拆多細（Richard 12/28：零基礎的課一直打底，5 分半還沒教到主題） */
   const msAnsw=(p,j)=>{if(!p||!p.q||!/^(yes|part|no)$/.test(j))return;const w={yes:'答對',part:'答對一部分',no:'沒答出來'}[j],l=MS.ans.find(x=>x.p===p);if(l){if(l.j!==w)l.j+='，再試：'+w;}else MS.ans.push({p,of:p.secs,q:p.q,j:w});while(MS.ans.length>12)MS.ans.shift();};
   const msX=()=>({call:o=>Claude.call(o),log:tlog,now:()=>Date.now(),same:(x,y)=>askSame(x,y),figErr:msFigErr,figText:msFigTxt});
+  /* 這一節和下一節的名詞（給聽寫認字），沒有教案就回空的 */
+  window.__mixTerms=()=>{try{const v=msView(),n=v.st&&msNext(v.st),a=v.s,b=n&&ML.sheet(n),g=x=>x&&x.terms&&x.terms.length?x.terms:[];return g(a).length?[...new Set(g(a).concat(g(b)))]:[];}catch(e){return [];}};
   window.__mixMS=()=>{const v=ML?msView():{},s=v.s,n=v.st&&msNext(v.st),p=msPend();return {fin:!!v.fin,ep:MS.ep,pend:p&&{q:p.q,key:p.key,tries:p.tries,of:p.of||'',sec:p.sec,up:msUp(p)},st:s?s.beats.map(b=>b.st):null,done:!!(s&&s.done),ex:!!v.ex,next:!!(n&&ML.has(n)),ready:!!(s&&s.done),cuts:HS.slice(-6).map(x=>x.cutK),board:A?Object.keys(endPanels(A)):[],busy:!!(ML&&ML.busy()),said:HS.slice(HS0).filter(x=>x.said.length).map(x=>({u:stuOf(x.q),t:msHeard(x)}))};};
   window.__mixStats=()=>{try{return ML&&ML.stats?ML.stats():'';}catch(e){return '';}};
   /* 先在畫面外畫一次：畫不出來的圖不用 */
@@ -1383,7 +1385,7 @@ const SBV=(()=>{
   const shPre=st=>HS.slice(HS0).filter(x=>x.mxS===st.secs&&x.mxK===st.sec&&!x.mx&&x.said.length&&!x.msAns&&!(x.msSp&&(x.msSp.plans&&!x.msSp.pick||x.msSp.page)));
   /* 教案寫好了就存。fit＝看著舊的改出來的：段數變少（這次聽過的拿掉了）就不蓋掉完整的那份 */
   function shSave(st,pre,fit){if(!SHON()||!st)return;const d=ML.pack(st);if(!d)return;const {it,p}=shOf(st.secs),k=p+'.'+st.sec,L=[].concat(...pre.map(shBeats)).concat(d.beats),old=it.sh[k];if(fit&&old&&L.length<old.beats.length)return;
-    const G={};L.forEach(b=>{const g=b.goal||'這一段';G[g]=(G[g]||0)+1;b.goal=G[g]>1?g+'（續 '+G[g]+'）':g;});it.sh[k]={v:SHV,sig:paceSig(),facts:d.facts,beats:L};if(fit)it.miss=it.miss.filter(m=>m.k!==k);it.t=Date.now();shWrite();tlog('教案','「'+st.secs[st.sec]+'」存起來了，下次直接用（'+L.length+' 段）');}
+    const G={};L.forEach(b=>{const g=b.goal||'這一段';G[g]=(G[g]||0)+1;b.goal=G[g]>1?g+'（續 '+G[g]+'）':g;});it.sh[k]={v:SHV,sig:paceSig(),facts:d.facts,beats:L,terms:d.terms||[]};if(fit)it.miss=it.miss.filter(m=>m.k!==k);it.t=Date.now();shWrite();tlog('教案','「'+st.secs[st.sec]+'」存起來了，下次直接用（'+L.length+' 段）');}
   const shBase=st=>{if(!SHON()||!st)return null;const f=shFind(st.secs),d=f&&shOk(f.it.sh[f.p+'.'+st.sec]);if(d)return {d,miss:f.it.miss.filter(m=>m.k===f.p+'.'+st.sec).map(m=>'「'+m.g+'」：'+m.q)};const n=rdT(st.secs[st.sec]);for(const it of shDB().L)if(it.subj===st.sj)for(const [k,x] of Object.entries(it.sh)){const [p,i]=k.split('.');if(shOk(x)&&rdT(it.plans[p].secs[i])===n)return {d:x,miss:[]};}return null;};
   const shHard=()=>RL.l.some(r=>!PRULE.test(r)&&!/(不要|別|不用|少).{0,5}問|直接講|快|慢|不要重/.test(r));
   /* 存過、前一節也接得上：直接放進來。每一節每次只放一次，之後他要重聽、改教法就看著它改 */

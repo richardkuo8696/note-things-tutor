@@ -39,16 +39,16 @@
  */
 (function (root) {
   'use strict';
-  const NOTES = '這次不是上課當下，是你先備好這一節的教案。上課時你要直接看著它、不停頓地講，所以會錯的地方（條件、數字、因果、題目、對錯依據）都要現在想對。只輸出 JSON：\n' +
-    '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],"hooks":{"後面某節的節號":"帶過去的話"},\n' +
+  const NOTES = '【備課】（只有叫你「先備好這一節的教案」時才照這一段做）上課時你要直接看著它、不停頓地講，所以會錯的地方（條件、數字、因果、題目、對錯依據）都要現在想對。只輸出 JSON：\n' +
+    '{"facts":[{"n":"名稱","v":"數值含單位，或一句結論"}],"terms":["名詞"],"hooks":{"下一節的節號":"帶過去的話"},\n' +
     ' "beats":[{"goal":"這段讓他懂什麼，10 字內","core":["一句講完一個重點，照講的順序"],"fig":{"id":{完整的面板}},"move":[null,{"id":{這句變的欄位}}],"calc":[["算式",結果]],\n' +
     '  "ask":"問他的那一題","qt":"題型","pt":"這題考的道理，10 字內","key":["答對一定要有的要點"],"trap":"最可能的誤會，和它錯在哪"}]}\n' +
-    '- 3～4 段，把這一節教完，一段只教一件事，講完直接接下一段，中間不停下來問他。每段往上走：後一段用得到前一段的結果。每段 core 的第一句就從前一段剛得到的結果接過來，讓他聽得出為什麼現在要講這個（「距離會相乘，那角度呢？乘一次就多轉四十五度」）；第一段從【最近講的話】的結尾或上一節的結果接。【最近講的話】已經講過的結論直接拿來用，不要重教。只在 ask 裡出現的東西他可能沒聽到（他可能不要題目），後面要用就在 core 裡講出來，不能說「剛剛」。他會了的不要放；走到這堂主題用不到的旁支也不要放。\n' +
+    '- 4～5 段，把這一節教完，整份 core 合起來 400～480 字，講起來約兩分鐘；一段只教一件事，講完直接接下一段，中間不停下來問他。每段往上走：後一段用得到前一段的結果。每段 core 的第一句就從前一段剛得到的結果接過來，讓他聽得出為什麼現在要講這個（「距離會相乘，那角度呢？乘一次就多轉四十五度」）；第一段從【最近講的話】的結尾或上一節的結果接。【最近講的話】已經講過的結論直接拿來用，不要重教。只在 ask 裡出現的東西他可能沒聽到（他可能不要題目），後面要用就在 core 裡講出來，不能說「剛剛」。他會了的不要放；走到這堂主題用不到的旁支也不要放。\n' +
     '- 要幾段、拆多細，看【他最近幾題】自己判斷：他一答就對的基礎，不要再拆細；這一節的道理他在前面的題目裡其實已經自己做到了，就用一段把它講成結論、接到新的地方，也不要再出同一類的題（換個數字再算一次也算同一類），時間留給這堂主題本身；答錯、說不知道、要提示才會的，照樣一步一步補。加快是少練，不是少講：後面要用到的名詞、符號和結論都要講到，前後一樣接得上。他自己說要快或要慢，照他說的。【他要求過的事】跟這份說明不一樣時，一律照他的。\n' +
     '- 整份靠一件生活裡的事撐起來，他天天碰得到、閉著眼睛想得出來的（走路去超商、調飲料、分帳、排隊、滑手機、打球…），不要像一般老師上課那樣一開始就是符號、座標、定義。先讓他用本來就有的常識看出會發生什麼事，再說「這樣的做法就叫…」，名詞和式子都對回那件事的哪一部分。挑結構真的跟這個觀念一樣、數字也算得出來的事；有對不上的地方就講明，不要硬套。該教的符號和算法照樣要教到，只是每一個都說得出它在那件事裡是什麼。\n' +
     '- 只用這一個例子：【最近講的話】裡老師用過的生活例子就接著用，後一段在同一個例子、同一張圖上多一樣東西或改一個地方，不換人物、不換情境。老師之前只講了符號、還沒有生活例子，就在第一段給它配一個。接不下去才換，換的那句說為什麼要換。\n' +
-    '- 帶他養成想事情的習慣：這一節背後有一個以後碰到別的事也用得上的問法（例如「再多一樣東西，有沒有真的多出新的選擇，還是原來就辦得到？」）。前面的段就照這個問法一步一步想給他看，最後一段用一句白話把它講出來，說下次遇到什麼情況可以這樣想。\n' +
-    '- core 是要講的內容本身，1～2 句，每句 35 字內：先讓他看到發生什麼，再說為什麼；不是標題，也不要客套和開場。寫成說得出口的句子，式子照念法寫（「i 等於 C 乘上 vC 的變化率」）。\n' +
+    '- 帶他養成想事情的習慣：這一節背後有一個以後碰到別的事也用得上的問法（例如「再多一樣東西，有沒有真的多出新的選擇，還是原來就辦得到？」）。前面的段就照這個問法一步一步想給他看，最後一段用一句白話把它講出來，再拿它很快看一件生活裡的別的小事，讓他聽到這個想法真的用得上（這件事不要拿來當題目）。\n' +
+    '- core 是要講的內容本身，每段 2～3 句，每句 35 字內：先讓他看到發生什麼，再說為什麼；兩分鐘要靠例子和一起想撐起來，不靠重複、換句話再說：至少一段先丟出一個他猜得到的問題（「要是再加一個人，會變快還是變慢？」），下一句就讓他看到結果和為什麼；不是標題，也不要客套和開場。寫成說得出口的句子，式子照念法寫（「i 等於 C 乘上 vC 的變化率」）。\n' +
     '- fig 每一段都要有，一段一張主圖（真的需要對照才兩張），欄位照上面的寫法寫完整，數值全寫出來，不靠預設值。後一段沿用這份教案裡的圖，就寫同一個 id、只寫有變的欄位；第一段的圖一律寫完整。\n' +
     '- 講的東西會一直變（越堆越多、一步一步走、前後不同）時，圖也要跟著變：fig 畫這段開始的樣子，move 跟 core 一句對一句，寫講到那句時圖改哪個欄位（照上面省著寫的寫法；svg 給會變的東西 id，用 set 改字、位置、顏色），一次只變一樣，沒變寫 null。要多出一張新的圖，就在那句寫新的 id 和完整的面板。圖不用變就不寫 move。\n' +
     '- 整份剛好一題，放在最後一段：這一節講完、進下一節之前問他。前面的段不寫 ask、qt、pt、key、trap；中間想問他的，在 core 裡自己提出來、接著就把答案講掉。只有【他要求過的事】說要多一點題目、多練習時，才每段都出；說不要問的就都不出。\n' +
@@ -57,7 +57,8 @@
     '- 不靠算的科目（語文、歷史、社會、程式觀念…）：calc 不寫；facts 放人名、年代、出處、原文用字、定義這種講錯就是錯的東西，沒把握的不要寫。core 講因果、處境、用意，不要只列重點。\n' +
     '- 沒有剛好的圖就用基本的圖湊：先畫那件生活裡的事本身，再把符號、座標疊上去；想要讓他「看到」什麼，就用 scene、geo、plot、steps、compare 這些，在同一張上疊標示、並排對照，或一格加一樣。\n' +
     '- facts 只放他可能回頭問的，最多 8 條。\n' +
-    '- hooks：大綱裡這一節後面的每一節各寫一句（30～45 字；沒有就不寫 hooks）。他臨時說要跳過去時，圖出來前老師先說這句：拿這一節的例子，帶到那一節要弄清楚的那個具體問題，讓他想知道答案；不用那一節才教的名詞，不說結論，用直述句。';
+    '- terms：這一節和這個主題裡，他嘴上可能會說出來的名詞、術語、人名、符號的念法，最多 12 個，每個 2～12 字（給語音辨識認字用）。\n' +
+    '- hooks：只寫下一節那一句（30～45 字；這是最後一節就不寫 hooks）。他臨時說要跳過去時，圖出來前老師先說這句：拿這一節的例子，帶到那一節要弄清楚的那個具體問題，讓他想知道答案；不用那一節才教的名詞，不說結論，用直述句。';
   const TALK = '【這次的任務】\n你就是這位老師。這一節的教案你已經備好（在下面【教案】），現在不用再想內容，聽懂他這句話就直接開口。只輸出 JSON，照這個順序：\n' +
     '{"hear":"他這句要什麼，全部寫出來，25 字內","j":"yes|part|no|none","req":"他除了回答以外還要什麼","go":true,"drop":true,"keep":"他要求以後都這樣的事","pace":"slow|fast|normal","asks":"none|few|normal|more","do":"teach|tell|live|sec|wait","n":段號或節號,"frames":[{"say":"…"},{"say":"…","c":[1],"show":{"圖的 id":"教案"},"focus":["id:圖上的字"]}],"ask":"…","key":"ask 的正確答案"}\n' +
     '先聽懂：\n' +
@@ -96,7 +97,7 @@
      老師偶爾會多一個 }、少一個 ]、字串裡直接換行、引號沒跳脫、LaTeX 只寫一個反斜線，都照讀得出來的意思讀 */
   const END = { end: 1 }, TEX = /^(frac|forall|fbox|theta|times|tan|tanh|text|textbf|textrm|tfrac|to|tau|top|triangle|nu|neq|ne|nabla|not|notin|beta|bar|begin|binom|bmod|boxed|big|Big|right|rho|rightarrow|rangle|rm)(?![A-Za-z])/;
   /* 這幾個清單裡一項有哪些欄位：多寫一個 } 或 ] 時，後面接的是自己的欄位，就知道還沒結束 */
-  const OWN = { beats: /^(goal|core|fig|move|calc|ask|qt|pt|key|trap)$/, frames: /^(say|c|show|hide|focus|mark|unmark|set)$/ }, TOP = /^(facts|hooks|beats|frames|cur|title|hear|j|req|go|drop|keep|pace|asks|do|n|ask|key|qt|hint)$/;
+  const OWN = { beats: /^(goal|core|fig|move|calc|ask|qt|pt|key|trap)$/, frames: /^(say|c|show|hide|focus|mark|unmark|set)$/ }, TOP = /^(facts|terms|hooks|beats|frames|cur|title|hear|j|req|go|drop|keep|pace|asks|do|n|ask|key|qt|hint)$/;
   function reader(t, fin) {   /* fin＝不會再有字了 */
     let i = 0; const n = t.length, ws = () => { while (i < n && /[\s,]/.test(t[i])) i++; if (i >= n) throw END; };
     /* 收尾的括號後面如果接著 "欄位": 就回那個欄位；o 裡已經有的不算（那是下一項少了開頭） */
@@ -149,8 +150,8 @@
   const read = t => { const r = reader(String(t || ''), true); r.start(); return r.obj(); };
   /* 讀到哪算哪：{cur, facts, beats:[寫完的段], full:整包收完} */
   function readPack(t, fin) {
-    const o = { cur: null, facts: null, hooks: null, beats: [], full: false }, r = reader(String(t || ''), fin);
-    try { r.start(); r.obj({ beats: b => { if (isO(b) || typeof b === 'number') o.beats.push(b); }, _: (k, v) => { if (k === 'cur' && isO(v)) o.cur = v; if (k === 'facts' && Array.isArray(v)) o.facts = v; if (k === 'hooks' && isO(v)) o.hooks = v; } }); o.full = true; } catch (e) { if (e !== END) throw e; }
+    const o = { cur: null, facts: null, terms: null, hooks: null, beats: [], full: false }, r = reader(String(t || ''), fin);
+    try { r.start(); r.obj({ beats: b => { if (isO(b) || typeof b === 'number') o.beats.push(b); }, _: (k, v) => { if (k === 'cur' && isO(v)) o.cur = v; if (k === 'facts' && Array.isArray(v)) o.facts = v; if (k === 'terms' && Array.isArray(v)) o.terms = v; if (k === 'hooks' && isO(v)) o.hooks = v; } }); o.full = true; } catch (e) { if (e !== END) throw e; }
     return o;
   }
 
@@ -330,6 +331,7 @@
 
   /* ═══ 5 給 Haiku 和 Sonnet 看的資料 */
   const facts = F => arr(F).map(f => isO(f) ? { n: cut(str(f.n ?? f.name), 40), v: cut(str(f.v ?? f.value), 160) } : { n: '', v: cut(str(f), 160) }).filter(f => f.v);
+  const words = L => [...new Set(arr(L).map(x => str(x).trim()).filter(x => x.length > 1 && x.length <= 24))].slice(0, 16);
   const factTxt = F => F.map(f => '- ' + (f.n ? f.n + '：' : '') + f.v).join('\n');
   const lines = L => arr(L).map(x => isO(x) ? (x.q || x.stu || x.t || x.k ? [x.q || x.stu && '學生：' + x.stu || x.t || x.k, x.a || x.say || x.said ? '老師：' + (x.a || x.say || x.said) : ''].filter(Boolean).join('\n') : JSON.stringify(x)) : String(x)).filter(x => x.trim()), txt = (L, n) => tail(lines(L).join('\n'), n);
   const secNm = (c, k) => { const x = arr(c.outline)[k]; return isO(x) ? str(x.t || x.name) : str(x); };
@@ -340,7 +342,7 @@
     '- 數字：以前的第幾段，一字不改照用。\n- {"n":2,"core":[…]}：以前的第 2 段，只寫有變的欄位，沒寫的照舊。\n- 沒有 n 的一段：新的，欄位寫完整（goal、core、fig、move、calc、ask、qt、pt、key、trap）。\n沒有要改的就是 {"beats":[1,2,3]}。只有這幾種情況要改：\n' +
     '- 第一段的第一句要從【最近講的話】的結尾接過來，讓他聽得出為什麼現在要講這個；接不上就只改那一段的 core。\n- 舊教案用到的東西，他這次還沒聽過：在用到之前補半句或一小段。他這次已經聽過的結論不要再教一次。\n- 例子和他正在用的不一樣，又換得過去，就換成同一個，同一段裡的數字、圖、題目、key 一起改。\n- 【上次沒答出來】的那幾段：換一個更看得懂的講法，或在前面補他缺的那一步；題目換一個數字或情境。\n- 有【他最近幾題】、他都一答就對，而舊教案有一段只是再練他已經會的：那段的重點併進下一段 core 的第一句，那段就不放。\n- 他要求過的事。\n- 題目只留最後一段那一題，其他段的不用管；最後一段沒有題目就補一題。';
   const baseTxt = B => JSON.stringify({ facts: B.facts, beats: B.beats.map((b, i) => Object.assign({ n: i + 1 }, b)) });
-  const notesMsg = (c, bad) => (c.base ? FIT + blk('以前的教案', baseTxt(c.base)) + blk('上次沒答出來', lines(c.miss).map(x => '- ' + cut(x, 120)).join('\n')) : NOTES) + '\n\n這一節：第 ' + ((c.sec || 0) + 1) + ' 節「' + secNm(c, c.sec || 0) + '」' + blk('大綱' + (c.name ? '（' + c.name + '）' : ''), secTxt(c)) + blk('講過的重點', txt(c.covered, 1200)) + blk('最近講的話', txt(c.spoken, 2000)) + blk('問過的題目（不要再考同一個道理）', lines(c.asked).slice(-14).map(x => '- ' + cut(x, 90)).join('\n')) +
+  const notesMsg = (c, bad) => (c.base ? FIT + blk('以前的教案', baseTxt(c.base)) + blk('上次沒答出來', lines(c.miss).map(x => '- ' + cut(x, 120)).join('\n')) : '這次不是上課當下，是你先備好這一節的教案：照前面【備課】的說明，只輸出那個 JSON。') + '\n\n這一節：第 ' + ((c.sec || 0) + 1) + ' 節「' + secNm(c, c.sec || 0) + '」' + blk('大綱' + (c.name ? '（' + c.name + '）' : ''), secTxt(c)) + blk('講過的重點', txt(c.covered, 1200)) + blk('最近講的話', txt(c.spoken, 2000)) + blk('問過的題目（不要再考同一個道理）', lines(c.asked).slice(-14).map(x => '- ' + cut(x, 90)).join('\n')) +
     blk('他最近幾題', lines(c.ans).slice(-6).map(x => '- ' + cut(x, 110)).join('\n')) + blk('他最近說的話', txt(c.turns, 1200) + (c.stu ? '\n最新一句：' + tail(c.stu, 300) : '')) + blk('他要求過的事（一直照做）', txt(c.rules, 500) + (c.pace === 'fast' ? '\n他要快一點：2～3 段，只留走到下一節一定要用的，句子精簡' : c.pace === 'slow' ? '\n他要慢一點：一句 core 只放一個新東西；每個重點後面多一句，用那件生活的事再說一次' : '')) + (bad.length ? blk('上一份沒通過檢查，這次避開', bad.slice(0, 4).map(x => '- ' + x).join('\n')) : '');
   /* 圖寫成看得懂的說明，不是可以照抄的 JSON：id 和有哪些字留著（focus、hl、改欄位用），叫圖只要寫 id */
   const flat = v => v == null ? '' : Array.isArray(v) ? v.map(flat).join(v.every(x => typeof x === 'number') ? ',' : '｜') : isO(v) ? Object.entries(v).map(([k, x]) => k + '=' + flat(x)).join(' ') : String(v).replace(/\n\s*/g, ' ⏎ ');
@@ -513,10 +515,10 @@
       for (let k = 0; k < 2 && !s.dead; k++) {
         if (!room()) { log('教案', '這一小時已經寫了 ' + CAP + ' 份，先都用現寫'); break; } HR.push(now()); S.notes++; const t0 = now(), meta = s.meta = {}; Object.assign(s, { facts: [], K: [], N: [], last: {}, wrong: [] }); const B = c.base; let n = 0, chain = Promise.resolve(), sf = false, text = '';
         const feed = (t, fin) => {
-          if (s.dead || s.meta !== meta) return; const P = readPack(t, fin); if (P.hooks && !s.hk) { s.hk = 1; const H = HOOK.get(s.stamp.secs) || {}; Object.entries(P.hooks).forEach(([i, v]) => { v = cut(str(v), 80); if (+i - 1 > s.stamp.sec && bare(v).length > 8) H[+i - 1] = v; }); if (isO(s.stamp.secs)||Array.isArray(s.stamp.secs)) HOOK.set(s.stamp.secs, H); } if (B && !P.facts) P.facts = B.facts; if (P.facts && !sf) { sf = true; s.facts = facts(P.facts).slice(0, 12); s.K.push(...factVals(s.facts)); s.N.push(...factNames(s.facts), ...[].concat(...s.facts.map(f => pairsIn(f.v)))); } if (!sf && !fin) return;
+          if (s.dead || s.meta !== meta) return; const P = readPack(t, fin); if (P.hooks && !s.hk) { s.hk = 1; const H = HOOK.get(s.stamp.secs) || {}; Object.entries(P.hooks).forEach(([i, v]) => { v = cut(str(v), 80); if (+i - 1 > s.stamp.sec && bare(v).length > 8) H[+i - 1] = v; }); if (isO(s.stamp.secs)||Array.isArray(s.stamp.secs)) HOOK.set(s.stamp.secs, H); } if (B && !P.facts) P.facts = B.facts; const tm = P.terms || B && B.terms; if (tm) s.terms = words(tm); if (P.facts && !sf) { sf = true; s.facts = facts(P.facts).slice(0, 12); s.K.push(...factVals(s.facts)); s.N.push(...factNames(s.facts), ...[].concat(...s.facts.map(f => pairsIn(f.v)))); } if (!sf && !fin) return;
           while (n < P.beats.length) { const b0 = P.beats[n++], i = n, k0 = B ? B.beats[(typeof b0 === 'number' ? b0 : b0.n) - 1] : null; if (typeof b0 === 'number' && !k0) continue; const b = k0 ? Object.assign(cp(k0), isO(b0) ? cp(b0) : null) : b0; delete b.n; delete b.st; chain = chain.then(async () => { if (s.dead || s.meta !== meta) return; let r; try { r = await check(b, s); } catch (e) { r = { no: '核對出錯：' + String(e && e.message || e).slice(0, 40) }; } if (s.dead || s.meta !== meta) return; if (r.no) { S.lost++; bad.push(r.no); log('教案', '第 ' + i + ' 段不用：' + r.no); return; } S.w++; s.beats.push(r.b); if (s.beats.length === 1) log('教案', '第一段備好（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）'); }); }
         };
-        try { const u = notesMsg(c, bad), r = await race(X.call({ m: S5, system: o.system, messages: o.wrap ? o.wrap(u) : [{ role: 'user', content: u }], effort: 'low', max_tokens: 12000, timeout: 150000, task: 'mxnotes', meta, onText: (d, t) => { text = t == null ? text + (d || '') : String(t); try { if (d == null || /[}\]]/.test(d)) feed(text); } catch (e) { log('教案', '讀的時候出錯：' + String(e && e.message || e).slice(0, 40)); } } }), 151000, null); if (r === null) { stopCall(meta); throw new Error('逾時'); } text = String(r && r.text || text); } catch (e) { if (!s.dead) log('教案', '沒寫完：' + String(e && e.message || e).slice(0, 40)); }
+        try { const u = notesMsg(c, bad), sy = arr(o.system), r = await race(X.call({ m: S5, system: c.base ? sy : sy.concat({ type: 'text', text: NOTES, cache_control: { type: 'ephemeral' } }), messages: o.wrap ? o.wrap(u) : [{ role: 'user', content: u }], effort: 'low', max_tokens: 12000, timeout: 150000, task: 'mxnotes', meta, onText: (d, t) => { text = t == null ? text + (d || '') : String(t); try { if (d == null || /[}\]]/.test(d)) feed(text); } catch (e) { log('教案', '讀的時候出錯：' + String(e && e.message || e).slice(0, 40)); } } }), 151000, null); if (r === null) { stopCall(meta); throw new Error('逾時'); } text = String(r && r.text || text); } catch (e) { if (!s.dead) log('教案', '沒寫完：' + String(e && e.message || e).slice(0, 40)); }
         if (s.dead) return false; try { feed(text, true); } catch (e) { } await chain; if (s.dead) return false; if (s.beats.length) { log('教案', '「' + s.name + '」' + s.beats.length + ' 段都備好（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）'); return true; }
       } return false;
     }
@@ -528,14 +530,14 @@
     }
     /* 課前備好的一節（早就核對過、看過圖）：直接放進來，不叫 Sonnet。已經有就不動 */
     function put(st, d, name) {
-      if (!st || find(st) || !d || !arr(d.beats).length) return false; const bs = cp(d.beats), fs = facts(d.facts || []), s = { stamp: st, name: name || '', facts: fs, beats: bs, K: factVals(fs), N: factNames(fs).concat(...fs.map(f => pairsIn(f.v))), last: {}, wrong: [], board: {}, done: true, dead: false, run: null, ready: true };
+      if (!st || find(st) || !d || !arr(d.beats).length) return false; const bs = cp(d.beats), fs = facts(d.facts || []), s = { stamp: st, name: name || '', facts: fs, terms: words(d.terms), beats: bs, K: factVals(fs), N: factNames(fs).concat(...fs.map(f => pairsIn(f.v))), last: {}, wrong: [], board: {}, done: true, dead: false, run: null, ready: true };
       tailAsk(bs); bs.forEach(b => { b.st = 'todo'; const see = (id, p) => { const o = s.last[id], q = s.last[id] = merge(patchOf(o, p) ? o : {}, p), v = panelVals(q); s.K.push(...v.L); s.N.push(...v.N); }; Object.entries(b.fig || {}).forEach(e => see(...e)); (b.move || []).forEach(m => Object.entries(m || {}).forEach(e => see(...e))); }); s.K.push(...nums(JSON.stringify(bs)));
       SH.push(s); while (SH.length > 5) kill(SH.shift()); return true;
     }
     /* 存起來的樣子：之後同一節直接放回來（put） */
-    const pack = st => { const s = usable(st); return s && s.done && !s.run ? { facts: cp(s.facts), beats: s.beats.map(b => { const x = cp(b); delete x.st; return x; }) } : null; };
+    const pack = st => { const s = usable(st); return s && s.done && !s.run ? { facts: cp(s.facts), terms: arr(s.terms).slice(), beats: s.beats.map(b => { const x = cp(b); delete x.st; return x; }) } : null; };
     const want = st => !!st && !find(st) && room() && busyN() < 2 && !fail.some(f => eq(f.st, st) && now() - f.t < 60000), usable = st => { const s = st && find(st); return s && s.beats.length ? s : null; };
-    const sheet = st => { const s = usable(st); return s ? { facts: s.facts, beats: s.beats, n: s.beats.length, done: s.done, ready: !!s.ready } : null; };
+    const sheet = st => { const s = usable(st); return s ? { facts: s.facts, terms: arr(s.terms), beats: s.beats, n: s.beats.length, done: s.done, ready: !!s.ready } : null; };
     function mark(st, i, v) { const s = usable(st), b = s && s.beats[i]; if (!b || !/^(todo|said|skip)$/.test(v)) return () => { }; const old = b.st; b.st = v; let on = true; return () => { if (on && b.st === v) b.st = old; on = false; }; }
     function drop(why, st) { const L = SH.filter(s => !st || eq(s.stamp, st)); L.forEach(kill); SH = SH.filter(s => !L.includes(s)); fail = st ? fail.filter(f => !eq(f.st, st)) : []; if (L.length) log('教案', '作廢 ' + L.length + ' 份：' + (why || '')); }
     const factsOf = st => { const s = usable(st); if (!s) return ''; const L = s.beats.filter(b => b.st === 'todo').map(b => '「' + b.goal + '」'); return '\n\n【這一節的教案】（你備好的，後面還會照它教：數字、符號、叫法和這裡一致；他要換數字就照他的）' + (s.facts.length ? '\n' + factTxt(s.facts) : '') + (L.length ? '\n之後才要教的，這次不要先講掉：' + L.join('、') : ''); };

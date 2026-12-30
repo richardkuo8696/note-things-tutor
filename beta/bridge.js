@@ -926,7 +926,10 @@ class TriLive extends EventTarget {
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }
       catch (e) { Log.add('科目', '自動歸類失敗：' + (e.message || e)); } finally { this.topicBusy = false; } })(); }
-  ktUpdate() { if (!window.__vlab || LS.get('vlab_kt', '1') === '0' || this.ktBusy) return; this.ktBusy = true;
+  ktUpdate() { if (!window.__vlab || LS.get('vlab_kt', '1') === '0' || this.ktBusy) return;
+    /* 混合版：教案裡已經列好這一節的名詞，不用每回合再叫一次模型 */
+    if (MIX2()) { const t = window.__mixTerms ? window.__mixTerms() : []; if (t.length) { if (KT.set(t)) { Log.add('聽寫', '關鍵詞用教案的：' + t.slice(0, 10).join('、')); this.ktApply(0); } return; } }
+    this.ktBusy = true;
     const txt = G.hist.slice(-10).map(m => (m.role === 'user' ? '學生：' : '老師：') + (typeof m.content === 'string' ? m.content : (m.content || []).filter(c => c.type === 'text').map(c => c.text).join(' '))).join('\n').slice(-2500);
     (async () => { try { const r = await claude({ model: HAIKU, max_tokens: 400, system: [{ type: 'text', text: '你幫語音辨識準備「關鍵詞提示」。看家教課的最近對話，列出學生接下來說話時可能會講到、而且容易被聽錯的專有名詞、術語、篇名、人名、公式或符號的念法（中文為主，可含英文縮寫），最多 30 個，每個 2 到 12 字。對話裡學生的話是語音辨識的文字，有同音錯字的名稱要列正確的寫法。只列這段對話真的講到、或這個主題接下來會用到的詞，不要列跟這堂課無關的詞。只輸出 JSON 字串陣列，不要其他文字。' }], messages: [{ role: 'user', content: txt || '（剛開始）' }] });
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); const m = raw.match(/\[[\s\S]*\]/); const arr = m ? JSON.parse(m[0]) : [];
