@@ -15,6 +15,14 @@ is('少一個 ]', T.read('{"a":{"key":["x","y"},"b":2}'), { a: { key: ['x', 'y']
 is('尾逗號、欄位中間少逗號', T.read('{"a":[1,2,],"b":"x" "c":3,}'), { a: [1, 2], b: 'x', c: 3 });
 { let e; try { T.read('{"do":"next","say":"好，那'); } catch (x) { e = x; } ok('沒寫完要丟', !!e); try { e = 0; T.read('沒有 JSON'); } catch (x) { e = x; } ok('沒有 JSON 要丟', !!e); }
 
+/* ── 會動的圖 live：給 AI 的只有說明，改舊教案時不會把說明存成圖 ── */
+{ const G = { kind: 'live', cap: '火箭', x: [0, 3], y: [0, 45], xlabel: '秒', ylabel: '公尺', v: { a: 1, k: 1 }, curves: [{ f: '5*x^2', label: '高度' }], pts: [{ at: ['a', '5*a^2'], label: '{a|1} 秒', op: 'k-1' }], icons: [{ at: ['a', '5*a^2'], name: '火箭' }], read: [{ t: '速度', v: '10*a', d: 1, unit: 'm/s', dial: [0, 25], ask: '3.7-k' }] }, B = { facts: [], beats: [{ goal: '甲', core: ['一', '二'], fig: { g: G, t: { kind: 'table', rows: [[1]] } }, move: [null, { g: { v: { a: 2, k: 4 }, sec: 3 } }] }, { goal: '乙', core: ['三'], fig: { g: { v: { a: 3, k: 4 } } } }] };
+  const t = T.baseTxt(B), J0 = J(B); ok('改舊教案：式子不送', !/5\*|3\.7-k|"v"/.test(t) && /火箭/.test(t) && /高度/.test(t) && /"rows"/.test(t), t); is('改舊教案：原本那份沒被動到', J(B), J0);
+  const back = JSON.parse(t).beats, k0 = B.beats[0], u = T.unbrief(Object.assign({}, k0, { core: ['改', '二'], fig: back[0].fig, move: back[0].move }), k0); is('抄回說明：圖換回原本的', u.fig, k0.fig); is('抄回說明：move 換回原本的', u.move, k0.move); is('只改 core', u.core, ['改', '二']);
+  const n = T.unbrief({ fig: { g: { kind: 'plot', curves: [] } }, move: [{ g: { x: [0, 1] } }] }, k0); is('真的換圖就用新的', [n.fig.g.kind, n.move[0].g.x], ['plot', [0, 1]]);
+  const s = T.sheetTxt({ stamp: { sec: 0 }, name: '速度', facts: [], beats: B.beats.map(b => Object.assign({ calc: [], key: [] }, b)) }); ok('教案說明：沒有式子', !/5\*|3\.7|v=|sec/.test(s) && /g 自己動/.test(s) && /同一張接著動/.test(s) && /「高度」/.test(s), s);
+  const b = T.boardTxt({ g: G }); ok('畫面說明：看得懂畫了什麼', /火箭/.test(b) && /橫軸 秒/.test(b) && !/5\*/.test(b), b); ok('畫面說明：還沒出現的不說、還是問號的不洩漏', !/「1 秒」/.test(b) && /速度 ？/.test(b), b); const b2 = T.boardTxt({ g: Object.assign({}, G, { v: { a: 2, k: 4 } }) }); ok('畫面說明：讀數是現在的值', /「2 秒」/.test(b2) && /速度 20 m\/s/.test(b2), b2); }
+
 /* ── 2 算式 ── */
 const ev = (s, o) => { try { return +T.calcEval(s, o).v.toPrecision(6); } catch (e) { return 'ERR'; } };
 is('過衝 R=10', ev('10*(1+exp(-pi*0.05/sqrt(1-0.05^2)))'), 18.5447); is('過衝 R=100', ev('10*(1+exp(-π*0.5/√(1-0.5²)))'), 11.6303); is('共振', ev('1/(2*pi*sqrt(10e-3*1e-6))'), 1591.55);

@@ -80,7 +80,7 @@
   const deep = (v, f) => typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map(x => deep(x, f)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x, f)])) : v;
   const RAW = new Set(['svg', 'kin', 'code']);                                                    // 自己有語法：不動（svg 畫完再補）
   const KEEP = /^(id|kind|style|color|icon|type|smiles|key|lang|src_code)$/, EXPR = /^(f|fn|fx|fy|fz|g|expr|cond|eq|dy|dx|func|function|eqs)$/;
-  const TEXK = { tex: /^(src|tex|expr|eqs?|t|rows|lines|steps|items|label)$/, formula: /^(t|tex|src|eq|latex)$/, derive: /^(l|r|t|op|steps|lines|items)$/, matrix: /^(rows|m|name|note_tex|with|rhs)$/ };
+  const TEXK = { tex: /^(src|tex|expr|eqs?|t|rows|lines|steps|items|label)$/, formula: /^(t|tex|src|eq|latex|result|formula|equation|expr|math)$/, derive: /^(l|r|t|op|steps|lines|items)$/, matrix: /^(rows|m|name|note_tex|with|rhs)$/ };
   /* 別名也要列：寫成 equation 時以前被當一般文字轉換，式子變成方框亂碼 */
   TEXK.equation = TEXK.latex = TEXK.math = TEXK.eq = /^(src|tex|latex|math|expr|eqs?|t|rows|lines|steps|items|label)$/; TEXK.calc = TEXK.derivation = TEXK.steps_math = TEXK.derive; TEXK.determinant = TEXK.matrix;
   const RICH = new Set(['table', 'text', 'formula', 'derive']);
