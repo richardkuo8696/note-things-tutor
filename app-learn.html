@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1230.0241）
+/* Note Things Beta：三段式語音轉接層（build 1230.0324）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1282,7 +1282,10 @@ class TriLive extends EventTarget {
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }
       catch (e) { Log.add('科目', '自動歸類失敗：' + (e.message || e)); } finally { this.topicBusy = false; } })(); }
-  ktUpdate() { if (!window.__vlab || LS.get('vlab_kt', '1') === '0' || this.ktBusy) return; this.ktBusy = true;
+  ktUpdate() { if (!window.__vlab || LS.get('vlab_kt', '1') === '0' || this.ktBusy) return;
+    /* 混合版：教案裡已經列好這一節的名詞，不用每回合再叫一次模型 */
+    if (MIX2()) { const t = window.__mixTerms ? window.__mixTerms() : []; if (t.length) { if (KT.set(t)) { Log.add('聽寫', '關鍵詞用教案的：' + t.slice(0, 10).join('、')); this.ktApply(0); } return; } }
+    this.ktBusy = true;
     const txt = G.hist.slice(-10).map(m => (m.role === 'user' ? '學生：' : '老師：') + (typeof m.content === 'string' ? m.content : (m.content || []).filter(c => c.type === 'text').map(c => c.text).join(' '))).join('\n').slice(-2500);
     (async () => { try { const r = await claude({ model: HAIKU, max_tokens: 400, system: [{ type: 'text', text: '你幫語音辨識準備「關鍵詞提示」。看家教課的最近對話，列出學生接下來說話時可能會講到、而且容易被聽錯的專有名詞、術語、篇名、人名、公式或符號的念法（中文為主，可含英文縮寫），最多 30 個，每個 2 到 12 字。對話裡學生的話是語音辨識的文字，有同音錯字的名稱要列正確的寫法。只列這段對話真的講到、或這個主題接下來會用到的詞，不要列跟這堂課無關的詞。只輸出 JSON 字串陣列，不要其他文字。' }], messages: [{ role: 'user', content: txt || '（剛開始）' }] });
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); const m = raw.match(/\[[\s\S]*\]/); const arr = m ? JSON.parse(m[0]) : [];
@@ -4006,7 +4009,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn6.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn7.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn8.630921fb4e.js"></script>
+<script charset="utf-8" src="mixa/v/learn8.b8ddbb9eb3.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
