@@ -1646,7 +1646,7 @@
     else { const T = SB.tweens; SB.tweens = []; T.forEach(tw => { try { tw.fn(1); } catch (e) { } }); SB.tweens = []; }
     SB.frames = FR;
     let t = 0; SB.frames.forEach(F => { F._start = t; F.dur = Math.max(3.2, F.say.replace(/\s/g, '').length / 4.6 + 1.2); t += F.dur; F._end = t; });
-    SB.total = t; SB._t0 = SB.time; if (!kept) { SB.fi = -1; SB.time = 0; } SB.done = false; SB.kept = kept;
+    SB.total = t; SB._t0 = SB.time; if (!kept) { SB.fi = -1; SB.time = 0; SB.run = (SB.run || 0) + 1; } SB.done = false; SB.kept = kept;
     /* 跟著語音換格（MIX A）：spec.cue＝不自己計時，第 k 格在外層說「念到第 k 格了」（SB.cue）那一刻才出現 */
     SB.cueOn = !!spec.cue; if (SB.cueOn) cueTimes();
   };

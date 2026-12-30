@@ -38,6 +38,8 @@ if(q.life){const same=L.filter(a=>a[1]&&a[1]===q.life);if(same.length)L=same;}re
 const load=id=>{if(!C.has(id)){const p=Promise.resolve(o.get(id));C.set(id,p);p.catch(()=>C.delete(id));if(C.size>12)C.delete(C.keys().next().value);}return C.get(id);};
 /* 出一題：沒出過的題型先抽，都出過就換數字；miss＝他剛剛的誤會，有對應的題就先出那種。asked 放出過的題目（整句） */
 function ask1(u,g,q){const A=q.asked||[],e=g?g.beats[g.beats.length-1]:{},P=(e.ask?[{ask:e.ask,qt:e.qt,pt:e.pt,key:e.key,trap:e.trap,miss:e.miss,own:1}]:[]).concat(u.quiz||[]);if(!P.length)return null;
+/* 上課那題先用這個角度自己的題目（題庫是各角度共用的，會考到這個角度沒教的情況，例如負的倍數）；出過了才從題庫換 */
+if(P[0].own&&!q.miss&&!combos(P[0]).some(v=>A.includes(fill(P[0],v).ask))){const F=combos(P[0]).map(v=>fill(P[0],v));if(F.length)return any(F);}
 const used=p=>{const R=new RegExp('^'+p.ask.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\\{\w+\\\}/g,'.+?')+'$');return A.filter(x=>R.test(x)).length;};
 let L=P.map(p=>{const F=combos(p).map(v=>fill(p,v));return {p,F,N:F.filter(x=>!A.includes(x.ask)),n:used(p)};});const M=q.miss?L.filter(x=>x.p.miss===q.miss&&x.N.length):[],nw=M.length?M:L.filter(x=>x.N.length);if(nw.length)L=nw;const mn=Math.min(...L.map(x=>x.n)),x=any(L.filter(x=>x.n===mn));return any(x.N.length?x.N:x.F);}
 async function lesson(id,q){q=q||{};const a=pick(id,q);if(!a)return null;const u=await load(id),g=u.angles.find(x=>x.id===a),beats=JSON.parse(JSON.stringify(g.beats)),e=beats[beats.length-1];
