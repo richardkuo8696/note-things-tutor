@@ -18,3 +18,5 @@ body.lnS #nav{opacity:0!important;pointer-events:none!important}
 html.gd #cover,html.gd .fr{background-color:var(--gdBc);background-image:var(--gdBi)}
 /* 直拿放不下一排時（notes-ui.js 的 oneRow 決定）：看筆記時兩個分頁只留圖示，工具列就能和它同一排 */
 @media(min-width:560px){html.nvC body:not(.L) #nav #seg button{width:44px!important;font-size:0!important;gap:0!important}}
+/* 看筆記時，這一條由筆記頁的玻璃畫在底下（app/edge-veil.js），自己的底讓開 */
+html.lqN:not(#_#_#_#_#_#_#_#_) body.N #nav{background:none!important;box-shadow:none!important;border-color:transparent!important}

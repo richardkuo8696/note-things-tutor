@@ -72,23 +72,810 @@
       "所以手感覺到的，根本不是椅子的溫度，那是什麼？"
      ],
      "fig": {
-      "c": {
-       "kind": "svg",
-       "src": "<rect x='110' y='170' width='120' height='14' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='110' y='184' width='12' height='90' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='218' y='184' width='12' height='90' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='218' y='70' width='12' height='104' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='160' y='80' width='60' height='12' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='160' y='110' width='60' height='12' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='390' y='170' width='120' height='14' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='390' y='184' width='12' height='90' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='498' y='184' width='12' height='90' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='498' y='70' width='12' height='104' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='440' y='80' width='60' height='12' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='440' y='110' width='60' height='12' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><text x='170' y='310' font-size='22' text-anchor='middle' fill='#333' stroke='none'>鐵椅</text><text x='450' y='310' font-size='22' text-anchor='middle' fill='#333' stroke='none'>木椅</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        12.4
+       ],
+       "y": [
+        0,
+        6.4
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           4.9,
+           0.9
+          ],
+          [
+           5.3,
+           0.9
+          ],
+          [
+           5.3,
+           5
+          ],
+          [
+           4.9,
+           5
+          ]
+         ],
+         "color": "橘",
+         "op": "min(1-abs(S-3)*2,g*2-1)"
+        },
+        {
+         "pts": [
+          [
+           11.2,
+           0.9
+          ],
+          [
+           11.6,
+           0.9
+          ],
+          [
+           11.6,
+           5
+          ],
+          [
+           11.2,
+           5
+          ]
+         ],
+         "color": "橘",
+         "op": "min(1-abs(S-3)*2,g*2-1)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "2.8+.15*floor(t)",
+         "y": "3.3-1.2*((c+.37*floor(t))%1)/(t%1<.9)",
+         "t": [
+          0,
+          5
+         ],
+         "color": "橘",
+         "w": 15,
+         "op": "min(c*3,1-S*2)"
+        },
+        {
+         "x": "9.5+.15*floor(t)",
+         "y": "3.3-1.2*((d+.37*floor(t))%1)/(t%1<.9)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "橘",
+         "w": 15,
+         "op": "min(d*3,1-S*2)"
+        },
+        {
+         "x": "1.2+.8*(floor(t)%8)+(B+(A-B)/(1+(2.718)^((floor(t)%8-3.5)/(.15+G))))*sin(u*(1+.07*(floor(t)%5))+floor(t)*2)",
+         "y": "1.7+.85*floor(floor(t)/8)+(B+(A-B)/(1+(2.718)^((floor(t)%8-3.5)/(.15+G))))*cos(u*(1.1-.05*(floor(t)%3))+floor(t)*1.7)/(max(-1<floor(t)%8,0)*(floor(t)%8<3.5)*(t%1<.9))",
+         "t": [
+          0,
+          32
+         ],
+         "color": "紅",
+         "w": 26,
+         "op": "min(S*2-1,5-S*2)"
+        },
+        {
+         "x": "1.2+.8*(floor(t)%8)+(B+(A-B)/(1+(2.718)^((floor(t)%8-3.5)/(.15+G))))*sin(u*(1+.07*(floor(t)%5))+floor(t)*2)",
+         "y": "1.7+.85*floor(floor(t)/8)+(B+(A-B)/(1+(2.718)^((floor(t)%8-3.5)/(.15+G))))*cos(u*(1.1-.05*(floor(t)%3))+floor(t)*1.7)/(max(3.5<floor(t)%8,0)*(floor(t)%8<9)*(t%1<.9))",
+         "t": [
+          0,
+          32
+         ],
+         "color": "藍",
+         "w": 26,
+         "op": "min(S*2-1,5-S*2)"
+        },
+        {
+         "x": "1.4+3.2*((floor(t)*.271+.05*sin(u*1.3+floor(t)))%1)",
+         "y": "1.2+3.6*((floor(t)*.618)%1)+.35*sin(u*1.7+floor(t)*2)/(t%1<.85)",
+         "t": [
+          0,
+          5
+         ],
+         "color": "紅",
+         "w": 22,
+         "op": "min(1-abs(S-3)*2,g*2-1)"
+        },
+        {
+         "x": "7.7+3.2*((floor(t)*.271+.05*sin(u*1.3+floor(t)))%1)",
+         "y": "1.2+3.6*((floor(t)*.618)%1)+.35*sin(u*1.7+floor(t)*2)/(t%1<.85)",
+         "t": [
+          0,
+          30
+         ],
+         "color": "紅",
+         "w": 22,
+         "op": "min(1-abs(S-3)*2,g*2-1)"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          2.1,
+          0.7
+         ],
+         "to": [
+          2.1,
+          4.2
+         ],
+         "color": "#7b8794",
+         "w": 12,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          3.9,
+          0.7
+         ],
+         "to": [
+          3.9,
+          2
+         ],
+         "color": "#7b8794",
+         "w": 12,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          2.1,
+          2
+         ],
+         "to": [
+          3.9,
+          2
+         ],
+         "color": "#7b8794",
+         "w": 14,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          "3.1-min(1,c/6)*.95",
+          2
+         ],
+         "to": [
+          "3.1+min(1,c/6)*.75",
+          2
+         ],
+         "color": "橘",
+         "w": 14,
+         "op": "min(c*2,1-S*2)"
+        },
+        {
+         "from": [
+          1.2,
+          0.8
+         ],
+         "to": [
+          1.2,
+          3.4000000000000004
+         ],
+         "color": "#dddde6",
+         "w": 20,
+         "op": "min(m,1-S*2)"
+        },
+        {
+         "from": [
+          1.2,
+          0.8
+         ],
+         "to": [
+          1.2,
+          "0.8+.06*25"
+         ],
+         "color": "紅",
+         "w": 12,
+         "op": "min(m,1-S*2)"
+        },
+        {
+         "from": [
+          4.8,
+          2.6
+         ],
+         "to": [
+          4.8,
+          5.2
+         ],
+         "color": "#dddde6",
+         "w": 20,
+         "op": "min(m-1,1-S*2)"
+        },
+        {
+         "from": [
+          4.8,
+          2.6
+         ],
+         "to": [
+          4.8,
+          "2.6+.06*(26+7*2.718^(-c/5))"
+         ],
+         "color": "紅",
+         "w": 12,
+         "op": "min(m-1,1-S*2)"
+        },
+        {
+         "from": [
+          8.5,
+          0.7
+         ],
+         "to": [
+          8.5,
+          4.2
+         ],
+         "color": "#b9834a",
+         "w": 12,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          10.3,
+          0.7
+         ],
+         "to": [
+          10.3,
+          2
+         ],
+         "color": "#b9834a",
+         "w": 12,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          8.5,
+          2
+         ],
+         "to": [
+          10.3,
+          2
+         ],
+         "color": "#b9834a",
+         "w": 14,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          7.6000000000000005,
+          0.8
+         ],
+         "to": [
+          7.6000000000000005,
+          3.4000000000000004
+         ],
+         "color": "#dddde6",
+         "w": 20,
+         "op": "min(m,1-S*2)"
+        },
+        {
+         "from": [
+          7.6000000000000005,
+          0.8
+         ],
+         "to": [
+          7.6000000000000005,
+          "0.8+.06*25"
+         ],
+         "color": "紅",
+         "w": 12,
+         "op": "min(m,1-S*2)"
+        },
+        {
+         "from": [
+          11.200000000000001,
+          2.6
+         ],
+         "to": [
+          11.200000000000001,
+          5.2
+         ],
+         "color": "#dddde6",
+         "w": 20,
+         "op": "min(m-1,1-S*2)"
+        },
+        {
+         "from": [
+          11.200000000000001,
+          2.6
+         ],
+         "to": [
+          11.200000000000001,
+          "2.6+.06*(33-.5*d)"
+         ],
+         "color": "紅",
+         "w": 12,
+         "op": "min(m-1,1-S*2)"
+        },
+        {
+         "from": [
+          4.4,
+          1.1
+         ],
+         "to": [
+          4.4,
+          4.9
+         ],
+         "color": "灰",
+         "w": 3,
+         "dash": true,
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "from": [
+          10,
+          0.8
+         ],
+         "to": [
+          10,
+          5.8
+         ],
+         "color": "#dddde6",
+         "w": 30,
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "from": [
+          10,
+          0.8
+         ],
+         "to": [
+          10,
+          "(.8+24.6*A)"
+         ],
+         "color": "紅",
+         "w": 18,
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "from": [
+          9.6,
+          0.8
+         ],
+         "to": [
+          10.4,
+          0.8
+         ],
+         "color": "黑",
+         "w": 4,
+         "op": "min(1-abs(S-2)*2,d-2)"
+        },
+        {
+         "from": [
+          9.6,
+          5.3
+         ],
+         "to": [
+          10.4,
+          5.3
+         ],
+         "color": "黑",
+         "w": 3,
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "from": [
+          4.6,
+          3
+         ],
+         "to": [
+          "4.6+.9*(g-1)",
+          3
+         ],
+         "color": "紅",
+         "w": 12,
+         "arrow": true,
+         "op": "min(1-abs(S-3)*2,g*2-2)"
+        },
+        {
+         "from": [
+          11,
+          1.4
+         ],
+         "to": [
+          "11+.9*(g-1)",
+          1.4
+         ],
+         "color": "紅",
+         "w": 12,
+         "arrow": true,
+         "op": "min(1-abs(S-3)*2,g*2-2)"
+        },
+        {
+         "from": [
+          11,
+          2.5
+         ],
+         "to": [
+          "11+.9*(g-1)",
+          2.5
+         ],
+         "color": "紅",
+         "w": 12,
+         "arrow": true,
+         "op": "min(1-abs(S-3)*2,g*2-2)"
+        },
+        {
+         "from": [
+          11,
+          3.6
+         ],
+         "to": [
+          "11+.9*(g-1)",
+          3.6
+         ],
+         "color": "紅",
+         "w": 12,
+         "arrow": true,
+         "op": "min(1-abs(S-3)*2,g*2-2)"
+        },
+        {
+         "from": [
+          11,
+          4.7
+         ],
+         "to": [
+          "11+.9*(g-1)",
+          4.7
+         ],
+         "color": "紅",
+         "w": 12,
+         "arrow": true,
+         "op": "min(1-abs(S-3)*2,g*2-2)"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          3.1,
+          "3.2+2*(1-h)"
+         ],
+         "name": "手",
+         "size": 100,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          9.5,
+          "3.2+2*(1-h)"
+         ],
+         "name": "手",
+         "size": 100,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          2.6,
+          3
+         ],
+         "name": "烤箱",
+         "size": 150,
+         "op": "min(1-abs(S-3)*2,1-g*3)"
+        },
+        {
+         "at": [
+          "6-1.4*h",
+          2.8
+         ],
+         "name": "人",
+         "size": 130,
+         "op": "min(1-abs(S-3)*2,1-g*3)"
+        },
+        {
+         "at": [
+          8.6,
+          3
+         ],
+         "name": "水壺",
+         "size": 150,
+         "op": "min(1-abs(S-3)*2,1-g*3)"
+        },
+        {
+         "at": [
+          "11.6-1.4*h",
+          2.9
+         ],
+         "name": "手",
+         "size": 100,
+         "op": "min(1-abs(S-3)*2,1-g*3)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          3,
+          0.35
+         ],
+         "t": "鐵椅",
+         "color": "黑",
+         "size": 24,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          1.2,
+          3.75
+         ],
+         "t": "25°",
+         "color": "紅",
+         "size": 24,
+         "op": "min(m*2-1,max(m-1,1-Q*2),1-S*2)"
+        },
+        {
+         "at": [
+          1.2,
+          3.75
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 34,
+         "op": "min(Q,m,2-m,1-S*2)"
+        },
+        {
+         "at": [
+          4.8,
+          5.5
+         ],
+         "t": "{26+7*2.718^(-c/5)|0}°",
+         "color": "紅",
+         "size": 24,
+         "op": "min(m-1,1-S*2)"
+        },
+        {
+         "at": [
+          9.4,
+          0.35
+         ],
+         "t": "木椅",
+         "color": "黑",
+         "size": 24,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          7.6000000000000005,
+          3.75
+         ],
+         "t": "25°",
+         "color": "紅",
+         "size": 24,
+         "op": "min(m*2-1,max(m-1,1-Q*2),1-S*2)"
+        },
+        {
+         "at": [
+          7.6000000000000005,
+          3.75
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 34,
+         "op": "min(Q,m,2-m,1-S*2)"
+        },
+        {
+         "at": [
+          11.200000000000001,
+          5.5
+         ],
+         "t": "{33-.5*d|0}°",
+         "color": "紅",
+         "size": 24,
+         "op": "min(m-1,1-S*2)"
+        },
+        {
+         "at": [
+          3,
+          4.35
+         ],
+         "t": "冰！",
+         "color": "藍",
+         "size": 30,
+         "op": "min(h*2-1,1-m,1-S*2)"
+        },
+        {
+         "at": [
+          6.2,
+          3.1
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 60,
+         "op": "min(Q,m-1,1-S*2)"
+        },
+        {
+         "at": [
+          6.2,
+          0.3
+         ],
+         "t": "熱：跑過去的能量",
+         "color": "橘",
+         "size": 22,
+         "op": "min(c-9,1-S*2)"
+        },
+        {
+         "at": [
+          2.4,
+          5.4
+         ],
+         "t": "手，33°",
+         "color": "紅",
+         "size": 26,
+         "op": "min(1-abs(S-1)*2,1-G)"
+        },
+        {
+         "at": [
+          5.9,
+          5.4
+         ],
+         "t": "椅子，25°",
+         "color": "藍",
+         "size": 26,
+         "op": "min(1-abs(S-1)*2,1-G)"
+        },
+        {
+         "at": [
+          4.2,
+          5.4
+         ],
+         "t": "一樣快＝熱平衡",
+         "color": "黑",
+         "size": 26,
+         "op": "min(1-abs(S-1)*2,G-1.5)"
+        },
+        {
+         "at": [
+          9.4,
+          "(.8+24.6*A)"
+         ],
+         "t": "{1490*A-273|0}°C",
+         "color": "紅",
+         "size": 26,
+         "anchor": "end",
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "at": [
+          10.6,
+          "(.8+24.6*A)"
+         ],
+         "t": "{1490*A|0} K",
+         "color": "藍",
+         "size": 26,
+         "anchor": "start",
+         "op": "min(1-abs(S-2)*2,d*2-5)"
+        },
+        {
+         "at": [
+          10,
+          0.3
+         ],
+         "t": "最低點",
+         "color": "黑",
+         "size": 22,
+         "op": "min(1-abs(S-2)*2,d-2)"
+        },
+        {
+         "at": [
+          3.2,
+          5.6
+         ],
+         "t": "空氣 80°",
+         "color": "紅",
+         "size": 28,
+         "op": "1-abs(S-3)*2"
+        },
+        {
+         "at": [
+          9.4,
+          5.6
+         ],
+         "t": "水 80°",
+         "color": "紅",
+         "size": 28,
+         "op": "1-abs(S-3)*2"
+        },
+        {
+         "at": [
+          5.1,
+          0.45
+         ],
+         "t": "皮膚",
+         "color": "橘",
+         "size": 22,
+         "op": "min(1-abs(S-3)*2,g*2-1)"
+        },
+        {
+         "at": [
+          11.4,
+          0.45
+         ],
+         "t": "皮膚",
+         "color": "橘",
+         "size": 22,
+         "op": "min(1-abs(S-3)*2,g*2-1)"
+        }
+       ],
+       "v": {
+        "S": 0,
+        "h": 1,
+        "m": 0,
+        "Q": 0,
+        "c": 0,
+        "d": 0,
+        "A": 0.3,
+        "B": 0.08,
+        "G": 0,
+        "u": 0,
+        "g": 0
+       },
+       "start": {
+        "h": 0
+       },
+       "sec": 2.5
       }
      },
      "move": [
       null,
-      null,
       {
-       "c": {
-        "kind": "svg",
-        "src": "<rect x='110' y='170' width='120' height='14' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='110' y='184' width='12' height='90' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='218' y='184' width='12' height='90' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='218' y='70' width='12' height='104' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='160' y='80' width='60' height='12' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='160' y='110' width='60' height='12' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='390' y='170' width='120' height='14' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='390' y='184' width='12' height='90' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='498' y='184' width='12' height='90' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='498' y='70' width='12' height='104' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='440' y='80' width='60' height='12' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='440' y='110' width='60' height='12' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><text x='170' y='310' font-size='22' text-anchor='middle' fill='#333' stroke='none'>鐵椅</text><text x='450' y='310' font-size='22' text-anchor='middle' fill='#333' stroke='none'>木椅</text><text x='170' y='50' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>25 度</text><text x='450' y='50' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>25 度</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "S": 0,
+         "h": 0,
+         "m": 1,
+         "Q": 1,
+         "c": 0,
+         "d": 0,
+         "A": 0.3,
+         "B": 0.08,
+         "G": 0,
+         "u": 0,
+         "g": 0
+        },
+        "sec": 2.5
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "h": 0,
+         "m": 1,
+         "Q": 0,
+         "c": 0,
+         "d": 0,
+         "A": 0.3,
+         "B": 0.08,
+         "G": 0,
+         "u": 0,
+         "g": 0
+        },
+        "sec": 2
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "h": 1,
+         "m": 2,
+         "Q": 1,
+         "c": 0,
+         "d": 0,
+         "A": 0.3,
+         "B": 0.08,
+         "G": 0,
+         "u": 0,
+         "g": 0
+        },
+        "sec": 2.5
+       }
+      }
      ]
     },
     {
@@ -100,17 +887,79 @@
       "因為溫度不同而跑過去的能量，叫做熱，椅子身上有的是溫度。"
      ],
      "fig": {
-      "c": {
-       "kind": "svg",
-       "src": "<rect x='110' y='170' width='120' height='14' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='110' y='184' width='12' height='90' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='218' y='184' width='12' height='90' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='218' y='70' width='12' height='104' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='160' y='80' width='60' height='12' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='160' y='110' width='60' height='12' rx='0' fill='#8b97a6' stroke='none' stroke-width='2'/><rect x='390' y='170' width='120' height='14' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='390' y='184' width='12' height='90' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='498' y='184' width='12' height='90' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='498' y='70' width='12' height='104' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='440' y='80' width='60' height='12' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><rect x='440' y='110' width='60' height='12' rx='0' fill='#b9834a' stroke='none' stroke-width='2'/><text x='170' y='310' font-size='22' text-anchor='middle' fill='#333' stroke='none'>鐵椅</text><text x='450' y='310' font-size='22' text-anchor='middle' fill='#333' stroke='none'>木椅</text><text x='170' y='50' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>25 度</text><text x='450' y='50' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>25 度</text><path d='M123,70 L147,70 L147,135 L159,135 L135,166 L111,135 L123,135 Z' fill='#d9822b' stroke='none'/><path d='M412,70 L418,70 L418,135 L421,135 L415,166 L409,135 L412,135 Z' fill='#d9822b' stroke='none'/><text x='85' y='110' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>熱</text><text x='385' y='110' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>熱</text>",
-       "cap": "箭頭越粗，熱跑得越快"
+      "g": {
+       "v": {
+        "S": 0,
+        "h": 1,
+        "m": 2,
+        "Q": 0,
+        "c": 1,
+        "d": 0.3,
+        "A": 0.3,
+        "B": 0.08,
+        "G": 0,
+        "u": 0,
+        "g": 0
+       },
+       "sec": 2.5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "h": 1,
+         "m": 2,
+         "Q": 0,
+         "c": 6,
+         "d": 0.5,
+         "A": 0.3,
+         "B": 0.08,
+         "G": 0,
+         "u": 0,
+         "g": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "h": 1,
+         "m": 2,
+         "Q": 0,
+         "c": 9,
+         "d": 1.5,
+         "A": 0.3,
+         "B": 0.08,
+         "G": 0,
+         "u": 0,
+         "g": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "h": 1,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 2,
+         "A": 0.3,
+         "B": 0.08,
+         "G": 0,
+         "u": 0,
+         "g": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -123,19 +972,78 @@
      ],
      "fig": {
       "g": {
-       "kind": "gas",
-       "temps": [
-        300,
-        600
-       ],
-       "cap": "用氣體分子來看，左邊冷、右邊熱"
+       "v": {
+        "S": 1,
+        "h": 0,
+        "m": 2,
+        "Q": 0,
+        "c": 13,
+        "d": 2,
+        "A": 0.3,
+        "B": 0.08,
+        "G": 0,
+        "u": 8,
+        "g": 0
+       },
+       "sec": 3.5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "h": 0,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 2,
+         "A": 0.36,
+         "B": 0.05,
+         "G": 0,
+         "u": 30,
+         "g": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "h": 0,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 2,
+         "A": 0.3,
+         "B": 0.1,
+         "G": 1,
+         "u": 52,
+         "g": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "h": 0,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 2,
+         "A": 0.2,
+         "B": 0.2,
+         "G": 9,
+         "u": 74,
+         "g": 0
+        },
+        "sec": 5
+       }
+      }
      ]
     },
     {
@@ -147,56 +1055,77 @@
       "攝氏加二百七十三就好，二十五度的房間，是二百九十八 K。"
      ],
      "fig": {
-      "n": {
-       "kind": "numline",
-       "from": -300,
-       "to": 120,
-       "marks": [
-        {
-         "x": 0,
-         "label": "冰點"
-        },
-        {
-         "x": 100,
-         "label": "沸點"
-        }
-       ],
-       "cap": "攝氏幾度"
+      "g": {
+       "v": {
+        "S": 2,
+        "h": 0,
+        "m": 2,
+        "Q": 0,
+        "c": 13,
+        "d": 2,
+        "A": 0.1,
+        "B": 0.1,
+        "G": 9,
+        "u": 86,
+        "g": 0
+       },
+       "sec": 4.5
       }
      },
      "move": [
       null,
       {
-       "n": {
-        "marks": [
-         {
-          "x": -273,
-          "label": "最低"
-         },
-         {
-          "x": 0,
-          "label": "冰點"
-         },
-         {
-          "x": 100,
-          "label": "沸點"
-         }
-        ]
+       "g": {
+        "v": {
+         "S": 2,
+         "h": 0,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 2,
+         "A": 0,
+         "B": 0,
+         "G": 9,
+         "u": 90,
+         "g": 0
+        },
+        "sec": 4
        }
       },
-      null,
       {
-       "n": {
-        "marks": [
-         {
-          "x": -273,
-          "label": "0 K"
-         },
-         {
-          "x": 25,
-          "label": "298 K"
-         }
-        ]
+       "g": {
+        "v": {
+         "S": 2,
+         "h": 0,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 3,
+         "A": 0,
+         "B": 0,
+         "G": 9,
+         "u": 90,
+         "g": 0
+        },
+        "sec": 2
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 2,
+         "h": 0,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 3,
+         "A": 0.2,
+         "B": 0.2,
+         "G": 9,
+         "u": 110,
+         "g": 0
+        },
+        "sec": 5
        }
       }
      ],
@@ -216,17 +1145,79 @@
       "所以會不會燙傷，要看傳了多少熱過來，不能只看溫度。"
      ],
      "fig": {
-      "b": {
-       "kind": "svg",
-       "src": "<rect x='50' y='60' width='240' height='190' rx='0' fill='#fbe6cf' stroke='#d9822b' stroke-width='3'/><circle cx='75.0' cy='85.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='158.0' cy='142.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='241.0' cy='199.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='124.0' cy='111.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='207.0' cy='168.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='90.0' cy='225.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='173.0' cy='137.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='256.0' cy='194.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><circle cx='139.0' cy='106.0' r='6' fill='#d9822b' stroke='none' stroke-width='2'/><text x='170' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>80 度的空氣</text><rect x='370' y='60' width='240' height='190' rx='0' fill='#d7e8f7' stroke='#2f6fd6' stroke-width='3'/><circle cx='385.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='406.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='427.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='448.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='469.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='490.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='511.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='532.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='553.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='574.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='595.0' cy='76.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='385.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='406.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='427.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='448.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='469.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='490.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='511.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='532.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='553.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='574.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='595.0' cy='99.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='385.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='406.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='427.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='448.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='469.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='490.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='511.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='532.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='553.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='574.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='595.0' cy='122.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='385.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='406.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='427.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='448.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='469.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='490.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='511.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='532.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='553.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='574.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='595.0' cy='145.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='385.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='406.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='427.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='448.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='469.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='490.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='511.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='532.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='553.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='574.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='595.0' cy='168.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='385.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='406.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='427.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='448.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='469.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='490.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='511.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='532.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='553.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='574.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='595.0' cy='191.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='385.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='406.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='427.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='448.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='469.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='490.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='511.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='532.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='553.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='574.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='595.0' cy='214.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='490' y='290' font-size='22' text-anchor='middle' fill='#333' stroke='none'>80 度的水</text>",
-       "cap": "一樣大的空間，水的分子多很多"
+      "g": {
+       "v": {
+        "S": 3,
+        "h": 1,
+        "m": 2,
+        "Q": 0,
+        "c": 13,
+        "d": 3,
+        "A": 0.2,
+        "B": 0.2,
+        "G": 9,
+        "u": 110,
+        "g": 0
+       },
+       "sec": 3.5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 3,
+         "h": 1,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 3,
+         "A": 0.2,
+         "B": 0.2,
+         "G": 9,
+         "u": 125,
+         "g": 1
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 3,
+         "h": 1,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 3,
+         "A": 0.2,
+         "B": 0.2,
+         "G": 9,
+         "u": 143,
+         "g": 2
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 3,
+         "h": 1,
+         "m": 2,
+         "Q": 0,
+         "c": 13,
+         "d": 3,
+         "A": 0.2,
+         "B": 0.2,
+         "G": 9,
+         "u": 161,
+         "g": 1.9
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "夏天中午，公園的鐵扶手和木扶手都曬到 50 度。哪一個溫度比較高？摸起來哪個比較燙？為什麼？",
      "qt": "why",
@@ -267,17 +1258,616 @@
       "熱水一直降、冷水一直升，到兩邊一樣才停，這叫熱平衡。"
      ],
      "fig": {
-      "c": {
-       "kind": "svg",
-       "src": "<rect x='95' y='130' width='110' height='120' rx='0' fill='#f3c6a8' stroke='none' stroke-width='2'/><path d='M93,110 L93,252 L207,252 L207,110' fill='none' stroke='#6b7683' stroke-width='5'/><text x='150' y='85' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>80 度</text><text x='150' y='285' font-size='21' text-anchor='middle' fill='#333' stroke='none'>200 公克</text><rect x='345' y='190' width='110' height='60' rx='0' fill='#c5dcf2' stroke='none' stroke-width='2'/><path d='M343,110 L343,252 L457,252 L457,110' fill='none' stroke='#6b7683' stroke-width='5'/><text x='400' y='85' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>20 度</text><text x='400' y='285' font-size='21' text-anchor='middle' fill='#333' stroke='none'>100 公克</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        12
+       ],
+       "y": [
+        0,
+        6.4
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           "5-a",
+           0.7
+          ],
+          [
+           "5",
+           0.7
+          ],
+          [
+           "5",
+           ".7+.05*A"
+          ],
+          [
+           "5-a",
+           ".7+.05*A"
+          ]
+         ],
+         "color": "紅",
+         "op": "1-S*2"
+        },
+        {
+         "pts": [
+          [
+           "5",
+           0.7
+          ],
+          [
+           "5+b",
+           0.7
+          ],
+          [
+           "5+b",
+           ".7+.05*B"
+          ],
+          [
+           "5",
+           ".7+.05*B"
+          ]
+         ],
+         "color": "藍",
+         "op": "1-S*2"
+        },
+        {
+         "pts": [
+          [
+           "(1+(5-(1))*q)",
+           "(3.7+(1.7-(3.7))*q)"
+          ],
+          [
+           "(5+(7-(5))*q)",
+           "(3.7+(1.7-(3.7))*q)"
+          ],
+          [
+           "(5+(7-(5))*q)",
+           "(4.7+(3.7-(4.7))*q)"
+          ],
+          [
+           "(1+(5-(1))*q)",
+           "(4.7+(3.7-(4.7))*q)"
+          ]
+         ],
+         "color": "橘",
+         "op": "min(k,1-S*2)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "2.6+t/25",
+         "y": ".7+.035*(20+min(t/10,1)*20-20+max(0,t-90))",
+         "t": [
+          0,
+          "z+.01"
+         ],
+         "color": "紅",
+         "w": 7,
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "x": "9.5+.5*(floor(t)%5)+D*sin(u+floor(t)*2.3)",
+         "y": "1+.55*floor(floor(t)/5)+D*cos(u*1.2+floor(t)*4)/(t%1<.9)",
+         "t": [
+          0,
+          20
+         ],
+         "color": "藍",
+         "w": 24,
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "x": "3+.3*sin(floor(t)*7)+W*.9*sin(floor(t)*3+u)*((u*.3+floor(t)*.137)%1>.85)",
+         "y": "5.7-4.8*min(1,((u*.3+floor(t)*.137)%1)*1.18)^2+W*.5*abs(cos(floor(t)*5+u))*((u*.3+floor(t)*.137)%1>.85)/(t%1<.85)",
+         "t": [
+          0,
+          24
+         ],
+         "color": "藍",
+         "w": 14,
+         "op": "1-abs(S-2)*2"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          0.6,
+          0.7
+         ],
+         "to": [
+          10,
+          0.7
+         ],
+         "color": "灰",
+         "w": 3,
+         "op": "1-S*2"
+        },
+        {
+         "from": [
+          0.8,
+          ".7+.05*M"
+         ],
+         "to": [
+          9.4,
+          ".7+.05*M"
+         ],
+         "color": "黑",
+         "w": 4,
+         "dash": true,
+         "op": "min(m,1-S*2)"
+        },
+        {
+         "from": [
+          2.6,
+          0.7
+         ],
+         "to": [
+          2.6,
+          5
+         ],
+         "color": "灰",
+         "w": 3,
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "from": [
+          2.6,
+          1.4
+         ],
+         "to": [
+          8.6,
+          1.4
+         ],
+         "color": "灰",
+         "w": 2,
+         "dash": true,
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "from": [
+          3,
+          2
+         ],
+         "to": [
+          6.2,
+          2
+         ],
+         "color": "橘",
+         "w": 6,
+         "op": "min(1-abs(S-1)*2,j)"
+        },
+        {
+         "from": [
+          7.1,
+          2
+         ],
+         "to": [
+          "7.1",
+          3.85
+         ],
+         "color": "紫",
+         "w": 6,
+         "op": "0"
+        },
+        {
+         "from": [
+          1.6,
+          5.7
+         ],
+         "to": [
+          1.6,
+          0.9
+         ],
+         "color": "灰",
+         "w": 5,
+         "arrow": true,
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "from": [
+          2.4,
+          0.8
+         ],
+         "to": [
+          3.8,
+          0.8
+         ],
+         "color": "灰",
+         "w": 10,
+         "arrow": true,
+         "op": "0"
+        },
+        {
+         "from": [
+          7,
+          1
+         ],
+         "to": [
+          7,
+          4
+         ],
+         "color": "#dddde6",
+         "w": 26,
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "from": [
+          7,
+          1
+         ],
+         "to": [
+          7,
+          "2.4+.8*V"
+         ],
+         "color": "紅",
+         "w": 15,
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "from": [
+          6.6,
+          2.4
+         ],
+         "to": [
+          7.4,
+          2.4
+         ],
+         "color": "黑",
+         "w": 3,
+         "op": "min(1-abs(S-2)*2,V*3)"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          "5.25-a",
+          5.5
+         ],
+         "name": "水壺",
+         "size": 84,
+         "op": "min(A-79,1-m,1-F*9)"
+        },
+        {
+         "at": [
+          "2.2+2*(2-a)/3",
+          "3+3*(1-F)"
+         ],
+         "name": "鐵塊",
+         "size": 70,
+         "op": "min(F,1-S*2)"
+        },
+        {
+         "at": [
+          1.3,
+          1.3
+         ],
+         "name": "火",
+         "size": 80,
+         "op": "1-abs(S-1)*2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          "5-max(a/2,.5)",
+          ".7+.05*A-.35"
+         ],
+         "t": "{A|0}°",
+         "color": "紅",
+         "size": 28,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          "5+b/2",
+          ".7+.05*B-.35"
+         ],
+         "t": "{B|0}°",
+         "color": "藍",
+         "size": 28,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          "5-max(a/2,.8)",
+          0.35
+         ],
+         "t": "{a*50*(1-F)+100*F|0} 公克",
+         "color": "紅",
+         "size": 22,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          "5+max(b/2,.7)",
+          0.35
+         ],
+         "t": "{b*50|0} 公克",
+         "color": "藍",
+         "size": 22,
+         "op": "1-S*2"
+        },
+        {
+         "at": [
+          9.6,
+          ".7+.05*M"
+         ],
+         "t": "{M|0}°？",
+         "color": "黑",
+         "size": 30,
+         "anchor": "start",
+         "op": "min(m,1-S*2)"
+        },
+        {
+         "at": [
+          3,
+          4.2
+         ],
+         "t": "降 20°",
+         "color": "橘",
+         "size": 26,
+         "op": "min(k,1-S*2,1-q*3,E)"
+        },
+        {
+         "at": [
+          "(3+(6-(3))*q)",
+          "(4.2+(2.7-(4.2))*q)"
+         ],
+         "t": "{4000|0} 卡",
+         "color": "橘",
+         "size": 24,
+         "op": "min(k,1-S*2,g)"
+        },
+        {
+         "at": [
+          10,
+          3.2
+         ],
+         "t": "200 × 20 ＝ 100 × 40",
+         "color": "黑",
+         "size": 26,
+         "op": "min(k,1-S*2,E)"
+        },
+        {
+         "at": [
+          10,
+          4.6
+         ],
+         "t": "1 公克升 1° 要 1 卡",
+         "color": "橘",
+         "size": 24,
+         "op": "min(k,1-S*2,g,1-E)"
+        },
+        {
+         "at": [
+          10,
+          3.2
+         ],
+         "t": "鐵 0.11 卡，水 1 卡",
+         "color": "黑",
+         "size": 26,
+         "op": "min(F,1-S*2,2.2-a-1)"
+        },
+        {
+         "at": [
+          2.3,
+          1.4
+         ],
+         "t": "0°",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "at": [
+          2.3,
+          0.75
+         ],
+         "t": "−20°",
+         "color": "黑",
+         "size": 22,
+         "anchor": "end",
+         "op": "1-abs(S-1)*2"
+        },
+        {
+         "at": [
+          2.3,
+          3.85
+         ],
+         "t": "70°",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "min(1-abs(S-1)*2,j)"
+        },
+        {
+         "at": [
+          4.6,
+          2.35
+         ],
+         "t": "融化 80 卡",
+         "color": "橘",
+         "size": 24,
+         "op": "min(1-abs(S-1)*2,j)"
+        },
+        {
+         "at": [
+          5,
+          3.6
+         ],
+         "t": "0° 到 70° 只要 70 卡",
+         "color": "紅",
+         "size": 22,
+         "anchor": "middle",
+         "op": "min(1-abs(S-1)*2,j)"
+        },
+        {
+         "at": [
+          4.8,
+          0.95
+         ],
+         "t": "熱跑去哪？",
+         "color": "橘",
+         "size": 26,
+         "op": "min(1-abs(S-1)*2,Q)"
+        },
+        {
+         "at": [
+          1.3,
+          3.3
+         ],
+         "t": "42 公尺",
+         "color": "黑",
+         "size": 24,
+         "anchor": "end",
+         "op": "1-abs(S-2)*2"
+        },
+        {
+         "at": [
+          8,
+          "2.4+.8*V"
+         ],
+         "t": "升 0.1°",
+         "color": "紅",
+         "size": 28,
+         "anchor": "start",
+         "op": "min(1-abs(S-2)*2,V)"
+        },
+        {
+         "at": [
+          8.6,
+          4.9
+         ],
+         "t": "42 焦耳 ＝ 10 卡",
+         "color": "橘",
+         "size": 28,
+         "op": "min(1-abs(S-2)*2,V)"
+        },
+        {
+         "at": [
+          3.6,
+          0.3
+         ],
+         "t": "亂動",
+         "color": "藍",
+         "size": 22,
+         "op": "min(1-abs(S-2)*2,W)"
+        }
+       ],
+       "v": {
+        "S": 0,
+        "a": 4,
+        "b": 2,
+        "A": 80,
+        "B": 20,
+        "M": 50,
+        "m": 0,
+        "k": 0,
+        "q": 0,
+        "g": 0,
+        "E": 0,
+        "F": 0,
+        "z": 0,
+        "u": 0,
+        "D": 0,
+        "Q": 0,
+        "j": 0,
+        "W": 0,
+        "V": 0
+       },
+       "start": {
+        "b": 0,
+        "B": 20
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 4,
+         "b": 2,
+         "A": 80,
+         "B": 20,
+         "M": 50,
+         "m": 1,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 2.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 4,
+         "b": 2,
+         "A": 80,
+         "B": 20,
+         "M": 62,
+         "m": 1,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 2.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 4,
+         "b": 2,
+         "A": 60,
+         "B": 60,
+         "M": 62,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 4.5
+       }
+      }
      ],
      "calc": [
       [
@@ -295,31 +1885,111 @@
       "熱水兩倍多，就只降二十度，冷水要升四十度，都是六十度。"
      ],
      "fig": {
-      "d": {
-       "kind": "derive",
-       "steps": [
-        {
-         "l": "200\\times(80-T)",
-         "r": "100\\times(T-20)",
-         "note": "熱水放的 = 冷水收的"
-        }
-       ]
+      "g": {
+       "v": {
+        "S": 0,
+        "a": 4,
+        "b": 2,
+        "A": 60,
+        "B": 60,
+        "M": 62,
+        "m": 0,
+        "k": 1,
+        "q": 0,
+        "g": 0,
+        "E": 0,
+        "F": 0,
+        "z": 0,
+        "u": 0,
+        "D": 0,
+        "Q": 0,
+        "j": 0,
+        "W": 0,
+        "V": 0
+       },
+       "sec": 2.5
       }
      },
      "move": [
       null,
-      null,
       {
-       "d": {
-        "+steps": [
-         {
-          "l": "T",
-          "r": "60"
-         }
-        ]
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 4,
+         "b": 2,
+         "A": 60,
+         "B": 60,
+         "M": 62,
+         "m": 0,
+         "k": 1,
+         "q": 1,
+         "g": 1,
+         "E": 0,
+         "F": 0,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 4,
+         "b": 2,
+         "A": 60,
+         "B": 60,
+         "M": 62,
+         "m": 0,
+         "k": 1,
+         "q": 0,
+         "g": 1,
+         "E": 0,
+         "F": 0,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 4,
+         "b": 2,
+         "A": 60,
+         "B": 60,
+         "M": 62,
+         "m": 0,
+         "k": 1,
+         "q": 1,
+         "g": 0,
+         "E": 1,
+         "F": 0,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 4
+       }
+      }
      ],
      "calc": [
       [
@@ -341,34 +2011,111 @@
       "因為鐵升降一度只要零點一一卡，水要一卡，這個數叫比熱。"
      ],
      "fig": {
-      "c": {
-       "kind": "svg",
-       "src": "<rect x='345' y='190' width='110' height='60' rx='0' fill='#c5dcf2' stroke='none' stroke-width='2'/><path d='M343,110 L343,252 L457,252 L457,110' fill='none' stroke='#6b7683' stroke-width='5'/><text x='400' y='85' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>20 度</text><text x='400' y='285' font-size='21' text-anchor='middle' fill='#333' stroke='none'>水 100 公克</text><rect x='100' y='170' width='90' height='80' rx='0' fill='#8b97a6' stroke='#5b6b80' stroke-width='3'/><text x='145' y='140' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>100 度</text><text x='145' y='285' font-size='21' text-anchor='middle' fill='#333' stroke='none'>鐵 100 公克</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "S": 0,
+        "a": 2,
+        "b": 2,
+        "A": 100,
+        "B": 20,
+        "M": 62,
+        "m": 0,
+        "k": 0,
+        "q": 0,
+        "g": 0,
+        "E": 0,
+        "F": 1,
+        "z": 0,
+        "u": 0,
+        "D": 0,
+        "Q": 0,
+        "j": 0,
+        "W": 0,
+        "V": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
       {
-       "b": {
-        "kind": "bars",
-        "items": [
-         {
-          "label": "鐵降了",
-          "v": 72,
-          "color": "灰"
-         },
-         {
-          "label": "水升了",
-          "v": 8,
-          "color": "藍"
-         }
-        ],
-        "unit": " 度"
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 2,
+         "b": 2,
+         "A": 100,
+         "B": 20,
+         "M": 60,
+         "m": 1,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 1,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 2.5
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 2,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 1,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 0,
+         "a": 0.22,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 1,
+         "z": 0,
+         "u": 0,
+         "D": 0,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 3
+       }
+      }
      ],
      "calc": [
       [
@@ -394,18 +2141,111 @@
       "一公克的冰融化要八十卡，比把水從零度加熱到七十度還多。"
      ],
      "fig": {
-      "h": {
-       "kind": "heating",
-       "mass": 100,
-       "from": -20,
-       "to": 120
+      "g": {
+       "v": {
+        "S": 1,
+        "a": 0.22,
+        "b": 2,
+        "A": 28,
+        "B": 28,
+        "M": 60,
+        "m": 0,
+        "k": 0,
+        "q": 0,
+        "g": 0,
+        "E": 0,
+        "F": 0,
+        "z": 40,
+        "u": 8,
+        "D": 0.04,
+        "Q": 0,
+        "j": 0,
+        "W": 0,
+        "V": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "a": 0.22,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 60,
+         "u": 16,
+         "D": 0.04,
+         "Q": 1,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 3.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "a": 0.22,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 90,
+         "u": 28,
+         "D": 0.3,
+         "Q": 0,
+         "j": 0,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 1,
+         "a": 0.22,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 160,
+         "u": 45,
+         "D": 0.4,
+         "Q": 0,
+         "j": 1,
+         "W": 0,
+         "V": 0
+        },
+        "sec": 5
+       }
+      }
      ],
      "calc": [
       [
@@ -423,17 +2263,111 @@
       "所以看到溫度變化，要先算給了多少熱，再看是誰、有多重。"
      ],
      "fig": {
-      "w": {
-       "kind": "svg",
-       "src": "<rect x='60' y='40' width='130' height='290' rx='0' fill='#d9d3c7' stroke='none' stroke-width='2'/><rect x='190' y='40' width='46' height='270' rx='0' fill='#bcd8f0' stroke='none' stroke-width='2'/><rect x='60' y='310' width='520' height='30' rx='0' fill='#9cc4e8' stroke='none' stroke-width='2'/><line x1='290.0' y1='40.0' x2='290.0' y2='310.0' stroke='#9aa3ad' stroke-width='3'/><line x1='278.0' y1='40.0' x2='302.0' y2='40.0' stroke='#9aa3ad' stroke-width='3'/><line x1='278.0' y1='310.0' x2='302.0' y2='310.0' stroke='#9aa3ad' stroke-width='3'/><text x='355' y='182' font-size='24' text-anchor='middle' fill='#333' stroke='none'>42 公尺</text>",
-       "cap": "瀑布"
+      "g": {
+       "v": {
+        "S": 2,
+        "a": 0.22,
+        "b": 2,
+        "A": 28,
+        "B": 28,
+        "M": 60,
+        "m": 0,
+        "k": 0,
+        "q": 0,
+        "g": 0,
+        "E": 0,
+        "F": 0,
+        "z": 160,
+        "u": 60,
+        "D": 0.4,
+        "Q": 0,
+        "j": 1,
+        "W": 0,
+        "V": 0
+       },
+       "sec": 5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "S": 2,
+         "a": 0.22,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 160,
+         "u": 78,
+         "D": 0.4,
+         "Q": 0,
+         "j": 1,
+         "W": 1,
+         "V": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 2,
+         "a": 0.22,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 160,
+         "u": 96,
+         "D": 0.4,
+         "Q": 0,
+         "j": 1,
+         "W": 1,
+         "V": 1
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "S": 2,
+         "a": 0.22,
+         "b": 2,
+         "A": 28,
+         "B": 28,
+         "M": 60,
+         "m": 0,
+         "k": 0,
+         "q": 0,
+         "g": 0,
+         "E": 0,
+         "F": 0,
+         "z": 160,
+         "u": 110,
+         "D": 0.4,
+         "Q": 0,
+         "j": 1,
+         "W": 1,
+         "V": 1
+        },
+        "sec": 5
+       }
+      }
      ],
      "calc": [
       [

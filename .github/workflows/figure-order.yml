@@ -18,3 +18,5 @@ jobs:
         run: node mixa/test/axis.js
       - name: 底座先出現、換格時軸不閃
         run: node mixa/test/base.js
+      - name: 換圖半路不疊字、不閃、不重複，同一個東西才移動
+        run: node mixa/test/trans.js
