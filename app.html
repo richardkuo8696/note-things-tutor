@@ -1293,7 +1293,7 @@ const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offset
   const w=win('N');
   if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide(prev==='L'&&!sp0);}catch(e){}
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
-  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}segPos();
+  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
   const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
   geo();setTimeout(geo,500);state();
@@ -1431,7 +1431,8 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
   setTimeout(()=>{f.addEventListener('load',()=>setTimeout(()=>{try{fo&&fo.cancel();f.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'});}catch(x){}},450),{once:true});
     try{f.contentWindow.location.reload();}catch(x){try{fo&&fo.cancel();}catch(y){}}},210);};
 
-function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:!!lazy.want||$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
+/* 按下去到真的換頁中間（並排要先拍快照）別人又叫 segPos()，照舊模式算會把玻璃拉去別顆再折回 → 換完頁之前都照剛剛按的那顆（segPos.p，set() 換好才清掉） */
+function segPos(to,f1){const g=$('segi');if(!g)return;const T1=performance.now();if(typeof to==='number')segPos.p={to,f1,t:T1};else if(segPos.p&&T1-segPos.p.t<1500){to=segPos.p.to;f1=segPos.p.f1;}const go=typeof to==='number',fo=go?!!f1:!!lazy.want||$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
   else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
   bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));
@@ -1452,12 +1453,12 @@ $('pgT').onclick=()=>{const k=pgK(),o=pgO();if(!k)return;o[k]=o[k]?0:1;try{local
    以前檔案頁疊在筆記上面：離開檔案頁去學習時它還開著，再按「檔案」會先收掉、露出筆記、再打開一次；筆記還沒載好時也是先切到筆記等。
    現在：檔案頁先在背後畫好才換過去；還沒載好就留在原來那頁等（標記先移過去）；已經在檔案頁再按一次不會跳回筆記。lazy.want＝正要去檔案頁，中途按別的就取消 */
 {const fl=()=>{try{return win('N').__ntFiles;}catch(e){return null;}},libOK=()=>{try{return win('N').__hnqLib().get().ready;}catch(e){return false;}};let seq=0;
-$('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;aft(()=>segPos());return;}
+$('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;segPos.p=0;aft(()=>segPos());return;}
   const id=lazy.want=++seq;segPos(1,true);let n=0;
   const run=()=>{if(lazy.want!==id)return;if(!libOK()&&n++<40){setTimeout(run,100);return;}
     const f=fl(),away=mode==='L'||split;if(!f){lazy.want=0;segPos();return;}try{win('N').document.documentElement.classList.toggle('nt-files-now',away);}catch(e){}
-    f.show();if(!away){lazy.want=0;$('bFolder').classList.add('on');segPos();return;}
-    requestAnimationFrame(()=>setTimeout(()=>{if(lazy.want!==id)return;lazy.want=0;$('bFolder').classList.add('on');set(nMode(),false,true);}));};
+    f.show();if(!away){lazy.want=0;segPos.p=0;$('bFolder').classList.add('on');segPos();return;}
+    requestAnimationFrame(()=>setTimeout(()=>{if(lazy.want!==id)return;$('bFolder').classList.add('on');set(nMode(),false,true);}));};
   if(ready.N)aft(run);else lazy.after('N',run);};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
 /* 並排在動的時候瀏覽器把整頁換成快照，點擊都落在 html 上（像沒反應）→ 依位置交給底下那顆鍵 */
