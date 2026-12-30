@@ -1,0 +1,8 @@
+{"title":"字首和字根","frames":[
+{"say":"port 這個字根，意思是搬東西、帶東西。記住這一塊就好。","show":{"s":{"kind":"wordtype","parts":[{"t":"port","m":"搬、帶","root":true}],"zh":"字根","why":"很多單字裡都有它","act":"搬"}}},
+{"say":"前面加上 im，意思是進去。搬進來，就是進口，import。","show":{"s":{"kind":"wordtype","parts":[{"t":"im","m":"進去"},{"t":"port","m":"搬、帶","root":true}],"zh":"進口","why":"搬進來","act":"進去"}}},
+{"say":"把 im 換成 ex，出去。搬出去，就是出口，export。","show":{"s":{"kind":"wordtype","parts":[{"t":"ex","m":"出去"},{"t":"port","m":"搬、帶","root":true}],"zh":"出口","why":"搬出去","act":"出去"}}},
+{"say":"換成 trans，跨越。從這邊搬到那邊，就是運輸，transport。","show":{"s":{"kind":"wordtype","parts":[{"t":"trans","m":"跨越"},{"t":"port","m":"搬、帶","root":true}],"zh":"運輸","why":"從這邊搬到那邊","act":"跨越"}}},
+{"say":"換成 sup，從下面。從下面撐住它，就是支持，support。","show":{"s":{"kind":"wordtype","parts":[{"t":"sup","m":"從下面"},{"t":"port","m":"搬、帶","root":true}],"zh":"支持","why":"從下面撐住","act":"從下面"}}},
+{"say":"句子也可以這樣排。She likes tea，她喜歡茶。先注意這個 s。","hide":["s"],"show":{"t":{"kind":"senttype","tokens":[{"id":"she","t":"She","role":"主詞"},{"id":"like","t":"like","role":"動詞"},{"id":"s","t":"s","glue":true,"hl":true},{"id":"tea","t":"tea","role":"受詞"},{"id":"end","t":"."}],"zh":"她喜歡茶"}}},
+{"say":"要變成問句，就請 do 來最前面幫忙。s 會跑到 do 的身上，變成 does。like 就恢復原來的樣子。","show":{"t":{"kind":"senttype","tokens":[{"id":"do","t":"Do","role":"助動詞"},{"id":"s","t":"es","glue":true,"hl":true},{"id":"she","t":"she","role":"主詞"},{"id":"like","t":"like","role":"動詞"},{"id":"tea","t":"tea","role":"受詞"},{"id":"end","t":"?"}],"zh":"她喜歡茶嗎","note":"s 只會出現一次：給了 do，like 就不用再加"}}}]}
