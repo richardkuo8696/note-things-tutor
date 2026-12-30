@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>慢速試聽</title>
+<!-- 老師講慢的試聽頁（12/30）：同一段話，比「調速度」和「請老師講慢」。獨立一頁，不影響 App；他選好後可以刪 -->
+<style>:root{--b:#f6f5f2;--f:#1d1d1f;--m:#6b6a66;--l:#dcdad4;--c:#fff;--a:#2f5d8a}
+@media(prefers-color-scheme:dark){:root{--b:#161617;--f:#f2f2f0;--m:#a3a29d;--l:#343436;--c:#212123;--a:#8fbbe6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--b);color:var(--f);font:17px/1.6 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:24px;margin:0 0 8px}h2{font-size:15px;color:var(--m);font-weight:600;margin:28px 0 8px}p{margin:0;color:var(--m)}
+button{display:flex;width:100%;align-items:center;gap:14px;min-height:60px;padding:10px 16px;margin:0 0 8px;border:1px solid var(--l);border-radius:14px;background:var(--c);color:inherit;font:inherit;text-align:left;cursor:pointer}
+button b{font-size:20px;width:24px}button span{flex:1}button i{font-style:normal;color:var(--m);font-size:15px;white-space:nowrap}
+button.on{border-color:var(--a)}button.on i{color:var(--a)}</style></head><body><main>
+<h1>慢速試聽</h1><p id="tx"></p><div id="ls"></div></main><script>
+const TX = '我們先看這顆球，它從靜止開始往下掉，每過一秒，速度就多了九點八。所以同樣是一秒，越後面走得越遠。這個變化的快慢，就叫做加速度。';
+const G = [['平常的速度', [['A', '現在的做法', { rate: .9 }], ['B', '完全不調速度', {}], ['C', '請老師講平穩一點', { instruction: '請用中文說話，語速平穩、稍微慢一點，語氣自然。' }]]],
+  ['說「慢一點」之後', [['D', '現在的做法，慢一級', { rate: .78 }], ['E', '現在的做法，慢兩級', { rate: .66 }], ['F', '請老師放慢、講連貫', { instruction: '請用中文說話，放慢語速，句子連貫，語氣自然親切。' }], ['G', '請老師像教第一次學的人', { instruction: '請用中文慢慢講，像在教第一次學的人，語氣自然。' }], ['H', '加上「慢慢講」標記', { tag: 1 }]]]];
+const LS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const tok = () => { const p = LS('qw_pass').trim(); if (p) return p; try { return JSON.parse(LS('nt_srv_sess') || '{}').token || ''; } catch (e) { return ''; } };
+const VOICE = LS('qw_voice').trim() || 'qwen-audio-3.1-tts-flash-richard-bb12bcf338764896ad440cb2e0d8a9b6', buf = {};
+let ac = null, src = null, cur = null, busy = false;
+/* 一次只開一條連線，念完就關 */
+const make = o => new Promise((ok, no) => { const { tag, ...pm } = o, L = []; let n = 0; if (!tok()) { no('請先登入 App'); return; }
+  const ws = new WebSocket('wss://qwen-relay.richardkuo8696.workers.dev/ws?p=' + encodeURIComponent(tok())); ws.binaryType = 'arraybuffer';
+  const id = crypto.randomUUID().replace(/-/g, ''), h = a => ({ action: a, task_id: id, streaming: 'duplex' });
+  const end = (f, v) => { clearTimeout(tm); ws.onclose = ws.onerror = null; try { ws.close(1000); } catch (e) {} f(v); }, tm = setTimeout(() => end(no, '沒有回應，再按一次'), 40000);
+  ws.onerror = ws.onclose = () => end(no, '連線中斷，再按一次');
+  ws.onopen = () => ws.send(JSON.stringify({ header: h('run-task'), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: 'qwen-audio-3.1-tts-flash', parameters: { text_type: 'PlainText', voice: VOICE, format: 'pcm', sample_rate: 24000, volume: 40, rate: 1, pitch: 1, enable_ssml: false, ...pm }, input: {} } }));
+  ws.onmessage = e => { if (typeof e.data !== 'string') { L.push(new Uint8Array(e.data)); n += e.data.byteLength; return; }
+    const m = JSON.parse(e.data).header;
+    if (m.event === 'task-started') { ws.send(JSON.stringify({ header: h('continue-task'), payload: { input: { text: (tag ? '[very slowly]' : '') + TX } } })); ws.send(JSON.stringify({ header: h('finish-task'), payload: { input: {} } })); }
+    else if (m.event === 'task-failed') end(no, '念稿失敗，再按一次');
+    else if (m.event === 'task-finished') { const u = new Uint8Array(n); let k = 0; L.forEach(x => { u.set(x, k); k += x.length; }); if (n > 1000) end(ok, new Int16Array(u.buffer, 0, n >> 1)); else end(no, '沒有聲音，再按一次'); } }; });
+const stop = () => { if (src) { src.onended = null; try { src.stop(); } catch (e) {} src = null; } if (cur) { cur.classList.remove('on'); cur.lastChild.textContent = '播放'; cur = null; } };
+async function tap(bt, k, o) { if (busy) return; const was = cur === bt; stop(); ac = ac || new AudioContext(); ac.resume(); if (was) return; const s = bt.lastChild;
+  if (!buf[k]) { busy = true; s.textContent = '準備中'; try { const p = await make(o), b = ac.createBuffer(1, p.length, 24000), c = b.getChannelData(0); for (let i = 0; i < p.length; i++) c[i] = p[i] / 32768; buf[k] = b; } catch (e) { s.textContent = String(e); busy = false; return; } busy = false; }
+  src = ac.createBufferSource(); src.buffer = buf[k]; src.connect(ac.destination); src.onended = stop; src.start(); cur = bt; bt.classList.add('on'); s.textContent = '停止'; }
+document.getElementById('tx').textContent = TX; const box = document.getElementById('ls');
+for (const [t, l] of G) { const h = document.createElement('h2'); h.textContent = t; box.append(h);
+  for (const [k, n, o] of l) { const b = document.createElement('button'); b.innerHTML = '<b></b><span></span><i>播放</i>'; b.children[0].textContent = k; b.children[1].textContent = n; b.onclick = () => tap(b, k, o); box.append(b); } }
+</script></body></html>
