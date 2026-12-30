@@ -1094,8 +1094,8 @@
 (() => {
   'use strict';
   const D = document, H = D.documentElement, edg = window.__lnEdge; if (!edg) return; try { if (localStorage.getItem('nt_glass') === '0') return; } catch (e) {}
-  /* 橫拿的螢幕矮，同樣的高度看起來佔很多：範圍收到七成、糊度也低一點（12/28 18:27 Richard：橫版太明顯，直版還好）。黑或白的漸層同一個比例，要和 notes-ui.js 的 lnW 一樣 */
-  let TOP = 136, BOT = 108, HALO = 30, GAIN = 1, GT = 116, GB = 92; const fit = () => { const w = edg.classList.contains('lnW'); [TOP, BOT, HALO, GAIN, GT, GB] = w ? [94, 76, 18, .7, 84, 66] : [136, 108, 30, 1, 116, 92]; return w; };
+  /* 橫拿的螢幕矮，同樣的高度看起來佔很多：範圍收到七成、糊度也低一點（12/28 18:27 Richard：橫版太明顯，直版還好）。12/30 他說整體再不要那麼糊、但還是要有：糊度直拿 1→.68、橫拿 .7→.46，範圍不變，所以變化更緩、銜接更順。黑或白的漸層同一個比例，要和 notes-ui.js 的 lnW 一樣 */
+  let TOP = 136, BOT = 108, HALO = 30, GAIN = 1, GT = 116, GB = 92; const fit = () => { const w = edg.classList.contains('lnW'); [TOP, BOT, HALO, GAIN, GT, GB] = w ? [94, 76, 18, .46, 84, 66] : [136, 108, 30, .68, 116, 92]; return w; };
   const MORE = 48, N = 5, PN = 8;   /* 上下各多高；多抓一段才糊得到邊；按鍵外面多寬；縮幾級；最多幾顆按鍵 */
   const cv = D.createElement('canvas'), src = D.createElement('canvas'), sx = src.getContext('2d'); cv.className = 'vb'; cv.dataset.nqGhost = cv.dataset.moGhost = '1';
   const ed = () => { try { return window.__hnqEditor(); } catch (e) { return null; } }, now = () => performance.now();
