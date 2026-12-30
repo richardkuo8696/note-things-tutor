@@ -28,7 +28,7 @@
     'body.v15mute.v15m.agnv #v15mute{opacity:.9;background:color-mix(in srgb,var(--ink) 8%,transparent)}' +
     'body:not(.v15m) #v15mute{all:unset;box-sizing:border-box;position:fixed;z-index:30;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;top:16px;right:20px;' +
       'background:var(--pane);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;transition:background-color .2s,color .2s,scale .25s cubic-bezier(.2,.9,.3,1.3)}' +
-    'body:not(.v15m) #v15mute:active{scale:.9}body.v15mute:not(.v15m) #v15mute{background:var(--ink);color:var(--pane);border-color:var(--ink)}' +
+    'body.v15mute:not(.v15m) #v15mute{background:var(--ink);color:var(--pane);border-color:var(--ink)}' +
     /* 靜音字幕：文字輸入模式（手機）也顯示，放在輸入列上方 */
     'body.v15mute.agnv #v15mcap{display:-webkit-box;position:fixed;z-index:8;left:50%;translate:-50% calc(-1 * var(--v15ime,0px));width:min(560px,calc(100% - 48px));' +
       'bottom:calc(var(--v15sb,0px) + 12px + var(--v15kbh,64px) + 10px);text-align:center;font:14px/1.5 var(--ui,system-ui);color:var(--ink);opacity:0;transition:opacity .35s ease;pointer-events:none;' +
@@ -36,12 +36,12 @@
     /* 平板：麥克風左邊的小鍵盤（進入文字輸入模式） */
     '#mxKb{display:none}body:not(.v15m):not(.quiet) #mxKb{all:unset;box-sizing:border-box;position:fixed;z-index:20;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;' +
       'background:var(--pane);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;transition:opacity .2s,scale .25s cubic-bezier(.2,.9,.3,1.3),background-color .2s}' +
-    'body:not(.v15m):not(.quiet) #mxKb:active{scale:.9}body.ai #mxKb,body.live #mxKb{opacity:.5}' +
+    'body.ai #mxKb,body.live #mxKb{opacity:.5}' +
     /* 文字輸入模式的語音鍵：小麥克風，角上一個亮著的小鍵盤 */
     'html body .mxVoice{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;flex:none;width:40px!important;height:40px!important;min-width:0!important;padding:0!important;border-radius:50%!important;cursor:pointer;color:var(--pane)!important;' +
       'background:var(--ink)!important;box-shadow:none!important;opacity:1!important;transition:background-color .2s,scale .25s cubic-bezier(.2,.9,.3,1.3),opacity .2s}' +
     'html body .mxVoice svg{width:18px;height:18px}' +
-    '.mxVoice:active{scale:.88}.mxVoice i{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--pane);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}' +
+    '.mxVoice i{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--pane);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}' +
     '.mxVoice i svg{width:11px;height:11px}' +
     /* 手機：輸入框空的時候右邊是語音鍵，有字才換成送出 */
     'body.v15m #v15kb .mxVoice{display:none}body.v15m.agnv #v15kb:not(.has) .mxVoice{display:grid;margin-left:4px}' +

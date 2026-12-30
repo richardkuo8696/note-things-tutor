@@ -68,34 +68,299 @@
      "goal": "奇怪的巧合",
      "core": [
       "DNA是很長的一條，上面排著四種東西，叫鹼基，用A、T、G、C代表。",
-      "有人把人的肝臟細胞拿來量，A占30.3%，T也占30.3%，G和C都大約20%。",
+      "量人的肝臟，A 占 30.3%，T 也 30.3%，G、C 大約 20%。",
       "你覺得是巧合嗎？要怎麼確定？"
      ],
      "fig": {
-      "t": {
-       "kind": "table",
-       "head": [
-        "從哪裡來",
-        "A",
-        "T",
-        "G",
-        "C"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
        ],
-       "rows": [
-        [
-         "人的肝臟",
-         "30.3",
-         "30.3",
-         "19.5",
-         "19.9"
-        ]
-       ]
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
+        {
+         "x": "(55+690*(floor(t)*.618+0.05-floor(floor(t)*.618+0.05)))*max(0,1-s)+(74+23*(floor(t)-5*floor(floor(t)/5)))*min(s,2-s)+(50+14.2*(floor(floor(t)*5/3)))*max(0,s-1)+0/(t-floor(t)<.5)",
+         "y": "(250+45*sin(18*(floor(t)*.618+0.05-floor(floor(t)*.618+0.05))+w))*max(0,1-s)+(60+25*floor(floor(t)/5))*min(s,2-s)+(210+30*(1-2*(sin(floor(t)*2.3)>.2)))*max(0,s-1)+0/(floor(t)<floor(a+.5))",
+         "t": [
+          0,
+          36
+         ],
+         "color": "綠",
+         "w": "20-8*max(0,s-1)"
+        },
+        {
+         "x": "(55+690*(floor(t)*.618+0.31-floor(floor(t)*.618+0.31)))*max(0,1-s)+(234+23*(floor(t)-5*floor(floor(t)/5)))*min(s,2-s)+(50+14.2*(floor(floor(t)*5/3)))*max(0,s-1)+0/(t-floor(t)<.5)",
+         "y": "(250+45*sin(18*(floor(t)*.618+0.31-floor(floor(t)*.618+0.31))+w))*max(0,1-s)+(60+25*floor(floor(t)/5))*min(s,2-s)+(210+-30*(1-2*(sin(floor(t)*2.3)>.2)))*max(0,s-1)+0/(floor(t)<floor(b+.5))",
+         "t": [
+          0,
+          36
+         ],
+         "color": "紅",
+         "w": "20-8*max(0,s-1)"
+        },
+        {
+         "x": "(55+690*(floor(t)*.618+0.55-floor(floor(t)*.618+0.55)))*max(0,1-s)+(434+23*(floor(t)-5*floor(floor(t)/5)))*min(s,2-s)+(50+14.2*(floor(floor(t)*2.5)+2))*max(0,s-1)+0/(t-floor(t)<.5)",
+         "y": "(250+45*sin(18*(floor(t)*.618+0.55-floor(floor(t)*.618+0.55))+w))*max(0,1-s)+(60+25*floor(floor(t)/5))*min(s,2-s)+(210+30*(1-2*(sin(floor(t)*2.3)>.2)))*max(0,s-1)+0/(floor(t)<floor(g+.5))",
+         "t": [
+          0,
+          36
+         ],
+         "color": "黃",
+         "w": "20-8*max(0,s-1)"
+        },
+        {
+         "x": "(55+690*(floor(t)*.618+0.83-floor(floor(t)*.618+0.83)))*max(0,1-s)+(594+23*(floor(t)-5*floor(floor(t)/5)))*min(s,2-s)+(50+14.2*(floor(floor(t)*2.5)+2))*max(0,s-1)+0/(t-floor(t)<.5)",
+         "y": "(250+45*sin(18*(floor(t)*.618+0.83-floor(floor(t)*.618+0.83))+w))*max(0,1-s)+(60+25*floor(floor(t)/5))*min(s,2-s)+(210+-30*(1-2*(sin(floor(t)*2.3)>.2)))*max(0,s-1)+0/(floor(t)<floor(c+.5))",
+         "t": [
+          0,
+          36
+         ],
+         "color": "藍",
+         "w": "20-8*max(0,s-1)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          120,
+          "70+5*a+36"
+         ],
+         "t": "A {a}%",
+         "color": "綠",
+         "size": 25,
+         "op": "min(1,s*2-1)*(3-2*s)"
+        },
+        {
+         "at": [
+          280,
+          "70+5*b+36"
+         ],
+         "t": "T {b}%",
+         "color": "紅",
+         "size": 25,
+         "op": "min(1,s*2-1)*(3-2*s)"
+        },
+        {
+         "at": [
+          480,
+          "70+5*g+36"
+         ],
+         "t": "G {g}%",
+         "color": "黃",
+         "size": 25,
+         "op": "min(1,s*2-1)*(3-2*s)"
+        },
+        {
+         "at": [
+          640,
+          "70+5*c+36"
+         ],
+         "t": "C {c}%",
+         "color": "藍",
+         "size": 25,
+         "op": "min(1,s*2-1)*(3-2*s)"
+        },
+        {
+         "at": [
+          400,
+          330
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 44,
+         "op": "q"
+        },
+        {
+         "at": [
+          400,
+          300
+         ],
+         "t": "A 對面一定是 T，G 對面一定是 C",
+         "size": 25,
+         "op": "k"
+        },
+        {
+         "at": [
+          400,
+          385
+         ],
+         "t": "人的肝臟細胞",
+         "size": 24,
+         "op": "s*(2-s)*(1-u)*2-1"
+        },
+        {
+         "at": [
+          400,
+          385
+         ],
+         "t": "酵母菌",
+         "size": 24,
+         "op": "1-3*abs(u-1)-9*abs(a-31.3)"
+        },
+        {
+         "at": [
+          400,
+          385
+         ],
+         "t": "結核桿菌",
+         "size": 24,
+         "op": "(u*3-5)*(2-s)"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          74,
+          "52+5*a+22"
+         ],
+         "to": [
+          326,
+          "52+5*a+22"
+         ],
+         "color": "黑",
+         "w": 3,
+         "dash": true,
+         "op": "j"
+        },
+        {
+         "from": [
+          434,
+          "52+5*g+22"
+         ],
+         "to": [
+          686,
+          "52+5*g+22"
+         ],
+         "color": "黑",
+         "w": 3,
+         "dash": true,
+         "op": "j"
+        },
+        {
+         "from": [
+          45,
+          254
+         ],
+         "to": [
+          "45+710*l",
+          254
+         ],
+         "color": "灰",
+         "w": 7,
+         "op": "l*9"
+        },
+        {
+         "from": [
+          45,
+          166
+         ],
+         "to": [
+          "45+710*l",
+          166
+         ],
+         "color": "灰",
+         "w": 7,
+         "op": "l*9"
+        }
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           "44+70*w",
+           156
+          ],
+          [
+           "128+70*w",
+           156
+          ],
+          [
+           "128+70*w",
+           264
+          ],
+          [
+           "44+70*w",
+           264
+          ]
+         ],
+         "color": "橘",
+         "op": "k"
+        }
+       ],
+       "v": {
+        "s": 0,
+        "a": 30.3,
+        "b": 30.3,
+        "g": 19.5,
+        "c": 19.9,
+        "q": 0,
+        "j": 0,
+        "l": 0,
+        "w": 0,
+        "k": 0,
+        "u": 0
+       },
+       "sec": 3,
+       "start": {
+        "s": 0,
+        "a": 30.3,
+        "b": 30.3,
+        "g": 19.5,
+        "c": 19.9,
+        "q": 0,
+        "j": 0,
+        "l": 0,
+        "w": -7,
+        "k": 0,
+        "u": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "s": 1,
+         "a": 30.3,
+         "b": 30.3,
+         "g": 19.5,
+         "c": 19.9,
+         "q": 0,
+         "j": 0,
+         "l": 0,
+         "w": 0,
+         "k": 0,
+         "u": 0
+        },
+        "sec": 4.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "s": 1,
+         "a": 30.3,
+         "b": 30.3,
+         "g": 19.5,
+         "c": 19.9,
+         "q": 1,
+         "j": 1,
+         "l": 0,
+         "w": 0,
+         "k": 0,
+         "u": 0
+        },
+        "sec": 2.4
+       }
+      }
      ]
     },
     {
@@ -106,91 +371,126 @@
       "數字可以不同，兩兩相等卻一直都在，那就不是巧合。"
      ],
      "fig": {
-      "t": {
-       "kind": "table",
-       "head": [
-        "從哪裡來",
-        "A",
-        "T",
-        "G",
-        "C"
-       ],
-       "rows": [
-        [
-         "人的肝臟",
-         "30.3",
-         "30.3",
-         "19.5",
-         "19.9"
-        ],
-        [
-         "酵母菌",
-         "31.3",
-         "32.9",
-         "18.7",
-         "17.1"
-        ]
-       ]
+      "g": {
+       "v": {
+        "s": 1,
+        "a": 31.3,
+        "b": 32.9,
+        "g": 18.7,
+        "c": 17.1,
+        "q": 0,
+        "j": 1,
+        "l": 0,
+        "w": 0,
+        "k": 0,
+        "u": 1
+       },
+       "sec": 3.6
       }
      },
      "move": [
       null,
       {
-       "t": {
-        "kind": "table",
-        "head": [
-         "從哪裡來",
-         "A",
-         "T",
-         "G",
-         "C"
-        ],
-        "rows": [
-         [
-          "人的肝臟",
-          "30.3",
-          "30.3",
-          "19.5",
-          "19.9"
-         ],
-         [
-          "酵母菌",
-          "31.3",
-          "32.9",
-          "18.7",
-          "17.1"
-         ],
-         [
-          "結核桿菌",
-          "15.1",
-          "14.6",
-          "34.9",
-          "35.4"
-         ]
-        ]
+       "g": {
+        "v": {
+         "s": 1,
+         "a": 15.1,
+         "b": 14.6,
+         "g": 34.9,
+         "c": 35.4,
+         "q": 0,
+         "j": 1,
+         "l": 0,
+         "w": 0,
+         "k": 0,
+         "u": 2
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "s": 1,
+         "a": 30.3,
+         "b": 30.3,
+         "g": 19.5,
+         "c": 19.9,
+         "q": 0,
+         "j": 1,
+         "l": 0,
+         "w": 0,
+         "k": 0,
+         "u": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
      "goal": "一對一對的",
      "core": [
       "什麼情況下，兩種東西會永遠一樣多？就像左腳的鞋和右腳的鞋，本來就是成對的。",
-      "所以DNA應該有兩股，像一個梯子，一邊是A，對面就一定是T。",
+      "所以 DNA 應該有兩股，像一個梯子，一邊是 A，對面就一定是 T。",
       "一邊是G，對面就一定是C，這叫鹼基配對。"
      ],
      "fig": {
-      "l": {
-       "kind": "svg",
-       "src": "<rect x='142' y='104' width='416' height='10' rx='5' fill='#555' stroke='none'/><rect x='142' y='226' width='416' height='10' rx='5' fill='#555' stroke='none'/><rect x='148' y='114' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='168.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='148' y='186' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='168.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='200' y='114' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='220.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='200' y='162' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='220.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='252' y='114' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='272.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='252' y='186' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='272.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='304' y='114' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='324.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='304' y='162' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='324.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='356' y='114' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='376.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='356' y='162' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='376.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='408' y='114' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='428.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='408' y='186' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='428.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='460' y='114' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='480.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='460' y='162' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='480.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='512' y='114' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='532.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='512' y='186' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='532.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><text x='350' y='290' font-size='21' text-anchor='middle' fill='#333' stroke='none'>A 對 T，G 對 C，一長配一短，每一階都一樣寬</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "s": 2,
+        "a": 30.3,
+        "b": 30.3,
+        "g": 19.5,
+        "c": 19.9,
+        "q": 0,
+        "j": 0,
+        "l": 0,
+        "w": 0,
+        "k": 0,
+        "u": 0
+       },
+       "sec": 4.6
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "s": 2,
+         "a": 30.3,
+         "b": 30.3,
+         "g": 19.5,
+         "c": 19.9,
+         "q": 0,
+         "j": 0,
+         "l": 1,
+         "w": 0,
+         "k": 0,
+         "u": 0
+        },
+        "sec": 3.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "s": 2,
+         "a": 30.3,
+         "b": 30.3,
+         "g": 19.5,
+         "c": 19.9,
+         "q": 0,
+         "j": 0,
+         "l": 1,
+         "w": 9,
+         "k": 1,
+         "u": 0
+        },
+        "sec": 4.4
+       }
+      }
      ]
     },
     {
@@ -198,19 +498,394 @@
      "core": [
       "A和G比較大，T和C比較小。一大配一小，梯子每一階才會一樣寬。",
       "A和T剛好能用兩個氫鍵拉住，G和C是三個，換人配就對不起來。",
-      "1953年，華生和克里克把它拼成兩股互相纏繞的樣子，叫雙股螺旋。"
+      "1953 年，華生和克里克把它拼成兩股互相纏繞的樣子，叫雙股螺旋。"
      ],
      "fig": {
-      "l": {
-       "kind": "svg",
-       "src": "<rect x='142' y='104' width='416' height='10' rx='5' fill='#555' stroke='none'/><rect x='142' y='226' width='416' height='10' rx='5' fill='#555' stroke='none'/><rect x='148' y='114' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='168.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='148' y='186' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='168.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='200' y='114' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='220.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='200' y='162' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='220.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='252' y='114' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='272.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='252' y='186' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='272.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='304' y='114' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='324.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='304' y='162' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='324.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='356' y='114' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='376.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='356' y='162' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='376.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='408' y='114' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='428.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='408' y='186' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='428.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='460' y='114' width='40' height='40' rx='4' fill='#2f6fd6' stroke='none'/><text x='480.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='460' y='162' width='40' height='64' rx='4' fill='#e0662a' stroke='none'/><text x='480.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='512' y='114' width='40' height='64' rx='4' fill='#2f9e55' stroke='none'/><text x='532.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='512' y='186' width='40' height='40' rx='4' fill='#8a55c4' stroke='none'/><text x='532.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><text x='350' y='290' font-size='21' text-anchor='middle' fill='#333' stroke='none'>A 對 T，G 對 C，一長配一短，每一階都一樣寬</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
+        {
+         "x": "200",
+         "y": "30+360*t",
+         "t": [
+          0,
+          1
+         ],
+         "color": "灰",
+         "w": 10,
+         "op": "1-z*4"
+        },
+        {
+         "x": "540+65*(1-k)*(exp(-((t-.75)*7)^2)-exp(-((t-.25)*7)^2))",
+         "y": "30+360*t",
+         "t": [
+          0,
+          1
+         ],
+         "color": "灰",
+         "w": 10,
+         "op": "1-z*4"
+        },
+        {
+         "x": "60+56*(floor(t)+0)+0/(t-floor(t)<.9)",
+         "y": "210+95*sin((60+(floor(t)+0)*56)*.0175+r)*(t-floor(t))/.9",
+         "t": [
+          0,
+          12.4
+         ],
+         "color": "綠",
+         "w": 9,
+         "op": "z*2-1"
+        },
+        {
+         "x": "60+56*(floor(t)+0)+0/(t-floor(t)<.9)",
+         "y": "210+-95*sin((60+(floor(t)+0)*56)*.0175+r)*(t-floor(t))/.9",
+         "t": [
+          0,
+          12.4
+         ],
+         "color": "紅",
+         "w": 9,
+         "op": "z*2-1"
+        },
+        {
+         "x": "60+56*(floor(t)+0.5)+0/(t-floor(t)<.9)",
+         "y": "210+95*sin((60+(floor(t)+0.5)*56)*.0175+r)*(t-floor(t))/.9",
+         "t": [
+          0,
+          12.4
+         ],
+         "color": "黃",
+         "w": 9,
+         "op": "z*2-1"
+        },
+        {
+         "x": "60+56*(floor(t)+0.5)+0/(t-floor(t)<.9)",
+         "y": "210+-95*sin((60+(floor(t)+0.5)*56)*.0175+r)*(t-floor(t))/.9",
+         "t": [
+          0,
+          12.4
+         ],
+         "color": "藍",
+         "w": 9,
+         "op": "z*2-1"
+        },
+        {
+         "x": "40+720*z*t",
+         "y": "210+95*sin((40+720*z*t)*.0175+r)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "灰",
+         "w": 10,
+         "op": "z*2-1"
+        },
+        {
+         "x": "40+720*z*t",
+         "y": "210+-95*sin((40+720*z*t)*.0175+r)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "#6b6b75",
+         "w": 10,
+         "op": "z*2-1"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          236,
+          300
+         ],
+         "to": [
+          340,
+          300
+         ],
+         "color": "綠",
+         "w": 56,
+         "op": "1-z*4"
+        },
+        {
+         "from": [
+          "440-500*(k-1)*(k>.5)",
+          300
+         ],
+         "to": [
+          505,
+          300
+         ],
+         "color": "紅",
+         "w": 56,
+         "op": "(k*4-2)*(1-z*4)"
+        },
+        {
+         "from": [
+          400,
+          300
+         ],
+         "to": [
+          "542+400*k",
+          300
+         ],
+         "color": "黃",
+         "w": 56,
+         "op": "1-k*3"
+        },
+        {
+         "from": [
+          236,
+          120
+         ],
+         "to": [
+          290,
+          120
+         ],
+         "color": "藍",
+         "w": 56,
+         "op": "1-z*4"
+        },
+        {
+         "from": [
+          "395-500*(k-1)*(k>.5)",
+          120
+         ],
+         "to": [
+          505,
+          120
+         ],
+         "color": "黃",
+         "w": 56,
+         "op": "(k*4-2)*(1-z*4)"
+        },
+        {
+         "from": [
+          425,
+          120
+         ],
+         "to": [
+          "445+400*k",
+          120
+         ],
+         "color": "紅",
+         "w": 56,
+         "op": "1-k*3"
+        },
+        {
+         "from": [
+          372,
+          312
+         ],
+         "to": [
+          408,
+          312
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "b*(1-z*4)"
+        },
+        {
+         "from": [
+          372,
+          288
+         ],
+         "to": [
+          408,
+          288
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "b*(1-z*4)"
+        },
+        {
+         "from": [
+          323,
+          140
+         ],
+         "to": [
+          362,
+          140
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "b*(1-z*4)"
+        },
+        {
+         "from": [
+          323,
+          120
+         ],
+         "to": [
+          362,
+          120
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "b*(1-z*4)"
+        },
+        {
+         "from": [
+          323,
+          100
+         ],
+         "to": [
+          362,
+          100
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "b*(1-z*4)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          288,
+          291
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "size": 28,
+         "op": "1-z*4"
+        },
+        {
+         "at": [
+          473,
+          291
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "size": 28,
+         "op": "(k*9-8)*(1-z*4)"
+        },
+        {
+         "at": [
+          263,
+          111
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "size": 28,
+         "op": "1-z*4"
+        },
+        {
+         "at": [
+          450,
+          111
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "size": 28,
+         "op": "(k*9-8)*(1-z*4)"
+        },
+        {
+         "at": [
+          390,
+          350
+         ],
+         "t": "兩個氫鍵",
+         "size": 23,
+         "op": "b*(1-z*4)"
+        },
+        {
+         "at": [
+          342,
+          170
+         ],
+         "t": "三個氫鍵",
+         "size": 23,
+         "op": "b*(1-z*4)"
+        },
+        {
+         "at": [
+          690,
+          290
+         ],
+         "t": "太寬",
+         "color": "紅",
+         "size": 26,
+         "op": "1-k*3"
+        },
+        {
+         "at": [
+          690,
+          110
+         ],
+         "t": "太窄",
+         "color": "紅",
+         "size": 26,
+         "op": "1-k*3"
+        },
+        {
+         "at": [
+          655,
+          200
+         ],
+         "t": "一樣寬",
+         "color": "綠",
+         "size": 26,
+         "op": "(k*4-3)*(1-z*4)"
+        },
+        {
+         "at": [
+          400,
+          355
+         ],
+         "t": "雙股螺旋",
+         "size": 27,
+         "op": "z"
+        }
+       ],
+       "v": {
+        "k": 1,
+        "b": 0,
+        "z": 0,
+        "r": 0
+       },
+       "sec": 4.6,
+       "start": {
+        "k": 0,
+        "b": 0,
+        "z": 0,
+        "r": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "k": 1,
+         "b": 1,
+         "z": 0,
+         "r": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 1,
+         "b": 1,
+         "z": 1,
+         "r": 3
+        },
+        "sec": 4.6
+       }
+      }
      ]
     },
     {
@@ -220,8 +895,104 @@
      ],
      "fig": {
       "g": {
-       "kind": "graph",
-       "src": "flowchart LR\n A[知道 A 是多少] --> B[T 一樣多]\n B --> C[100% 扣掉這兩個]\n C --> D[剩下的 G 和 C 平分]"
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
+        {
+         "x": "74+23*(floor(t)-5*floor(floor(t)/5))+0/((t-floor(t)<.5)*(floor(t)<floor(a+.5)))",
+         "y": "60+25*floor(floor(t)/5)",
+         "t": [
+          0,
+          40
+         ],
+         "color": "綠",
+         "w": 20
+        },
+        {
+         "x": "234+23*(floor(t)-5*floor(floor(t)/5))+0/((t-floor(t)<.5)*(floor(t)<floor(a+.5)))",
+         "y": "60+25*floor(floor(t)/5)",
+         "t": [
+          0,
+          40
+         ],
+         "color": "紅",
+         "w": 20
+        },
+        {
+         "x": "434+23*(floor(t)-5*floor(floor(t)/5))+0/((t-floor(t)<.5)*(floor(t)<floor((50-a)+.5)))",
+         "y": "60+25*floor(floor(t)/5)",
+         "t": [
+          0,
+          40
+         ],
+         "color": "黃",
+         "w": 20
+        },
+        {
+         "x": "594+23*(floor(t)-5*floor(floor(t)/5))+0/((t-floor(t)<.5)*(floor(t)<floor((50-a)+.5)))",
+         "y": "60+25*floor(floor(t)/5)",
+         "t": [
+          0,
+          40
+         ],
+         "color": "藍",
+         "w": 20
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          120,
+          "97+5*a"
+         ],
+         "t": "A {a|0}%",
+         "color": "綠",
+         "size": 25
+        },
+        {
+         "at": [
+          280,
+          "97+5*a"
+         ],
+         "t": "T {a|0}%",
+         "color": "紅",
+         "size": 25
+        },
+        {
+         "at": [
+          480,
+          "97+5*(50-a)"
+         ],
+         "t": "G {(50-a)|0}%",
+         "color": "黃",
+         "size": 25
+        },
+        {
+         "at": [
+          640,
+          "97+5*(50-a)"
+         ],
+         "t": "C {(50-a)|0}%",
+         "color": "藍",
+         "size": 25
+        }
+       ],
+       "v": {
+        "a": 12
+       },
+       "sec": 6,
+       "start": {
+        "a": 30
+       }
       }
      },
      "move": [
@@ -251,42 +1022,303 @@
     {
      "goal": "怎麼抄才不會錯",
      "core": [
-      "皮膚受傷會長回來，是細胞一個變兩個。每個新細胞，都要拿到完整的一份DNA。",
-      "人的一份DNA，大約有三十億對字母，一個一個讀，讀幾十年都讀不完。",
+      "皮膚受傷會長回來，是細胞一個變兩個。",
+      "每個新細胞都要有一整份 DNA，大約三十億對字母，一個一個讀要讀幾十年。",
       "要怎麼抄，才能抄得快，又不容易抄錯？先想想看。"
      ],
      "fig": {
-      "s": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
         {
-         "id": "a",
-         "icon": "細胞",
-         "label": "一個細胞",
-         "note": "1 份 DNA"
+         "x": "60+(52*(min(floor(t),3+3*m))+23*cos(7.04*(t-floor(t))))+0/((t-floor(t)<.92)*(floor(t)<4+3*m))",
+         "y": "300+23*sin(7.04*(t-floor(t)))",
+         "t": [
+          0,
+          7
+         ],
+         "color": "橘",
+         "w": 5,
+         "op": "1-g*4"
         },
         {
-         "id": "b",
-         "icon": "細胞",
-         "label": "兩個細胞",
-         "count": 2,
-         "note": "每個都要一份"
+         "x": "60+52*(min(floor(t),3+3*m))+0/((t-floor(t)<.5)*(floor(t)<4+3*m))",
+         "y": "300",
+         "t": [
+          0,
+          7
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "1-g*4"
+        },
+        {
+         "x": "736-(52*(min(floor(t),3+3*m))+23*cos(7.04*(t-floor(t))))+0/((t-floor(t)<.92)*(floor(t)<4+3*m))",
+         "y": "300+23*sin(7.04*(t-floor(t)))",
+         "t": [
+          0,
+          7
+         ],
+         "color": "橘",
+         "w": 5,
+         "op": "1-g*4"
+        },
+        {
+         "x": "736-52*(min(floor(t),3+3*m))+0/((t-floor(t)<.5)*(floor(t)<4+3*m))",
+         "y": "300",
+         "t": [
+          0,
+          7
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "1-g*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41-floor(20*t-r/41)<.1)",
+         "y": "250",
+         "t": [
+          0,
+          1
+         ],
+         "color": "綠",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41+0.75-floor(20*t-r/41+0.75)<.1)",
+         "y": "215",
+         "t": [
+          0,
+          1
+         ],
+         "color": "綠",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41+0.75-floor(20*t-r/41+0.75)<.1)",
+         "y": "250",
+         "t": [
+          0,
+          1
+         ],
+         "color": "紅",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41-floor(20*t-r/41)<.1)",
+         "y": "215",
+         "t": [
+          0,
+          1
+         ],
+         "color": "紅",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41+0.5-floor(20*t-r/41+0.5)<.1)",
+         "y": "250",
+         "t": [
+          0,
+          1
+         ],
+         "color": "黃",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41+0.25-floor(20*t-r/41+0.25)<.1)",
+         "y": "215",
+         "t": [
+          0,
+          1
+         ],
+         "color": "黃",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41+0.25-floor(20*t-r/41+0.25)<.1)",
+         "y": "250",
+         "t": [
+          0,
+          1
+         ],
+         "color": "藍",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "820*t-10+0/(20*t-r/41+0.5-floor(20*t-r/41+0.5)<.1)",
+         "y": "215",
+         "t": [
+          0,
+          1
+         ],
+         "color": "藍",
+         "w": 13,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "x": "400-150*h-65+130*t",
+         "y": "215+26*sin(t*12.57)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "藍",
+         "w": 7,
+         "op": "h*3-1"
+        },
+        {
+         "x": "400-150*h-65+130*t",
+         "y": "215-26*sin(t*12.57)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "藍",
+         "w": 7,
+         "op": "h*3-1"
         }
        ],
-       "arrows": [
+       "texts": [
         {
-         "from": "a",
-         "to": "b",
-         "label": "分裂"
+         "at": [
+          400,
+          350
+         ],
+         "t": "皮膚破了一個洞",
+         "size": 24,
+         "op": "1-m*2-g*4"
+        },
+        {
+         "at": [
+          400,
+          215
+         ],
+         "t": "細胞一個變兩個，把洞補起來",
+         "size": 24,
+         "op": "m*2-1-g*4"
+        },
+        {
+         "at": [
+          400,
+          140
+         ],
+         "t": "大約 30 億對，一個一個讀",
+         "size": 25,
+         "op": "g*3-2-h*4"
+        },
+        {
+         "at": [
+          "400+150*h",
+          198
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 60,
+         "op": "h*3-1"
         }
-       ]
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           385,
+           190
+          ],
+          [
+           415,
+           190
+          ],
+          [
+           415,
+           275
+          ],
+          [
+           385,
+           275
+          ]
+         ],
+         "color": "橘",
+         "op": "g*3-2-h*4"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          "400-150*h",
+          215
+         ],
+         "r": 110,
+         "color": "橘",
+         "fill": true,
+         "op": "h*3-1"
+        },
+        {
+         "c": [
+          "400+150*h",
+          215
+         ],
+         "r": 110,
+         "color": "橘",
+         "fill": true,
+         "op": "h*3-1"
+        }
+       ],
+       "v": {
+        "m": 1,
+        "g": 0,
+        "r": 0,
+        "h": 0
+       },
+       "sec": 4,
+       "start": {
+        "m": 0,
+        "g": 0,
+        "r": 0,
+        "h": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "g": 1,
+         "r": 2400,
+         "h": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "g": 1,
+         "r": 2400,
+         "h": 1
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -297,16 +1329,646 @@
       "兩股其實是同一份資料，寫了兩次，只要有一股，就能把另一股補回來。"
      ],
      "fig": {
-      "d": {
-       "kind": "svg",
-       "src": "<rect x='194' y='104' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='194' y='226' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='200' y='114' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='220.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='200' y='174' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='220.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='252' y='114' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='272.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='252' y='174' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='272.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='304' y='114' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='324.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='304' y='174' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='324.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='356' y='114' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='376.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='356' y='174' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='376.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='408' y='114' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='428.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='408' y='174' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='428.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='460' y='114' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='480.0' y='147' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='460' y='174' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='480.0' y='207' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><text x='350' y='290' font-size='21' text-anchor='middle' fill='#333' stroke='none'>上面是 A，下面就一定是 T</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
+        {
+         "c": [
+          "130+72*n",
+          "286+30*d"
+         ],
+         "r": 62,
+         "color": "橘",
+         "fill": true,
+         "op": "p"
+        },
+        {
+         "c": [
+          "130+72*n",
+          "134-30*d"
+         ],
+         "r": 62,
+         "color": "橘",
+         "fill": true,
+         "op": "p"
+        }
+       ],
+       "curves": [
+        {
+         "x": "112+576*t",
+         "y": "276+30*d+75*min(1,max(0,o*2+t-1))",
+         "t": [
+          0,
+          1
+         ],
+         "color": "藍",
+         "w": 11
+        },
+        {
+         "x": "112+576*t",
+         "y": "144-30*d-75*min(1,max(0,o*2+t-1))",
+         "t": [
+          0,
+          1
+         ],
+         "color": "藍",
+         "w": 11
+        },
+        {
+         "x": "112+576*t",
+         "y": "232+30*d",
+         "t": [
+          0,
+          "max(.01,n/8)"
+         ],
+         "color": "橘",
+         "w": 11,
+         "op": "n"
+        },
+        {
+         "x": "112+576*t",
+         "y": "188-30*d",
+         "t": [
+          0,
+          "max(.01,n/8)"
+         ],
+         "color": "橘",
+         "w": 11,
+         "op": "n"
+        },
+        {
+         "x": "148+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<8.2-8.5*min(b,2-b)))",
+         "y": "246+30*d+75*min(1,max(0,o*2+4*floor(t)/7-1))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "黃",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "220+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<7.2-8.5*min(b,2-b)))",
+         "y": "246+30*d+75*min(1,max(0,o*2+(4*floor(t)-6)/7))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "綠",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "292+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<6.2-8.5*min(b,2-b)))",
+         "y": "246+30*d+75*min(1,max(0,o*2+(4*floor(t)-5)/7))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "紅",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "364+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<5.2-8.5*min(b,2-b)))",
+         "y": "246+30*d+75*min(1,max(0,o*2+(4*floor(t)-4)/7))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "148+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<a-.3))",
+         "y": "174-30*d-75*min(1,max(0,o*2+4*floor(t)/7-1))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "220+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<a-1.3))",
+         "y": "174-30*d-75*min(1,max(0,o*2+(4*floor(t)-6)/7))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "紅",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "292+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<a-2.3))",
+         "y": "174-30*d-75*min(1,max(0,o*2+(4*floor(t)-5)/7))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "綠",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "364+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<a-3.3))",
+         "y": "174-30*d-75*min(1,max(0,o*2+(4*floor(t)-4)/7))",
+         "t": [
+          0,
+          2
+         ],
+         "color": "黃",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "148+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-.3))",
+         "y": "261+30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "220+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-1.3))",
+         "y": "261+30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "紅",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "292+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-2.3))",
+         "y": "261+30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "綠",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "364+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-3.3))",
+         "y": "261+30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "黃",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "148+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-.3))",
+         "y": "159-30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "黃",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "220+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-1.3))",
+         "y": "159-30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "綠",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "292+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-2.3))",
+         "y": "159-30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "紅",
+         "w": 42,
+         "op": "1-.75*s"
+        },
+        {
+         "x": "364+288*floor(t)+0/((t-floor(t)<.5)*(4*floor(t)<n-3.3))",
+         "y": "159-30*d",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 42,
+         "op": "1-.75*s"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          148,
+          "238+30*d+75*min(1,max(0,o*2-1))"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "26-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          220,
+          "238+30*d+75*min(1,max(0,o*2-0.86))"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "23-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          292,
+          "238+30*d+75*min(1,max(0,o*2-0.71))"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "20-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          364,
+          "238+30*d+75*min(1,max(0,o*2-0.57))"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "17-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          436,
+          "238+30*d+75*min(1,max(0,o*2-0.43))"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "14-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          508,
+          "238+30*d+75*min(1,max(0,o*2-0.29))"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "11-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          580,
+          "238+30*d+75*min(1,max(0,o*2-0.14))"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "8-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          652,
+          "238+30*d+75*min(1,max(0,o*2))"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "5-26*min(b,2-b)"
+        },
+        {
+         "at": [
+          148,
+          "166-30*d-75*min(1,max(0,o*2-1))"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "a*3"
+        },
+        {
+         "at": [
+          220,
+          "166-30*d-75*min(1,max(0,o*2-0.86))"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "a*3-3"
+        },
+        {
+         "at": [
+          292,
+          "166-30*d-75*min(1,max(0,o*2-0.71))"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "a*3-6"
+        },
+        {
+         "at": [
+          364,
+          "166-30*d-75*min(1,max(0,o*2-0.57))"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "a*3-9"
+        },
+        {
+         "at": [
+          436,
+          "166-30*d-75*min(1,max(0,o*2-0.43))"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "a*3-12"
+        },
+        {
+         "at": [
+          508,
+          "166-30*d-75*min(1,max(0,o*2-0.29))"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "a*3-15"
+        },
+        {
+         "at": [
+          580,
+          "166-30*d-75*min(1,max(0,o*2-0.14))"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "a*3-18"
+        },
+        {
+         "at": [
+          652,
+          "166-30*d-75*min(1,max(0,o*2))"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "a*3-21"
+        },
+        {
+         "at": [
+          148,
+          "253+30*d"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "n*3"
+        },
+        {
+         "at": [
+          220,
+          "253+30*d"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "n*3-3"
+        },
+        {
+         "at": [
+          292,
+          "253+30*d"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "n*3-6"
+        },
+        {
+         "at": [
+          364,
+          "253+30*d"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "n*3-9"
+        },
+        {
+         "at": [
+          436,
+          "253+30*d"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "n*3-12"
+        },
+        {
+         "at": [
+          508,
+          "253+30*d"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "n*3-15"
+        },
+        {
+         "at": [
+          580,
+          "253+30*d"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "n*3-18"
+        },
+        {
+         "at": [
+          652,
+          "253+30*d"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "n*3-21"
+        },
+        {
+         "at": [
+          148,
+          "151-30*d"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "n*3"
+        },
+        {
+         "at": [
+          220,
+          "151-30*d"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "n*3-3"
+        },
+        {
+         "at": [
+          292,
+          "151-30*d"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "n*3-6"
+        },
+        {
+         "at": [
+          364,
+          "151-30*d"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "n*3-9"
+        },
+        {
+         "at": [
+          436,
+          "151-30*d"
+         ],
+         "t": "G",
+         "color": "#ffffff",
+         "op": "n*3-12"
+        },
+        {
+         "at": [
+          508,
+          "151-30*d"
+         ],
+         "t": "A",
+         "color": "#ffffff",
+         "op": "n*3-15"
+        },
+        {
+         "at": [
+          580,
+          "151-30*d"
+         ],
+         "t": "T",
+         "color": "#ffffff",
+         "op": "n*3-18"
+        },
+        {
+         "at": [
+          652,
+          "151-30*d"
+         ],
+         "t": "C",
+         "color": "#ffffff",
+         "op": "n*3-21"
+        },
+        {
+         "at": [
+          60,
+          "340+30*d"
+         ],
+         "t": "舊",
+         "color": "藍",
+         "op": "s"
+        },
+        {
+         "at": [
+          60,
+          "225+30*d"
+         ],
+         "t": "新",
+         "color": "橘",
+         "op": "s*(n-7)"
+        },
+        {
+         "at": [
+          60,
+          "180-30*d"
+         ],
+         "t": "新",
+         "color": "橘",
+         "op": "s*(n-7)"
+        },
+        {
+         "at": [
+          60,
+          "60-30*d"
+         ],
+         "t": "舊",
+         "color": "藍",
+         "op": "s"
+        },
+        {
+         "at": [
+          400,
+          20
+         ],
+         "t": "DNA 聚合酶",
+         "color": "橘",
+         "op": "p*(n-7)"
+        }
+       ],
+       "v": {
+        "a": 3,
+        "b": 0,
+        "o": 0,
+        "n": 0,
+        "d": 0,
+        "s": 0,
+        "p": 0
+       },
+       "sec": 3.6,
+       "start": {
+        "a": 0,
+        "b": 0,
+        "o": 0,
+        "n": 0,
+        "d": 0,
+        "s": 0,
+        "p": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "a": 8.5,
+         "b": 0,
+         "o": 0,
+         "n": 0,
+         "d": 0,
+         "s": 0,
+         "p": 0
+        },
+        "sec": 3.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 8.5,
+         "b": 2,
+         "o": 0,
+         "n": 0,
+         "d": 0,
+         "s": 0,
+         "p": 0
+        },
+        "sec": 4.4
+       }
+      }
      ]
     },
     {
@@ -317,22 +1979,49 @@
       "負責接的是一種酵素，叫DNA聚合酶，它還會回頭檢查有沒有接錯。"
      ],
      "fig": {
-      "d": {
-       "kind": "svg",
-       "src": "<rect x='190' y='24' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='196' y='34' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='216.0' y='67' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='248' y='34' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='268.0' y='67' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='300' y='34' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='320.0' y='67' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='352' y='34' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='372.0' y='67' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='404' y='34' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='424.0' y='67' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='456' y='34' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='476.0' y='67' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='190' y='326' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='196' y='274' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='216.0' y='307' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='248' y='274' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='268.0' y='307' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='300' y='274' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='320.0' y='307' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='352' y='274' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='372.0' y='307' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='404' y='274' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='424.0' y='307' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='456' y='274' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='476.0' y='307' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><text x='350' y='190' font-size='21' text-anchor='middle' fill='#333' stroke='none'>拉開，中間的配對斷掉</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "a": 8.5,
+        "b": 2,
+        "o": 1,
+        "n": 0,
+        "d": 0,
+        "s": 0,
+        "p": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "d": {
-        "kind": "svg",
-        "src": "<rect x='20' y='84' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='20' y='206' width='312' height='10' rx='5' fill='#e0a02a' stroke='none'/><rect x='26' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='46.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='26' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='46.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='78' y='94' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='98.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='78' y='154' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='98.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='130' y='94' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='150.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='130' y='154' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='150.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='182' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='202.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='182' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='202.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='234' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='254.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='234' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='254.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='286' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='306.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='286' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='306.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='368' y='84' width='312' height='10' rx='5' fill='#e0a02a' stroke='none'/><rect x='368' y='206' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='374' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='394.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='374' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='394.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='426' y='94' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='446.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='426' y='154' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='446.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='478' y='94' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='498.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='478' y='154' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='498.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='530' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='550.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='530' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='550.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='582' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='602.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='582' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='602.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='634' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='654.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='634' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='654.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='200' y='290' width='40' height='10' rx='5' fill='#555' stroke='none'/><text x='250' y='302' font-size='19' text-anchor='start' fill='#333' stroke='none'>舊的</text><rect x='360' y='290' width='40' height='10' rx='5' fill='#e0a02a' stroke='none'/><text x='410' y='302' font-size='19' text-anchor='start' fill='#333' stroke='none'>新的</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "a": 8.5,
+         "b": 2,
+         "o": 1,
+         "n": 4,
+         "d": 0,
+         "s": 0,
+         "p": 1
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "a": 8.5,
+         "b": 2,
+         "o": 1,
+         "n": 8,
+         "d": 0,
+         "s": 0,
+         "p": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -343,16 +2032,49 @@
       "舊的留下一半，所以叫半保留複製，那股舊的就是抄的時候用的模板。"
      ],
      "fig": {
-      "d": {
-       "kind": "svg",
-       "src": "<rect x='20' y='84' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='20' y='206' width='312' height='10' rx='5' fill='#e0a02a' stroke='none'/><rect x='26' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='46.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='26' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='46.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='78' y='94' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='98.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='78' y='154' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='98.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='130' y='94' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='150.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='130' y='154' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='150.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='182' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='202.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='182' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='202.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='234' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='254.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='234' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='254.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='286' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='306.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='286' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='306.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='368' y='84' width='312' height='10' rx='5' fill='#e0a02a' stroke='none'/><rect x='368' y='206' width='312' height='10' rx='5' fill='#555' stroke='none'/><rect x='374' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='394.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='374' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='394.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='426' y='94' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='446.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='426' y='154' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='446.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='478' y='94' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='498.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='478' y='154' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='498.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='530' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='550.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='530' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='550.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='582' y='94' width='40' height='52' rx='4' fill='#8a55c4' stroke='none'/><text x='602.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>C</text><rect x='582' y='154' width='40' height='52' rx='4' fill='#2f9e55' stroke='none'/><text x='602.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>G</text><rect x='634' y='94' width='40' height='52' rx='4' fill='#e0662a' stroke='none'/><text x='654.0' y='127' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>A</text><rect x='634' y='154' width='40' height='52' rx='4' fill='#2f6fd6' stroke='none'/><text x='654.0' y='187' font-size='22' text-anchor='middle' fill='#fff' stroke='none'>T</text><rect x='200' y='290' width='40' height='10' rx='5' fill='#555' stroke='none'/><text x='250' y='302' font-size='19' text-anchor='start' fill='#333' stroke='none'>舊的</text><rect x='360' y='290' width='40' height='10' rx='5' fill='#e0a02a' stroke='none'/><text x='410' y='302' font-size='19' text-anchor='start' fill='#333' stroke='none'>新的</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "a": 8.5,
+        "b": 2,
+        "o": 1,
+        "n": 8,
+        "d": 1,
+        "s": 0,
+        "p": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "a": 8.5,
+         "b": 2,
+         "o": 1,
+         "n": 8,
+         "d": 1,
+         "s": 1,
+         "p": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 8.5,
+         "b": 2,
+         "o": 1,
+         "n": 0,
+         "d": 1,
+         "s": 0,
+         "p": 0
+        },
+        "sec": 3.6
+       }
+      }
      ]
     },
     {
@@ -362,27 +2084,35 @@
       "看到A就寫T，看到G就寫C，反過來也一樣。"
      ],
      "fig": {
-      "r": {
-       "kind": "table",
-       "head": [
-        "看到",
-        "接上"
-       ],
-       "rows": [
-        [
-         "A",
-         "T"
-        ],
-        [
-         "G",
-         "C"
-        ]
-       ]
+      "g": {
+       "v": {
+        "a": 8.5,
+        "b": 2,
+        "o": 1,
+        "n": 4,
+        "d": 1,
+        "s": 0,
+        "p": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "a": 8.5,
+         "b": 2,
+         "o": 1,
+         "n": 8,
+         "d": 1,
+         "s": 0,
+         "p": 0
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "一股DNA的順序是T、A、C、G、G、A。複製的時候，配在它旁邊的新股，照順序會是什麼？抄完以後，原來這一股會跑去哪裡？",
      "qt": "do",
@@ -418,32 +2148,182 @@
       "另一種是拆開，各配一股新的。DNA那麼小又看不到，你會怎麼分辨？"
      ],
      "fig": {
-      "c": {
-       "kind": "compare",
-       "cols": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
         {
-         "title": "甲",
-         "color": "藍",
-         "items": [
-          "舊的兩股不分開",
-          "另外做一份全新的"
-         ]
+         "pts": [
+          [
+           150,
+           60
+          ],
+          [
+           310,
+           60
+          ],
+          [
+           310,
+           240
+          ],
+          [
+           150,
+           240
+          ]
+         ],
+         "color": "灰",
+         "op": "d*2"
         },
         {
-         "title": "乙",
-         "color": "橘",
-         "items": [
-          "舊的兩股拆開",
-          "各配一股新的"
-         ]
+         "pts": [
+          [
+           490,
+           60
+          ],
+          [
+           650,
+           60
+          ],
+          [
+           650,
+           240
+          ],
+          [
+           490,
+           240
+          ]
+         ],
+         "color": "灰",
+         "op": "d*2"
         }
-       ]
+       ],
+       "segs": [
+        {
+         "from": [
+          "382-170*g",
+          "330-180*g+70"
+         ],
+         "to": [
+          "382-170*g",
+          "330-180*g-70"
+         ],
+         "color": "藍",
+         "w": 14
+        },
+        {
+         "from": [
+          "418-170*g+340*h",
+          "330-180*g+70"
+         ],
+         "to": [
+          "418-170*g+340*h",
+          "330-180*g-70"
+         ],
+         "color": "藍",
+         "w": 14
+        },
+        {
+         "from": [
+          "552-304*h",
+          220
+         ],
+         "to": [
+          "552-304*h",
+          80
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-2"
+        },
+        {
+         "from": [
+          "588-36*h",
+          220
+         ],
+         "to": [
+          "588-36*h",
+          80
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          230,
+          140
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 54,
+         "op": "d-g*4"
+        },
+        {
+         "at": [
+          570,
+          140
+         ],
+         "t": "？",
+         "color": "紅",
+         "size": 54,
+         "op": "d-g*4"
+        },
+        {
+         "at": [
+          400,
+          20
+         ],
+         "t": "藍的是舊的，橘的是新做的",
+         "size": 24,
+         "op": "g*3-2"
+        }
+       ],
+       "v": {
+        "d": 1,
+        "g": 0,
+        "h": 0
+       },
+       "sec": 3,
+       "start": {
+        "d": 0,
+        "g": 0,
+        "h": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "d": 1,
+         "g": 1,
+         "h": 0
+        },
+        "sec": 3.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "d": 1,
+         "g": 1,
+         "h": 1
+        },
+        "sec": 3.4
+       }
+      }
      ]
     },
     {
@@ -454,16 +2334,514 @@
       "之後新做的就都是輕的，放進離心機一轉，越重的沉得越低。"
      ],
      "fig": {
-      "m": {
-       "kind": "svg",
-       "src": "<text x='60' y='126' font-size='19' text-anchor='middle' fill='#777' stroke='none'>輕</text><text x='60' y='176' font-size='19' text-anchor='middle' fill='#777' stroke='none'>中間</text><text x='60' y='226' font-size='19' text-anchor='middle' fill='#777' stroke='none'>重</text><path d='M136,60 L136,270 Q170,310 204,270 L204,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><rect x='140' y='211.0' width='60' height='18' fill='#2f6fd6' stroke='none'/><text x='170' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>一開始</text>",
-       "cap": "越重的沉得越低"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           575,
+           45
+          ],
+          [
+           735,
+           45
+          ],
+          [
+           735,
+           395
+          ],
+          [
+           575,
+           395
+          ]
+         ],
+         "color": "灰",
+         "op": "f"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          575,
+          45
+         ],
+         "to": [
+          735,
+          45
+         ],
+         "color": "灰",
+         "w": 9,
+         "op": "f"
+        },
+        {
+         "from": [
+          604,
+          100
+         ],
+         "to": [
+          706,
+          100
+         ],
+         "color": "藍",
+         "w": "6+16*H",
+         "op": "H"
+        },
+        {
+         "from": [
+          590,
+          100
+         ],
+         "to": [
+          720,
+          100
+         ],
+         "color": "黑",
+         "w": 3,
+         "dash": true,
+         "op": "k"
+        },
+        {
+         "from": [
+          604,
+          205
+         ],
+         "to": [
+          706,
+          205
+         ],
+         "color": "紫",
+         "w": "6+16*M",
+         "op": "M"
+        },
+        {
+         "from": [
+          604,
+          310
+         ],
+         "to": [
+          706,
+          310
+         ],
+         "color": "橘",
+         "w": "6+16*L",
+         "op": "L"
+        },
+        {
+         "from": [
+          590,
+          310
+         ],
+         "to": [
+          720,
+          310
+         ],
+         "color": "黑",
+         "w": 3,
+         "dash": true,
+         "op": "k"
+        },
+        {
+         "from": [
+          "272-125*min(1,g)-90*max(0,g-1)",
+          285
+         ],
+         "to": [
+          "272-125*min(1,g)-90*max(0,g-1)",
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "1-w*2"
+        },
+        {
+         "from": [
+          308,
+          285
+         ],
+         "to": [
+          308,
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "1-w*2"
+        },
+        {
+         "from": [
+          "272-125*min(1,g)-90*max(0,g-1)",
+          285
+         ],
+         "to": [
+          "272-125*min(1,g)-90*max(0,g-1)",
+          145
+         ],
+         "color": "藍",
+         "w": "8+7*w",
+         "op": "w*2"
+        },
+        {
+         "from": [
+          "308+125*min(1,g)+90*max(0,g-1)",
+          285
+         ],
+         "to": [
+          "308+125*min(1,g)+90*max(0,g-1)",
+          145
+         ],
+         "color": "藍",
+         "w": "8+7*w",
+         "op": "w*2"
+        },
+        {
+         "from": [
+          "183+0*min(1,g)+30*max(0,g-1)",
+          285
+         ],
+         "to": [
+          "183+0*min(1,g)+30*max(0,g-1)",
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-2"
+        },
+        {
+         "from": [
+          "397+0*min(1,g)-30*max(0,g-1)",
+          285
+         ],
+         "to": [
+          "397+0*min(1,g)-30*max(0,g-1)",
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-2"
+        },
+        {
+         "from": [
+          93,
+          285
+         ],
+         "to": [
+          93,
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-5"
+        },
+        {
+         "from": [
+          177,
+          285
+         ],
+         "to": [
+          177,
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-5"
+        },
+        {
+         "from": [
+          403,
+          285
+         ],
+         "to": [
+          403,
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-5"
+        },
+        {
+         "from": [
+          487,
+          285
+         ],
+         "to": [
+          487,
+          145
+         ],
+         "color": "橘",
+         "w": 8,
+         "op": "g*3-5"
+        },
+        {
+         "from": [
+          "165+490*q",
+          "130+75*q"
+         ],
+         "to": [
+          "165+490*q",
+          "130+75*q"
+         ],
+         "color": "紫",
+         "w": 24,
+         "op": "min(q*9,9-q*9)*(r<.5)"
+        },
+        {
+         "from": [
+          "415+240*q",
+          "130+75*q"
+         ],
+         "to": [
+          "415+240*q",
+          "130+75*q"
+         ],
+         "color": "紫",
+         "w": 24,
+         "op": "min(q*9,9-q*9)*(r<.5)"
+        },
+        {
+         "from": [
+          "75+580*q",
+          "130+75*q"
+         ],
+         "to": [
+          "75+580*q",
+          "130+75*q"
+         ],
+         "color": "紫",
+         "w": 24,
+         "op": "min(q*9,9-q*9)*(r>.5)"
+        },
+        {
+         "from": [
+          "505+150*q",
+          "130+75*q"
+         ],
+         "to": [
+          "505+150*q",
+          "130+75*q"
+         ],
+         "color": "紫",
+         "w": 24,
+         "op": "min(q*9,9-q*9)*(r>.5)"
+        },
+        {
+         "from": [
+          "195+460*q",
+          "130+180*q"
+         ],
+         "to": [
+          "195+460*q",
+          "130+180*q"
+         ],
+         "color": "橘",
+         "w": 24,
+         "op": "min(q*9,9-q*9)*(r>.5)"
+        },
+        {
+         "from": [
+          "385+270*q",
+          "130+180*q"
+         ],
+         "to": [
+          "385+270*q",
+          "130+180*q"
+         ],
+         "color": "橘",
+         "w": 24,
+         "op": "min(q*9,9-q*9)*(r>.5)"
+        },
+        {
+         "from": [
+          "290+365*z",
+          "130+-30*z"
+         ],
+         "to": [
+          "290+365*z",
+          "130+-30*z"
+         ],
+         "color": "藍",
+         "w": 24,
+         "op": "min(z*9,9-z*9)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          772,
+          93
+         ],
+         "t": "重",
+         "color": "藍",
+         "size": 23,
+         "op": "f"
+        },
+        {
+         "at": [
+          772,
+          198
+         ],
+         "t": "中間",
+         "color": "紫",
+         "size": 23,
+         "op": "f"
+        },
+        {
+         "at": [
+          772,
+          303
+         ],
+         "t": "輕",
+         "color": "橘",
+         "size": 23,
+         "op": "f"
+        },
+        {
+         "at": [
+          655,
+          20
+         ],
+         "t": "離心機的管子",
+         "size": 22,
+         "op": "f"
+        },
+        {
+         "at": [
+          290,
+          330
+         ],
+         "t": "第一代",
+         "size": 23,
+         "op": "min(g*3-2,4-g*3)"
+        },
+        {
+         "at": [
+          290,
+          330
+         ],
+         "t": "第二代",
+         "size": 23,
+         "op": "g*3-5"
+        },
+        {
+         "at": [
+          655,
+          "365-0*k"
+         ],
+         "t": "猜的：兩條",
+         "size": 22,
+         "op": "k"
+        },
+        {
+         "at": [
+          290,
+          95
+         ],
+         "t": "全部變重",
+         "color": "藍",
+         "size": 24,
+         "op": "min(1,m*3-2)*(1-f*9)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "40+500*(floor(t)*.618-floor(floor(t)*.618))",
+         "y": "410-(floor(t)*37+m*330)+330*floor((floor(t)*37+m*330)/330)-0+0/(t-floor(t)<.5)",
+         "t": [
+          0,
+          24
+         ],
+         "color": "藍",
+         "w": "13",
+         "op": "(m<1.02)*(1-abs(m-.5)*2)*3*(1-f*3)"
+        },
+        {
+         "x": "40+500*(floor(t)*.618-floor(floor(t)*.618))",
+         "y": "410-(floor(t)*37+m*330)+330*floor((floor(t)*37+m*330)/330)+0/(t-floor(t)<.5)",
+         "t": [
+          0,
+          24
+         ],
+         "color": "橘",
+         "w": "8",
+         "op": "(m>1.02)*(1-abs(m-1.5)*2)*3*(1-f*3)"
+        }
+       ],
+       "v": {
+        "w": 0.4,
+        "m": 0,
+        "f": 0,
+        "k": 0,
+        "g": 0,
+        "q": 0,
+        "r": 0,
+        "H": 0,
+        "M": 0,
+        "L": 0,
+        "z": 0
+       },
+       "sec": 3,
+       "start": {
+        "w": 0,
+        "m": 0,
+        "f": 0,
+        "k": 0,
+        "g": 0,
+        "q": 0,
+        "r": 0,
+        "H": 0,
+        "M": 0,
+        "L": 0,
+        "z": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "w": 1,
+         "m": 1,
+         "f": 0,
+         "k": 0,
+         "g": 0,
+         "q": 0,
+         "r": 0,
+         "H": 0,
+         "M": 0,
+         "L": 0,
+         "z": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "w": 1,
+         "m": 1,
+         "f": 1,
+         "k": 0,
+         "g": 0,
+         "q": 0,
+         "r": 0,
+         "H": 1,
+         "M": 0,
+         "L": 0,
+         "z": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -474,26 +2852,59 @@
       "每一份都是一股重、一股輕，第一種想法就不對了。"
      ],
      "fig": {
-      "m": {
-       "kind": "svg",
-       "src": "<text x='60' y='126' font-size='19' text-anchor='middle' fill='#777' stroke='none'>輕</text><text x='60' y='176' font-size='19' text-anchor='middle' fill='#777' stroke='none'>中間</text><text x='60' y='226' font-size='19' text-anchor='middle' fill='#777' stroke='none'>重</text><path d='M136,60 L136,270 Q170,310 204,270 L204,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><rect x='140' y='211.0' width='60' height='18' fill='#2f6fd6' stroke='none'/><text x='170' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>一開始</text><path d='M286,60 L286,270 Q320,310 354,270 L354,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><text x='320' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>複製一次</text>",
-       "cap": "越重的沉得越低"
+      "g": {
+       "v": {
+        "w": 1,
+        "m": 1,
+        "f": 1,
+        "k": 1,
+        "g": 1,
+        "q": 0,
+        "r": 0,
+        "H": 0,
+        "M": 0,
+        "L": 0,
+        "z": 1
+       },
+       "sec": 4.4
       }
      },
      "move": [
       null,
       {
-       "m": {
-        "kind": "svg",
-        "src": "<text x='60' y='126' font-size='19' text-anchor='middle' fill='#777' stroke='none'>輕</text><text x='60' y='176' font-size='19' text-anchor='middle' fill='#777' stroke='none'>中間</text><text x='60' y='226' font-size='19' text-anchor='middle' fill='#777' stroke='none'>重</text><path d='M136,60 L136,270 Q170,310 204,270 L204,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><rect x='140' y='211.0' width='60' height='18' fill='#2f6fd6' stroke='none'/><text x='170' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>一開始</text><path d='M286,60 L286,270 Q320,310 354,270 L354,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><rect x='290' y='161.0' width='60' height='18' fill='#2f6fd6' stroke='none'/><text x='320' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>複製一次</text>",
-        "cap": "越重的沉得越低"
+       "g": {
+        "v": {
+         "w": 1,
+         "m": 1,
+         "f": 1,
+         "k": 0,
+         "g": 1,
+         "q": 1,
+         "r": 0,
+         "H": 0,
+         "M": 1,
+         "L": 0,
+         "z": 1
+        },
+        "sec": 4
        }
       },
       {
        "g": {
-        "kind": "svg",
-        "src": "<text x='20' y='84' font-size='19' text-anchor='start' fill='#333' stroke='none'>一開始</text><rect x='170.0' y='60' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='80' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><text x='20' y='189' font-size='19' text-anchor='start' fill='#333' stroke='none'>複製一次</text><rect x='170.0' y='165' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='185' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='165' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='185' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/>",
-        "cap": "藍＝重的舊股，黃＝輕的新股"
+        "v": {
+         "w": 1,
+         "m": 1,
+         "f": 1,
+         "k": 0,
+         "g": 1,
+         "q": 1,
+         "r": 0,
+         "H": 0,
+         "M": 1.6,
+         "L": 0,
+         "z": 1
+        },
+        "sec": 2.4
        }
       }
      ]
@@ -507,19 +2918,58 @@
      ],
      "fig": {
       "g": {
-       "kind": "svg",
-       "src": "<text x='20' y='84' font-size='19' text-anchor='start' fill='#333' stroke='none'>一開始</text><rect x='170.0' y='60' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='80' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><text x='20' y='189' font-size='19' text-anchor='start' fill='#333' stroke='none'>複製一次</text><rect x='170.0' y='165' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='185' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='165' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='185' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><text x='20' y='294' font-size='19' text-anchor='start' fill='#333' stroke='none'>複製兩次</text><rect x='170.0' y='270' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='290' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='270' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='290' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='430.0' y='270' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='430.0' y='290' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='560.0' y='270' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='560.0' y='290' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/>",
-       "cap": "藍＝重的舊股，黃＝輕的新股"
+       "v": {
+        "w": 1,
+        "m": 1,
+        "f": 1,
+        "k": 0,
+        "g": 2,
+        "q": 0,
+        "r": 1,
+        "H": 0,
+        "M": 1.6,
+        "L": 0,
+        "z": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
       {
-       "m": {
-        "kind": "svg",
-        "src": "<text x='60' y='126' font-size='19' text-anchor='middle' fill='#777' stroke='none'>輕</text><text x='60' y='176' font-size='19' text-anchor='middle' fill='#777' stroke='none'>中間</text><text x='60' y='226' font-size='19' text-anchor='middle' fill='#777' stroke='none'>重</text><path d='M136,60 L136,270 Q170,310 204,270 L204,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><rect x='140' y='211.0' width='60' height='18' fill='#2f6fd6' stroke='none'/><text x='170' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>一開始</text><path d='M286,60 L286,270 Q320,310 354,270 L354,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><rect x='290' y='161.0' width='60' height='18' fill='#2f6fd6' stroke='none'/><text x='320' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>複製一次</text><path d='M436,60 L436,270 Q470,310 504,270 L504,60' fill='#eef3f8' stroke='#9aa3ad' stroke-width='3'/><rect x='440' y='114.0' width='60' height='12' fill='#2f6fd6' stroke='none'/><rect x='440' y='164.0' width='60' height='12' fill='#2f6fd6' stroke='none'/><text x='470' y='345' font-size='19' text-anchor='middle' fill='#333' stroke='none'>複製兩次</text>",
-        "cap": "越重的沉得越低"
+       "g": {
+        "v": {
+         "w": 1,
+         "m": 1,
+         "f": 1,
+         "k": 0,
+         "g": 2,
+         "q": 1,
+         "r": 1,
+         "H": 0,
+         "M": 0.4,
+         "L": 0.4,
+         "z": 1
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "w": 1,
+         "m": 1,
+         "f": 1,
+         "k": 0,
+         "g": 2,
+         "q": 1,
+         "r": 1,
+         "H": 0,
+         "M": 1.3,
+         "L": 1.3,
+         "z": 1
+        },
+        "sec": 2.6
        }
       }
      ],
@@ -542,14 +2992,42 @@
      ],
      "fig": {
       "g": {
-       "kind": "svg",
-       "src": "<text x='20' y='84' font-size='19' text-anchor='start' fill='#333' stroke='none'>一開始</text><rect x='170.0' y='60' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='80' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><text x='20' y='189' font-size='19' text-anchor='start' fill='#333' stroke='none'>複製一次</text><rect x='170.0' y='165' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='185' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='165' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='185' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><text x='20' y='294' font-size='19' text-anchor='start' fill='#333' stroke='none'>複製兩次</text><rect x='170.0' y='270' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/><rect x='170.0' y='290' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='270' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='300.0' y='290' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='430.0' y='270' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='430.0' y='290' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='560.0' y='270' width='106.0' height='12' rx='6' fill='#e0a02a' stroke='none'/><rect x='560.0' y='290' width='106.0' height='12' rx='6' fill='#2f4a7d' stroke='none'/>",
-       "cap": "藍＝重的舊股，黃＝輕的新股"
+       "v": {
+        "w": 1,
+        "m": 1,
+        "f": 1,
+        "k": 0,
+        "g": 2,
+        "q": 1,
+        "r": 1,
+        "H": 0,
+        "M": 0.9,
+        "L": 1.8,
+        "z": 1
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null
+      {
+       "g": {
+        "v": {
+         "w": 1,
+         "m": 1,
+         "f": 1,
+         "k": 0,
+         "g": 2,
+         "q": 1,
+         "r": 1,
+         "H": 0,
+         "M": 0.6,
+         "L": 2.4,
+         "z": 1
+        },
+        "sec": 3.4
+       }
+      }
      ],
      "ask": "照這樣再複製第三次，一共會有幾份DNA？裡面有幾份還帶著一股重的？占幾分之幾？",
      "qt": "val",

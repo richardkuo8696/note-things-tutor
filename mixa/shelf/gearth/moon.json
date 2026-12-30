@@ -66,26 +66,492 @@
      "goal": "球永遠亮一半",
      "core": [
       "房間只開一盞檯燈，手拿一顆球伸直，繞著自己轉。",
-      "不管轉到哪，球永遠有一半亮，就是朝檯燈的那一半。",
+      "不管轉到哪，球永遠有一半亮，朝著檯燈。",
       "球在你和檯燈中間時，亮的那半背對你，看到的是黑的。",
       "轉到背後呢？亮的那一半整個朝著你，變成圓圓的。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='200.0' cy='185.0' r='26' fill='#d9a679' stroke='#7d5a3a' stroke-width='2'/><text x='200' y='235' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你的頭</text><path d='M560,120 L600,120 L625,185 L535,185 Z' fill='#ffd24d' stroke='#b07f00' stroke-width='3'/><line x1='580.0' y1='185.0' x2='580.0' y2='280.0' stroke='#555' stroke-width='5'/><text x='580' y='310' font-size='20' text-anchor='middle' fill='#333' stroke='none'>檯燈</text><line x1='520.0' y1='160.0' x2='448.0' y2='160.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,160.0 L451.7,165.7 L451.7,154.3 Z' fill='#e0a800' stroke='none'/><line x1='520.0' y1='200.0' x2='448.0' y2='200.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,200.0 L451.7,205.7 L451.7,194.3 Z' fill='#e0a800' stroke='none'/><circle cx='200.0' cy='185.0' r='130' fill='none' stroke='#9aa3ad' stroke-width='1'/><circle cx='330.0' cy='185.0' r='24' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M330,161 A24,24 0 0 1 330,209 Z' fill='#fff3c4' stroke='none'/><text x='400' y='40' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你看到的球</text><circle cx='400.0' cy='85.0' r='30' fill='#3b4356' stroke='#222' stroke-width='2'/>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "axes": false,
+       "areas": [
+        {
+         "f": "8.4",
+         "g": "1.3",
+         "from": 0,
+         "to": 16,
+         "color": "藍",
+         "op": "(1-A)*min(1,max(.1,1.2*sin(3.1416-(H-6)*.2618)+.5))"
+        },
+        {
+         "f": "8.4",
+         "g": "1.3",
+         "from": 0,
+         "to": 16,
+         "color": "黑",
+         "op": "(1-A)*min(1,max(0,-3*sin(3.1416-(H-6)*.2618)))"
+        },
+        {
+         "f": "5.05",
+         "g": "3.35",
+         "from": "4.6-4.4*d",
+         "to": 4.4,
+         "color": "黑",
+         "op": "A*d"
+        }
+       ],
+       "curves": [
+        {
+         "x": "4.6+2.7*cos(t)",
+         "y": "4.2+2.7*sin(t)",
+         "t": [
+          0,
+          6.29
+         ],
+         "color": "灰",
+         "w": 3,
+         "dash": true,
+         "op": "A*.8"
+        },
+        {
+         "x": "4.6+2.7*cos(a)+0*t",
+         "y": "4.2+2.7*sin(a)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "#3d4658",
+         "w": 62,
+         "op": "A"
+        },
+        {
+         "x": "4.6+2.7*cos(a)+(round(t)%2)*sqrt(max(0,1-(1-t/180)^2))*.62",
+         "y": "4.2+2.7*sin(a)+.62*(1-t/180)",
+         "t": [
+          0,
+          360
+         ],
+         "color": "#f2c230",
+         "w": 4,
+         "op": "A"
+        },
+        {
+         "x": "13.3+0*t",
+         "y": 4.4,
+         "t": [
+          0,
+          1
+         ],
+         "color": "#3d4658",
+         "w": 176,
+         "op": "A*n"
+        },
+        {
+         "x": "13.3+((sin(a)>=0?1:-1)*(round(t)%2?1:cos(a))*sqrt(max(0,1-(1-t/180)^2))*1.72)",
+         "y": "4.4+1.72*(1-t/180)",
+         "t": [
+          0,
+          360
+         ],
+         "color": "#f2c230",
+         "w": 5,
+         "op": "A*n*min(1,(1-cos(a))*20)"
+        },
+        {
+         "x": "8+5.4*cos(t)",
+         "y": "1.3+5.4*sin(t)",
+         "t": [
+          0,
+          3.1416
+         ],
+         "color": "灰",
+         "w": 2,
+         "dash": true,
+         "op": "(1-A)*.6"
+        },
+        {
+         "x": "(8+5.4*cos((3.1416-(H-6)*.2618)+a))+0*t",
+         "y": "(1.3+5.4*sin((3.1416-(H-6)*.2618)+a))",
+         "t": [
+          0,
+          1
+         ],
+         "color": "#3d4658",
+         "w": 82,
+         "op": "(1-A)*m*(sin((3.1416-(H-6)*.2618)+a)>-.08)"
+        },
+        {
+         "x": "(8+5.4*cos((3.1416-(H-6)*.2618)+a))+((sin(a)>=0?1:-1)*(round(t)%2?1:cos(a))*sqrt(max(0,1-(1-t/180)^2))*0.8)*cos((((3.1416-(H-6)*.2618)+a)-1.5708))-0.8*(1-t/180)*sin((((3.1416-(H-6)*.2618)+a)-1.5708))",
+         "y": "(1.3+5.4*sin((3.1416-(H-6)*.2618)+a))+((sin(a)>=0?1:-1)*(round(t)%2?1:cos(a))*sqrt(max(0,1-(1-t/180)^2))*0.8)*sin((((3.1416-(H-6)*.2618)+a)-1.5708))+0.8*(1-t/180)*cos((((3.1416-(H-6)*.2618)+a)-1.5708))",
+         "t": [
+          0,
+          360
+         ],
+         "color": "#f2c230",
+         "w": 5,
+         "op": "(1-A)*m*(sin((3.1416-(H-6)*.2618)+a)>-.08)"
+        },
+        {
+         "x": "8+2.6*cos(t)",
+         "y": "1.3+2.6*sin(t)",
+         "t": [
+          0,
+          "1.5708*g"
+         ],
+         "color": "紫",
+         "w": 5,
+         "op": "(1-A)*min(1,g*9)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          13.3,
+          7.1
+         ],
+         "t": "你看到的",
+         "size": 28,
+         "color": "灰",
+         "op": "A*n"
+        },
+        {
+         "at": [
+          1.7,
+          2.5
+         ],
+         "t": "地球的影子",
+         "size": 26,
+         "color": "灰",
+         "op": "A*d"
+        },
+        {
+         "at": [
+          4.6,
+          8
+         ],
+         "t": "？",
+         "size": 44,
+         "color": "紫",
+         "op": "A*q"
+        },
+        {
+         "at": [
+          8.15,
+          2.9
+         ],
+         "t": "新月",
+         "size": 28,
+         "color": "黑",
+         "op": "A*(1-d)*(a>12.40)"
+        },
+        {
+         "at": [
+          4.6,
+          7.75
+         ],
+         "t": "上弦月",
+         "size": 28,
+         "color": "黑",
+         "op": "A*(1-d)*(a>13.97)"
+        },
+        {
+         "at": [
+          0.9,
+          5.4
+         ],
+         "t": "滿月",
+         "size": 28,
+         "color": "黑",
+         "op": "A*(1-d)*(a>15.54)"
+        },
+        {
+         "at": [
+          4.6,
+          0.35
+         ],
+         "t": "下弦月",
+         "size": 28,
+         "color": "黑",
+         "op": "A*(1-d)*(a>17.11)"
+        },
+        {
+         "at": [
+          13.3,
+          1.5
+         ],
+         "t": "一圈約 29.5 天",
+         "size": 30,
+         "color": "紫",
+         "op": "A*l"
+        },
+        {
+         "at": [
+          1.1,
+          0.5
+         ],
+         "t": "東",
+         "size": 30,
+         "color": "黑",
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          14.9,
+          0.5
+         ],
+         "t": "西",
+         "size": 30,
+         "color": "黑",
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          9.6,
+          0.5
+         ],
+         "t": "南",
+         "size": 30,
+         "color": "黑",
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          11,
+          3.9
+         ],
+         "t": "差四分之一圈",
+         "size": 28,
+         "color": "紫",
+         "op": "(1-A)*g",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          12.6,
+          7.65
+         ],
+         "t": "{floor((H+.25)%24)} 點",
+         "size": 34,
+         "color": "黑",
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          8,
+          5.4
+         ],
+         "t": "？",
+         "size": 54,
+         "color": "紫",
+         "op": "(1-A)*q"
+        },
+        {
+         "at": [
+          3.4,
+          7.65
+         ],
+         "t": "上弦月",
+         "size": 30,
+         "color": "紫",
+         "op": "(1-A)*(a<21)*m"
+        },
+        {
+         "at": [
+          3.4,
+          7.65
+         ],
+         "t": "滿月",
+         "size": 30,
+         "color": "紫",
+         "op": "(1-A)*(a>21.8)*(a<22.2)"
+        },
+        {
+         "at": [
+          3.4,
+          7.65
+         ],
+         "t": "下弦月",
+         "size": 30,
+         "color": "紫",
+         "op": "(1-A)*(a>23.4)*(a<23.7)"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          9.5,
+          4.2
+         ],
+         "name": "檯燈",
+         "size": 110,
+         "op": "A*(1-s)"
+        },
+        {
+         "at": [
+          4.6,
+          4.2
+         ],
+         "name": "女孩",
+         "size": 92,
+         "op": "A*(1-s)"
+        },
+        {
+         "at": [
+          9.5,
+          4.2
+         ],
+         "name": "太陽",
+         "size": 120,
+         "op": "A*s"
+        },
+        {
+         "at": [
+          4.6,
+          4.2
+         ],
+         "name": "地球",
+         "size": 80,
+         "op": "A*s"
+        },
+        {
+         "at": [
+          8,
+          1.95
+         ],
+         "name": "人",
+         "size": 72,
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          "8+5.4*cos(3.1416-(H-6)*.2618)",
+          "1.3+5.4*sin(3.1416-(H-6)*.2618)"
+         ],
+         "name": "太陽",
+         "size": 90,
+         "op": "(1-A)*(sin(3.1416-(H-6)*.2618)>-.08)"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          0,
+          1.3
+         ],
+         "to": [
+          16,
+          1.3
+         ],
+         "color": "#7a6a4f",
+         "w": 6,
+         "op": "(1-A)"
+        },
+        {
+         "from": [
+          "8+4.5*cos(3.1416-(H-6)*.2618)",
+          "1.3+4.5*sin(3.1416-(H-6)*.2618)"
+         ],
+         "to": [
+          "8+4.5*cos(3.1416-(H-6)*.2618)+(cos((3.1416-(H-6)*.2618)+a)-cos(3.1416-(H-6)*.2618))*3.7",
+          "1.3+4.5*sin(3.1416-(H-6)*.2618)+(sin((3.1416-(H-6)*.2618)+a)-sin(3.1416-(H-6)*.2618))*3.7"
+         ],
+         "color": "橘",
+         "w": 7,
+         "op": "(1-A)*r",
+         "arrow": true
+        }
+       ],
+       "v": {
+        "A": 1,
+        "a": -3.6,
+        "n": 0,
+        "s": 0,
+        "d": 0,
+        "q": 0,
+        "l": 0,
+        "H": 15,
+        "m": 0,
+        "g": 0,
+        "r": 0
+       },
+       "start": {
+        "A": 1,
+        "a": -5,
+        "n": 0,
+        "s": 0,
+        "d": 0,
+        "q": 0,
+        "l": 0,
+        "H": 15,
+        "m": 0,
+        "g": 0,
+        "r": 0
+       },
+       "sec": 3.5
       }
      },
      "move": [
       null,
-      null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<circle cx='200.0' cy='185.0' r='26' fill='#d9a679' stroke='#7d5a3a' stroke-width='2'/><text x='200' y='235' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你的頭</text><path d='M560,120 L600,120 L625,185 L535,185 Z' fill='#ffd24d' stroke='#b07f00' stroke-width='3'/><line x1='580.0' y1='185.0' x2='580.0' y2='280.0' stroke='#555' stroke-width='5'/><text x='580' y='310' font-size='20' text-anchor='middle' fill='#333' stroke='none'>檯燈</text><line x1='520.0' y1='160.0' x2='448.0' y2='160.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,160.0 L451.7,165.7 L451.7,154.3 Z' fill='#e0a800' stroke='none'/><line x1='520.0' y1='200.0' x2='448.0' y2='200.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,200.0 L451.7,205.7 L451.7,194.3 Z' fill='#e0a800' stroke='none'/><circle cx='200.0' cy='185.0' r='130' fill='none' stroke='#9aa3ad' stroke-width='1'/><circle cx='70.0' cy='185.0' r='24' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M70,161 A24,24 0 0 1 70,209 Z' fill='#fff3c4' stroke='none'/><text x='400' y='40' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你看到的球</text><circle cx='400.0' cy='85.0' r='30' fill='#3b4356' stroke='#222' stroke-width='2'/><circle cx='400.0' cy='85.0' r='30' fill='#fff3c4' stroke='#222' stroke-width='2'/>",
-        "cap": ""
+       "g": {
+        "v": {
+         "A": 1,
+         "a": -1.5,
+         "n": 0,
+         "s": 0,
+         "d": 0,
+         "q": 0,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 0,
+         "n": 1,
+         "s": 0,
+         "d": 0,
+         "q": 0,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 3.1416,
+         "n": 1,
+         "s": 0,
+         "d": 0,
+         "q": 0,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4.5
        }
       }
      ]
@@ -99,17 +565,79 @@
       "不對，球在旁邊時碰不到頭的影子，缺的只是沒被照亮的那面。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='200.0' cy='185.0' r='26' fill='#d9a679' stroke='#7d5a3a' stroke-width='2'/><text x='200' y='235' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你的頭</text><path d='M560,120 L600,120 L625,185 L535,185 Z' fill='#ffd24d' stroke='#b07f00' stroke-width='3'/><line x1='580.0' y1='185.0' x2='580.0' y2='280.0' stroke='#555' stroke-width='5'/><text x='580' y='310' font-size='20' text-anchor='middle' fill='#333' stroke='none'>檯燈</text><line x1='520.0' y1='160.0' x2='448.0' y2='160.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,160.0 L451.7,165.7 L451.7,154.3 Z' fill='#e0a800' stroke='none'/><line x1='520.0' y1='200.0' x2='448.0' y2='200.0' stroke='#e0a800' stroke-width='4'/><path d='M440.0,200.0 L451.7,205.7 L451.7,194.3 Z' fill='#e0a800' stroke='none'/><circle cx='200.0' cy='185.0' r='130' fill='none' stroke='#9aa3ad' stroke-width='1'/><circle cx='200.0' cy='55.0' r='24' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M200,31 A24,24 0 0 1 200,79 Z' fill='#fff3c4' stroke='none'/><text x='400' y='40' font-size='19' text-anchor='middle' fill='#333' stroke='none'>你看到的球</text><circle cx='400.0' cy='85.0' r='30' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M400,55 A30,30 0 0 1 400,115 A0.0,30 0 0 1 400,55 Z' fill='#fff3c4' stroke='none'/>",
-       "cap": ""
+      "g": {
+       "v": {
+        "A": 1,
+        "a": 4.712,
+        "n": 1,
+        "s": 0,
+        "d": 0,
+        "q": 0,
+        "l": 0,
+        "H": 15,
+        "m": 0,
+        "g": 0,
+        "r": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 6.9,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 7.854,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 1,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 3.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 7.854,
+         "n": 1,
+         "s": 1,
+         "d": 1,
+         "q": 0,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 3.5
+       }
+      }
      ]
     },
     {
@@ -121,35 +649,79 @@
       "整個輪一次大約二十九天半，農曆的一個月就是跟著它。"
      ],
      "fig": {
-      "o": {
-       "kind": "svg",
-       "src": "<circle cx='280.0' cy='185.0' r='125' fill='none' stroke='#9aa3ad' stroke-width='2'/><circle cx='280.0' cy='185.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='280' y='230' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><line x1='620.0' y1='60.0' x2='548.0' y2='60.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,60.0 L551.7,65.7 L551.7,54.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='185.0' x2='548.0' y2='185.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,185.0 L551.7,190.7 L551.7,179.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='310.0' x2='548.0' y2='310.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,310.0 L551.7,315.7 L551.7,304.3 Z' fill='#e0a800' stroke='none'/><text x='580' y='35' font-size='20' text-anchor='middle' fill='#b07f00' stroke='none'>太陽光</text><circle cx='405.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M405,165 A20,20 0 0 1 405,205 Z' fill='#fff3c4' stroke='none'/><text x='450' y='160' font-size='21' text-anchor='middle' fill='#333' stroke='none'>新月</text>",
-       "cap": "從北極上空往下看，太陽在右邊很遠"
+      "g": {
+       "v": {
+        "A": 1,
+        "a": 12.566,
+        "n": 1,
+        "s": 1,
+        "d": 0,
+        "q": 0,
+        "l": 0,
+        "H": 15,
+        "m": 0,
+        "g": 0,
+        "r": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "o": {
-        "kind": "svg",
-        "src": "<circle cx='280.0' cy='185.0' r='125' fill='none' stroke='#9aa3ad' stroke-width='2'/><circle cx='280.0' cy='185.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='280' y='230' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><line x1='620.0' y1='60.0' x2='548.0' y2='60.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,60.0 L551.7,65.7 L551.7,54.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='185.0' x2='548.0' y2='185.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,185.0 L551.7,190.7 L551.7,179.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='310.0' x2='548.0' y2='310.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,310.0 L551.7,315.7 L551.7,304.3 Z' fill='#e0a800' stroke='none'/><text x='580' y='35' font-size='20' text-anchor='middle' fill='#b07f00' stroke='none'>太陽光</text><circle cx='405.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M405,165 A20,20 0 0 1 405,205 Z' fill='#fff3c4' stroke='none'/><text x='450' y='160' font-size='21' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='280.0' cy='60.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M280,40 A20,20 0 0 1 280,80 Z' fill='#fff3c4' stroke='none'/><text x='340' y='45' font-size='21' text-anchor='middle' fill='#333' stroke='none'>上弦</text><circle cx='155.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M155,165 A20,20 0 0 1 155,205 Z' fill='#fff3c4' stroke='none'/><text x='95' y='175' font-size='21' text-anchor='middle' fill='#333' stroke='none'>滿月</text>",
-        "cap": "從北極上空往下看，太陽在右邊很遠"
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 15.708,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4.5
        }
       },
       {
-       "o": {
-        "kind": "svg",
-        "src": "<circle cx='280.0' cy='185.0' r='125' fill='none' stroke='#9aa3ad' stroke-width='2'/><circle cx='280.0' cy='185.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='280' y='230' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><line x1='620.0' y1='60.0' x2='548.0' y2='60.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,60.0 L551.7,65.7 L551.7,54.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='185.0' x2='548.0' y2='185.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,185.0 L551.7,190.7 L551.7,179.3 Z' fill='#e0a800' stroke='none'/><line x1='620.0' y1='310.0' x2='548.0' y2='310.0' stroke='#e0a800' stroke-width='5'/><path d='M540.0,310.0 L551.7,315.7 L551.7,304.3 Z' fill='#e0a800' stroke='none'/><text x='580' y='35' font-size='20' text-anchor='middle' fill='#b07f00' stroke='none'>太陽光</text><circle cx='405.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M405,165 A20,20 0 0 1 405,205 Z' fill='#fff3c4' stroke='none'/><text x='450' y='160' font-size='21' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='280.0' cy='60.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M280,40 A20,20 0 0 1 280,80 Z' fill='#fff3c4' stroke='none'/><text x='340' y='45' font-size='21' text-anchor='middle' fill='#333' stroke='none'>上弦</text><circle cx='155.0' cy='185.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M155,165 A20,20 0 0 1 155,205 Z' fill='#fff3c4' stroke='none'/><text x='95' y='175' font-size='21' text-anchor='middle' fill='#333' stroke='none'>滿月</text><circle cx='280.0' cy='310.0' r='20' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M280,290 A20,20 0 0 1 280,330 Z' fill='#fff3c4' stroke='none'/><text x='340' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>下弦</text>",
-        "cap": "從北極上空往下看，太陽在右邊很遠"
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 17.279,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 0,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4
        }
       },
-      null
-     ],
-     "calc": [
-      [
-       "round(29.5/4)",
-       "7"
-      ]
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "a": 18.85,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 15,
+         "m": 0,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -157,27 +729,102 @@
      "core": [
       "傍晚太陽在西邊下山，右邊半亮的月亮，會在天空哪裡？",
       "它跟太陽差四分之一圈，太陽在西邊，它就在南邊最高處。",
-      "往前推六小時，中午升起，往後推六小時，半夜落下。",
-      "滿月剛好在太陽對面，太陽下山它才升起，整晚都看得到。"
+      "往前推六小時，中午從東邊升起。",
+      "往後推六小時，半夜從西邊落下。",
+      "滿月在太陽對面，太陽下山它才升起。"
      ],
      "fig": {
-      "n": {
-       "kind": "svg",
-       "src": "<line x1='60.0' y1='280.0' x2='600.0' y2='280.0' stroke='#7a8a6a' stroke-width='6'/><path d='M90,280 A240,220 0 0 1 570,280' fill='none' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><circle cx='570.0' cy='262.0' r='24' fill='#ffb02e' stroke='#c77700' stroke-width='2'/><text x='560' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>西</text><text x='100' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>東</text><text x='330' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>南</text><circle cx='330.0' cy='60.0' r='26' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M330,34 A26,26 0 0 1 330,86 A0.0,26 0 0 1 330,34 Z' fill='#fff3c4' stroke='none'/><text x='425' y='66' font-size='21' text-anchor='middle' fill='#333' stroke='none'>上弦月</text>",
-       "cap": "傍晚，面向南邊看"
+      "g": {
+       "v": {
+        "A": 0,
+        "a": 20.42,
+        "n": 1,
+        "s": 1,
+        "d": 0,
+        "q": 1,
+        "l": 1,
+        "H": 18,
+        "m": 0,
+        "g": 0,
+        "r": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
-     ],
-     "calc": [
-      [
-       "360/4/15",
-       "6"
-      ]
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 20.42,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 18,
+         "m": 1,
+         "g": 1,
+         "r": 0
+        },
+        "sec": 3.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 20.42,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 12,
+         "m": 1,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 20.42,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 24,
+         "m": 1,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 21.991,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 18.3,
+         "m": 1,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -189,17 +836,79 @@
       "以後看到月亮，先找太陽在哪邊，亮的那面一定朝著它。"
      ],
      "fig": {
-      "n": {
-       "kind": "svg",
-       "src": "<line x1='60.0' y1='280.0' x2='600.0' y2='280.0' stroke='#7a8a6a' stroke-width='6'/><path d='M90,280 A240,220 0 0 1 570,280' fill='none' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><circle cx='100.0' cy='250.0' r='24' fill='#ffb02e' stroke='#c77700' stroke-width='2'/><text x='560' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>西</text><text x='100' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>東</text><text x='330' y='320' font-size='22' text-anchor='middle' fill='#333' stroke='none'>南</text><circle cx='330.0' cy='60.0' r='26' fill='#3b4356' stroke='#222' stroke-width='2'/><path d='M330,34 A26,26 0 0 0 330,86 A0.0,26 0 0 0 330,34 Z' fill='#fff3c4' stroke='none'/>",
-       "cap": "早上六點多，面向南邊看"
+      "g": {
+       "v": {
+        "A": 0,
+        "a": 23.562,
+        "n": 1,
+        "s": 1,
+        "d": 0,
+        "q": 0,
+        "l": 1,
+        "H": 30,
+        "m": 1,
+        "g": 0,
+        "r": 0
+       },
+       "sec": 4.5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 23.562,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 30,
+         "m": 1,
+         "g": 0,
+         "r": 1
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 23.562,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 35.8,
+         "m": 1,
+         "g": 0,
+         "r": 0
+        },
+        "sec": 4.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "a": 25.92,
+         "n": 1,
+         "s": 1,
+         "d": 0,
+         "q": 0,
+         "l": 1,
+         "H": 40,
+         "m": 1,
+         "g": 0,
+         "r": 1
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "半夜十二點，你看到一個月亮正從東邊升起來。它大概是哪一種月相？亮的是哪一邊？那天中午它在哪裡？",
      "qt": "do",
@@ -240,23 +949,641 @@
       "太陽的直徑大約是它的四百倍，剛好也遠四百倍，看起來就一樣大。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M345,166 L345,194 L515,184 L515,176 Z' fill='#555' stroke='none' opacity='.55'/><circle cx='345.0' cy='180.0' r='14' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='345' y='225' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（新月）</text><circle cx='560.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='560' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text>",
-       "cap": "大小和距離沒有照比例"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        16
+       ],
+       "y": [
+        0,
+        8.4
+       ],
+       "axes": false,
+       "areas": [
+        {
+         "f": "8.4",
+         "g": "0",
+         "from": 0,
+         "to": 16,
+         "color": "黑",
+         "op": "A*max(0,1-abs(m)*.9)*(k>.95)"
+        },
+        {
+         "f": "8.4",
+         "g": "0",
+         "from": 0,
+         "to": 16,
+         "color": "藍",
+         "op": "A*min(1,.4+abs(m)*.2)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "8+0*t",
+         "y": 4.6,
+         "t": [
+          0,
+          1
+         ],
+         "color": "#f5b82e",
+         "w": 230,
+         "op": "A"
+        },
+        {
+         "x": "8+m+0*t",
+         "y": 4.6,
+         "t": [
+          0,
+          1
+         ],
+         "color": "#1f2530",
+         "w": "230*k",
+         "op": "A"
+        },
+        {
+         "x": "10+(4+d)*cos(t)",
+         "y": "4.2+b*sin(t)+1.55*i*cos(t)",
+         "t": [
+          0,
+          6.29
+         ],
+         "color": "灰",
+         "w": 3,
+         "dash": true,
+         "op": "(1-A)*.8"
+        },
+        {
+         "x": "(10+(4+d)*cos(a))+0*t",
+         "y": "(4.2+b*sin(a)+1.55*i*cos(a))",
+         "t": [
+          0,
+          1
+         ],
+         "color": "#8d94a3",
+         "w": 40,
+         "op": "(1-A)"
+        },
+        {
+         "x": "(10+(4+d)*cos(a))+0*t",
+         "y": "(4.2+b*sin(a)+1.55*i*cos(a))",
+         "t": [
+          0,
+          1
+         ],
+         "color": "#b23a2a",
+         "w": 40,
+         "op": "(1-A)*h*max(0,min(1,(cos(a)-.9)*20))*(abs((4.2+b*sin(a)+1.55*i*cos(a))-4.2)<.7)"
+        },
+        {
+         "x": "13.6+0*t",
+         "y": 7.1,
+         "t": [
+          0,
+          1
+         ],
+         "color": "#f5b82e",
+         "w": 96,
+         "op": "(1-A)*w"
+        },
+        {
+         "x": "13.6+0*t",
+         "y": 7.1,
+         "t": [
+          0,
+          1
+         ],
+         "color": "#1f2530",
+         "w": 97,
+         "op": "(1-A)*w"
+        },
+        {
+         "x": "13.6+0*t",
+         "y": 1.3,
+         "t": [
+          0,
+          1
+         ],
+         "color": "#f5b82e",
+         "w": 96,
+         "op": "(1-A)*w"
+        },
+        {
+         "x": "14.1+0*t",
+         "y": 1.7,
+         "t": [
+          0,
+          1
+         ],
+         "color": "#1f2530",
+         "w": 97,
+         "op": "(1-A)*w"
+        },
+        {
+         "x": "2.6+(floor(t)/12+p)%1*11",
+         "y": "((5.62-max(0,(floor(t)/12+p)%1*11-7.4)^1.4*.23))/(t%1<0.95)",
+         "t": [
+          0.0001,
+          12.0001
+         ],
+         "color": "#d8402c",
+         "w": 12,
+         "op": "(1-A)*v"
+        },
+        {
+         "x": "2.6+(floor(t)/12+p)%1*11",
+         "y": "((2.78+max(0,(floor(t)/12+p)%1*11-7.4)^1.4*.23))/(t%1<0.95)",
+         "t": [
+          0.0001,
+          12.0001
+         ],
+         "color": "#d8402c",
+         "w": 12,
+         "op": "(1-A)*v"
+        },
+        {
+         "x": "10+(.4+(floor(t)*.37+p*2)%1*1.4)*cos(floor(t)*2)",
+         "y": "(5.6+(.1+(floor(t)*.37+p*2)%1*1.6)*abs(sin(floor(t)*2)))/(t%1<0.958)",
+         "t": [
+          0.0001,
+          10.0001
+         ],
+         "color": "#3b82d6",
+         "w": 11,
+         "op": "(1-A)*v"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          2.4,
+          1
+         ],
+         "name": "人",
+         "size": 90,
+         "op": "A"
+        },
+        {
+         "at": [
+          13.6,
+          1.2
+         ],
+         "name": "樹",
+         "size": 110,
+         "op": "A"
+        },
+        {
+         "at": [
+          1.4,
+          4.2
+         ],
+         "name": "太陽",
+         "size": 150,
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          10,
+          4.2
+         ],
+         "name": "地球",
+         "size": 128,
+         "op": "(1-A)"
+        },
+        {
+         "at": [
+          2.6,
+          1.2
+         ],
+         "name": "人",
+         "size": 80,
+         "op": "(1-A)*y9"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          0,
+          0.2
+         ],
+         "to": [
+          16,
+          0.2
+         ],
+         "color": "#7a6a4f",
+         "w": 10,
+         "op": "A"
+        },
+        {
+         "from": [
+          8.7,
+          4.2
+         ],
+         "to": [
+          1.6,
+          5.3
+         ],
+         "color": "紫",
+         "w": 4,
+         "op": "(1-A)*r"
+        },
+        {
+         "from": [
+          8.7,
+          4.2
+         ],
+         "to": [
+          1.6,
+          3.1
+         ],
+         "color": "紫",
+         "w": 4,
+         "op": "(1-A)*r"
+        },
+        {
+         "from": [
+          8.75,
+          4.3
+         ],
+         "to": [
+          12.4,
+          6.9
+         ],
+         "color": "灰",
+         "w": 3,
+         "op": "(1-A)*w"
+        },
+        {
+         "from": [
+          9.2,
+          3.3
+         ],
+         "to": [
+          12.4,
+          1.7
+         ],
+         "color": "灰",
+         "w": 3,
+         "op": "(1-A)*w"
+        },
+        {
+         "from": [
+          11.3,
+          4.7
+         ],
+         "to": [
+          13.4,
+          4.3
+         ],
+         "color": "綠",
+         "w": 4,
+         "op": "(1-A)*g",
+         "arrow": true
+        },
+        {
+         "from": [
+          11.3,
+          3.7
+         ],
+         "to": [
+          13.4,
+          4.1
+         ],
+         "color": "綠",
+         "w": 4,
+         "op": "(1-A)*g",
+         "arrow": true
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          8,
+          0.9
+         ],
+         "t": "日環食",
+         "size": 36,
+         "color": "紫",
+         "op": "A*o"
+        },
+        {
+         "at": [
+          1.6,
+          6.1
+         ],
+         "t": "大 400 倍",
+         "size": 28,
+         "color": "紫",
+         "op": "(1-A)*r"
+        },
+        {
+         "at": [
+          5,
+          1.9
+         ],
+         "t": "遠 400 倍",
+         "size": 28,
+         "color": "紫",
+         "op": "(1-A)*r"
+        },
+        {
+         "at": [
+          11,
+          7.4
+         ],
+         "t": "影子裡",
+         "size": 28,
+         "color": "黑",
+         "op": "(1-A)*w"
+        },
+        {
+         "at": [
+          10.8,
+          0.9
+         ],
+         "t": "旁邊",
+         "size": 28,
+         "color": "黑",
+         "op": "(1-A)*w"
+        },
+        {
+         "at": [
+          3.3,
+          1.1
+         ],
+         "t": "等很多年",
+         "size": 30,
+         "color": "紫",
+         "op": "(1-A)*y9",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          "10-4",
+          "6.4"
+         ],
+         "t": "新月",
+         "size": 28,
+         "color": "黑",
+         "op": "(1-A)*n"
+        },
+        {
+         "at": [
+          14,
+          6.4
+         ],
+         "t": "滿月",
+         "size": 28,
+         "color": "黑",
+         "op": "(1-A)*f"
+        },
+        {
+         "at": [
+          12.2,
+          6.4
+         ],
+         "t": "晚上這一面，都看得到",
+         "size": 28,
+         "color": "綠",
+         "op": "(1-A)*g"
+        },
+        {
+         "at": [
+          10,
+          7.3
+         ],
+         "t": "軌道斜了約 5 度（圖上畫得比較斜）",
+         "size": 28,
+         "color": "紫",
+         "op": "(1-A)*z"
+        },
+        {
+         "at": [
+          10,
+          7.3
+         ],
+         "t": "剛好排成一直線",
+         "size": 30,
+         "color": "紅",
+         "op": "(1-A)*c"
+        },
+        {
+         "at": [
+          5.6,
+          6.6
+         ],
+         "t": "月球在中間：日食",
+         "size": 28,
+         "color": "黑",
+         "op": "(1-A)*s"
+        },
+        {
+         "at": [
+          13.2,
+          6.6
+         ],
+         "t": "地球在中間：月食",
+         "size": 28,
+         "color": "黑",
+         "op": "(1-A)*s"
+        },
+        {
+         "at": [
+          3.9,
+          5.6
+         ],
+         "t": "？",
+         "size": 50,
+         "color": "紫",
+         "op": "(1-A)*q"
+        }
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           10,
+           2.95
+          ],
+          [
+           16,
+           3.45
+          ],
+          [
+           16,
+           4.95
+          ],
+          [
+           10,
+           5.45
+          ]
+         ],
+         "color": "黑",
+         "op": "(1-A)*h"
+        },
+        {
+         "pts": [
+          [
+           "(10+(4+d)*cos(a))",
+           "(4.2+b*sin(a)+1.55*i*cos(a))+.4"
+          ],
+          [
+           "(10+(4+d)*cos(a))",
+           "(4.2+b*sin(a)+1.55*i*cos(a))-.4"
+          ],
+          [
+           "8.8-d*1.3",
+           "(4.2+((4.2+b*sin(a)+1.55*i*cos(a))-4.2)*7.35/((10+(4+d)*cos(a))-1.4))-.08"
+          ],
+          [
+           "8.8-d*1.3",
+           "(4.2+((4.2+b*sin(a)+1.55*i*cos(a))-4.2)*7.35/((10+(4+d)*cos(a))-1.4))+.08"
+          ]
+         ],
+         "color": "黑",
+         "op": "(1-A)*max(0,min(1,(-cos(a)-.85)*8))"
+        }
+       ],
+       "v": {
+        "A": 1,
+        "m": 0,
+        "k": 1.01,
+        "o": 0,
+        "a": 2.2,
+        "b": 1.6,
+        "i": 0,
+        "d": 0,
+        "h": 0,
+        "q": 0,
+        "r": 0,
+        "w": 0,
+        "y9": 0,
+        "j": 0,
+        "n": 0,
+        "f": 0,
+        "v": 0,
+        "p": 0,
+        "g": 0,
+        "z": 0,
+        "c": 0,
+        "s": 0
+       },
+       "start": {
+        "A": 1,
+        "m": 4.8,
+        "k": 1.01,
+        "o": 0,
+        "a": 2.2,
+        "b": 1.6,
+        "i": 0,
+        "d": 0,
+        "h": 0,
+        "q": 0,
+        "r": 0,
+        "w": 0,
+        "y9": 0,
+        "j": 0,
+        "n": 0,
+        "f": 0,
+        "v": 0,
+        "p": 0,
+        "g": 0,
+        "z": 0,
+        "c": 0,
+        "s": 0
+       },
+       "sec": 4.5
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
-     ],
-     "calc": [
-      [
-       "400/400",
-       "1"
-      ]
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 3.1416,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 0,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 1,
+         "f": 0,
+         "v": 0,
+         "p": 0,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 4.3,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 0,
+         "q": 1,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 1,
+         "f": 0,
+         "v": 0,
+         "p": 0,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 3.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 3.1416,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 0,
+         "q": 0,
+         "r": 1,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 1,
+         "f": 0,
+         "v": 0,
+         "p": 0,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -268,17 +1595,123 @@
       "那反過來，換地球擋住太陽，月球會怎樣？"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M345,166 L345,194 L515,184 L515,176 Z' fill='#555' stroke='none' opacity='.55'/><circle cx='345.0' cy='180.0' r='14' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='345' y='225' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（新月）</text><circle cx='560.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='560' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text>",
-       "cap": "灰色是月球的影子"
+      "g": {
+       "v": {
+        "A": 0,
+        "m": 0,
+        "k": 1.01,
+        "o": 0,
+        "a": 3.45,
+        "b": 1.6,
+        "i": 0,
+        "d": 0,
+        "h": 0,
+        "q": 0,
+        "r": 0,
+        "w": 0,
+        "y9": 0,
+        "j": 0,
+        "n": 0,
+        "f": 0,
+        "v": 0,
+        "p": 0,
+        "g": 0,
+        "z": 0,
+        "c": 0,
+        "s": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 3.1416,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 0,
+         "q": 0,
+         "r": 0,
+         "w": 1,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 0,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 3.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 2.75,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 0,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 1,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 0,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 1.2,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 0,
+         "q": 1,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 0,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -290,23 +1723,123 @@
       "月球是真的暗掉，所以只要是晚上的地方，全都看得到。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M370,134 L370,226 L620,205 L620,155 Z' fill='#555' stroke='none' opacity='.45'/><circle cx='370.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='370' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text><circle cx='565.0' cy='180.0' r='14' fill='#fff3c4' stroke='#333' stroke-width='2'/><text x='565' y='235' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（滿月）</text>",
-       "cap": "月球走到地球後面"
+      "g": {
+       "v": {
+        "A": 0,
+        "m": 0,
+        "k": 1.01,
+        "o": 0,
+        "a": 0.45,
+        "b": 1.6,
+        "i": 0,
+        "d": 0,
+        "h": 0,
+        "q": 0,
+        "r": 0,
+        "w": 0,
+        "y9": 0,
+        "j": 0,
+        "n": 0,
+        "f": 1,
+        "v": 0,
+        "p": 0,
+        "g": 0,
+        "z": 0,
+        "c": 0,
+        "s": 0
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<circle cx='60.0' cy='180.0' r='55' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><text x='60' y='265' font-size='20' text-anchor='middle' fill='#333' stroke='none'>太陽</text><path d='M370,134 L370,226 L620,205 L620,155 Z' fill='#555' stroke='none' opacity='.45'/><circle cx='370.0' cy='180.0' r='46' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='370' y='255' font-size='20' text-anchor='middle' fill='#333' stroke='none'>地球</text><circle cx='565.0' cy='180.0' r='14' fill='#b5523c' stroke='#333' stroke-width='2'/><text x='565' y='235' font-size='20' text-anchor='middle' fill='#333' stroke='none'>月球（滿月）</text>",
-        "cap": "灰色是地球的影子"
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 0,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 1,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 0,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4
        }
       },
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 0,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 1,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 1,
+         "p": 1,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": 0,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 1,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 1,
+         "g": 1,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
@@ -318,23 +1851,123 @@
       "剛好走到兩個平面相交的地方，才會排成一直線。"
      ],
      "fig": {
-      "t": {
-       "kind": "svg",
-       "src": "<line x1='60.0' y1='180.0' x2='600.0' y2='180.0' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><text x='545' y='170' font-size='18' text-anchor='middle' fill='#777' stroke='none'>地球繞太陽的平面</text><circle cx='90.0' cy='180.0' r='48' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='390.0' cy='180.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='390' y='228' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><path d='M412,163 L412,197 L560,191 L560,169 Z' fill='#555' opacity='.4' stroke='none'/><line x1='250.0' y1='180.0' x2='530.0' y2='180.0' stroke='#c0392b' stroke-width='3'/><circle cx='250.0' cy='180.0' r='12' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='250' y='214' font-size='19' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='530.0' cy='180.0' r='12' fill='#fff3c4' stroke='#333' stroke-width='2'/><text x='530' y='158' font-size='19' text-anchor='middle' fill='#333' stroke='none'>滿月</text>",
-       "cap": "如果軌道沒有斜"
+      "g": {
+       "v": {
+        "A": 0,
+        "m": 0,
+        "k": 1.01,
+        "o": 0,
+        "a": -6.283,
+        "b": 1.6,
+        "i": 0,
+        "d": 0,
+        "h": 1,
+        "q": 1,
+        "r": 0,
+        "w": 0,
+        "y9": 0,
+        "j": 0,
+        "n": 0,
+        "f": 0,
+        "v": 0,
+        "p": 1,
+        "g": 0,
+        "z": 0,
+        "c": 0,
+        "s": 0
+       },
+       "sec": 4.5
       }
      },
      "move": [
       null,
-      null,
       {
-       "t": {
-        "kind": "svg",
-        "src": "<line x1='60.0' y1='180.0' x2='600.0' y2='180.0' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><text x='545' y='170' font-size='18' text-anchor='middle' fill='#777' stroke='none'>地球繞太陽的平面</text><circle cx='90.0' cy='180.0' r='48' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='390.0' cy='180.0' r='24' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='390' y='228' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>地球</text><path d='M412,163 L412,197 L560,191 L560,169 Z' fill='#555' opacity='.4' stroke='none'/><line x1='250.0' y1='236.2' x2='530.0' y2='123.8' stroke='#c0392b' stroke-width='3'/><circle cx='250.0' cy='236.2' r='12' fill='#8b909b' stroke='#333' stroke-width='2'/><text x='250' y='270.25' font-size='19' text-anchor='middle' fill='#333' stroke='none'>新月</text><circle cx='530.0' cy='123.8' r='12' fill='#fff3c4' stroke='#333' stroke-width='2'/><text x='530' y='101.75' font-size='19' text-anchor='middle' fill='#333' stroke='none'>滿月</text>",
-        "cap": "軌道是斜的，圖上畫得比 5 度誇張"
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": -12.566,
+         "b": 0,
+         "i": 0,
+         "d": 0,
+         "h": 1,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 1,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4.5
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": -18.85,
+         "b": 0,
+         "i": 1,
+         "d": 0,
+         "h": 1,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 1,
+         "g": 0,
+         "z": 1,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 1.01,
+         "o": 0,
+         "a": -22,
+         "b": 0,
+         "i": 0,
+         "d": 0,
+         "h": 1,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 1,
+         "g": 0,
+         "z": 0,
+         "c": 1,
+         "s": 0
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -346,17 +1979,123 @@
       "以後聽到日食月食，先想誰在中間，再想有沒有剛好對齊。"
      ],
      "fig": {
-      "r": {
-       "kind": "svg",
-       "src": "<circle cx='170.0' cy='170.0' r='95' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='170.0' cy='170.0' r='97' fill='#23283a' stroke='none' stroke-width='2'/><text x='170' y='310' font-size='21' text-anchor='middle' fill='#333' stroke='none'>離得近：全部擋住</text><circle cx='470.0' cy='170.0' r='95' fill='#ffd24d' stroke='#d99a00' stroke-width='3'/><circle cx='470.0' cy='170.0' r='80' fill='#23283a' stroke='none' stroke-width='2'/><text x='470' y='310' font-size='21' text-anchor='middle' fill='#333' stroke='none'>離得遠：剩一圈</text>",
-       "cap": ""
+      "g": {
+       "v": {
+        "A": 1,
+        "m": 0,
+        "k": 0.86,
+        "o": 0,
+        "a": -22,
+        "b": 0,
+        "i": 0,
+        "d": 0,
+        "h": 0,
+        "q": 0,
+        "r": 0,
+        "w": 0,
+        "y9": 0,
+        "j": 0,
+        "n": 0,
+        "f": 0,
+        "v": 0,
+        "p": 1,
+        "g": 0,
+        "z": 0,
+        "c": 0,
+        "s": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0,
+         "k": 0.86,
+         "o": 0,
+         "a": -22,
+         "b": 1.6,
+         "i": 0,
+         "d": 1,
+         "h": 0,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 1,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 1,
+         "m": 0.01,
+         "k": 0.88,
+         "o": 1,
+         "a": -22,
+         "b": 1.6,
+         "i": 0,
+         "d": 1,
+         "h": 0,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 1,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 0
+        },
+        "sec": 3.5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "A": 0,
+         "m": 0.01,
+         "k": 0.88,
+         "o": 0,
+         "a": -31.416,
+         "b": 1.6,
+         "i": 0,
+         "d": 0,
+         "h": 1,
+         "q": 0,
+         "r": 0,
+         "w": 0,
+         "y9": 0,
+         "j": 0,
+         "n": 0,
+         "f": 0,
+         "v": 0,
+         "p": 1,
+         "g": 0,
+         "z": 0,
+         "c": 0,
+         "s": 1
+        },
+        "sec": 4.5
+       }
+      }
      ],
      "ask": "農曆十五的晚上，新聞說今晚有月食。為什麼不可能是日食？又為什麼上個月的十五沒有月食？",
      "qt": "why",

@@ -56,7 +56,9 @@
   const send = k => { quietHint(); leave(); V.say(SAY[k][1]); LN.tick(); };
   /* 「已停下，說『繼續』接著上」：語音鍵自己會變成「繼續」，不用再寫一次 */
   const quietHint = () => setTimeout(() => { try { window.__triHint && window.__triHint('', 1); } catch (e) {} }, 0);
-  end.onclick = e => { e.stopPropagation(); const v = $('vbtn'); if (V.live() && v) v.click(); };   /* 程式按的 click：走原本的「結束」 */
+  /* 手掌靠在旁邊時，瀏覽器會把大面積的觸控吸到最近的鍵上：落點在鍵外面，又是一大片或靠很久，就不是要下課 */
+  let nearPalm = false, nearT = 0; end.addEventListener('pointerdown', e => { const r = end.getBoundingClientRect(); nearT = 0; if (e.pointerType === 'touch' && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) nearT = Math.max(e.width, e.height) > 50 ? 1 : performance.now(); }); end.addEventListener('pointerup', () => { nearPalm = nearT === 1 || nearT > 1 && performance.now() - nearT > 500; });
+  end.onclick = e => { e.stopPropagation(); if (nearPalm) { nearPalm = false; return; } const v = $('vbtn'); if (V.live() && v) v.click(); };   /* 程式按的 click：走原本的「結束」 */
 
   /* ---------- 停／繼續 ---------- */
   const micP = () => !!(window.__micPaused && window.__micPaused()), micSet = p => { if (micP() !== p) { const b = $('mxMicP'); if (b) b.click(); } };

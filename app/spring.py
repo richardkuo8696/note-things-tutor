@@ -54,7 +54,23 @@ def _body(b, js_skip):
 POP = (('nlPop', '1.14', '1'), ('nqToolPop', '1.14', '1'), ('v15pop', '1.15', '1'), ('nqGulp', '1.12', '1.04'))
 
 
+# 12/30 Richard：「不要讓按任何按鈕有那種晃動的感覺」（原版也有）→ 所有 :active 的縮放一律拿掉，新加的也會被拿掉；回饋只用光（feel.js、玻璃的亮）
+# 滑鼠移上去（:hover、.uxHov）的上移、放大也拿掉：移上去放大、按下又縮回來，合起來就是晃
+ACT = re.compile(r'((?::active|:hover|\.uxHov)(?![^{}]*(?:slider-thumb|nqImgBox))[^{}]*)\{([^{}]*)\}')
+def still(m):
+    b = re.sub(r'(?<![\w-])scale:\s*(?!1[;}\s!]|1$)[\d.]+(?:!important)?;?', '', m[2])
+    b = re.sub(r'(?<![\w-])translate:\s*(?:0|-?[\d.]+px)\s+-?[\d.]+px;?', '', b)
+    b = re.sub(r'(?<![\w-])transform:(?:\s*(?:scale|rotate|translate|translateY|translateX)\((?!-?50%)[^)]*\))+(?:!important)?;?', '', b)
+    b = re.sub(r'(transform:[^;}]*?)\s*scale\([^)]*\)', r'\1', b)
+    return m[1] + '{' + b + '}'
+
+
 def calm(h):
+    h = ACT.sub(still, h)
+    h = re.sub(r'--(press|lift):\s*(?:scale|translateY|translate)\([^)]*\)', r'--\1:none', h)
+    h = h.replace('function icoTap(sv, fam) {', 'function icoTap(sv, fam) { return;')   # 筆記的圖示按下會縮、轉、過頭
+    h = re.sub(r"\{ transform: \"scale\(\.7\)\" \}, \{ transform: \"scale\(1\.08\)\" \}", '{ opacity: .5 }, { opacity: 1 }', h)   # 選顏色
+    h = re.sub(r'@keyframes nqToolPop\{(?:[^{}]*\{[^{}]*\})*\s*\}', '@keyframes nqToolPop{from{opacity:.55}to{opacity:1}}', h)
     h = CB.sub(lambda m: SPRING if not (0 <= float(m[2]) <= 1 and 0 <= float(m[4]) <= 1) else m[0], h)
     for n, a, b in POP:
         h = re.sub(r'(@keyframes %s\{(?:[^{}]*\{[^{}]*\})*?[^{}]*\{[^{}]*scale\()%s\)' % (n, re.escape(a)), lambda m: m[1] + b + ')', h)
