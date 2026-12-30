@@ -64,45 +64,429 @@
      "goal": "水裡變輕了",
      "core": [
       "在游泳池裡抱人，會覺得比岸上輕很多，那輕掉的部分去哪了？",
-      "拿一顆石頭掛在彈簧秤下面，在空氣中是三百公克重。",
-      "慢慢整顆放進水裡，讀數變成兩百。"
+      "拿一顆石頭掛在彈簧秤下面，在空氣中，讀數是三百公克重。",
+      "慢慢放進水裡，讀數一直變小，整顆都進去以後，剩下兩百。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">300</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"150\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"104\" y=\"150\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"178\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"215\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">在空氣中</text>"
-      }
-     },
-     "move": [
-      null,
-      null,
-      {
-       "s": {
-        "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">整顆在水裡</text>"
+      "g": {
+       "kind": "live",
+       "axes": false,
+       "eq": true,
+       "x": [
+        20,
+        680
+       ],
+       "y": [
+        12,
+        432
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           190,
+           50
+          ],
+          [
+           440,
+           50
+          ],
+          [
+           440,
+           240
+          ],
+          [
+           190,
+           240
+          ]
+         ],
+         "color": "#5aa7e0"
+        },
+        {
+         "pts": [
+          [
+           190,
+           50
+          ],
+          [
+           440,
+           50
+          ],
+          [
+           440,
+           240
+          ],
+          [
+           190,
+           240
+          ]
+         ],
+         "color": "#e0a03a",
+         "op": "K"
+        },
+        {
+         "pts": [
+          [
+           60,
+           30
+          ],
+          [
+           135,
+           30
+          ],
+          [
+           135,
+           "30+80*max(0,min(1,(275-b)/70))*(1-N)"
+          ],
+          [
+           60,
+           "30+80*max(0,min(1,(275-b)/70))*(1-N)"
+          ]
+         ],
+         "color": "#5aa7e0",
+         "op": "k-2.5"
+        },
+        {
+         "pts": [
+          [
+           280,
+           "b-35"
+          ],
+          [
+           350,
+           "b-35"
+          ],
+          [
+           350,
+           "b-35+70"
+          ],
+          [
+           280,
+           "b-35+70"
+          ]
+         ],
+         "color": "#8a8a95"
+        },
+        {
+         "pts": [
+          [
+           284,
+           "b-31"
+          ],
+          [
+           346,
+           "b-31"
+          ],
+          [
+           346,
+           "b-31+62"
+          ],
+          [
+           284,
+           "b-31+62"
+          ]
+         ],
+         "color": "#8a8a95"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          60
+         ],
+         "t": "鹽水",
+         "color": "橘",
+         "size": 24,
+         "op": "2*K-1"
+        },
+        {
+         "at": [
+          98,
+          136
+         ],
+         "t": "{(100+20*K)*max(0,min(1,(275-b)/70))|0} 公克重",
+         "color": "藍",
+         "size": 24,
+         "op": "min(k-6,1-N)"
+        },
+        {
+         "at": [
+          315,
+          "b-10"
+         ],
+         "t": "石頭",
+         "color": "黑",
+         "size": 22,
+         "op": "1-6*N"
+        },
+        {
+         "at": [
+          315,
+          "b-10"
+         ],
+         "t": "鐵",
+         "color": "黑",
+         "size": 28,
+         "op": "2*N-1"
+        },
+        {
+         "at": [
+          385,
+          "b+30*max(0,min(1,(275-b)/70))-10"
+         ],
+         "t": "浮力",
+         "color": "綠",
+         "size": 22,
+         "op": "min(k-4,max(0,min(1,(275-b)/70))*9-6)",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          246,
+          "b-80"
+         ],
+         "t": "300",
+         "color": "紅",
+         "size": 26,
+         "op": "min(k-3,6-k)",
+         "anchor": "end"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          190,
+          50
+         ],
+         "to": [
+          440,
+          50
+         ],
+         "color": "黑",
+         "w": 5
+        },
+        {
+         "from": [
+          440,
+          50
+         ],
+         "to": [
+          440,
+          262
+         ],
+         "color": "黑",
+         "w": 5
+        },
+        {
+         "from": [
+          190,
+          50
+         ],
+         "to": [
+          190,
+          240
+         ],
+         "color": "黑",
+         "w": 5
+        },
+        {
+         "from": [
+          190,
+          240
+         ],
+         "to": [
+          132,
+          226
+         ],
+         "color": "黑",
+         "w": 5
+        },
+        {
+         "from": [
+          60,
+          30
+         ],
+         "to": [
+          135,
+          30
+         ],
+         "color": "黑",
+         "w": 4,
+         "op": "k-2.5"
+        },
+        {
+         "from": [
+          60,
+          30
+         ],
+         "to": [
+          60,
+          125
+         ],
+         "color": "黑",
+         "w": 4,
+         "op": "k-2.5"
+        },
+        {
+         "from": [
+          135,
+          30
+         ],
+         "to": [
+          135,
+          125
+         ],
+         "color": "黑",
+         "w": 4,
+         "op": "k-2.5"
+        },
+        {
+         "from": [
+          315,
+          "b+35"
+         ],
+         "to": [
+          315,
+          "b+52"
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          315,
+          "b+52+(22+.16*(w-(100+20*K)*max(0,min(1,(275-b)/70))))"
+         ],
+         "to": [
+          315,
+          440
+         ],
+         "color": "黑",
+         "w": 4
+        },
+        {
+         "from": [
+          375,
+          "b"
+         ],
+         "to": [
+          375,
+          "b+45*max(0,min(1,(275-b)/70))+.1"
+         ],
+         "color": "綠",
+         "w": 9,
+         "op": "min(k-3,max(0,min(1,(275-b)/70))*9)",
+         "arrow": true
+        },
+        {
+         "from": [
+          258,
+          "b"
+         ],
+         "to": [
+          258,
+          "b-135"
+         ],
+         "color": "紅",
+         "w": 9,
+         "op": "min(k-3,6-k)",
+         "arrow": true
+        }
+       ],
+       "curves": [
+        {
+         "x": "315+15*sin(t*31.4)",
+         "y": "b+52+t*(22+.16*(w-(100+20*K)*max(0,min(1,(275-b)/70))))",
+         "t": [
+          0,
+          1
+         ],
+         "color": "黑",
+         "w": 4
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          "160-22*0",
+          "226-0"
+         ],
+         "name": "水滴",
+         "size": 24,
+         "op": "min(k-2.5,min(max(0,min(1,(275-b)/70))*9,(1-max(0,min(1,(275-b)/70)))*9))"
+        },
+        {
+         "at": [
+          "160-22*1",
+          "226-25"
+         ],
+         "name": "水滴",
+         "size": 24,
+         "op": "min(k-2.5,min(max(0,min(1,(275-b)/70))*9,(1-max(0,min(1,(275-b)/70)))*9))"
+        }
+       ],
+       "read": [
+        {
+         "t": "彈簧秤（公克重）",
+         "v": "(w-(100+20*K)*max(0,min(1,(275-b)/70)))",
+         "d": 0,
+         "color": "紅",
+         "dial": [
+          0,
+          800
+         ]
+        },
+        {
+         "t": "浮力",
+         "v": "(100+20*K)*max(0,min(1,(275-b)/70))",
+         "d": 0,
+         "unit": "公克重",
+         "color": "綠",
+         "op": "min(k-4,1-N)"
+        }
+       ],
+       "v": {
+        "k": 0,
+        "b": 290,
+        "w": 300,
+        "N": 0,
+        "K": 0
+       },
+       "sec": 3,
+       "start": {
+        "k": -1,
+        "b": 335,
+        "w": 300,
+        "N": 0,
+        "K": 0
        }
       }
-     ],
-     "calc": []
-    },
-    {
-     "goal": "有東西往上推",
-     "core": [
-      "石頭沒有變少，地球還是拉它三百，可是彈簧秤只要出兩百。",
-      "差的一百，是誰出的？",
-      "是水往上推的，這個往上的力，就叫浮力，一百公克重。"
-     ],
-     "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"200\" y=\"190\" width=\"100\" height=\"64\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"250\" y=\"230\" text-anchor=\"middle\" font-size=\"24\" fill=\"#3d382f\">石頭</text><line x1=\"250\" y1=\"254\" x2=\"250\" y2=\"404\" stroke=\"#c0392b\" stroke-width=\"6\"/><polygon points=\"250.0,410.5 242.2,393.6 257.8,393.6\" fill=\"#c0392b\"/><text x=\"268\" y=\"350\" text-anchor=\"start\" font-size=\"24\" fill=\"#c0392b\">重量 300</text><line x1=\"225\" y1=\"190\" x2=\"225\" y2=\"90\" stroke=\"#3b6fb5\" stroke-width=\"6\"/><polygon points=\"225.0,83.5 232.8,100.4 217.2,100.4\" fill=\"#3b6fb5\"/><text x=\"208\" y=\"130\" text-anchor=\"end\" font-size=\"24\" fill=\"#3b6fb5\">彈簧秤 200</text><line x1=\"278\" y1=\"190\" x2=\"278\" y2=\"140\" stroke=\"#3c9152\" stroke-width=\"6\" stroke-dasharray=\"7 5\"/><polygon points=\"278.0,133.5 285.8,150.4 270.2,150.4\" fill=\"#3c9152\"/><text x=\"296\" y=\"160\" text-anchor=\"start\" font-size=\"24\" fill=\"#3c9152\">？ 100</text>"
-      }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "src": "<rect x=\"200\" y=\"190\" width=\"100\" height=\"64\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"250\" y=\"230\" text-anchor=\"middle\" font-size=\"24\" fill=\"#3d382f\">石頭</text><line x1=\"250\" y1=\"254\" x2=\"250\" y2=\"404\" stroke=\"#c0392b\" stroke-width=\"6\"/><polygon points=\"250.0,410.5 242.2,393.6 257.8,393.6\" fill=\"#c0392b\"/><text x=\"268\" y=\"350\" text-anchor=\"start\" font-size=\"24\" fill=\"#c0392b\">重量 300</text><line x1=\"225\" y1=\"190\" x2=\"225\" y2=\"90\" stroke=\"#3b6fb5\" stroke-width=\"6\"/><polygon points=\"225.0,83.5 232.8,100.4 217.2,100.4\" fill=\"#3b6fb5\"/><text x=\"208\" y=\"130\" text-anchor=\"end\" font-size=\"24\" fill=\"#3b6fb5\">彈簧秤 200</text><line x1=\"278\" y1=\"190\" x2=\"278\" y2=\"140\" stroke=\"#3c9152\" stroke-width=\"6\"/><polygon points=\"278.0,133.5 285.8,150.4 270.2,150.4\" fill=\"#3c9152\"/><text x=\"296\" y=\"160\" text-anchor=\"start\" font-size=\"24\" fill=\"#3c9152\">浮力 100</text>"
+       "g": {
+        "v": {
+         "k": 1,
+         "b": 285,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 2,
+         "b": 195,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 4.4
        }
       }
      ],
@@ -114,78 +498,193 @@
      ]
     },
     {
-     "goal": "滿出來的水",
+     "goal": "有東西往上推",
      "core": [
-      "再做一次，這次杯子的水裝到全滿，石頭放進去，把滿出來的水接起來秤。",
-      "先猜，接到的水有多重？",
-      "剛好也是一百公克重，跟浮力一樣大。",
-      "所以浮力有多大，就看它把多少水擠開，擠開的水多重，浮力就多大。"
+      "石頭沒有變少，地球還是拉它三百，可是彈簧秤只要出兩百。",
+      "那差的一百，是誰出的呢？",
+      "是水往上推的，這個往上的力，就叫做浮力，這裡是一百公克重。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"196\" width=\"170\" height=\"164\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><line x1=\"222\" y1=\"204\" x2=\"300\" y2=\"290\" stroke=\"#3b8fd0\" stroke-width=\"5\"/><polygon points=\"304.4,294.8 287.2,287.5 298.8,277.1\" fill=\"#3b8fd0\"/><rect x=\"300\" y=\"300\" width=\"70\" height=\"60\" fill=\"#ffffff\" stroke=\"#555\" stroke-width=\"3\"/><rect x=\"300\" y=\"322\" width=\"70\" height=\"38\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><text x=\"335\" y=\"392\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b8fd0\">滿出來的水</text>"
+      "g": {
+       "v": {
+        "k": 3,
+        "b": 215,
+        "w": 300,
+        "N": 0,
+        "K": 0
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"196\" width=\"170\" height=\"164\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><line x1=\"222\" y1=\"204\" x2=\"300\" y2=\"290\" stroke=\"#3b8fd0\" stroke-width=\"5\"/><polygon points=\"304.4,294.8 287.2,287.5 298.8,277.1\" fill=\"#3b8fd0\"/><rect x=\"300\" y=\"300\" width=\"70\" height=\"60\" fill=\"#ffffff\" stroke=\"#555\" stroke-width=\"3\"/><rect x=\"300\" y=\"322\" width=\"70\" height=\"38\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><text x=\"335\" y=\"392\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b8fd0\">100 公克重</text>"
+       "g": {
+        "v": {
+         "k": 4,
+         "b": 195,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "k": 5,
+         "b": 195,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 2
+       }
+      }
+     ]
+    },
+    {
+     "goal": "滿出來的水",
+     "core": [
+      "那為什麼剛好是一百？再做一次，把杯子的水裝到全滿，再接住滿出來的水。",
+      "先猜，石頭整顆放進去，接到的水有多重？也是一百公克重。",
+      "所以石頭把多少水擠開，那些水有多重，浮力就有多大。"
      ],
-     "calc": []
+     "fig": {
+      "g": {
+       "v": {
+        "k": 6,
+        "b": 285,
+        "w": 300,
+        "N": 0,
+        "K": 0
+       },
+       "sec": 4
+      }
+     },
+     "move": [
+      null,
+      {
+       "g": {
+        "v": {
+         "k": 7,
+         "b": 195,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 4.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 8,
+         "b": 235,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 3.6
+       }
+      }
+     ]
     },
     {
      "goal": "放深一點呢",
      "core": [
-      "那再往下放，放到更深，浮力會變大嗎？",
-      "很多人會說會，可是你看，石頭已經全部在水裡，擠開的水沒有變多。",
-      "所以讀數還是兩百，浮力還是一百，要換成更重的液體，像鹽水，才會變大。"
+      "那再往下放，放到更深的地方，浮力會繼續變大嗎？",
+      "很多人會說會，可是石頭已經整顆在水裡，擠開的水沒有變多，讀數還是兩百。",
+      "要是換成很濃的鹽水，擠開一樣多，可是鹽水比較重，浮力才會變大。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">剛好沉下去</text>"
+      "g": {
+       "v": {
+        "k": 9,
+        "b": 190,
+        "w": 300,
+        "N": 0,
+        "K": 0
+       },
+       "sec": 3.4
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">剛好沉下去</text><rect x=\"358\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"414\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"414\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"380\" y1=\"120\" x2=\"380\" y2=\"300\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"295\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"295\" y1=\"195\" x2=\"295\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"465\" y1=\"195\" x2=\"465\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"295\" y1=\"360\" x2=\"465\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"354\" y=\"300\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"380\" y=\"328\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"380\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">更深</text>"
+       "g": {
+        "v": {
+         "k": 10,
+         "b": 95,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 11,
+         "b": 95,
+         "w": 300,
+         "N": 0,
+         "K": 1
+        },
+        "sec": 3.4
        }
       }
-     ],
-     "calc": []
+     ]
     },
     {
      "goal": "先問擠開多少水",
      "core": [
-      "所以算浮力，不用先管東西是什麼做的，先問它擠開多少液體。",
-      "全部在水裡，擠開的體積就是它自己的體積，水一立方公分是一公克重。",
+      "所以算浮力，不用管東西是什麼做的，先問它擠開多少水。",
+      "整顆在水裡，擠開的就是它自己的體積，水一立方公分是一公克重。",
       "現在換成一塊鐵，空氣中七百八十公克重，體積一百立方公分。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">780</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"150\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"104\" y=\"150\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"178\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">鐵</text><text x=\"130\" y=\"215\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">在空氣中</text>"
+      "g": {
+       "v": {
+        "k": 12,
+        "b": 170,
+        "w": 300,
+        "N": 0,
+        "K": 0
+       },
+       "sec": 3.6
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "k": 13,
+         "b": 195,
+         "w": 300,
+         "N": 0,
+         "K": 0
+        },
+        "sec": 3.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 14,
+         "b": 285,
+         "w": 780,
+         "N": 1,
+         "K": 0
+        },
+        "sec": 3.4
+       }
+      }
      ],
      "calc": [
-      [
-       "100*1",
-       "100"
-      ],
       [
        "780-100",
        "680"
@@ -215,131 +714,731 @@
     {
      "goal": "同一塊黏土",
      "core": [
-      "一團黏土兩百公克重，丟進水裡，馬上沉到底。",
-      "把同一團黏土捏成一個碗，再放進水裡，它就浮起來了。",
+      "一團黏土兩百公克重，丟進水裡，馬上就沉到底。",
+      "把同樣兩百公克的黏土捏成一個碗，放進水裡，它卻浮起來了。",
       "重量完全沒有變，為什麼一個沉，一個浮？"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><circle cx=\"280\" cy=\"284\" r=\"26\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><text x=\"280\" y=\"240\" text-anchor=\"middle\" font-size=\"22\" fill=\"#7a4420\">200 公克重</text>"
+      "g": {
+       "kind": "live",
+       "axes": false,
+       "eq": true,
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           60,
+           40
+          ],
+          [
+           560,
+           40
+          ],
+          [
+           560,
+           230
+          ],
+          [
+           60,
+           230
+          ]
+         ],
+         "color": "#5aa7e0",
+         "op": "1-S"
+        },
+        {
+         "pts": [
+          [
+           630,
+           110
+          ],
+          [
+           688,
+           110
+          ],
+          [
+           688,
+           168
+          ],
+          [
+           630,
+           168
+          ]
+         ],
+         "color": "藍",
+         "op": "min(k-3,12-k)"
+        },
+        {
+         "pts": [
+          [
+           692,
+           110
+          ],
+          [
+           750,
+           110
+          ],
+          [
+           750,
+           168
+          ],
+          [
+           692,
+           168
+          ]
+         ],
+         "color": "藍",
+         "op": "min(k-3,12-k)"
+        },
+        {
+         "pts": [
+          [
+           630,
+           172
+          ],
+          [
+           688,
+           172
+          ],
+          [
+           688,
+           230
+          ],
+          [
+           630,
+           230
+          ]
+         ],
+         "color": "藍",
+         "op": "min(k-7,12-k)"
+        },
+        {
+         "pts": [
+          [
+           692,
+           172
+          ],
+          [
+           750,
+           172
+          ],
+          [
+           750,
+           230
+          ],
+          [
+           692,
+           230
+          ]
+         ],
+         "color": "藍",
+         "op": "min(k-7,12-k)"
+        },
+        {
+         "pts": [
+          [
+           630,
+           234
+          ],
+          [
+           688,
+           234
+          ],
+          [
+           688,
+           292
+          ],
+          [
+           630,
+           292
+          ]
+         ],
+         "color": "藍",
+         "op": "min((w-200)/40,12-k)"
+        },
+        {
+         "pts": [
+          [
+           0,
+           20
+          ],
+          [
+           800,
+           20
+          ],
+          [
+           800,
+           150
+          ],
+          [
+           0,
+           150
+          ]
+         ],
+         "color": "#5aa7e0",
+         "op": "S"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          60,
+          40
+         ],
+         "to": [
+          560,
+          40
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "1-S"
+        },
+        {
+         "from": [
+          60,
+          40
+         ],
+         "to": [
+          60,
+          265
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "1-S"
+        },
+        {
+         "from": [
+          560,
+          40
+         ],
+         "to": [
+          560,
+          265
+         ],
+         "color": "黑",
+         "w": 5,
+         "op": "1-S"
+        },
+        {
+         "from": [
+          300,
+          "Y"
+         ],
+         "to": [
+          500,
+          "Y"
+         ],
+         "color": "#b4713d",
+         "w": 4,
+         "op": "min(F,1-S)*.5"
+        },
+        {
+         "from": [
+          200,
+          "b"
+         ],
+         "to": [
+          200,
+          "b-90"
+         ],
+         "color": "紅",
+         "w": 10,
+         "op": "min(k-2,7-k)",
+         "arrow": true
+        },
+        {
+         "from": [
+          222,
+          "b"
+         ],
+         "to": [
+          222,
+          "b+45"
+         ],
+         "color": "綠",
+         "w": 10,
+         "op": "min(k-3,7-k)",
+         "arrow": true
+        },
+        {
+         "from": [
+          400,
+          "Y-40"
+         ],
+         "to": [
+          400,
+          "Y-40-.45*w"
+         ],
+         "color": "紅",
+         "w": 10,
+         "op": "min(min(k-7,12-k),1-S)",
+         "arrow": true
+        },
+        {
+         "from": [
+          430,
+          "Y-80"
+         ],
+         "to": [
+          430,
+          "Y-80+.45*w"
+         ],
+         "color": "綠",
+         "w": 10,
+         "op": "min(min(k-7,12-k),1-S)",
+         "arrow": true
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          200,
+          "b"
+         ],
+         "r": 40,
+         "color": "#b4713d",
+         "fill": true,
+         "op": "1-S"
+        },
+        {
+         "c": [
+          200,
+          "b"
+         ],
+         "r": 34,
+         "color": "#b4713d",
+         "fill": true,
+         "op": "1-S"
+        }
+       ],
+       "curves": [
+        {
+         "x": "400+100*cos(t)",
+         "y": "Y+90*sin(t)",
+         "t": [
+          3.1416,
+          6.2832
+         ],
+         "color": "#b4713d",
+         "w": 13,
+         "op": "min(F,1-S)"
+        },
+        {
+         "x": "t",
+         "y": "150+5*sin(t/22)",
+         "t": [
+          0,
+          800
+         ],
+         "color": "#5aa7e0",
+         "w": 6,
+         "op": "S"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          400,
+          "Y-66"
+         ],
+         "name": "球",
+         "size": 36,
+         "op": "min((w-200)/40,14-k)"
+        },
+        {
+         "at": [
+          400,
+          "Y-90"
+         ],
+         "name": "貨船",
+         "size": 290,
+         "op": "S"
+        },
+        {
+         "at": [
+          640,
+          205
+         ],
+         "name": "貨櫃",
+         "size": 62,
+         "op": "min(S,1-c)"
+        },
+        {
+         "at": [
+          710,
+          205
+         ],
+         "name": "貨櫃",
+         "size": 62,
+         "op": "min(S,1-c)"
+        },
+        {
+         "at": [
+          640,
+          253
+         ],
+         "name": "貨櫃",
+         "size": 62,
+         "op": "min(S,1-c)"
+        },
+        {
+         "at": [
+          710,
+          253
+         ],
+         "name": "貨櫃",
+         "size": 62,
+         "op": "min(S,1-c)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          214,
+          "b-88"
+         ],
+         "t": "重 200",
+         "color": "紅",
+         "size": 26,
+         "op": "min(k-4,7-k)",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          236,
+          "b+44"
+         ],
+         "t": "推 100",
+         "color": "綠",
+         "size": 26,
+         "op": "min(k-4,7-k)",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          385,
+          "Y-145"
+         ],
+         "t": "重 {w|0}",
+         "color": "紅",
+         "size": 26,
+         "op": "min(k-7,12-k)",
+         "anchor": "end"
+        },
+        {
+         "at": [
+          450,
+          "Y+20"
+         ],
+         "t": "推 {w|0}",
+         "color": "綠",
+         "size": 26,
+         "op": "min(k-7,12-k)",
+         "anchor": "start"
+        },
+        {
+         "at": [
+          690,
+          350
+         ],
+         "t": "擠開的水",
+         "color": "藍",
+         "size": 26,
+         "op": "min(k-3,12-k)"
+        },
+        {
+         "at": [
+          690,
+          70
+         ],
+         "t": "100 公克重",
+         "color": "藍",
+         "size": 26,
+         "op": "min(k-3,8-k)"
+        },
+        {
+         "at": [
+          690,
+          70
+         ],
+         "t": "{w|0} 公克重",
+         "color": "藍",
+         "size": 26,
+         "op": "min(k-7,12-k)"
+        }
+       ],
+       "v": {
+        "k": 0,
+        "b": 82,
+        "F": 0,
+        "Y": 330,
+        "w": 200,
+        "S": 0,
+        "c": 1
+       },
+       "sec": 3.4,
+       "start": {
+        "k": -1,
+        "b": 340,
+        "F": 0,
+        "Y": 330,
+        "w": 200,
+        "S": 0,
+        "c": 1
+       }
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,116 214,116 234,182 326,182 346,116 360,116 336,196 224,196\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,116 234,182 326,182 346,116\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"104\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">還是 200 公克重</text>"
+       "g": {
+        "v": {
+         "k": 1,
+         "b": 82,
+         "F": 1,
+         "Y": 262,
+         "w": 200,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 4
        }
       },
-      null
-     ],
-     "calc": []
+      {
+       "g": {
+        "v": {
+         "k": 2,
+         "b": 82,
+         "F": 1,
+         "Y": 258,
+         "w": 200,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 2
+       }
+      }
+     ]
     },
     {
      "goal": "沉下去的那團",
      "core": [
-      "先看那一團，體積是一百立方公分，整團在水裡，就把一百立方公分的水擠開。",
-      "被擠開的水，會往上推，推的力剛好等於那些水的重量，這就是浮力。",
+      "先看沉下去的那團，把它拿到一半的地方，往下拉的重量是兩百。",
+      "它的體積是一百立方公分，整團在水裡，就把一百立方公分的水擠開。",
+      "被擠開的水會往上推，水有多重就推多大力，這個往上推的力叫浮力。",
       "一百立方公分的水是一百公克重，推不動兩百公克重的黏土，所以沉。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><circle cx=\"280\" cy=\"284\" r=\"26\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><text x=\"280\" y=\"240\" text-anchor=\"middle\" font-size=\"22\" fill=\"#7a4420\">體積 100 立方公分</text>"
+      "g": {
+       "v": {
+        "k": 3,
+        "b": 140,
+        "F": 1,
+        "Y": 258,
+        "w": 200,
+        "S": 0,
+        "c": 1
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null
-     ],
-     "calc": [
-      [
-       "100*1",
-       "100"
-      ]
+      {
+       "g": {
+        "v": {
+         "k": 4,
+         "b": 140,
+         "F": 1,
+         "Y": 258,
+         "w": 200,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 2.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 5,
+         "b": 140,
+         "F": 1,
+         "Y": 258,
+         "w": 200,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 2
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 6,
+         "b": 82,
+         "F": 1,
+         "Y": 258,
+         "w": 200,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 3
+       }
+      }
      ]
     },
     {
      "goal": "捏成碗擠更多",
      "core": [
-      "捏成碗以後，肚子是空的，往下壓一點，就可以擠開更多水。",
-      "先猜，它會一直沉到底，還是停在某個地方？",
-      "沉到擠開兩百立方公分的水，往上推的力剛好兩百，就停住，浮在那裡。"
+      "那捏成碗以後呢？碗的肚子是空的，往下沉一點，就能多擠開一點水。",
+      "沉到擠開兩百立方公分的水，往上推的力剛好兩百，就停住浮在那裡。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,90 214,90 234,156 326,156 346,90 360,90 336,170 224,170\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,90 234,156 326,156 346,90\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"78\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">剛放下去</text>"
+      "g": {
+       "v": {
+        "k": 7,
+        "b": 82,
+        "F": 1,
+        "Y": 300,
+        "w": 200,
+        "S": 0,
+        "c": 1
+       },
+       "sec": 4
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,116 214,116 234,182 326,182 346,116 360,116 336,196 224,196\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,116 234,182 326,182 346,116\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"104\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">擠開 200 立方公分</text>"
+       "g": {
+        "v": {
+         "k": 8,
+         "b": 82,
+         "F": 1,
+         "Y": 258,
+         "w": 200,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 4
        }
       }
-     ],
-     "calc": [
-      [
-       "200*1",
-       "200"
-      ]
      ]
     },
     {
      "goal": "多放一顆彈珠",
      "core": [
-      "在碗裡放一顆五十公克重的彈珠，會怎樣？",
+      "那在碗裡放一顆五十公克重的彈珠，會怎樣？",
       "總共兩百五，要擠開更多水才撐得住，所以碗往下沉一點，浮力也變兩百五。",
-      "所以浮在水上的東西，浮力永遠等於它的重量，不多也不少。",
-      "要是一直加，加到水淹過碗邊，擠不了更多水，就沉了。"
+      "所以浮在水面上的東西，浮力永遠跟它的重量一樣大，不多也不少。",
+      "要是一直加，加到水淹過碗邊，擠不了更多水，就會沉下去。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,116 214,116 234,182 326,182 346,116 360,116 336,196 224,196\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,116 234,182 326,182 346,116\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"104\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">200 公克重</text>"
+      "g": {
+       "v": {
+        "k": 9,
+        "b": 82,
+        "F": 1,
+        "Y": 258,
+        "w": 250,
+        "S": 0,
+        "c": 1
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,128 214,128 234,194 326,194 346,128 360,128 336,208 224,208\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,128 234,194 326,194 346,128\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><circle cx=\"280\" cy=\"181\" r=\"13\" fill=\"#8fb7e8\" stroke=\"#335f99\" stroke-width=\"2\"/><text x=\"280\" y=\"116\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">250 公克重</text>"
+       "g": {
+        "v": {
+         "k": 10,
+         "b": 82,
+         "F": 1,
+         "Y": 244,
+         "w": 250,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 4
        }
       },
-      null,
-      null
-     ],
-     "calc": [
-      [
-       "200+50",
-       "250"
-      ]
+      {
+       "g": {
+        "v": {
+         "k": 11,
+         "b": 82,
+         "F": 1,
+         "Y": 243,
+         "w": 250,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 12,
+         "b": 82,
+         "F": 1,
+         "Y": 150,
+         "w": 250,
+         "S": 0,
+         "c": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
      "goal": "換成一艘貨船",
      "core": [
-      "所以會不會浮，不是看重不重，是看它能不能擠開夠多的水。",
-      "鋼鐵做的船，肚子是空的，跟黏土捏的碗一樣。",
-      "港口有一艘貨船裝滿貨櫃，浮在水面上，現在要把貨櫃都搬走。"
+      "所以會不會浮，不是看重不重，是看能不能擠開夠多的水。",
+      "鋼鐵做的貨船，肚子也是空的，現在它載滿貨櫃停在港口，準備全部搬走。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<rect x=\"60\" y=\"170\" width=\"440\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"170,126 410,126 380,236 200,236\" fill=\"#c9d2dc\" stroke=\"#4b5966\" stroke-width=\"3\"/><rect x=\"365\" y=\"71\" width=\"30\" height=\"55\" fill=\"#eef1f5\" stroke=\"#4b5966\" stroke-width=\"2\"/><rect x=\"190\" y=\"90\" width=\"50\" height=\"34\" fill=\"#f2b880\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"244\" y=\"90\" width=\"50\" height=\"34\" fill=\"#a9cfa4\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"298\" y=\"90\" width=\"50\" height=\"34\" fill=\"#9dbfe8\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"190\" y=\"54\" width=\"50\" height=\"34\" fill=\"#f2b880\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"244\" y=\"54\" width=\"50\" height=\"34\" fill=\"#a9cfa4\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"298\" y=\"54\" width=\"50\" height=\"34\" fill=\"#9dbfe8\" stroke=\"#555\" stroke-width=\"2\"/>"
+      "g": {
+       "v": {
+        "k": 13,
+        "b": 82,
+        "F": 1,
+        "Y": 246,
+        "w": 250,
+        "S": 0,
+        "c": 1
+       },
+       "sec": 3
       }
      },
      "move": [
       null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "k": 14,
+         "b": 82,
+         "F": 1,
+         "Y": 246,
+         "w": 250,
+         "S": 1,
+         "c": 1
+        },
+        "sec": 3.4
+       }
+      }
      ],
-     "calc": [],
      "ask": "貨船把貨櫃搬走以後，船身會往上升還是往下沉？這時候它受的浮力變大還是變小？",
      "qt": "if",
      "pt": "浮著時浮力等於重量",
