@@ -59,58 +59,151 @@
       "所以做精子和卵的時候，一定要先減成一半，二十三條。"
      ],
      "fig": {
-      "s": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
         {
-         "id": "a",
-         "icon": "爸爸",
-         "label": "爸爸",
-         "note": "46 條"
+         "c": [
+          400,
+          205
+         ],
+         "r": "(14*sqrt(n)+14)",
+         "color": "灰",
+         "fill": true
         },
         {
-         "id": "b",
-         "icon": "媽媽",
-         "label": "媽媽",
-         "note": "46 條"
+         "c": [
+          "680-280*c",
+          205
+         ],
+         "r": 109,
+         "color": "灰",
+         "fill": true,
+         "op": "(c<1)*(c*9)"
         }
-       ]
+       ],
+       "curves": [
+        {
+         "x": "400+(14*sqrt(2*floor(t)+1))*cos((2.4*(2*floor(t)+1)))+0/((t-floor(t)<.5)*(2*floor(t)+1<n+.5))",
+         "y": "205+(14*sqrt(2*floor(t)+1))*sin((2.4*(2*floor(t)+1)))",
+         "t": [
+          0,
+          92
+         ],
+         "color": "藍",
+         "w": 17
+        },
+        {
+         "x": "400+(14*sqrt(2*floor(t)+2))*cos((2.4*(2*floor(t)+2)))+0/((t-floor(t)<.5)*(2*floor(t)+1<n-.5))",
+         "y": "205+(14*sqrt(2*floor(t)+2))*sin((2.4*(2*floor(t)+2)))",
+         "t": [
+          0,
+          92
+         ],
+         "color": "橘",
+         "w": 17
+        },
+        {
+         "x": "680-280*c+(14*sqrt(2*floor(t)+1))*cos((2.4*(2*floor(t)+1)))+0/((t-floor(t)<.5)*(1))",
+         "y": "205+(14*sqrt(2*floor(t)+1))*sin((2.4*(2*floor(t)+1)))",
+         "t": [
+          0,
+          23
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "(c<1)*(c*9)"
+        },
+        {
+         "x": "680-280*c+(14*sqrt(2*floor(t)+2))*cos((2.4*(2*floor(t)+2)))+0/((t-floor(t)<.5)*(1))",
+         "y": "205+(14*sqrt(2*floor(t)+2))*sin((2.4*(2*floor(t)+2)))",
+         "t": [
+          0,
+          23
+         ],
+         "color": "橘",
+         "w": 17,
+         "op": "(c<1)*(c*9)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          90,
+          330
+         ],
+         "t": "{n|0} 條",
+         "size": 38
+        },
+        {
+         "at": [
+          90,
+          60
+         ],
+         "t": "藍：爸爸來的",
+         "color": "藍",
+         "size": 22
+        },
+        {
+         "at": [
+          90,
+          28
+         ],
+         "t": "橘：媽媽來的",
+         "color": "橘",
+         "size": 22
+        }
+       ],
+       "v": {
+        "n": 46,
+        "c": 0
+       },
+       "sec": 3.4,
+       "start": {
+        "n": 4,
+        "c": 0
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "b": {
-        "kind": "bars",
-        "items": [
-         {
-          "label": "你",
-          "v": 46,
-          "color": "藍",
-          "id": "b你"
-         },
-         {
-          "label": "下一代",
-          "v": 92,
-          "color": "藍",
-          "id": "b下一代"
-         },
-         {
-          "label": "再下一代",
-          "v": 184,
-          "color": "藍",
-          "id": "b再下一代"
-         }
-        ],
-        "unit": "",
-        "style": "col",
-        "dir": "v",
-        "cap": "要是沒有減半"
+       "g": {
+        "v": {
+         "n": 46,
+         "c": 0.55
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "n": 184,
+         "c": 1
+        },
+        "sec": 4.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "n": 23,
+         "c": 1
+        },
+        "sec": 4
+       }
+      }
      ],
      "calc": [
       [
@@ -136,11 +229,224 @@
       "減半的時候，每一對各拿一條，才不會少掉管某一件事的那條。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='350' cy='190' r='120' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M270,145 L270,235' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><circle cx='270' cy='190' r='6' fill='#444' stroke='none'/><path d='M310,145 L310,235' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><circle cx='310' cy='190' r='6' fill='#444' stroke='none'/><path d='M380,162 L380,218' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='380' cy='190' r='4' fill='#444' stroke='none'/><path d='M416,162 L416,218' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='416' cy='190' r='4' fill='#444' stroke='none'/><text x='350' y='336' font-size='20' text-anchor='middle' fill='#333' stroke='none'>長的一對，短的一對</text>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
+        {
+         "x": "((90+56*(floor(t)-12*floor(floor(t)/12)))-9)*g+(400+330*sin(floor(t)*2.7+0))*(1-g)+0/((t-floor(t)<.8)*((floor(t)!=1)*(floor(t)!=20)+(z<.01)))",
+         "y": "((300-150*floor(floor(t)/12)))*g+(210+130*sin(floor(t)*4.1+0))*(1-g)+(100-3*floor(t))*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          23
+         ],
+         "color": "藍",
+         "w": 11,
+         "op": "1-z*3"
+        },
+        {
+         "x": "((90+56*(floor(t)-12*floor(floor(t)/12)))+9)*g+(400+330*sin(floor(t)*2.7+2))*(1-g)+0/((t-floor(t)<.8)*((floor(t)!=1)*(floor(t)!=20)+(z<.01)))",
+         "y": "((300-150*floor(floor(t)/12)))*g+(210+130*sin(floor(t)*4.1+2))*(1-g)+(100-3*floor(t))*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          23
+         ],
+         "color": "橘",
+         "w": 11,
+         "op": "1-z*3"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          523,
+          322
+         ],
+         "to": [
+          535,
+          322
+         ],
+         "color": "黑",
+         "w": 6,
+         "op": "m*(1-z*3)"
+        },
+        {
+         "from": [
+          541,
+          322
+         ],
+         "to": [
+          553,
+          322
+         ],
+         "color": "黑",
+         "w": 6,
+         "op": "m*(1-z*3)"
+        },
+        {
+         "from": [
+          "205",
+          330
+         ],
+         "to": [
+          "205",
+          190
+         ],
+         "color": "藍",
+         "w": 22,
+         "op": "z*3-2"
+        },
+        {
+         "from": [
+          "290+330*k-28*k",
+          "330-45*k"
+         ],
+         "to": [
+          "290+330*k-28*k",
+          "190-45*k"
+         ],
+         "color": "橘",
+         "w": 22,
+         "op": "z*3-2"
+        },
+        {
+         "from": [
+          "215+433*k",
+          "150+105*k"
+         ],
+         "to": [
+          "215+433*k",
+          "90+105*k"
+         ],
+         "color": "藍",
+         "w": 22,
+         "op": "z*3-2"
+        },
+        {
+         "from": [
+          285,
+          150
+         ],
+         "to": [
+          285,
+          90
+         ],
+         "color": "橘",
+         "w": 22,
+         "op": "z*3-2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          538,
+          372
+         ],
+         "t": "都管血型",
+         "size": 23,
+         "op": "m*(1-z*3)"
+        },
+        {
+         "at": [
+          400,
+          30
+         ],
+         "t": "一對＝同源染色體",
+         "size": 25,
+         "op": "m*(1-z*3)"
+        },
+        {
+         "at": [
+          620,
+          80
+         ],
+         "t": "每一對各拿一條",
+         "size": 24,
+         "op": "k*3-2"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          250,
+          215
+         ],
+         "r": 170,
+         "color": "灰",
+         "fill": true,
+         "op": "z*3-2"
+        },
+        {
+         "c": [
+          620,
+          215
+         ],
+         "r": 105,
+         "color": "灰",
+         "fill": true,
+         "op": "k*3-1"
+        }
+       ],
+       "v": {
+        "g": 1,
+        "m": 0,
+        "z": 0,
+        "k": 0
+       },
+       "sec": 4.4,
+       "start": {
+        "g": 0,
+        "m": 0,
+        "z": 0,
+        "k": 0
+       }
       }
-     }
+     },
+     "move": [
+      null,
+      {
+       "g": {
+        "v": {
+         "g": 1,
+         "m": 1,
+         "z": 0,
+         "k": 0
+        },
+        "sec": 2.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "g": 1,
+         "m": 1,
+         "z": 1,
+         "k": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "g": 1,
+         "m": 1,
+         "z": 1,
+         "k": 1
+        },
+        "sec": 4
+       }
+      }
+     ]
     },
     {
      "goal": "先複製再分兩次",
@@ -151,24 +457,259 @@
       "第二次分裂，才把黏著的兩份拆開，最後變成四個細胞，每個兩條。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='110' cy='190' r='92' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M65,155 L65,225' fill='none' stroke='#2f6fd6' stroke-width='11' stroke-linecap='round'/><circle cx='65' cy='190' r='5' fill='#444' stroke='none'/><path d='M95,155 L95,225' fill='none' stroke='#7fb0f5' stroke-width='11' stroke-linecap='round'/><circle cx='95' cy='190' r='5' fill='#444' stroke='none'/><path d='M130,168 L130,212' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='130' cy='190' r='4' fill='#444' stroke='none'/><path d='M158,168 L158,212' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='158' cy='190' r='4' fill='#444' stroke='none'/><text x='110' y='308' font-size='20' text-anchor='middle' fill='#333' stroke='none'>原本 4 條</text><path d='M210,190 L250,190 M239,184 L250,190 L239,196' fill='none' stroke='#666' stroke-width='3'/><circle cx='350' cy='190' r='92' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M288,167 Q300,190 288,213' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M312,167 Q300,190 312,213' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='300' cy='190' r='5' fill='#444' stroke='none'/><path d='M321,167 Q333,190 321,213' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M345,167 Q333,190 345,213' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='333' cy='190' r='5' fill='#444' stroke='none'/><path d='M359,175 Q367,190 359,205' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M375,175 Q367,190 375,205' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='367' cy='190' r='5' fill='#444' stroke='none'/><path d='M387,175 Q395,190 387,205' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M403,175 Q395,190 403,205' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='395' cy='190' r='5' fill='#444' stroke='none'/><text x='350' y='308' font-size='20' text-anchor='middle' fill='#333' stroke='none'>複製後，還是 4 條</text>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
+        {
+         "c": [
+          400,
+          215
+         ],
+         "r": 170,
+         "color": "灰",
+         "fill": true,
+         "op": "1-(g-1)*3"
+        },
+        {
+         "c": [
+          215,
+          215
+         ],
+         "r": 140,
+         "color": "灰",
+         "fill": true,
+         "op": "min((g-1)*3-2,1-(g-2)*3)"
+        },
+        {
+         "c": [
+          585,
+          215
+         ],
+         "r": 140,
+         "color": "灰",
+         "fill": true,
+         "op": "min((g-1)*3-2,1-(g-2)*3)"
+        },
+        {
+         "c": [
+          105,
+          215
+         ],
+         "r": 88,
+         "color": "灰",
+         "fill": true,
+         "op": "(g-2)*3-2"
+        },
+        {
+         "c": [
+          300,
+          215
+         ],
+         "r": 88,
+         "color": "灰",
+         "fill": true,
+         "op": "(g-2)*3-2"
+        },
+        {
+         "c": [
+          500,
+          215
+         ],
+         "r": 88,
+         "color": "灰",
+         "fill": true,
+         "op": "(g-2)*3-2"
+        },
+        {
+         "c": [
+          695,
+          215
+         ],
+         "r": 88,
+         "color": "灰",
+         "fill": true,
+         "op": "(g-2)*3-2"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          "340-125*max(0,min(1,g-1))-127*max(0,g-2)+-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "320-25*max(0,g-2)"
+         ],
+         "to": [
+          "340-125*max(0,min(1,g-1))-127*max(0,g-2)--13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "210-25*max(0,g-2)"
+         ],
+         "color": "藍",
+         "w": 15
+        },
+        {
+         "from": [
+          "340-125*max(0,min(1,g-1))+68*max(0,g-2)+13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "320-25*max(0,g-2)"
+         ],
+         "to": [
+          "340-125*max(0,min(1,g-1))+68*max(0,g-2)-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "210-25*max(0,g-2)"
+         ],
+         "color": "藍",
+         "w": 15,
+         "op": "g*9"
+        },
+        {
+         "from": [
+          "460+125*max(0,min(1,g-1))-102*max(0,g-2)+-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "320-25*max(0,g-2)"
+         ],
+         "to": [
+          "460+125*max(0,min(1,g-1))-102*max(0,g-2)--13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "210-25*max(0,g-2)"
+         ],
+         "color": "橘",
+         "w": 15
+        },
+        {
+         "from": [
+          "460+125*max(0,min(1,g-1))+93*max(0,g-2)+13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "320-25*max(0,g-2)"
+         ],
+         "to": [
+          "460+125*max(0,min(1,g-1))+93*max(0,g-2)-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "210-25*max(0,g-2)"
+         ],
+         "color": "橘",
+         "w": 15,
+         "op": "g*9"
+        },
+        {
+         "from": [
+          "345+240*max(0,min(1,g-1))-59*max(0,g-2)+-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "166+48*max(0,g-2)"
+         ],
+         "to": [
+          "345+240*max(0,min(1,g-1))-59*max(0,g-2)--13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "114+48*max(0,g-2)"
+         ],
+         "color": "藍",
+         "w": 15
+        },
+        {
+         "from": [
+          "345+240*max(0,min(1,g-1))+136*max(0,g-2)+13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "166+48*max(0,g-2)"
+         ],
+         "to": [
+          "345+240*max(0,min(1,g-1))+136*max(0,g-2)-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "114+48*max(0,g-2)"
+         ],
+         "color": "藍",
+         "w": 15,
+         "op": "g*9"
+        },
+        {
+         "from": [
+          "455-240*max(0,min(1,g-1))-84*max(0,g-2)+-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "166+48*max(0,g-2)"
+         ],
+         "to": [
+          "455-240*max(0,min(1,g-1))-84*max(0,g-2)--13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "114+48*max(0,g-2)"
+         ],
+         "color": "橘",
+         "w": 15
+        },
+        {
+         "from": [
+          "455-240*max(0,min(1,g-1))+111*max(0,g-2)+13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "166+48*max(0,g-2)"
+         ],
+         "to": [
+          "455-240*max(0,min(1,g-1))+111*max(0,g-2)-13*min(1,g)*(1-max(0,g-2))*(1+j)",
+          "114+48*max(0,g-2)"
+         ],
+         "color": "橘",
+         "w": 15,
+         "op": "g*9"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          12
+         ],
+         "t": "先複製：一條變成黏著的兩份",
+         "size": 25,
+         "op": "1-3*abs(g-1)"
+        },
+        {
+         "at": [
+          400,
+          12
+         ],
+         "t": "第一次：一對拆開，每個剩 2 條",
+         "size": 25,
+         "op": "1-3*abs(g-2)"
+        },
+        {
+         "at": [
+          400,
+          12
+         ],
+         "t": "第二次：黏著的兩份拆開",
+         "size": 25,
+         "op": "g*3-8"
+        }
+       ],
+       "v": {
+        "g": 1,
+        "j": 0
+       },
+       "sec": 4,
+       "start": {
+        "g": 0,
+        "j": 0
+       }
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<circle cx='350' cy='95' r='82' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M288,72 Q300,95 288,118' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M312,72 Q300,95 312,118' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='300' cy='95' r='5' fill='#444' stroke='none'/><path d='M321,72 Q333,95 321,118' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M345,72 Q333,95 345,118' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='333' cy='95' r='5' fill='#444' stroke='none'/><path d='M359,80 Q367,95 359,110' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M375,80 Q367,95 375,110' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='367' cy='95' r='5' fill='#444' stroke='none'/><path d='M387,80 Q395,95 387,110' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M403,80 Q395,95 403,110' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='395' cy='95' r='5' fill='#444' stroke='none'/><path d='M290,160 L240,215 M251,211 L240,215 L243,203' fill='none' stroke='#666' stroke-width='3'/><path d='M410,160 L460,215 M457,203 L460,215 L449,211' fill='none' stroke='#666' stroke-width='3'/><circle cx='200' cy='290' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M158,259 Q174,290 158,321' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><path d='M190,259 Q174,290 190,321' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><circle cx='174' cy='290' r='6' fill='#444' stroke='none'/><path d='M216,270 Q226,290 216,310' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M236,270 Q226,290 236,310' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='226' cy='290' r='5' fill='#444' stroke='none'/><text x='200' y='390' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='500' cy='290' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M458,259 Q474,290 458,321' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><path d='M490,259 Q474,290 490,321' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><circle cx='474' cy='290' r='6' fill='#444' stroke='none'/><path d='M516,270 Q526,290 516,310' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M536,270 Q526,290 536,310' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='526' cy='290' r='5' fill='#444' stroke='none'/><text x='500' y='390' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text>"
+       "g": {
+        "v": {
+         "g": 1.999,
+         "j": 0
+        },
+        "sec": 4
        }
       },
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<circle cx='180' cy='85' r='66' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M142,58 Q156,85 142,112' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M170,58 Q156,85 170,112' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='156' cy='85' r='5' fill='#444' stroke='none'/><path d='M193,67 Q202,85 193,103' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M211,67 Q202,85 211,103' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='202' cy='85' r='5' fill='#444' stroke='none'/><circle cx='515' cy='85' r='66' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M477,58 Q491,85 477,112' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M505,58 Q491,85 505,112' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='491' cy='85' r='5' fill='#444' stroke='none'/><path d='M528,67 Q537,85 528,103' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M546,67 Q537,85 546,103' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='537' cy='85' r='5' fill='#444' stroke='none'/><path d='M150,150 L105,205 M116,200 L105,205 L107,193' fill='none' stroke='#666' stroke-width='3'/><path d='M210,150 L250,205 M248,193 L250,205 L239,200' fill='none' stroke='#666' stroke-width='3'/><path d='M485,150 L440,205 M451,200 L440,205 L442,193' fill='none' stroke='#666' stroke-width='3'/><path d='M545,150 L590,205 M588,193 L590,205 L579,200' fill='none' stroke='#666' stroke-width='3'/><circle cx='90' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M72,252 L72,308' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='72' cy='280' r='4' fill='#444' stroke='none'/><path d='M108,261 L108,299' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='108' cy='280' r='4' fill='#444' stroke='none'/><text x='90' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='260' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M242,252 L242,308' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='242' cy='280' r='4' fill='#444' stroke='none'/><path d='M278,261 L278,299' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='278' cy='280' r='4' fill='#444' stroke='none'/><text x='260' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='430' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M412,252 L412,308' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='412' cy='280' r='4' fill='#444' stroke='none'/><path d='M448,261 L448,299' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='448' cy='280' r='4' fill='#444' stroke='none'/><text x='430' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text><circle cx='600' cy='280' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M582,252 L582,308' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='582' cy='280' r='4' fill='#444' stroke='none'/><path d='M618,261 L618,299' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='618' cy='280' r='4' fill='#444' stroke='none'/><text x='600' y='368' font-size='20' text-anchor='middle' fill='#333' stroke='none'>2 條</text>"
+       "g": {
+        "v": {
+         "g": 1.999,
+         "j": 0.9
+        },
+        "sec": 2.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "g": 3,
+         "j": 0
+        },
+        "sec": 4.4
        }
       }
      ]
@@ -182,28 +723,224 @@
       "第一次分的是一對，第二次分的是黏著的兩份，記住順序就不會亂。"
      ],
      "fig": {
-      "c": {
-       "kind": "compare",
-       "cols": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
         {
-         "title": "普通的細胞分裂",
+         "x": "400+(floor(floor(t)/2)-1.5)*34+((floor(t)-2*floor(floor(t)/2))-.5)*(11*min(1,a)*(1-max(0,min(1,a-1)))+330*max(0,min(1,a-1)))+0/((t-floor(t)<.8)*((floor(t)-2*floor(floor(t)/2))*.1<a+.05))",
+         "y": "300+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          8
+         ],
          "color": "藍",
-         "items": [
-          "複製一次，分一次",
-          "2 個細胞，條數不變",
-          "長大、補皮膚"
-         ]
+         "w": 9,
+         "op": "1-z*4+w*9"
         },
         {
-         "title": "做精子和卵",
+         "x": "400+(floor(floor(t)/2)-1.5)*34*(1-max(0,min(1,b-1)))+(((floor(floor(t)/2)>1)-.5)*330+(floor(floor(t)/2)-2*floor(floor(floor(t)/2)/2)-.5)*34)*max(0,min(1,b-1))+((floor(t)-2*floor(floor(t)/2))-.5)*(11*min(1,b)*(1-max(0,b-2))+165*max(0,b-2))+0/((t-floor(t)<.8)*((floor(t)-2*floor(floor(t)/2))*.1<b+.05))",
+         "y": "140+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          8
+         ],
          "color": "橘",
-         "items": [
-          "複製一次，分兩次",
-          "4 個細胞，條數一半",
-          "只在生殖器官"
-         ]
+         "w": 9,
+         "op": "min(c,1-z*4+w*9)"
+        },
+        {
+         "x": "220+130*m+13*sqrt(floor(t)+.5)*cos(2.4*floor(t))+0/(t-floor(t)<.5)",
+         "y": "215+13*sqrt(floor(t)+.5)*sin(2.4*floor(t))",
+         "t": [
+          0,
+          23
+         ],
+         "color": "藍",
+         "w": 14,
+         "op": "z*3-2-w*9"
+        },
+        {
+         "x": "580-130*m+13*sqrt(floor(t)+.5)*cos(2.4*floor(t))+0/(t-floor(t)<.5)",
+         "y": "215+13*sqrt(floor(t)+.5)*sin(2.4*floor(t))",
+         "t": [
+          0,
+          23
+         ],
+         "color": "橘",
+         "w": 14,
+         "op": "z*3-2-w*9"
         }
-       ]
+       ],
+       "circles": [
+        {
+         "c": [
+          400,
+          300
+         ],
+         "r": 60,
+         "color": "灰",
+         "fill": true,
+         "op": "min(1-a*3,1-z*4+w*9)"
+        },
+        {
+         "c": [
+          235,
+          300
+         ],
+         "r": 78,
+         "color": "灰",
+         "fill": true,
+         "op": "min(a*3-4,1-z*4+w*9)"
+        },
+        {
+         "c": [
+          235,
+          140
+         ],
+         "r": 72,
+         "color": "灰",
+         "fill": true,
+         "op": "min(b*3-4,min(1-(b-2)*3,1-z*4+w*9))"
+        },
+        {
+         "c": [
+          565,
+          300
+         ],
+         "r": 78,
+         "color": "灰",
+         "fill": true,
+         "op": "min(a*3-4,1-z*4+w*9)"
+        },
+        {
+         "c": [
+          565,
+          140
+         ],
+         "r": 72,
+         "color": "灰",
+         "fill": true,
+         "op": "min(b*3-4,min(1-(b-2)*3,1-z*4+w*9))"
+        },
+        {
+         "c": [
+          152,
+          140
+         ],
+         "r": 46,
+         "color": "灰",
+         "fill": true,
+         "op": "min(b*3-8,1-z*4+w*9)"
+        },
+        {
+         "c": [
+          318,
+          140
+         ],
+         "r": 46,
+         "color": "灰",
+         "fill": true,
+         "op": "min(b*3-8,1-z*4+w*9)"
+        },
+        {
+         "c": [
+          482,
+          140
+         ],
+         "r": 46,
+         "color": "灰",
+         "fill": true,
+         "op": "min(b*3-8,1-z*4+w*9)"
+        },
+        {
+         "c": [
+          648,
+          140
+         ],
+         "r": 46,
+         "color": "灰",
+         "fill": true,
+         "op": "min(b*3-8,1-z*4+w*9)"
+        },
+        {
+         "c": [
+          "220+130*m",
+          215
+         ],
+         "r": 74,
+         "color": "藍",
+         "fill": true,
+         "op": "z*3-2-w*9"
+        },
+        {
+         "c": [
+          "580-130*m",
+          215
+         ],
+         "r": 74,
+         "color": "橘",
+         "fill": true,
+         "op": "z*3-2-w*9"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          392
+         ],
+         "t": "普通分裂：分一次，還是 4 條",
+         "color": "藍",
+         "size": 23,
+         "op": "1-z*4+w*9"
+        },
+        {
+         "at": [
+          400,
+          30
+         ],
+         "t": "減數分裂：分兩次，剩 2 條",
+         "color": "橘",
+         "size": 23,
+         "op": "min(c,1-z*4+w*9)"
+        },
+        {
+         "at": [
+          400,
+          90
+         ],
+         "t": "23 ＋ 23 ＝ 46",
+         "size": 30,
+         "op": "z*3-2-w*9"
+        }
+       ],
+       "v": {
+        "a": 2,
+        "b": 0,
+        "z": 0,
+        "c": 0,
+        "m": 0,
+        "w": 0
+       },
+       "sec": 4.4,
+       "start": {
+        "a": 0,
+        "b": 0,
+        "z": 0,
+        "c": 0,
+        "m": 0,
+        "w": 0
+       }
       }
      },
      "calc": [
@@ -219,7 +956,49 @@
       "精子 39 條",
       "皮膚細胞 78 條"
      ],
-     "trap": "以為分裂兩次就除以四；前面有先複製一次，所以只剩一半。"
+     "trap": "以為分裂兩次就除以四；前面有先複製一次，所以只剩一半。",
+     "move": [
+      null,
+      {
+       "g": {
+        "v": {
+         "a": 2,
+         "b": 3,
+         "z": 0,
+         "c": 1,
+         "m": 0,
+         "w": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 0,
+         "b": 0,
+         "z": 1,
+         "c": 1,
+         "m": 1,
+         "w": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 2,
+         "b": 3,
+         "z": 1,
+         "c": 1,
+         "m": 1,
+         "w": 1
+        },
+        "sec": 5
+       }
+      }
+     ]
     }
    ]
   },
@@ -246,23 +1025,297 @@
       "給哪一條，每一個精子都重新抽，像每一對都丟一次硬幣。"
      ],
      "fig": {
-      "s": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
         {
-         "id": "a",
-         "icon": "男孩",
-         "label": "哥哥"
+         "x": "97+42*floor(t)+0/(t-floor(t)<.8)",
+         "y": "310+58*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "#1d4fa0",
+         "w": 11
         },
         {
-         "id": "b",
-         "icon": "女孩",
-         "label": "妹妹"
+         "x": "113+42*floor(t)+0/(t-floor(t)<.8)",
+         "y": "310+58*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "#8fb6f0",
+         "w": 11
+        },
+        {
+         "x": "477+42*floor(t)+0/(t-floor(t)<.8)",
+         "y": "310+58*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "#c2501c",
+         "w": 11,
+         "op": "1-p*3"
+        },
+        {
+         "x": "493+42*floor(t)+0/(t-floor(t)<.8)",
+         "y": "310+58*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "#f4b48c",
+         "w": 11,
+         "op": "1-p*3"
+        },
+        {
+         "x": "160+21*floor(t)+254*floor(floor(t)/6)+0/((t-floor(t)<.8)*(1*sin(floor(t)*5.3+1+floor(floor(t)/6)*2)>0))",
+         "y": "95+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          12
+         ],
+         "color": "#1d4fa0",
+         "w": 11,
+         "op": "k-p*3"
+        },
+        {
+         "x": "160+21*floor(t)+254*floor(floor(t)/6)+0/((t-floor(t)<.8)*(-1*sin(floor(t)*5.3+1+floor(floor(t)/6)*2)>0))",
+         "y": "95+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          12
+         ],
+         "color": "#8fb6f0",
+         "w": 11,
+         "op": "k-p*3"
+        },
+        {
+         "x": "292+21*floor(t)+254*floor(floor(t)/6)+0/((t-floor(t)<.8)*(1*sin(floor(t)*5.3+2.6+floor(floor(t)/6)*2)>0))",
+         "y": "95+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          12
+         ],
+         "color": "#c2501c",
+         "w": 11,
+         "op": "k-p*3"
+        },
+        {
+         "x": "292+21*floor(t)+254*floor(floor(t)/6)+0/((t-floor(t)<.8)*(-1*sin(floor(t)*5.3+2.6+floor(floor(t)/6)*2)>0))",
+         "y": "95+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          12
+         ],
+         "color": "#f4b48c",
+         "w": 11,
+         "op": "k-p*3"
+        },
+        {
+         "x": "150+21*floor(t)+0/((t-floor(t)<.8)*((1)*sin(floor(t)*5.3+0.4+floor(m)*3.7)>0))",
+         "y": "110+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "#1d4fa0",
+         "w": 11,
+         "op": "p*3-2"
+        },
+        {
+         "x": "150+21*floor(t)+0/((t-floor(t)<.8)*((-1)*sin(floor(t)*5.3+0.4+floor(m)*3.7)>0))",
+         "y": "110+50*((t-floor(t))/.8-.5)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "#8fb6f0",
+         "w": 11,
+         "op": "p*3-2"
         }
-       ]
+       ],
+       "icons": [
+        {
+         "at": [
+          95,
+          95
+         ],
+         "name": "男孩",
+         "size": 105,
+         "op": "k-p*3"
+        },
+        {
+         "at": [
+          475,
+          95
+         ],
+         "name": "女孩",
+         "size": 105,
+         "op": "k-p*3"
+        },
+        {
+         "at": [
+          55,
+          310
+         ],
+         "name": "爸爸",
+         "size": 110
+        },
+        {
+         "at": [
+          435,
+          310
+         ],
+         "name": "媽媽",
+         "size": 110,
+         "op": "1-p*3"
+        }
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           "140+126*w",
+           "55"
+          ],
+          [
+           "290+126*w",
+           "55"
+          ],
+          [
+           "290+126*w",
+           "138"
+          ],
+          [
+           "140+126*w",
+           "138"
+          ]
+         ],
+         "color": "紅",
+         "op": "min(w*9,1)*(1-p*4)*(w<.99)"
+        },
+        {
+         "pts": [
+          [
+           "520+126*w",
+           "55"
+          ],
+          [
+           "670+126*w",
+           "55"
+          ],
+          [
+           "670+126*w",
+           "138"
+          ],
+          [
+           "520+126*w",
+           "138"
+          ]
+         ],
+         "color": "紅",
+         "op": "min(w*9,1)*(1-p*4)*(w<.99)"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          202,
+          110
+         ],
+         "r": 88,
+         "color": "藍",
+         "fill": true,
+         "op": "p*3-2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          102
+         ],
+         "t": "一個精子：每一對只拿一條",
+         "size": 24,
+         "anchor": "start",
+         "op": "p*3-2"
+        },
+        {
+         "at": [
+          400,
+          66
+         ],
+         "t": "第 {floor(m)+1} 個",
+         "color": "藍",
+         "size": 24,
+         "anchor": "start",
+         "op": "p*3-2"
+        }
+       ],
+       "v": {
+        "k": 1,
+        "w": 0,
+        "p": 0,
+        "m": 0
+       },
+       "sec": 3.4,
+       "start": {
+        "k": 0,
+        "w": 0,
+        "p": 0,
+        "m": 0
+       }
       }
-     }
+     },
+     "move": [
+      null,
+      {
+       "g": {
+        "v": {
+         "k": 1,
+         "w": 1,
+         "p": 0,
+         "m": 0
+        },
+        "sec": 3.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 1,
+         "w": 1,
+         "p": 1,
+         "m": 0
+        },
+        "sec": 3.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 1,
+         "w": 1,
+         "p": 1,
+         "m": 6
+        },
+        "sec": 5
+       }
+      }
+     ]
     },
     {
      "goal": "怎麼排隨便",
@@ -273,21 +1326,321 @@
       "每多一對就再乘二，你猜，人有二十三對，會有幾種？"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='200' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M144,147 Q166,190 144,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><path d='M188,147 Q166,190 188,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><circle cx='166' cy='190' r='8' fill='#444' stroke='none'/><path d='M220,163 Q234,190 220,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M248,163 Q234,190 248,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='234' cy='190' r='5' fill='#444' stroke='none'/><text x='200' y='326' font-size='20' text-anchor='middle' fill='#333' stroke='none'>一種分法</text><circle cx='500' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M444,147 Q466,190 444,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><path d='M488,147 Q466,190 488,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><circle cx='466' cy='190' r='8' fill='#444' stroke='none'/><path d='M520,163 Q534,190 520,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M548,163 Q534,190 548,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='534' cy='190' r='5' fill='#444' stroke='none'/>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
+        {
+         "c": [
+          190,
+          215
+         ],
+         "r": 165,
+         "color": "灰",
+         "fill": true,
+         "op": "1-z*4"
+        },
+        {
+         "c": [
+          470,
+          305
+         ],
+         "r": 78,
+         "color": "藍",
+         "fill": true,
+         "op": "min((n-0)*2,1-z*4)"
+        },
+        {
+         "c": [
+          650,
+          305
+         ],
+         "r": 78,
+         "color": "藍",
+         "fill": true,
+         "op": "min((n-1)*2,1-z*4)"
+        },
+        {
+         "c": [
+          470,
+          120
+         ],
+         "r": 78,
+         "color": "藍",
+         "fill": true,
+         "op": "min((n-2)*2,1-z*4)"
+        },
+        {
+         "c": [
+          650,
+          120
+         ],
+         "r": 78,
+         "color": "藍",
+         "fill": true,
+         "op": "min((n-3)*2,1-z*4)"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          190,
+          390
+         ],
+         "to": [
+          190,
+          40
+         ],
+         "color": "灰",
+         "w": 3,
+         "dash": true,
+         "op": "1-z*4"
+        },
+        {
+         "from": [
+          "190-70*cos(3.1416*a)",
+          "270+40*sin(3.1416*a)+48"
+         ],
+         "to": [
+          "190-70*cos(3.1416*a)",
+          "270+40*sin(3.1416*a)-48"
+         ],
+         "color": "#1d4fa0",
+         "w": 18,
+         "op": "1-z*4"
+        },
+        {
+         "from": [
+          "190-70*cos(3.1416*b)",
+          "140+30*sin(3.1416*b)+24"
+         ],
+         "to": [
+          "190-70*cos(3.1416*b)",
+          "140+30*sin(3.1416*b)-24"
+         ],
+         "color": "#1d4fa0",
+         "w": 18,
+         "op": "1-z*4"
+        },
+        {
+         "from": [
+          "190+70*cos(3.1416*a)",
+          "270+-40*sin(3.1416*a)+48"
+         ],
+         "to": [
+          "190+70*cos(3.1416*a)",
+          "270+-40*sin(3.1416*a)-48"
+         ],
+         "color": "#8fb6f0",
+         "w": 18,
+         "op": "1-z*4"
+        },
+        {
+         "from": [
+          "190+70*cos(3.1416*b)",
+          "140+-30*sin(3.1416*b)+24"
+         ],
+         "to": [
+          "190+70*cos(3.1416*b)",
+          "140+-30*sin(3.1416*b)-24"
+         ],
+         "color": "#8fb6f0",
+         "w": 18,
+         "op": "1-z*4"
+        },
+        {
+         "from": [
+          452,
+          350
+         ],
+         "to": [
+          452,
+          260
+         ],
+         "color": "#1d4fa0",
+         "w": 15,
+         "op": "min((n-0)*2,1-z*4)"
+        },
+        {
+         "from": [
+          488,
+          329
+         ],
+         "to": [
+          488,
+          281
+         ],
+         "color": "#1d4fa0",
+         "w": 15,
+         "op": "min((n-0)*2,1-z*4)"
+        },
+        {
+         "from": [
+          632,
+          350
+         ],
+         "to": [
+          632,
+          260
+         ],
+         "color": "#8fb6f0",
+         "w": 15,
+         "op": "min((n-1)*2,1-z*4)"
+        },
+        {
+         "from": [
+          668,
+          329
+         ],
+         "to": [
+          668,
+          281
+         ],
+         "color": "#8fb6f0",
+         "w": 15,
+         "op": "min((n-1)*2,1-z*4)"
+        },
+        {
+         "from": [
+          452,
+          165
+         ],
+         "to": [
+          452,
+          75
+         ],
+         "color": "#1d4fa0",
+         "w": 15,
+         "op": "min((n-2)*2,1-z*4)"
+        },
+        {
+         "from": [
+          488,
+          144
+         ],
+         "to": [
+          488,
+          96
+         ],
+         "color": "#8fb6f0",
+         "w": 15,
+         "op": "min((n-2)*2,1-z*4)"
+        },
+        {
+         "from": [
+          632,
+          165
+         ],
+         "to": [
+          632,
+          75
+         ],
+         "color": "#8fb6f0",
+         "w": 15,
+         "op": "min((n-3)*2,1-z*4)"
+        },
+        {
+         "from": [
+          668,
+          144
+         ],
+         "to": [
+          668,
+          96
+         ],
+         "color": "#1d4fa0",
+         "w": 15,
+         "op": "min((n-3)*2,1-z*4)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "(400-min(16,2^floor(k+.02))*21+21)+42*(floor(t)-16*floor(floor(t)/16))+0/((t-floor(t)<.5)*(floor(t)<2^floor(k+.02)))",
+         "y": "330-42*floor(floor(t)/16)",
+         "t": [
+          0,
+          120
+         ],
+         "color": "藍",
+         "w": 26,
+         "op": "z*3-2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          60
+         ],
+         "t": "{floor(k+.02)} 對：{2^floor(k+.02)} 種",
+         "size": 36,
+         "op": "z*3-2"
+        }
+       ],
+       "v": {
+        "a": 0.12,
+        "b": -0.12,
+        "n": 0,
+        "k": 2,
+        "z": 0
+       },
+       "sec": 3,
+       "start": {
+        "a": 0,
+        "b": 0,
+        "n": 0,
+        "k": 2,
+        "z": 0
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<circle cx='200' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M144,147 Q166,190 144,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><path d='M188,147 Q166,190 188,233' fill='none' stroke='#2f6fd6' stroke-width='14' stroke-linecap='round'/><circle cx='166' cy='190' r='8' fill='#444' stroke='none'/><path d='M220,163 Q234,190 220,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><path d='M248,163 Q234,190 248,217' fill='none' stroke='#f4ac84' stroke-width='9' stroke-linecap='round'/><circle cx='234' cy='190' r='5' fill='#444' stroke='none'/><text x='200' y='326' font-size='20' text-anchor='middle' fill='#333' stroke='none'>另一種分法</text><circle cx='500' cy='190' r='110' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M444,147 Q466,190 444,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><path d='M488,147 Q466,190 488,233' fill='none' stroke='#7fb0f5' stroke-width='14' stroke-linecap='round'/><circle cx='466' cy='190' r='8' fill='#444' stroke='none'/><path d='M520,163 Q534,190 520,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><path d='M548,163 Q534,190 548,217' fill='none' stroke='#e0662a' stroke-width='9' stroke-linecap='round'/><circle cx='534' cy='190' r='5' fill='#444' stroke='none'/>"
+       "g": {
+        "v": {
+         "a": 1,
+         "b": -0.12,
+         "n": 0,
+         "k": 2,
+         "z": 0
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "a": 1,
+         "b": 1,
+         "n": 4,
+         "k": 2,
+         "z": 0
+        },
+        "sec": 4.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 1,
+         "b": 1,
+         "n": 4,
+         "k": 6,
+         "z": 1
+        },
+        "sec": 5
+       }
+      }
      ],
      "calc": [
       [
@@ -305,30 +1658,295 @@
       "除了同卵雙胞胎，他們是同一個受精卵分成兩個，所以才一樣。"
      ],
      "fig": {
-      "b": {
-       "kind": "table",
-       "head": [
-        "幾對",
-        "幾種"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
        ],
-       "rows": [
-        [
-         "2",
-         "4"
-        ],
-        [
-         "3",
-         "8"
-        ],
-        [
-         "10",
-         "1024"
-        ],
-        [
-         "23",
-         "約 840 萬"
-        ]
-       ]
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           60,
+           30
+          ],
+          [
+           420,
+           30
+          ],
+          [
+           420,
+           390
+          ],
+          [
+           60,
+           390
+          ]
+         ],
+         "color": "藍",
+         "op": "1-z*4"
+        }
+       ],
+       "curves": [
+        {
+         "x": "60+360*floor(t)/(min(60,2^floor(k/2+.02)))+0/((t-floor(t)<.9)*(floor(t)<=min(60,2^floor(k/2+.02))))",
+         "y": "30+360*(t-floor(t))/.8",
+         "t": [
+          0,
+          72
+         ],
+         "color": "藍",
+         "w": 1.6,
+         "op": "1-z*4"
+        },
+        {
+         "x": "60+360*(t-floor(t))/.8+0/((t-floor(t)<.9)*(floor(t)<=min(60,2^floor(k/2+.52))))",
+         "y": "30+360*floor(t)/(min(60,2^floor(k/2+.52)))",
+         "t": [
+          0,
+          72
+         ],
+         "color": "藍",
+         "w": ".4+1.2*s",
+         "op": "1-z*4"
+        },
+        {
+         "x": "240+(130-118*w)*cos(t)",
+         "y": "210+(130-118*w)*sin(t)",
+         "t": [
+          0,
+          6.3
+         ],
+         "color": "紅",
+         "w": 4,
+         "op": "min(w*4,1-z*4)"
+        },
+        {
+         "x": "400+170*(2*floor(t)-1)*max(0,z*2-1)-39+0/(t-floor(t)<.9)",
+         "y": "210+60*(t-floor(t))/.9",
+         "t": [
+          0,
+          2
+         ],
+         "color": "#1d4fa0",
+         "w": 13,
+         "op": "z*4-1"
+        },
+        {
+         "x": "400+170*(2*floor(t)-1)*max(0,z*2-1)-13+0/(t-floor(t)<.9)",
+         "y": "214+52*(t-floor(t))/.9",
+         "t": [
+          0,
+          2
+         ],
+         "color": "#c2501c",
+         "w": 13,
+         "op": "z*4-1"
+        },
+        {
+         "x": "400+170*(2*floor(t)-1)*max(0,z*2-1)+13+0/(t-floor(t)<.9)",
+         "y": "218+44*(t-floor(t))/.9",
+         "t": [
+          0,
+          2
+         ],
+         "color": "#8fb6f0",
+         "w": 13,
+         "op": "z*4-1"
+        },
+        {
+         "x": "400+170*(2*floor(t)-1)*max(0,z*2-1)+39+0/(t-floor(t)<.9)",
+         "y": "222+36*(t-floor(t))/.9",
+         "t": [
+          0,
+          2
+         ],
+         "color": "#f4b48c",
+         "w": 13,
+         "op": "z*4-1"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          620,
+          300
+         ],
+         "t": "{2^floor(k+.02)|0} 種",
+         "size": 36,
+         "op": "(1-s*4)"
+        },
+        {
+         "at": [
+          620,
+          250
+         ],
+         "t": "2 連乘 {floor(k+.02)} 次",
+         "size": 24,
+         "op": "1-s*4"
+        },
+        {
+         "at": [
+          620,
+          330
+         ],
+         "t": "爸爸 840 萬種",
+         "color": "藍",
+         "size": 26,
+         "op": "min(s*3-2,1-z*4)"
+        },
+        {
+         "at": [
+          620,
+          290
+         ],
+         "t": "× 媽媽 840 萬種",
+         "color": "橘",
+         "size": 26,
+         "op": "min(s*3-2,1-z*4)"
+        },
+        {
+         "at": [
+          620,
+          238
+         ],
+         "t": "大約 70 兆種",
+         "size": 34,
+         "op": "min(s*3-2,1-z*4)"
+        },
+        {
+         "at": [
+          620,
+          150
+         ],
+         "t": "全世界的人",
+         "color": "紅",
+         "size": 24,
+         "op": "min(w*3-2,1-z*4)"
+        },
+        {
+         "at": [
+          620,
+          115
+         ],
+         "t": "只占這一小點",
+         "color": "紅",
+         "size": 24,
+         "op": "min(w*3-2,1-z*4)"
+        },
+        {
+         "at": [
+          400,
+          375
+         ],
+         "t": "同一個受精卵分成兩個",
+         "size": 25,
+         "op": "z*3-2"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          60,
+          18
+         ],
+         "to": [
+          "60+360*s",
+          18
+         ],
+         "color": "藍",
+         "w": 9,
+         "op": "min(s*9,1-z*4)"
+        },
+        {
+         "from": [
+          46,
+          30
+         ],
+         "to": [
+          46,
+          "30+360*s"
+         ],
+         "color": "橘",
+         "w": 9,
+         "op": "min(s*9,1-z*4)"
+        },
+        {
+         "from": [
+          240,
+          210
+         ],
+         "to": [
+          240,
+          210
+         ],
+         "color": "紅",
+         "w": 4,
+         "op": "min(w*9,1-z*4)"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          "400-170*max(0,z*2-1)",
+          240
+         ],
+         "r": 80,
+         "color": "灰",
+         "fill": true,
+         "op": "z*4-1"
+        },
+        {
+         "c": [
+          "400+170*max(0,z*2-1)",
+          240
+         ],
+         "r": 80,
+         "color": "灰",
+         "fill": true,
+         "op": "z*4-1"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          230,
+          75
+         ],
+         "name": "女孩",
+         "size": 110,
+         "op": "z*4-3"
+        },
+        {
+         "at": [
+          570,
+          75
+         ],
+         "name": "女孩",
+         "size": 110,
+         "op": "z*4-3"
+        }
+       ],
+       "v": {
+        "k": 23,
+        "s": 0,
+        "w": 0,
+        "z": 0
+       },
+       "sec": 5,
+       "start": {
+        "k": 1,
+        "s": 0,
+        "w": 0,
+        "z": 0
+       }
       }
      },
      "calc": [
@@ -348,6 +1966,42 @@
        "round(2^23*2^23/10^12)",
        "70"
       ]
+     ],
+     "move": [
+      null,
+      {
+       "g": {
+        "v": {
+         "k": 23,
+         "s": 1,
+         "w": 0,
+         "z": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 23,
+         "s": 1,
+         "w": 1,
+         "z": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "k": 23,
+         "s": 1,
+         "w": 1,
+         "z": 1
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -359,21 +2013,304 @@
       "減數分裂不只是減半，它每次都重新洗牌，兄弟姊妹才會不一樣。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<path d='M221,95 Q270,190 221,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><path d='M319,95 Q270,190 319,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><circle cx='270' cy='190' r='18' fill='#444' stroke='none'/><path d='M381,95 Q430,190 381,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><path d='M479,95 Q430,190 479,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><circle cx='430' cy='190' r='18' fill='#444' stroke='none'/>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "segs": [
+        {
+         "from": [
+          90,
+          290
+         ],
+         "to": [
+          "90+600*(q-.15)",
+          290
+         ],
+         "color": "#1d4fa0",
+         "w": 30,
+         "op": "1-n*4"
+        },
+        {
+         "from": [
+          "90+600*(q+.15)",
+          290
+         ],
+         "to": [
+          690,
+          290
+         ],
+         "color": "#1d4fa0",
+         "w": 30,
+         "op": "1-n*4"
+        },
+        {
+         "from": [
+          90,
+          190
+         ],
+         "to": [
+          "90+600*(q-.15)",
+          190
+         ],
+         "color": "#8fb6f0",
+         "w": 30,
+         "op": "1-n*4"
+        },
+        {
+         "from": [
+          "90+600*(q+.15)",
+          190
+         ],
+         "to": [
+          690,
+          190
+         ],
+         "color": "#8fb6f0",
+         "w": 30,
+         "op": "1-n*4"
+        },
+        {
+         "from": [
+          "90+600*(q-.08)+60*sin(3.14*c)",
+          "290-100*c"
+         ],
+         "to": [
+          "90+600*(q+.08)+60*sin(3.14*c)",
+          "290-100*c"
+         ],
+         "color": "#1d4fa0",
+         "w": 30,
+         "op": "1-n*4"
+        },
+        {
+         "from": [
+          "90+600*(q-.08)-60*sin(3.14*c)",
+          "190+100*c"
+         ],
+         "to": [
+          "90+600*(q+.08)-60*sin(3.14*c)",
+          "190+100*c"
+         ],
+         "color": "#8fb6f0",
+         "w": 30,
+         "op": "1-n*4"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          140,
+          380
+         ],
+         "name": "爺爺",
+         "size": 76,
+         "op": "l*(1-n*4)"
+        },
+        {
+         "at": [
+          140,
+          105
+         ],
+         "name": "奶奶",
+         "size": 76,
+         "op": "l*(1-n*4)"
+        },
+        {
+         "at": [
+          130,
+          110
+         ],
+         "name": "男孩",
+         "size": 130,
+         "op": "z*3-1"
+        },
+        {
+         "at": [
+          310,
+          110
+         ],
+         "name": "女孩",
+         "size": 130,
+         "op": "z*3-1"
+        },
+        {
+         "at": [
+          490,
+          110
+         ],
+         "name": "嬰兒",
+         "size": 130,
+         "op": "z*3-1"
+        },
+        {
+         "at": [
+          670,
+          110
+         ],
+         "name": "女孩",
+         "size": 130,
+         "op": "z*3-1"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          250,
+          372
+         ],
+         "t": "深的是爺爺的",
+         "color": "藍",
+         "size": 23,
+         "op": "l-n*4"
+        },
+        {
+         "at": [
+          250,
+          98
+         ],
+         "t": "淺的是奶奶的",
+         "color": "藍",
+         "size": 23,
+         "op": "l-n*4"
+        }
+       ],
+       "curves": [
+        {
+         "x": "(90+300*(floor(t)-2*floor(floor(t)/2))+40)+240*(0+((.5+.42*sin(floor(t)*2.3+p))-0)*(t-floor(t))/.9)+0/((t-floor(t)<.9)*(floor(t)<n*12-1))",
+         "y": "375-62*floor(floor(t)/2)",
+         "t": [
+          0,
+          12
+         ],
+         "color": "#1d4fa0",
+         "w": 18,
+         "op": "min(n*4-1,1-z*4)"
+        },
+        {
+         "x": "(90+300*(floor(t)-2*floor(floor(t)/2))+40)+240*((.5+.42*sin(floor(t)*2.3+p))+(1-(.5+.42*sin(floor(t)*2.3+p)))*(t-floor(t))/.9)+0/((t-floor(t)<.9)*(floor(t)<n*12-1))",
+         "y": "375-62*floor(floor(t)/2)",
+         "t": [
+          0,
+          12
+         ],
+         "color": "#8fb6f0",
+         "w": 18,
+         "op": "min(n*4-1,1-z*4)"
+        },
+        {
+         "x": "114+180*floor(t)+0/(t-floor(t)<.9)",
+         "y": "360-140*(0+((.5+.32*sin(floor(t)*2.3+0))-0)*(t-floor(t))/.9)",
+         "t": [
+          0,
+          4
+         ],
+         "color": "#1d4fa0",
+         "w": 16,
+         "op": "z*3-1"
+        },
+        {
+         "x": "114+180*floor(t)+0/(t-floor(t)<.9)",
+         "y": "360-140*((.5+.32*sin(floor(t)*2.3+0))+(1-(.5+.32*sin(floor(t)*2.3+0)))*(t-floor(t))/.9)",
+         "t": [
+          0,
+          4
+         ],
+         "color": "#8fb6f0",
+         "w": 16,
+         "op": "z*3-1"
+        },
+        {
+         "x": "146+180*floor(t)+0/(t-floor(t)<.9)",
+         "y": "360-140*(0+((.5+.32*sin(floor(t)*2.3+2))-0)*(t-floor(t))/.9)",
+         "t": [
+          0,
+          4
+         ],
+         "color": "#c2501c",
+         "w": 16,
+         "op": "z*3-1"
+        },
+        {
+         "x": "146+180*floor(t)+0/(t-floor(t)<.9)",
+         "y": "360-140*((.5+.32*sin(floor(t)*2.3+2))+(1-(.5+.32*sin(floor(t)*2.3+2)))*(t-floor(t))/.9)",
+         "t": [
+          0,
+          4
+         ],
+         "color": "#f4b48c",
+         "w": 16,
+         "op": "z*3-1"
+        }
+       ],
+       "v": {
+        "c": 1,
+        "l": 0,
+        "q": 0.5,
+        "n": 0,
+        "p": 0,
+        "z": 0
+       },
+       "sec": 4.4,
+       "start": {
+        "c": 0,
+        "l": 0,
+        "q": 0.5,
+        "n": 0,
+        "p": 0,
+        "z": 0
+       }
       }
      },
      "move": [
       null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<path d='M221,95 Q270,190 221,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><path d='M319,95 Q270,190 319,285' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><path d='M319,285 l-17,-38' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><circle cx='270' cy='190' r='18' fill='#444' stroke='none'/><path d='M381,95 Q430,190 381,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><path d='M479,95 Q430,190 479,285' fill='none' stroke='#7fb0f5' stroke-width='30' stroke-linecap='round'/><path d='M479,285 l-17,-38' fill='none' stroke='#2f6fd6' stroke-width='30' stroke-linecap='round'/><circle cx='430' cy='190' r='18' fill='#444' stroke='none'/>"
+       "g": {
+        "v": {
+         "c": 1,
+         "l": 1,
+         "q": 0.62,
+         "n": 0,
+         "p": 0,
+         "z": 0
+        },
+        "sec": 3
        }
       },
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "c": 1,
+         "l": 1,
+         "q": 0.62,
+         "n": 1,
+         "p": 5,
+         "z": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "c": 1,
+         "l": 1,
+         "q": 0.62,
+         "n": 1,
+         "p": 5,
+         "z": 1
+        },
+        "sec": 3
+       }
+      }
      ],
      "ask": "果蠅有 4 對染色體。先不算互相交換，一隻果蠅可以做出幾種不同組合的精子？",
      "qt": "do",
@@ -410,11 +2347,328 @@
       "為什麼會分錯？要看分裂的時候，在拉開什麼。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<path d='M300,150 L300,230' fill='none' stroke='#2f6fd6' stroke-width='13' stroke-linecap='round'/><circle cx='300' cy='190' r='6' fill='#444' stroke='none'/><path d='M348,150 L348,230' fill='none' stroke='#7fb0f5' stroke-width='13' stroke-linecap='round'/><circle cx='348' cy='190' r='6' fill='#444' stroke='none'/><path d='M396,150 L396,230' fill='none' stroke='#2f6fd6' stroke-width='13' stroke-linecap='round'/><circle cx='396' cy='190' r='6' fill='#444' stroke='none'/><text x='350' y='280' font-size='22' text-anchor='middle' fill='#333' stroke='none'>第 21 號：三條</text>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
+        {
+         "x": "(50+30*floor(t)+14*(floor(t)>20.5))-7+0/((t-floor(t)<.8)*(floor(t)<n))",
+         "y": "150+(120-3.6*floor(t))*(t-floor(t))/.8",
+         "t": [
+          0,
+          23
+         ],
+         "color": "藍",
+         "w": 10,
+         "op": "1-g*3"
+        },
+        {
+         "x": "(50+30*floor(t)+14*(floor(t)>20.5))+7+0/((t-floor(t)<.8)*(floor(t)<n))",
+         "y": "150+(120-3.6*floor(t))*(t-floor(t))/.8",
+         "t": [
+          0,
+          23
+         ],
+         "color": "橘",
+         "w": 10,
+         "op": "1-g*3"
+        },
+        {
+         "x": "657+42*cos(t)",
+         "y": "174+42*sin(t)",
+         "t": [
+          0,
+          "max(.01,6.3*r)"
+         ],
+         "color": "紅",
+         "w": 5,
+         "op": "r*9*(1-g*3)"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          671,
+          "150+(1-d)*180"
+         ],
+         "to": [
+          671,
+          "198+(1-d)*180"
+         ],
+         "color": "橘",
+         "w": 10,
+         "op": "d*9*(1-g*3)"
+        },
+        {
+         "from": [
+          205,
+          245
+         ],
+         "to": [
+          205,
+          185
+         ],
+         "color": "橘",
+         "w": 18,
+         "op": "g*3-2-s*4"
+        },
+        {
+         "from": [
+          255,
+          245
+         ],
+         "to": [
+          255,
+          185
+         ],
+         "color": "橘",
+         "w": 18,
+         "op": "g*3-2-s*4"
+        },
+        {
+         "from": [
+          570,
+          245
+         ],
+         "to": [
+          570,
+          185
+         ],
+         "color": "藍",
+         "w": 18,
+         "op": "g*3-2-s*4"
+        },
+        {
+         "from": [
+          235,
+          215
+         ],
+         "to": [
+          235,
+          215
+         ],
+         "color": "黑",
+         "w": 26,
+         "op": "s*3-2"
+        },
+        {
+         "from": [
+          565,
+          215
+         ],
+         "to": [
+          565,
+          215
+         ],
+         "color": "黑",
+         "w": 26,
+         "op": "s*3-2"
+        },
+        {
+         "from": [
+          235,
+          215
+         ],
+         "to": [
+          "400-22+10*sin(p)",
+          215
+         ],
+         "color": "灰",
+         "w": 5,
+         "op": "s*3-2"
+        },
+        {
+         "from": [
+          "400-22+10*sin(p)",
+          265
+         ],
+         "to": [
+          "400-22+10*sin(p)",
+          165
+         ],
+         "color": "藍",
+         "w": 20,
+         "op": "s*3-2"
+        },
+        {
+         "from": [
+          565,
+          215
+         ],
+         "to": [
+          "400+22+10*sin(p)",
+          215
+         ],
+         "color": "灰",
+         "w": 5,
+         "op": "s*3-2"
+        },
+        {
+         "from": [
+          "400+22+10*sin(p)",
+          265
+         ],
+         "to": [
+          "400+22+10*sin(p)",
+          165
+         ],
+         "color": "橘",
+         "w": 20,
+         "op": "s*3-2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          655,
+          95
+         ],
+         "t": "第 21 號",
+         "color": "紅",
+         "size": 23,
+         "op": "d*3-2-g*4"
+        },
+        {
+         "at": [
+          330,
+          95
+         ],
+         "t": "{46+floor(d+.01)} 條",
+         "size": 34,
+         "op": "n/8-2-g*4"
+        },
+        {
+         "at": [
+          230,
+          55
+         ],
+         "t": "卵：第 21 號有兩條",
+         "color": "橘",
+         "size": 24,
+         "op": "g*3-2-s*4"
+        },
+        {
+         "at": [
+          570,
+          55
+         ],
+         "t": "精子：一條",
+         "color": "藍",
+         "size": 24,
+         "op": "g*3-2-s*4"
+        },
+        {
+         "at": [
+          400,
+          2
+         ],
+         "t": "兩邊用細絲往外拉",
+         "size": 24,
+         "op": "s*3-2"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          "230+90*(g-1)",
+          215
+         ],
+         "r": 120,
+         "color": "橘",
+         "fill": true,
+         "op": "g*3-2-s*4"
+        },
+        {
+         "c": [
+          570,
+          215
+         ],
+         "r": 80,
+         "color": "藍",
+         "fill": true,
+         "op": "g*3-2-s*4"
+        },
+        {
+         "c": [
+          400,
+          215
+         ],
+         "r": 190,
+         "color": "灰",
+         "fill": true,
+         "op": "s*3-2"
+        }
+       ],
+       "v": {
+        "n": 23,
+        "d": 1,
+        "r": 0,
+        "g": 0,
+        "s": 0,
+        "p": 0
+       },
+       "sec": 4.4,
+       "start": {
+        "n": 0,
+        "d": 0,
+        "r": 0,
+        "g": 0,
+        "s": 0,
+        "p": 0
+       }
       }
-     }
+     },
+     "move": [
+      null,
+      {
+       "g": {
+        "v": {
+         "n": 23,
+         "d": 1,
+         "r": 1,
+         "g": 0,
+         "s": 0,
+         "p": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "n": 23,
+         "d": 1,
+         "r": 1,
+         "g": 1,
+         "s": 0,
+         "p": 0
+        },
+        "sec": 3.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "n": 23,
+         "d": 1,
+         "r": 1,
+         "g": 1,
+         "s": 1,
+         "p": 18
+        },
+        "sec": 4.4
+       }
+      }
+     ]
     },
     {
      "goal": "第一次沒拉開",
@@ -422,24 +2676,349 @@
       "正常的時候，第一次分裂，把一對拉開，左邊一條、右邊一條。",
       "要是黏太緊，沒有拉開，兩條一起跑到同一邊，會怎樣？",
       "一邊有兩條，另一邊一條都沒有。",
-      "後面再分一次，四個細胞全部都不對，兩個多一條，兩個少一條。"
+      "後面再分一次，四個細胞全都不對，兩個多一條，兩個少一條。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='350' cy='95' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M304,64 Q320,95 304,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><path d='M336,64 Q320,95 336,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><circle cx='320' cy='95' r='6' fill='#444' stroke='none'/><path d='M364,64 Q380,95 364,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><path d='M396,64 Q380,95 396,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><circle cx='380' cy='95' r='6' fill='#444' stroke='none'/><path d='M290,160 L240,215 M251,211 L240,215 L243,203' fill='none' stroke='#666' stroke-width='3'/><path d='M410,160 L460,215 M457,203 L460,215 L449,211' fill='none' stroke='#666' stroke-width='3'/><circle cx='200' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M185,261 Q200,290 185,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M215,261 Q200,290 215,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='200' cy='290' r='6' fill='#444' stroke='none'/><text x='200' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>一條</text><circle cx='500' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M485,261 Q500,290 485,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M515,261 Q500,290 515,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='500' cy='290' r='6' fill='#444' stroke='none'/><text x='500' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>一條</text>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
+        {
+         "c": [
+          400,
+          316
+         ],
+         "r": 79,
+         "color": "灰",
+         "fill": true,
+         "op": "1-(a-1.4)*4"
+        },
+        {
+         "c": [
+          230,
+          316
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min((a-1.5)*4,1-(a-2.3)*4)"
+        },
+        {
+         "c": [
+          570,
+          316
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min((a-1.5)*4,1-(a-2.3)*4)"
+        },
+        {
+         "c": [
+          150,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "c": [
+          310,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "c": [
+          490,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "c": [
+          650,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "c": [
+          400,
+          93
+         ],
+         "r": 79,
+         "color": "灰",
+         "fill": true,
+         "op": "min(1-(b-1.4)*4,a-1)"
+        },
+        {
+         "c": [
+          230,
+          93
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min(min((b-1.5)*4,1-(b-2.3)*4),a-1)"
+        },
+        {
+         "c": [
+          570,
+          93
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min(min((b-1.5)*4,1-(b-2.3)*4),a-1)"
+        },
+        {
+         "c": [
+          150,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((b-2.5)*4-1,a-1)"
+        },
+        {
+         "c": [
+          310,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((b-2.5)*4-1,a-1)"
+        },
+        {
+         "c": [
+          490,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((b-2.5)*4-1,a-1)"
+        },
+        {
+         "c": [
+          650,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((b-2.5)*4-1,a-1)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "378-148*max(0,min(1,a-1))+(0+80*(2*floor(t)-1))*max(0,a-2)+8*(2*floor(t)-1)*(1-max(0,a-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "316+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 11
+        },
+        {
+         "x": "422+148*max(0,min(1,a-1))+(0+80*(2*floor(t)-1))*max(0,a-2)+8*(2*floor(t)-1)*(1-max(0,a-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "316+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "橘",
+         "w": 11
+        },
+        {
+         "x": "378-166*max(0,min(1,b-1))+(6+80*(2*floor(t)-1))*max(0,b-2)+8*(2*floor(t)-1)*(1-max(0,b-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "93+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 11,
+         "op": "a-1"
+        },
+        {
+         "x": "422-174*max(0,min(1,b-1))+(-6+80*(2*floor(t)-1))*max(0,b-2)+8*(2*floor(t)-1)*(1-max(0,b-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "93+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "橘",
+         "w": 11,
+         "op": "a-1"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          150,
+          234
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "at": [
+          310,
+          234
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "at": [
+          490,
+          234
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "at": [
+          650,
+          234
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "(a-2.5)*4-1"
+        },
+        {
+         "at": [
+          150,
+          11
+         ],
+         "t": "2 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((b-2.5)*4-1,a-1)"
+        },
+        {
+         "at": [
+          310,
+          11
+         ],
+         "t": "2 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((b-2.5)*4-1,a-1)"
+        },
+        {
+         "at": [
+          490,
+          11
+         ],
+         "t": "0 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((b-2.5)*4-1,a-1)"
+        },
+        {
+         "at": [
+          650,
+          11
+         ],
+         "t": "0 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((b-2.5)*4-1,a-1)"
+        },
+        {
+         "at": [
+          60,
+          396
+         ],
+         "t": "正常",
+         "color": "綠",
+         "size": 24
+        },
+        {
+         "at": [
+          20,
+          176
+         ],
+         "t": "第一次沒拉開",
+         "color": "紅",
+         "size": 23,
+         "anchor": "start",
+         "op": "b*3-3"
+        }
+       ],
+       "v": {
+        "a": 2,
+        "b": 0.99
+       },
+       "sec": 4,
+       "start": {
+        "a": 0,
+        "b": 0.99
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<circle cx='350' cy='95' r='74' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M304,64 Q320,95 304,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><path d='M336,64 Q320,95 336,126' fill='none' stroke='#2f6fd6' stroke-width='10' stroke-linecap='round'/><circle cx='320' cy='95' r='6' fill='#444' stroke='none'/><path d='M364,64 Q380,95 364,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><path d='M396,64 Q380,95 396,126' fill='none' stroke='#7fb0f5' stroke-width='10' stroke-linecap='round'/><circle cx='380' cy='95' r='6' fill='#444' stroke='none'/><path d='M290,160 L240,215 M251,211 L240,215 L243,203' fill='none' stroke='#666' stroke-width='3'/><path d='M410,160 L460,215 M457,203 L460,215 L449,211' fill='none' stroke='#666' stroke-width='3'/><circle cx='200' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M157,261 Q172,290 157,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M187,261 Q172,290 187,319' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='172' cy='290' r='6' fill='#444' stroke='none'/><path d='M213,261 Q228,290 213,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M243,261 Q228,290 243,319' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='228' cy='290' r='6' fill='#444' stroke='none'/><text x='200' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>兩條</text><circle cx='500' cy='290' r='70' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='500' y='386' font-size='20' text-anchor='middle' fill='#333' stroke='none'>沒有</text>"
+       "g": {
+        "v": {
+         "a": 2,
+         "b": 1.25
+        },
+        "sec": 3.4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "a": 2,
+         "b": 2
+        },
+        "sec": 2.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 3,
+         "b": 3
+        },
+        "sec": 4.4
+       }
+      }
      ]
     },
     {
@@ -451,21 +3030,353 @@
       "看幾個壞掉，就能倒推，是在第一次還是第二次出錯。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<circle cx='180' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M165,57 Q180,85 165,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M195,57 Q180,85 195,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='180' cy='85' r='5' fill='#444' stroke='none'/><circle cx='520' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M505,57 Q520,85 505,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M535,57 Q520,85 535,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='520' cy='85' r='5' fill='#444' stroke='none'/><path d='M150,150 L105,205 M116,200 L105,205 L107,193' fill='none' stroke='#666' stroke-width='3'/><path d='M210,150 L250,205 M248,193 L250,205 L239,200' fill='none' stroke='#666' stroke-width='3'/><path d='M490,150 L450,205 M461,200 L450,205 L452,193' fill='none' stroke='#666' stroke-width='3'/><path d='M550,150 L590,205 M588,193 L590,205 L579,200' fill='none' stroke='#666' stroke-width='3'/><circle cx='90' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='90' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text><circle cx='260' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='260' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text><circle cx='440' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='440' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text><circle cx='610' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='610' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>？</text>"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
+        {
+         "c": [
+          400,
+          316
+         ],
+         "r": 79,
+         "color": "灰",
+         "fill": true,
+         "op": "1-(b-1.4)*4"
+        },
+        {
+         "c": [
+          230,
+          316
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min((b-1.5)*4,1-(b-2.3)*4)"
+        },
+        {
+         "c": [
+          570,
+          316
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min((b-1.5)*4,1-(b-2.3)*4)"
+        },
+        {
+         "c": [
+          150,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "c": [
+          310,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "c": [
+          490,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "c": [
+          650,
+          316
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "c": [
+          400,
+          93
+         ],
+         "r": 79,
+         "color": "灰",
+         "fill": true,
+         "op": "min(1-(c-1.4)*4,o)"
+        },
+        {
+         "c": [
+          230,
+          93
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min(min((c-1.5)*4,1-(c-2.3)*4),o)"
+        },
+        {
+         "c": [
+          570,
+          93
+         ],
+         "r": 71,
+         "color": "灰",
+         "fill": true,
+         "op": "min(min((c-1.5)*4,1-(c-2.3)*4),o)"
+        },
+        {
+         "c": [
+          150,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((c-2.5)*4-1,o)"
+        },
+        {
+         "c": [
+          310,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((c-2.5)*4-1,o)"
+        },
+        {
+         "c": [
+          490,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((c-2.5)*4-1,o)"
+        },
+        {
+         "c": [
+          650,
+          93
+         ],
+         "r": 55,
+         "color": "灰",
+         "fill": true,
+         "op": "min((c-2.5)*4-1,o)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "378-148*max(0,min(1,b-1))+(-80+12*(2*floor(t)-1))*max(0,b-2)+8*(2*floor(t)-1)*(1-max(0,b-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "316+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 11
+        },
+        {
+         "x": "422+148*max(0,min(1,b-1))+(0+80*(2*floor(t)-1))*max(0,b-2)+8*(2*floor(t)-1)*(1-max(0,b-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "316+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "橘",
+         "w": 11
+        },
+        {
+         "x": "378-166*max(0,min(1,c-1))+(6+80*(2*floor(t)-1))*max(0,c-2)+8*(2*floor(t)-1)*(1-max(0,c-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "93+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 11,
+         "op": "o"
+        },
+        {
+         "x": "422-174*max(0,min(1,c-1))+(-6+80*(2*floor(t)-1))*max(0,c-2)+8*(2*floor(t)-1)*(1-max(0,c-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "93+39*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "橘",
+         "w": 11,
+         "op": "o"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          150,
+          234
+         ],
+         "t": "2 條",
+         "color": "紅",
+         "size": 22,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "at": [
+          310,
+          234
+         ],
+         "t": "0 條",
+         "color": "紅",
+         "size": 22,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "at": [
+          490,
+          234
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "at": [
+          650,
+          234
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "(b-2.5)*4-1"
+        },
+        {
+         "at": [
+          150,
+          11
+         ],
+         "t": "2 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((c-2.5)*4-1,o)"
+        },
+        {
+         "at": [
+          310,
+          11
+         ],
+         "t": "2 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((c-2.5)*4-1,o)"
+        },
+        {
+         "at": [
+          490,
+          11
+         ],
+         "t": "0 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((c-2.5)*4-1,o)"
+        },
+        {
+         "at": [
+          650,
+          11
+         ],
+         "t": "0 條",
+         "color": "紅",
+         "size": 22,
+         "op": "min((c-2.5)*4-1,o)"
+        },
+        {
+         "at": [
+          20,
+          398
+         ],
+         "t": "第二次才出錯：壞兩個",
+         "color": "紅",
+         "size": 23,
+         "anchor": "start",
+         "op": "b*3-8"
+        },
+        {
+         "at": [
+          20,
+          176
+         ],
+         "t": "第一次就出錯：壞四個",
+         "color": "紅",
+         "size": 23,
+         "anchor": "start",
+         "op": "c*3-8"
+        }
+       ],
+       "v": {
+        "b": 2,
+        "c": 0.99,
+        "o": 0
+       },
+       "sec": 4,
+       "start": {
+        "b": 0,
+        "c": 0.99,
+        "o": 0
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<circle cx='180' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M165,57 Q180,85 165,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><path d='M195,57 Q180,85 195,113' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='180' cy='85' r='5' fill='#444' stroke='none'/><circle cx='520' cy='85' r='62' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M505,57 Q520,85 505,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><path d='M535,57 Q520,85 535,113' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='520' cy='85' r='5' fill='#444' stroke='none'/><path d='M150,150 L105,205 M116,200 L105,205 L107,193' fill='none' stroke='#666' stroke-width='3'/><path d='M210,150 L250,205 M248,193 L250,205 L239,200' fill='none' stroke='#666' stroke-width='3'/><path d='M490,150 L450,205 M461,200 L450,205 L452,193' fill='none' stroke='#666' stroke-width='3'/><path d='M550,150 L590,205 M588,193 L590,205 L579,200' fill='none' stroke='#666' stroke-width='3'/><circle cx='90' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M76,261 L76,309' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='76' cy='285' r='4' fill='#444' stroke='none'/><path d='M104,261 L104,309' fill='none' stroke='#2f6fd6' stroke-width='9' stroke-linecap='round'/><circle cx='104' cy='285' r='4' fill='#444' stroke='none'/><text x='90' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>多一條</text><circle cx='260' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><text x='260' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>少一條</text><circle cx='440' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M440,261 L440,309' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='440' cy='285' r='4' fill='#444' stroke='none'/><text x='440' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>正常</text><circle cx='610' cy='285' r='55' fill='#f6f8fc' stroke='#8a94a6' stroke-width='3'/><path d='M610,261 L610,309' fill='none' stroke='#7fb0f5' stroke-width='9' stroke-linecap='round'/><circle cx='610' cy='285' r='4' fill='#444' stroke='none'/><text x='610' y='366' font-size='20' text-anchor='middle' fill='#333' stroke='none'>正常</text>"
+       "g": {
+        "v": {
+         "b": 2.3,
+         "c": 0.99,
+         "o": 0
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "b": 3,
+         "c": 0.99,
+         "o": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "b": 3,
+         "c": 3,
+         "o": 1
+        },
+        "sec": 5
+       }
+      }
      ]
     },
     {
@@ -477,26 +3388,338 @@
       "這整套叫減數分裂，每一次都要拉得剛剛好，少一條多一條都不行。"
      ],
      "fig": {
-      "t": {
-       "kind": "table",
-       "head": [
-        "",
-        "染色體"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
        ],
-       "rows": [
-        [
-         "多一條的卵",
-         "24"
-        ],
-        [
-         "正常的精子",
-         "23"
-        ],
-        [
-         "受精卵",
-         "47"
-        ]
-       ]
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
+        {
+         "c": [
+          "210+110*m",
+          230
+         ],
+         "r": 92,
+         "color": "橘",
+         "fill": true,
+         "op": "1-d*4"
+        },
+        {
+         "c": [
+          "590-110*m",
+          230
+         ],
+         "r": 92,
+         "color": "藍",
+         "fill": true,
+         "op": "1-d*4"
+        },
+        {
+         "c": [
+          "400-150*max(0,min(1,d*3-1.6))",
+          "225-88*max(0,d*3-2)"
+         ],
+         "r": 76,
+         "color": "灰",
+         "fill": true,
+         "op": "min(d*4-2,1-q*4)"
+        },
+        {
+         "c": [
+          "400-150*max(0,min(1,d*3-1.6))",
+          "225+88*max(0,d*3-2)"
+         ],
+         "r": 76,
+         "color": "灰",
+         "fill": true,
+         "op": "min(d*4-2,1-q*4)"
+        },
+        {
+         "c": [
+          "400+150*max(0,min(1,d*3-1.6))",
+          "225-88*max(0,d*3-2)"
+         ],
+         "r": 76,
+         "color": "灰",
+         "fill": true,
+         "op": "min(d*4-2,1-q*4)"
+        },
+        {
+         "c": [
+          "400+150*max(0,min(1,d*3-1.6))",
+          "225+88*max(0,d*3-2)"
+         ],
+         "r": 76,
+         "color": "灰",
+         "fill": true,
+         "op": "min(d*4-2,1-q*4)"
+        },
+        {
+         "c": [
+          400,
+          230
+         ],
+         "r": 101,
+         "color": "灰",
+         "fill": true,
+         "op": "min(1-(g-1.4)*4,q*3-2)"
+        },
+        {
+         "c": [
+          230,
+          230
+         ],
+         "r": 93,
+         "color": "灰",
+         "fill": true,
+         "op": "min(min((g-1.5)*4,1-(g-2.3)*4),q*3-2)"
+        },
+        {
+         "c": [
+          570,
+          230
+         ],
+         "r": 93,
+         "color": "灰",
+         "fill": true,
+         "op": "min(min((g-1.5)*4,1-(g-2.3)*4),q*3-2)"
+        },
+        {
+         "c": [
+          150,
+          230
+         ],
+         "r": 72,
+         "color": "灰",
+         "fill": true,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        },
+        {
+         "c": [
+          310,
+          230
+         ],
+         "r": 72,
+         "color": "灰",
+         "fill": true,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        },
+        {
+         "c": [
+          490,
+          230
+         ],
+         "r": 72,
+         "color": "灰",
+         "fill": true,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        },
+        {
+         "c": [
+          650,
+          230
+         ],
+         "r": 72,
+         "color": "灰",
+         "fill": true,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "210+110*m+16*sqrt(floor(t)+.5)*cos(2.4*floor(t))+0/(t-floor(t)<.5)",
+         "y": "230+16*sqrt(floor(t)+.5)*sin(2.4*floor(t))",
+         "t": [
+          0,
+          24
+         ],
+         "color": "橘",
+         "w": 17,
+         "op": "1-d*4"
+        },
+        {
+         "x": "590-110*m+16*sqrt(floor(t)+.5)*cos(2.4*floor(t))+0/(t-floor(t)<.5)",
+         "y": "230+16*sqrt(floor(t)+.5)*sin(2.4*floor(t))",
+         "t": [
+          0,
+          23
+         ],
+         "color": "藍",
+         "w": 17,
+         "op": "1-d*4"
+        },
+        {
+         "x": "378-148*max(0,min(1,g-1))+(0+80*(2*floor(t)-1))*max(0,g-2)+8*(2*floor(t)-1)*(1-max(0,g-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "230+51*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "藍",
+         "w": 11,
+         "op": "q*3-2"
+        },
+        {
+         "x": "422+148*max(0,min(1,g-1))+(0+80*(2*floor(t)-1))*max(0,g-2)+8*(2*floor(t)-1)*(1-max(0,g-2))*((t-floor(t))/.45-1)+0/(t-floor(t)<.9)",
+         "y": "230+51*((t-floor(t))/.45-1)",
+         "t": [
+          0,
+          2
+         ],
+         "color": "橘",
+         "w": 11,
+         "op": "q*3-2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          70
+         ],
+         "t": "24 ＋ 23 ＝ 47",
+         "size": 36,
+         "op": "m*3-2-d*4"
+        },
+        {
+         "at": [
+          210,
+          350
+         ],
+         "t": "卵 24 條",
+         "color": "橘",
+         "size": 24,
+         "op": "1-m*3"
+        },
+        {
+         "at": [
+          590,
+          350
+         ],
+         "t": "精子 23 條",
+         "color": "藍",
+         "size": 24,
+         "op": "1-m*3"
+        },
+        {
+         "at": [
+          "400-150*max(0,min(1,d*3-1.6))",
+          "225-88*max(0,d*3-2)-12"
+         ],
+         "t": "47",
+         "color": "紅",
+         "size": 36,
+         "op": "min(d*9-8,1-q*4)"
+        },
+        {
+         "at": [
+          "400-150*max(0,min(1,d*3-1.6))",
+          "225+88*max(0,d*3-2)-12"
+         ],
+         "t": "47",
+         "color": "紅",
+         "size": 36,
+         "op": "min(d*9-8,1-q*4)"
+        },
+        {
+         "at": [
+          "400+150*max(0,min(1,d*3-1.6))",
+          "225-88*max(0,d*3-2)-12"
+         ],
+         "t": "47",
+         "color": "紅",
+         "size": 36,
+         "op": "min(d*9-8,1-q*4)"
+        },
+        {
+         "at": [
+          "400+150*max(0,min(1,d*3-1.6))",
+          "225+88*max(0,d*3-2)-12"
+         ],
+         "t": "47",
+         "color": "紅",
+         "size": 36,
+         "op": "min(d*9-8,1-q*4)"
+        },
+        {
+         "at": [
+          150,
+          131
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        },
+        {
+         "at": [
+          310,
+          131
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        },
+        {
+         "at": [
+          490,
+          131
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        },
+        {
+         "at": [
+          650,
+          131
+         ],
+         "t": "1 條",
+         "color": "綠",
+         "size": 22,
+         "op": "min((g-2.5)*4-1,q*3-2)"
+        },
+        {
+         "at": [
+          400,
+          60
+         ],
+         "t": "第一次：拆一對",
+         "size": 26,
+         "op": "1-3*abs(g-2)"
+        },
+        {
+         "at": [
+          400,
+          60
+         ],
+         "t": "第二次：拆黏著的兩份",
+         "size": 26,
+         "op": "g*3-8"
+        }
+       ],
+       "v": {
+        "m": 1,
+        "d": 0,
+        "q": 0,
+        "g": 0
+       },
+       "sec": 4,
+       "start": {
+        "m": 0,
+        "d": 0,
+        "q": 0,
+        "g": 0
+       }
       }
      },
      "calc": [
@@ -512,7 +3735,43 @@
       "45 條",
       "22 + 23，少了一條"
      ],
-     "trap": "以為還是 46；卵少了一條，沒有東西會自己補回來。"
+     "trap": "以為還是 46；卵少了一條，沒有東西會自己補回來。",
+     "move": [
+      null,
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "d": 1,
+         "q": 0,
+         "g": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "d": 1,
+         "q": 1,
+         "g": 2
+        },
+        "sec": 4.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "d": 1,
+         "q": 1,
+         "g": 3
+        },
+        "sec": 4
+       }
+      }
+     ]
     }
    ]
   }
