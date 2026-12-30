@@ -339,6 +339,12 @@ n = rep(n, 'P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height)',
 n = rep(n, 'function sv(){let e=j(Fe,e=>e.toast);return e?', 'function sv(){let e=j(Fe,e=>e.toast);return e&&!(window.__ntHush&&__ntHush(e.text))?', 'app 提示 筆記核心')
 n = rep(n, 'const toast = (m) => { const t = $("nqToast");', 'const toast = (m) => { if (window.__ntHush && __ntHush(m)) return; const t = $("nqToast");', 'app 提示 筆記')
 n = rep(n, 'function toast(m) { var t = document.getElementById("nqToast");', 'function toast(m) { if (window.__ntHush && __ntHush(m)) return; var t = document.getElementById("nqToast");', 'app 提示 筆記設定')
+# Claude 遠端切到檔案頁也一樣直接到，不先切筆記
+n = rep(n, "if (!filesOn() || c.contains('L')) { if (c.contains('L')) { seg('N'); await wait(500); } if (!filesOn()) window.__ntFiles.show(); }", "D.getElementById('bFolder').click();", 'app 遠端切檔案頁')
+# 從學習頁切過去時檔案頁還開著（12/30）：直接收掉，不要淡出，不然會先閃一下檔案頁才到筆記
+n = rep(n, "var hide = function () {\n    if (!shown) return; shown = false;", """var hide = function (now) {
+    if (!shown) return; shown = false;
+    if (now) { clearTimeout(inT); inT = 0; clearTimeout(outT); veil(false); document.documentElement.classList.remove('nt-files', 'nt-org', 'nt-files-in', 'nt-files-hold', 'nt-files-out'); return; }""", 'app 檔案頁直接收')
 n = rep(n, "var toast = function (t) { var e = $('nfToast');", "var toast = function (t) { if (window.__ntHush && __ntHush(t)) return; var e = $('nfToast');", 'app 提示 檔案頁')
 k = n.rfind('</body>')
 if k < 0:
@@ -503,7 +509,7 @@ for k, nm in (('L', '學習'), ('N', '筆記'), ('Q', '出題')):
 # 選取框也能移到「檔案」鍵（12/20 Richard）：位置與寬度一律量按鈕本身（不寫死 62／80），檔案頁開著就停在檔案鍵上
 sh = rep(sh, "function set(m,sp){", "function set(m,sp,keep){", 'app set keep')
 sh = rep(sh, "if((m==='N'||m==='Q')&&w){try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}",
-         "if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}", 'app 換模式不關檔案頁')
+         "if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide(prev==='L'&&!sp0);}catch(e){}", 'app 換模式不關檔案頁')
 sh = rep(sh, "  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*62)+'px)';\n  document.querySelectorAll('#seg button').forEach((b,k)=>b.classList.toggle('on',k===i));\n", "", 'app 分頁選取框')
 sh = rep(sh, "  $('bFolder').classList.remove('on');\n  try{localStorage.setItem('v5_mode',m);}", "  if(!keep)$('bFolder').classList.remove('on');segPos();\n  try{localStorage.setItem('v5_mode',m);}", 'app 選取框跟模式')
 sh = rep(sh, "if(m!==mode)set(m);}}catch(e){}fuse();},600);", "if(m!==mode)set(m,undefined,1);}segPos();}catch(e){}fuse();},600);", 'app 檔案頁時換模式')
@@ -648,13 +654,12 @@ sh = rep(sh, "post:s=>{const t=win(other(w));setTimeout(()=>{try{t&&t.__ntMsg&&t
          "post:s=>{const k=other(w);setTimeout(()=>lazy.post(k,s),0);},", 'app 訊息排隊')
 sh = rep(sh, "ready:k=>{ready[k==='tutor'?'T':'N']=true;if(ready.T&&ready.N||k==='tutor')reveal();},",
          "ready:k=>{const f=k==='tutor'?'T':'N';ready[f]=true;lazy.ready(f);if(lazy.need()===f||ready.T&&ready.N)reveal();},", 'app 哪頁好了就顯示')
-sh = rep(sh, "$('bFolder').onclick=()=>{close();const w=win('N');", "$('bFolder').onclick=()=>{close();if(!ready.N){if(mode==='L')set(nMode(),false);lazy.after('N',()=>{const f=win('N').__ntFiles;if(mode!=='L'&&f&&!f.shown())$('bFolder').onclick();});return;}const w=win('N');", 'app 檔案鍵等筆記')
-sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide();}});if(!keep)$('bFolder').classList.remove('on');segPos();\n", 'app 換模式時載入')
+sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}segPos();\n", 'app 換模式時載入')
 # 先亮再換（12/22 量：慢 4 倍時按「檔案」要 0.38～0.52 秒畫面才有第一個反應，因為換頁、畫檔案清單、量版面全擠在同一下點擊裡）。
 # 改成按下去那一格先把滑塊移過去，下一格才換頁；檔案頁先畫好再換過去，少量一次版面。連按時只做最後一次
 sh = rep(sh, "set.z=nz;['T','N']", "set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N']", 'app 換寬度先換版面')
 sh = rep(sh, "function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=",
-         "function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=", 'app 滑塊先移')
+         "function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:!!lazy.want||$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=", 'app 滑塊先移')
 sh = rep(sh, '<div id="dn"><button id="dnT">', '<button id="pgT"><i></i>筆記紙跟著外觀</button><div id="dn"><button id="dnT">', 'app 紙跟外觀開關')
 sh = rep(sh, '#dn{display:flex;', '#pgT{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair);width:100%}#pgT[hidden]{display:none!important}#pgT:not([hidden])+#dn{margin-top:0;padding-top:0;border-top:0}#dn{display:flex;', 'app 紙跟外觀開關位置')
 for _a in ('#dnT{display:flex;align-items', '#dnT i{width', '#dnT i::after{content'):
@@ -668,11 +673,21 @@ const pgK=()=>!P?'':/^(chalk|midnight|paper)$/.test(P.id)?P.id:P.id!=='custom'&&
 const pgDraw=()=>{const k=pgK();$('pgT').hidden=!k;$('set').classList.toggle('pg',!!(k&&pgO()[k]));$('pgT').setAttribute('aria-pressed',$('set').classList.contains('pg'));};
 {const f=drawSet;drawSet=()=>{f();pgDraw();};pgDraw();}
 $('pgT').onclick=()=>{const k=pgK(),o=pgO();if(!k)return;o[k]=o[k]?0:1;try{localStorage.setItem('nt_page',JSON.stringify(o));}catch(e){}pgDraw();try{const w=win('N');w.__ntPage&&w.__ntPage.sync(w.__hnqEditor());}catch(e){}};
-{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||(f.shown()&&!split))return go();
-  close();segPos(1,true);aft(()=>{if(mode!=='L')return go();now(true);f.show();$('bFolder').classList.add('on');requestAnimationFrame(()=>setTimeout(()=>set(nMode(),false,true)));});};}
+/* 檔案頁是獨立的一頁（12/30 Richard）：從學習頁按「檔案」直接到檔案頁，中間不經過筆記。
+   以前檔案頁疊在筆記上面：離開檔案頁去學習時它還開著，再按「檔案」會先收掉、露出筆記、再打開一次；筆記還沒載好時也是先切到筆記等。
+   現在：檔案頁先在背後畫好才換過去；還沒載好就留在原來那頁等（標記先移過去）；已經在檔案頁再按一次不會跳回筆記。lazy.want＝正要去檔案頁，中途按別的就取消 */
+{const fl=()=>{try{return win('N').__ntFiles;}catch(e){return null;}},libOK=()=>{try{return win('N').__hnqLib().get().ready;}catch(e){return false;}};let seq=0;
+$('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;aft(()=>segPos());return;}
+  const id=lazy.want=++seq;segPos(1,true);let n=0;
+  const run=()=>{if(lazy.want!==id)return;if(!libOK()&&n++<40){setTimeout(run,100);return;}
+    const f=fl(),away=mode==='L'||split;if(!f){lazy.want=0;segPos();return;}try{win('N').document.documentElement.classList.toggle('nt-files-now',away);}catch(e){}
+    f.show();if(!away){lazy.want=0;$('bFolder').classList.add('on');segPos();return;}
+    requestAnimationFrame(()=>setTimeout(()=>{if(lazy.want!==id)return;lazy.want=0;$('bFolder').classList.add('on');set(nMode(),false,true);}));};
+  if(ready.N)aft(run);else lazy.after('N',run);};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
 /* 並排在動的時候瀏覽器把整頁換成快照，點擊都落在 html 上（像沒反應）→ 依位置交給底下那顆鍵 */
 addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documentElement)return;for(const b of document.querySelectorAll('#seg button,#bSplit,#bFolder')){const r=b.getBoundingClientRect();if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){b.click();return;}}},true);""", 'app 先亮再換')
+sh = rep(sh, "const prev=mode;mode=m;", "const prev=mode,sp0=split;mode=m;", 'app 換模式前的樣子')
 k = sh.rfind('</body>')
 sh = sh[:k] + WATER + sh[k:]
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(safe(one_spring(sh)))
