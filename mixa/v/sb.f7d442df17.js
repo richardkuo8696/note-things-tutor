@@ -1895,7 +1895,7 @@
     const inner = P.inner; const ghost = old; if (ghost) { ghost.style.position = 'absolute'; ghost.style.left = 0; ghost.style.top = 0; ghost.style.zIndex = -1; /* 淡出中的舊圖墊在新圖下面：以前浮在上面，舊的格線會把新的曲線切成一段一段 */ }
     const svgs = q => [...(q.tagName === 'svg' ? [q] : []), ...q.querySelectorAll('svg')].filter(v => !v.ownerSVGElement), T0 = keepT && old ? svgs(old).map(v => { try { return v.getCurrentTime(); } catch (_) { return 0; } }) : null;
     inner.appendChild(node); if (T0) svgs(node).forEach((v, i) => { try { v.setCurrentTime(T0[i] || 0); } catch (_) { } });   /* 只是框變了、內容沒變：動畫接著原本的時間走，不要整張空白再從頭畫一次 */
-    if (old && old.querySelector && SB.liveSwap && lv9(old) && lv9(node)) { P.node = node; ghost.remove(); if (fr) { const T9 = tf(s, P.ox || 0, P.oy || 0); if (!P.at) inner.style.transform = T9; } try { SB.liveSwap(P, old, node); } catch (e) { console.warn('[live]', e); } return; }   /* 自己會從舊的樣子走到新的樣子的圖：引擎不插手 */
+    if (old && old.querySelector && lv9(old) && lv9(node)) { P.node = node; if (SB.liveSwap) ghost.remove(); else { const g = ghost; tween(.36, p => { g.style.opacity = 1 - ease(p); if (p >= 1) g.remove(); }); } if (fr) { const T9 = tf(s, P.ox || 0, P.oy || 0); if (!P.at) inner.style.transform = T9; } if (SB.liveSwap) try { SB.liveSwap(P, old, node); } catch (e) { console.warn('[live]', e); } return; }   /* 自己會從舊的樣子走到新的樣子的圖：引擎不插手 */
     P.node = node; inner.style.transform = old && fr ? tf4(fr.a0) : tf(s, P.ox || 0, P.oy || 0);   /* 量位置時就用「起點」的縮放：以前用終點的縮放量、卻從起點的縮放開始動，每個東西都差一截，曲線跟座標軸錯開、跑出框 */
     if (old && fr && fr.whole) { ghost.remove(); return; }   /* 舊的那份立刻拿掉：新的一份從同一個位置、同樣大小接著走；以前慢慢淡出，標題和曲線的名字會疊成兩份 */   /* 內容沒變：整張圖當一個整體縮放，裡面的東西不各自動、也不重畫 */
     /* 沒取名字的標籤只改了數字（N = 39.1 → N = 44.4）：句型一樣、兩邊都只有一個，就當成同一個，滑過去、數字數過去 */

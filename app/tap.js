@@ -27,7 +27,7 @@
      後面換頁、開面板把主執行緒卡住時也不會跟著停。按住不放就停在壓下去的樣子，放開才彈回。
      全部只動 scale、rotate、translate、opacity，不改大小、陰影、模糊，不換 html／body 的 class。 */
   const DN0 = 80, UP0 = 440, DN = DN0, UP = UP0;   /* 壓下、彈回各幾毫秒 */
-  const spring = t => Math.exp(-6.2 * t) * Math.cos(9.4 * t);   /* 1 → 0，中間越過一次再停 */
+  const spring = t => (1 + 9 * t) * Math.exp(-9 * t);   /* 1 → 0，一路減速停下，不越過（12/30 Richard：彈跳看起來很廉價，全部拿掉） */
   const N = 16, SP = Array.from({ length: N + 1 }, (_, i) => i === N ? 0 : spring(i / N));
   const seq = (f, F) => { const DN = F ? F.dn : DN0, UP = F ? F.up : UP0, z = F ? F.z : 1; return [{ v: 0, offset: 0 }, ...SP.map((v, i) => ({ v: z === 1 ? v : v * z + (1 - i / N) ** 3 * (1 - z), offset: (DN + UP * i / N) / (DN + UP) }))].map((k, i) => Object.assign(f(k.v), { offset: k.offset, easing: i ? 'linear' : 'cubic-bezier(.3,0,.3,1)' })); };
   const num = v => v === 'none' ? 1 : parseFloat(v);
@@ -94,7 +94,7 @@
   }
 
   /* 輕輕彈一下（引導在用）；手機切換打字／語音時整塊已經在動，再疊動畫會被擋下並丟錯 */
-  window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt')) return; if (num(getComputedStyle(e).scale) !== 1) return; e.animate([{ scale: '1' }, { scale: '1.07', offset: .35 }, { scale: '1' }], { duration: 320, delay: delay || 0, easing: 'ease-in-out' }); };
+  window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt')) return; if (num(getComputedStyle(e).scale) !== 1) return; e.animate([{ scale: '1' }, { scale: '1.03', offset: .4 }, { scale: '1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
 
   /* 選單、設定、課堂重點的進出：全部交給 app/fluid.js 那一種（淡入加一點點移動，收起倒著放） */
   const H = document.documentElement, on = e => e.classList.contains('on');
@@ -148,7 +148,7 @@
         if (!ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => n.nodeName === 'svg' || (n.querySelector && n.querySelector('svg'))) : m.target.nodeName !== 'BUTTON')) return;
         mo.disconnect(); ic && ic.cancel();
         const g = t.querySelector('svg');
-        g && g.animate([{ transform: 'scale(.5) rotate(-12deg)', opacity: .2 }, { transform: 'scale(1.08)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EZ });
+        g && g.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EZ });
       });
       mo.observe(t, { childList: true, subtree: true, attributes: true, attributeFilter: ['d', 'href'] });
       setTimeout(() => mo.disconnect(), 800);

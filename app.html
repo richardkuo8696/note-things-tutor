@@ -683,7 +683,7 @@
 /* 每種外觀自己的手感（12/28 Richard：加強不同介面各自的交互方式）。
    根因：五種外觀以前只有顏色和邊框不同，按下去都是同一圈光、選取都是同一塊底滑過去，所以用起來像同一套介面換色。
    操作的位置、手勢都一樣，換外觀不用重學；變的是「按下去發生什麼」：
-     白金、黑金　整顆鍵原地淡淡暗（亮）一下就退。黑金縮得短而脆，白金會彈。
+     白金、黑金　整顆鍵原地淡淡暗（亮）一下就退。黑金縮得短而脆，白金慢慢回來（12/30 起都不彈）。
      深夜藍　原地亮一下，四個角框從外面鎖進來；按鍵幾乎不縮，像玻璃螢幕。
      黑板　原地亮一下，粉塵往下掉；按鍵歪一點點，不彈。
      紙本　按鍵往下陷一點，墨水從手指的位置暈開。
@@ -1144,7 +1144,7 @@ lazy.see();lazy.up=1;
      後面換頁、開面板把主執行緒卡住時也不會跟著停。按住不放就停在壓下去的樣子，放開才彈回。
      全部只動 scale、rotate、translate、opacity，不改大小、陰影、模糊，不換 html／body 的 class。 */
   const DN0 = 80, UP0 = 440, DN = DN0, UP = UP0;   /* 壓下、彈回各幾毫秒 */
-  const spring = t => Math.exp(-6.2 * t) * Math.cos(9.4 * t);   /* 1 → 0，中間越過一次再停 */
+  const spring = t => (1 + 9 * t) * Math.exp(-9 * t);   /* 1 → 0，一路減速停下，不越過（12/30 Richard：彈跳看起來很廉價，全部拿掉） */
   const N = 16, SP = Array.from({ length: N + 1 }, (_, i) => i === N ? 0 : spring(i / N));
   const seq = (f, F) => { const DN = F ? F.dn : DN0, UP = F ? F.up : UP0, z = F ? F.z : 1; return [{ v: 0, offset: 0 }, ...SP.map((v, i) => ({ v: z === 1 ? v : v * z + (1 - i / N) ** 3 * (1 - z), offset: (DN + UP * i / N) / (DN + UP) }))].map((k, i) => Object.assign(f(k.v), { offset: k.offset, easing: i ? 'linear' : 'cubic-bezier(.28,.4,.1,1)' })); };
   const num = v => v === 'none' ? 1 : parseFloat(v);
@@ -1211,7 +1211,7 @@ lazy.see();lazy.up=1;
   }
 
   /* 輕輕彈一下（引導在用）；手機切換打字／語音時整塊已經在動，再疊動畫會被擋下並丟錯 */
-  window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt')) return; if (num(getComputedStyle(e).scale) !== 1) return; e.animate([{ scale: '1' }, { scale: '1.07', offset: .35 }, { scale: '1' }], { duration: 320, delay: delay || 0, easing: 'ease-in-out' }); };
+  window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt')) return; if (num(getComputedStyle(e).scale) !== 1) return; e.animate([{ scale: '1' }, { scale: '1.03', offset: .4 }, { scale: '1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
 
   /* 選單、設定、課堂重點的進出：全部交給 app/fluid.js 那一種（淡入加一點點移動，收起倒著放） */
   const H = document.documentElement, on = e => e.classList.contains('on');
@@ -1265,7 +1265,7 @@ lazy.see();lazy.up=1;
         if (!ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => n.nodeName === 'svg' || (n.querySelector && n.querySelector('svg'))) : m.target.nodeName !== 'BUTTON')) return;
         mo.disconnect(); ic && ic.cancel();
         const g = t.querySelector('svg');
-        g && g.animate([{ transform: 'scale(.5) rotate(-12deg)', opacity: .2 }, { transform: 'scale(1.08)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EZ });
+        g && g.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EZ });
       });
       mo.observe(t, { childList: true, subtree: true, attributes: true, attributeFilter: ['d', 'href'] });
       setTimeout(() => mo.disconnect(), 800);
@@ -1534,7 +1534,7 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   #ntG .b{display:none;padding:0;border:0;border-radius:50%;background:none;outline:0;cursor:pointer;-webkit-tap-highlight-color:transparent}#ntG.go:not(.ink) .b{display:block}
   #ntG .b::before,#ntG .b::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--ac);opacity:0}#ntG.idle .b::before{opacity:.6;animation:ntGr 2.4s cubic-bezier(.2,.6,.4,1) 4}#ntG.idle .b::after{animation:ntGr 2.4s cubic-bezier(.2,.6,.4,1) .5s 4}#ntG.no .b::before,#ntG.no .b::after{animation-duration:.7s}
   @keyframes ntGr{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(var(--z,1.7));opacity:0}}
-  #ntG .t{translate:-50% -50%;white-space:nowrap;pointer-events:none;color:var(--fg);font:650 26px/1.2 "Noto Sans TC","PingFang TC",system-ui,sans-serif;letter-spacing:.03em}#ntG :is(.t,.q) i{display:inline-block;font-style:normal;opacity:0;transform:translateY(12px);transition:opacity .16s,transform .16s}#ntG :is(.t,.q).on i{opacity:1;transform:none;transition:opacity .24s calc(var(--i)*var(--sp,26ms) + 260ms),transform .5s cubic-bezier(.2,1.4,.4,1) calc(var(--i)*var(--sp,26ms) + 260ms)}
+  #ntG .t{translate:-50% -50%;white-space:nowrap;pointer-events:none;color:var(--fg);font:650 26px/1.2 "Noto Sans TC","PingFang TC",system-ui,sans-serif;letter-spacing:.03em}#ntG :is(.t,.q) i{display:inline-block;font-style:normal;opacity:0;transform:translateY(12px);transition:opacity .16s,transform .16s}#ntG :is(.t,.q).on i{opacity:1;transform:none;transition:opacity .24s calc(var(--i)*var(--sp,26ms) + 260ms),transform .5s cubic-bezier(.28,.4,.1,1) calc(var(--i)*var(--sp,26ms) + 260ms)}
   #ntG .t:empty::before{display:none}#ntG .t::before{content:"";position:absolute;inset:-34px -80px;z-index:-1;background:radial-gradient(closest-side,rgba(var(--h),.8),rgba(var(--h),.55) 45%,rgba(var(--h),.18) 75%,rgba(var(--h),0));opacity:0;transition:opacity .3s .15s}#ntG .t.on::before{opacity:1}
   #ntG .k{left:18px;bottom:calc(14px + var(--ntsb,env(safe-area-inset-bottom,0px)));min-width:64px;height:44px;border:0;background:none;color:var(--fg);opacity:.62;font:500 15px/1 "Noto Sans TC","PingFang TC",system-ui,sans-serif;cursor:pointer}
   #ntG .s{inset:0;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}#ntG .s.on{opacity:1;visibility:visible;transition:opacity .4s}#ntG .s.note{background:none!important}#ntG.dk .s iframe{mix-blend-mode:lighten}#ntG .s iframe{border:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .35s}#ntG .s.eng iframe.on{opacity:1}
@@ -1544,7 +1544,7 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   #ntG .h{left:50%;bottom:calc(8vh + var(--ntsb,env(safe-area-inset-bottom,0px)));width:70px;height:70px;margin-left:-35px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--ac),inset 0 0 0 3px #fff,0 6px 20px rgba(0,0,0,.2);display:none}#ntG .cam .h{display:block}
   #ntG .n{left:20px;right:20px;top:80px;bottom:0;display:none;overflow:hidden;border-radius:4px 4px 0 0;background:#fcfaf5 linear-gradient(#0000 calc(100% - 1px),#e9e1d2 0) 0 0/56px 56px;box-shadow:0 0 0 1px #ece5d8}#ntG .n::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(100% - 1px),#e9e1d2 0) 0 0/56px 56px}#ntG .note .n{display:block}#ntG .n canvas{position:absolute;inset:0;width:100%;height:100%}
   #ntG .g{inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:0;transition:opacity .25s}#ntG.ink.idle .g{opacity:.42}#ntG.ink.wrote .g{opacity:0!important}#ntG .g path{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:var(--n);stroke-dashoffset:var(--n)}#ntG.ink.idle:not(.wrote) .g path{animation:ntGd 2.6s cubic-bezier(.5,.1,.3,1) 4;stroke-dashoffset:0}@keyframes ntGd{0%{stroke-dashoffset:var(--n);opacity:1}62%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}#ntG.ink{cursor:crosshair}
-  #ntG .o{translate:-50% -50%;pointer-events:none;opacity:0;scale:.7;transition:opacity .5s,scale .7s cubic-bezier(.2,1.2,.4,1);background:radial-gradient(closest-side,color-mix(in srgb,var(--ac) 34%,transparent),transparent)}#ntG .o.on{opacity:1;scale:1}#ntG.think .n canvas{animation:ntGt .42s ease-in-out infinite alternate}@keyframes ntGt{to{opacity:.55}}
+  #ntG .o{translate:-50% -50%;pointer-events:none;opacity:0;scale:.7;transition:opacity .5s,scale .7s cubic-bezier(.28,.4,.1,1);background:radial-gradient(closest-side,color-mix(in srgb,var(--ac) 34%,transparent),transparent)}#ntG .o.on{opacity:1;scale:1}#ntG.think .n canvas{animation:ntGt .42s ease-in-out infinite alternate}@keyframes ntGt{to{opacity:.55}}
   .ntPh#ntG .t{font-size:23px}
   @media(prefers-reduced-motion:reduce){#ntG.idle .b::before{animation:none;opacity:.9}#ntG .b::after{display:none}#ntG :is(.t,.q) i{transform:none!important}#ntG.ink.idle:not(.wrote) .g path{animation:none;stroke-dashoffset:0}}`;
   const wins = () => [...new Set([window, W('T'), W('N')])].filter(Boolean), hush = v => { for (const w of wins()) try { w.document.documentElement.classList.toggle('ntFlowing', v); } catch (e) {} };
