@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "高斯消去和列運算",
- "re": "高斯消(去|元)(法)?|列運算|增廣矩陣|階梯形|消去法|gauss(ian)?( |-)?(jordan )?elimination|row (operation|reduc)",
+ "re": "(二元一次|三元一次|線性)?聯立(方程(式|組)?)?|解方程組|方程組|用矩陣(解|教).{0,6}(聯立|方程)|高斯消(去|元)(法)?|列運算|增廣矩陣|階梯形|消去法|gauss(ian)?( |-)?(jordan )?elimination|row (operation|reduc)",
  "gives": [
   "高斯消去法",
   "三種列運算"

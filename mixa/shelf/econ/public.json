@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "公共財和共有資源",
- "re": "公共財|公共財貨|共有(資源|財)|公有地(的)?悲劇|共有財悲劇|搭便車|free ?rid|public goods?|tragedy of the commons",
+ "re": "公共財|公共財貨|共有(資源|財)|公有地(的)?悲劇|共有財悲劇|搭便車|freerid|public goods?|tragedy of the commons",
  "gives": [
   "公共財",
   "搭便車",
