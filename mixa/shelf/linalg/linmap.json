@@ -2535,7 +2535,7 @@
          "color": "灰",
          "size": 22,
          "anchor": "middle",
-         "op": "J"
+         "op": "J*max(0,1-4*S*(1-S))"
         },
         {
          "at": [
