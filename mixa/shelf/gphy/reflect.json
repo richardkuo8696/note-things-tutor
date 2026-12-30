@@ -1,0 +1,655 @@
+{
+ "id": "gphy/reflect",
+ "subj": "物理",
+ "lv": [
+  "學測"
+ ],
+ "name": "反射和折射",
+ "re": "(光的)?(反射|折射)(定律)?|全反射|折射率|入射角|鏡子成像|平面鏡|司乃耳",
+ "gives": [
+  "反射定律",
+  "折射往哪邊彎",
+  "全反射的條件"
+ ],
+ "need": [],
+ "terms": [
+  "反射",
+  "折射",
+  "入射角",
+  "反射角",
+  "折射率",
+  "全反射",
+  "法線",
+  "refraction"
+ ],
+ "sym": {
+  "n": "折射率，真空光速 ÷ 介質裡的光速"
+ },
+ "facts": [
+  {
+   "n": "反射",
+   "v": "入射角等於反射角，角度都從垂直表面的法線量"
+  },
+  {
+   "n": "平面鏡",
+   "v": "像在鏡子後面，離鏡子一樣遠，是虛像"
+  },
+  {
+   "n": "折射",
+   "v": "光斜著進到比較慢的介質，會靠近法線；進到比較快的，會遠離法線"
+  },
+  {
+   "n": "折射率",
+   "v": "n = 真空光速 ÷ 介質光速，越大光越慢；水約 1.33，玻璃約 1.5"
+  },
+  {
+   "n": "全反射",
+   "v": "光從慢的往快的介質，而且入射角超過臨界角，就一點都出不去"
+  }
+ ],
+ "angles": [
+  {
+   "id": "pool",
+   "by": "從泳池為什麼看起來比較淺看",
+   "fit": [
+    "第一次學",
+    "記不住往哪邊彎"
+   ],
+   "life": "pool",
+   "facts": [
+    {
+     "n": "水和空氣的光速",
+     "v": "空氣約每秒 30 萬公里，水約 22.5 萬公里"
+    },
+    {
+     "n": "臨界角",
+     "v": "水往空氣約 49 度"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "硬幣沒那麼淺",
+     "core": [
+      "泳池底有一枚硬幣，伸手去撈，才發現比看起來深。",
+      "眼睛看得到，是因為光從硬幣出發，穿過水面，進到眼睛。",
+      "看圖，光走到水面，轉了一個彎。",
+      "眼睛以為光都是直直來的，往回延長，就覺得硬幣在比較上面。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "svg",
+       "src": "<rect x='40' y='150' width='560' height='200' rx='0' fill='#d7e8f7' stroke='none' stroke-width='2'/><line x1='40.0' y1='150.0' x2='600.0' y2='150.0' stroke='#2f6fd6' stroke-width='4'/><text x='75' y='140' font-size='19' text-anchor='middle' fill='#555' stroke='none'>空氣</text><text x='65' y='180' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>水</text><ellipse cx='200' cy='335' rx='26' ry='9' fill='#e0a800' stroke='#8a6500' stroke-width='2'/>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "kind": "svg",
+        "src": "<rect x='40' y='150' width='560' height='200' rx='0' fill='#d7e8f7' stroke='none' stroke-width='2'/><line x1='40.0' y1='150.0' x2='600.0' y2='150.0' stroke='#2f6fd6' stroke-width='4'/><text x='75' y='140' font-size='19' text-anchor='middle' fill='#555' stroke='none'>空氣</text><text x='65' y='180' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>水</text><ellipse cx='200' cy='335' rx='26' ry='9' fill='#e0a800' stroke='#8a6500' stroke-width='2'/><line x1='200.0' y1='335.0' x2='330.0' y2='150.0' stroke='#d9822b' stroke-width='4'/><line x1='330.0' y1='150.0' x2='454.2' y2='45.9' stroke='#d9822b' stroke-width='4'/><path d='M460.3,40.8 L447.7,44.0 L454.9,52.7 Z' fill='#d9822b' stroke='none'/><text x='498.2884035423104' y='44.79866345874659' font-size='20' text-anchor='middle' fill='#333' stroke='none'>眼睛</text>",
+        "cap": ""
+       }
+      },
+      null,
+      {
+       "p": {
+        "kind": "svg",
+        "src": "<rect x='40' y='150' width='560' height='200' rx='0' fill='#d7e8f7' stroke='none' stroke-width='2'/><line x1='40.0' y1='150.0' x2='600.0' y2='150.0' stroke='#2f6fd6' stroke-width='4'/><text x='75' y='140' font-size='19' text-anchor='middle' fill='#555' stroke='none'>空氣</text><text x='65' y='180' font-size='19' text-anchor='middle' fill='#2f6fd6' stroke='none'>水</text><ellipse cx='200' cy='335' rx='26' ry='9' fill='#e0a800' stroke='#8a6500' stroke-width='2'/><line x1='200.0' y1='335.0' x2='330.0' y2='150.0' stroke='#d9822b' stroke-width='4'/><line x1='330.0' y1='150.0' x2='454.2' y2='45.9' stroke='#d9822b' stroke-width='4'/><path d='M460.3,40.8 L447.7,44.0 L454.9,52.7 Z' fill='#d9822b' stroke='none'/><text x='498.2884035423104' y='44.79866345874659' font-size='20' text-anchor='middle' fill='#333' stroke='none'>眼睛</text><line x1='330.0' y1='150.0' x2='200.0' y2='259.0' stroke='#9aa3ad' stroke-width='3' stroke-dasharray='8 6'/><circle cx='200.0' cy='259.0' r='9' fill='#f3dd9a' stroke='#e0a800' stroke-width='2'/><text x='120' y='266' font-size='19' text-anchor='middle' fill='#333' stroke='none'>以為在這</text>",
+        "cap": ""
+       }
+      }
+     ]
+    },
+    {
+     "goal": "為什麼會轉彎",
+     "core": [
+      "推一台推車，斜斜的從柏油路推進沙地。",
+      "先碰到沙的輪子先變慢，另一邊還很快，車就歪過去了。",
+      "光也一樣，空氣裡每秒三十萬公里，水裡只剩二十二點五萬。",
+      "兩個相除，大約一點三三，就是水的折射率，越大光越慢。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "svg",
+       "src": "<rect x='40' y='40' width='560' height='150' rx='0' fill='#e3e5e8' stroke='none' stroke-width='2'/><rect x='40' y='190' width='560' height='150' rx='0' fill='#f3e2bd' stroke='none' stroke-width='2'/><text x='100' y='70' font-size='20' text-anchor='middle' fill='#333' stroke='none'>柏油路</text><text x='95' y='325' font-size='20' text-anchor='middle' fill='#333' stroke='none'>沙地</text><g transform='rotate(35 300 130)'><rect x='270' y='85' width='60' height='90' rx='6' fill='#7fa6d9' stroke='#2f6fd6' stroke-width='3'/><rect x='258' y='150' width='12' height='28' rx='0' fill='#333' stroke='none' stroke-width='2'/><rect x='330' y='150' width='12' height='28' rx='0' fill='#333' stroke='none' stroke-width='2'/><rect x='258' y='85' width='12' height='28' rx='0' fill='#333' stroke='none' stroke-width='2'/><rect x='330' y='85' width='12' height='28' rx='0' fill='#333' stroke='none' stroke-width='2'/></g><line x1='345.0' y1='60.0' x2='236.9' y2='198.7' stroke='#d9822b' stroke-width='4'/><path d='M232.0,205.0 L243.7,199.2 L234.7,192.3 Z' fill='#d9822b' stroke='none'/>",
+       "cap": "從上面往下看"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "bars",
+        "items": [
+         {
+          "label": "空氣",
+          "v": 30,
+          "color": "灰"
+         },
+         {
+          "label": "水",
+          "v": 22.5,
+          "color": "藍"
+         }
+        ],
+        "unit": " 萬公里",
+        "cap": "光一秒走多遠"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "round(30/22.5*100)/100",
+       "1.33"
+      ]
+     ]
+    },
+    {
+     "goal": "往哪邊彎",
+     "core": [
+      "中間這條垂直水面的線叫法線，光的角度都從它開始量。",
+      "光從空氣進水裡，變慢，就往法線靠，四十五度變成三十二度。",
+      "反過來從水裡出來，變快，就離法線遠一點，三十度變四十二度。",
+      "如果剛好垂直射進去呢？兩邊同時變慢，就不會轉彎。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "snell",
+       "n1": 1,
+       "n2": 1.33,
+       "angle": 45
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "snell",
+        "n1": 1.33,
+        "n2": 1,
+        "angle": 30
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "round(asind(sind(45)/1.33))",
+       "32"
+      ],
+      [
+       "round(asind(sind(30)*1.33))",
+       "42"
+      ]
+     ]
+    },
+    {
+     "goal": "光出不去了",
+     "core": [
+      "從水裡往上射，四十五度，出來已經七十度，快貼著水面。",
+      "那水裡再斜一點呢？你猜光會跑去哪？",
+      "超過大約四十九度，光一點都出不去，全部彈回水裡。",
+      "這叫全反射，要從慢的往快的走，而且角度夠大。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "snell",
+       "n1": 1.33,
+       "n2": 1,
+       "angle": 45
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "snell",
+        "n1": 1.33,
+        "n2": 1,
+        "angle": 55
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "round(asind(1.33*sind(45)))",
+       "70"
+      ],
+      [
+       "round(asind(1/1.33)*10)/10",
+       "48.8"
+      ]
+     ]
+    },
+    {
+     "goal": "把光關在管子裡",
+     "core": [
+      "網路用的光纖，是一根很細的玻璃，光從一頭射進去。",
+      "光在裡面很斜的碰到邊邊，外面那層光走得比較快，角度又夠大。",
+      "所以每次都全反射，一直彈，彈到另一頭，幾乎不會漏掉。",
+      "以後遇到光換地方走，先問變快還是變慢，再決定往哪邊彎。"
+     ],
+     "fig": {
+      "f": {
+       "kind": "svg",
+       "src": "<rect x='40' y='110' width='600' height='110' rx='0' fill='#d7e8f7' stroke='#2f6fd6' stroke-width='3'/><line x1='60.0' y1='210.0' x2='180.0' y2='120.0' stroke='#c0392b' stroke-width='4'/><line x1='180.0' y1='120.0' x2='300.0' y2='210.0' stroke='#c0392b' stroke-width='4'/><line x1='300.0' y1='210.0' x2='420.0' y2='120.0' stroke='#c0392b' stroke-width='4'/><line x1='420.0' y1='120.0' x2='540.0' y2='210.0' stroke='#c0392b' stroke-width='4'/><line x1='540.0' y1='210.0' x2='615.6' y2='152.8' stroke='#c0392b' stroke-width='4'/><path d='M622.0,148.0 L609.3,150.5 L616.1,159.6 Z' fill='#c0392b' stroke='none'/><text x='130' y='90' font-size='20' text-anchor='middle' fill='#555' stroke='none'>外層，光走得比較快</text><text x='130' y='262' font-size='20' text-anchor='middle' fill='#2f6fd6' stroke='none'>玻璃芯，光走得比較慢</text>",
+       "cap": "光纖切開來看"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ask": "光從折射率 1.5 的玻璃往空氣射，臨界角大約 42 度。入射角 50 度時，光會怎麼走？如果改成從空氣射進玻璃，也是 50 度呢？",
+     "qt": "if",
+     "pt": "先看是變快還是變慢，再看角度",
+     "key": [
+      "玻璃往空氣是慢往快，50 度超過 42 度，全反射",
+      "空氣進玻璃會變慢，折射進去並靠近法線"
+     ],
+     "trap": "看到 50 度比 42 度大，就說兩種都全反射；從快的往慢的走，不管多斜都進得去。"
+    }
+   ]
+  },
+  {
+   "id": "mirror",
+   "by": "從全身鏡要買多高看",
+   "fit": [
+    "搞不懂像在哪裡",
+    "以為站遠就照得到全身"
+   ],
+   "life": "mirror",
+   "facts": [
+    {
+     "n": "這個人",
+     "v": "身高 160 公分，眼睛離地 150 公分"
+    },
+    {
+     "n": "鏡子",
+     "v": "最少 80 公分，下緣離地 75 公分"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "要買一百六的嗎",
+     "core": [
+      "身高一百六十公分，想從鏡子看到全身，鏡子也要一百六十嗎？",
+      "很多人說，買小一點沒關係，站遠一點就照得到。",
+      "先想一件事，看到自己的腳，是腳的光碰到鏡子，彈進眼睛。",
+      "所以要知道的是，光會在鏡子的哪裡彈回來。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "svg",
+       "src": "<line x1='40.0' y1='330.0' x2='420.0' y2='330.0' stroke='#9aa3ad' stroke-width='4'/><circle cx='180.0' cy='91.9' r='17.9' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='180.0' y1='109.8' x2='180.0' y2='222.5' stroke='#5b6b80' stroke-width='23.0'/><line x1='180.0' y1='222.5' x2='157.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='180.0' y1='222.5' x2='203.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='400.0' y1='40.0' x2='400.0' y2='330.0' stroke='#cfd6de' stroke-width='10'/>",
+       "cap": "身高 160 公分，要多高的鏡子？"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "彈回來的角度",
+     "core": [
+      "光碰到鏡子，先畫一條垂直鏡面的線，叫法線。",
+      "射進來跟法線夾四十五度，彈出去也是四十五度，永遠一樣大。",
+      "這就是反射定律，就像撞球碰到檯邊。",
+      "注意角度是跟法線量的，不是跟鏡面量。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "a": [
+         -4,
+         0
+        ],
+        "b": [
+         4,
+         0
+        ],
+        "M": [
+         0,
+         0
+        ],
+        "N": [
+         0,
+         3.6
+        ],
+        "I": [
+         -3,
+         3
+        ],
+        "R": [
+         3,
+         3
+        ]
+       },
+       "labels": {
+        "a": "",
+        "b": "",
+        "M": "",
+        "N": "法線",
+        "I": "",
+        "R": ""
+       },
+       "segs": [
+        {
+         "from": "a",
+         "to": "b",
+         "color": "藍",
+         "label": "鏡面"
+        },
+        {
+         "from": "M",
+         "to": "N",
+         "color": "灰",
+         "label": "",
+         "dash": true
+        },
+        {
+         "from": "I",
+         "to": "M",
+         "color": "橘",
+         "label": "射進來",
+         "arrow": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "g": {
+        "+segs": [
+         {
+          "from": "M",
+          "to": "R",
+          "color": "紅",
+          "label": "彈出去",
+          "arrow": true
+         }
+        ],
+        "angles": [
+         {
+          "at": "M",
+          "from": "N",
+          "to": "I",
+          "label": "45°"
+         },
+         {
+          "at": "M",
+          "from": "R",
+          "to": "N",
+          "label": "45°"
+         }
+        ]
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "腳的光打在哪",
+     "core": [
+      "腳在地上零公分，眼睛在一百五十，光要從腳彈到眼睛。",
+      "兩邊角度一樣，彈的地方就在正中間，七十五公分高。",
+      "頭頂一百六，跟眼睛的中間，是一百五十五。",
+      "一百五十五減七十五，只要八十公分，剛好身高的一半。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "svg",
+       "src": "<line x1='40.0' y1='330.0' x2='420.0' y2='330.0' stroke='#9aa3ad' stroke-width='4'/><circle cx='180.0' cy='91.9' r='17.9' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='180.0' y1='109.8' x2='180.0' y2='222.5' stroke='#5b6b80' stroke-width='23.0'/><line x1='180.0' y1='222.5' x2='157.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='180.0' y1='222.5' x2='203.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='400.0' y1='40.0' x2='400.0' y2='330.0' stroke='#cfd6de' stroke-width='10'/><circle cx='188.0' cy='90.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/>",
+       "cap": "紅點是眼睛，離地 150 公分"
+      }
+     },
+     "move": [
+      null,
+      {
+       "m": {
+        "kind": "svg",
+        "src": "<line x1='40.0' y1='330.0' x2='420.0' y2='330.0' stroke='#9aa3ad' stroke-width='4'/><circle cx='180.0' cy='91.9' r='17.9' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='180.0' y1='109.8' x2='180.0' y2='222.5' stroke='#5b6b80' stroke-width='23.0'/><line x1='180.0' y1='222.5' x2='157.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='180.0' y1='222.5' x2='203.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='400.0' y1='40.0' x2='400.0' y2='330.0' stroke='#cfd6de' stroke-width='10'/><line x1='184.0' y1='330.0' x2='400.0' y2='210.0' stroke='#d9822b' stroke-width='4'/><line x1='400.0' y1='210.0' x2='198.9' y2='94.0' stroke='#d9822b' stroke-width='4'/><path d='M192.0,90.0 L199.3,100.7 L205.0,91.0 Z' fill='#d9822b' stroke='none'/><circle cx='188.0' cy='90.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='450' y='216.0' font-size='22' text-anchor='middle' fill='#333' stroke='none'>75</text>",
+        "cap": "腳的光"
+       }
+      },
+      {
+       "m": {
+        "kind": "svg",
+        "src": "<line x1='40.0' y1='330.0' x2='420.0' y2='330.0' stroke='#9aa3ad' stroke-width='4'/><circle cx='180.0' cy='91.9' r='17.9' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='180.0' y1='109.8' x2='180.0' y2='222.5' stroke='#5b6b80' stroke-width='23.0'/><line x1='180.0' y1='222.5' x2='157.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='180.0' y1='222.5' x2='203.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='400.0' y1='40.0' x2='400.0' y2='330.0' stroke='#cfd6de' stroke-width='10'/><line x1='400.0' y1='210.0' x2='400.0' y2='82.0' stroke='#2f6fd6' stroke-width='12'/><line x1='184.0' y1='330.0' x2='400.0' y2='210.0' stroke='#d9822b' stroke-width='4'/><line x1='400.0' y1='210.0' x2='198.9' y2='94.0' stroke='#d9822b' stroke-width='4'/><path d='M192.0,90.0 L199.3,100.7 L205.0,91.0 Z' fill='#d9822b' stroke='none'/><line x1='184.0' y1='74.0' x2='400.0' y2='82.0' stroke='#2e9e5b' stroke-width='3'/><line x1='400.0' y1='82.0' x2='192.0' y2='90.0' stroke='#2e9e5b' stroke-width='3'/><circle cx='188.0' cy='90.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='450' y='216.0' font-size='22' text-anchor='middle' fill='#333' stroke='none'>75</text><text x='455' y='88.0' font-size='22' text-anchor='middle' fill='#333' stroke='none'>155</text>",
+        "cap": "只需要藍色這一段"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "(0+150)/2",
+       "75"
+      ],
+      [
+       "(160+150)/2",
+       "155"
+      ],
+      [
+       "155-75",
+       "80"
+      ],
+      [
+       "160/2",
+       "80"
+      ]
+     ]
+    },
+    {
+     "goal": "站遠一點有用嗎",
+     "core": [
+      "那站遠一點呢？腳的光還是打在正中間，一樣七十五公分。",
+      "所以鏡子太短，站再遠也沒用，還是看不到腳。",
+      "眼睛順著光往回看，會覺得有一個人站在鏡子後面，一樣遠。",
+      "你往前走一公尺，像也往前一公尺，兩個人就近了兩公尺。"
+     ],
+     "fig": {
+      "m": {
+       "kind": "svg",
+       "src": "<line x1='40.0' y1='330.0' x2='420.0' y2='330.0' stroke='#9aa3ad' stroke-width='4'/><circle cx='90.0' cy='91.9' r='17.9' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='90.0' y1='109.8' x2='90.0' y2='222.5' stroke='#5b6b80' stroke-width='23.0'/><line x1='90.0' y1='222.5' x2='67.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='90.0' y1='222.5' x2='113.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='400.0' y1='40.0' x2='400.0' y2='330.0' stroke='#cfd6de' stroke-width='10'/><line x1='400.0' y1='210.0' x2='400.0' y2='82.0' stroke='#2f6fd6' stroke-width='12'/><line x1='94.0' y1='330.0' x2='400.0' y2='210.0' stroke='#d9822b' stroke-width='4'/><line x1='400.0' y1='210.0' x2='109.4' y2='93.0' stroke='#d9822b' stroke-width='4'/><path d='M102.0,90.0 L110.7,99.6 L115.0,89.1 Z' fill='#d9822b' stroke='none'/><circle cx='98.0' cy='90.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='450' y='216.0' font-size='22' text-anchor='middle' fill='#333' stroke='none'>75</text>",
+       "cap": "站遠了，還是打在 75"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "m": {
+        "kind": "svg",
+        "src": "<line x1='40.0' y1='330.0' x2='640.0' y2='330.0' stroke='#9aa3ad' stroke-width='4'/><circle cx='90.0' cy='91.9' r='17.9' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='90.0' y1='109.8' x2='90.0' y2='222.5' stroke='#5b6b80' stroke-width='23.0'/><line x1='90.0' y1='222.5' x2='67.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='90.0' y1='222.5' x2='113.0' y2='330.0' stroke='#5b6b80' stroke-width='12.8'/><line x1='400.0' y1='40.0' x2='400.0' y2='330.0' stroke='#cfd6de' stroke-width='10'/><line x1='400.0' y1='210.0' x2='400.0' y2='82.0' stroke='#2f6fd6' stroke-width='12'/><circle cx='710.0' cy='91.9' r='17.9' fill='#b9c4d3' stroke='none' stroke-width='2'/><line x1='710.0' y1='109.8' x2='710.0' y2='222.5' stroke='#b9c4d3' stroke-width='23.0'/><line x1='710.0' y1='222.5' x2='687.0' y2='330.0' stroke='#b9c4d3' stroke-width='12.8'/><line x1='710.0' y1='222.5' x2='733.0' y2='330.0' stroke='#b9c4d3' stroke-width='12.8'/><line x1='94.0' y1='330.0' x2='400.0' y2='210.0' stroke='#d9822b' stroke-width='4'/><line x1='400.0' y1='210.0' x2='109.4' y2='93.0' stroke='#d9822b' stroke-width='4'/><path d='M102.0,90.0 L110.7,99.6 L115.0,89.1 Z' fill='#d9822b' stroke='none'/><line x1='400.0' y1='210.0' x2='706.0' y2='330.0' stroke='#9aa3ad' stroke-width='2' stroke-dasharray='8 6'/><circle cx='98.0' cy='90.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/>",
+        "cap": "鏡子後面其實沒有光，叫虛像"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "1+1",
+       "2"
+      ]
+     ]
+    },
+    {
+     "goal": "牆壁為什麼照不出人",
+     "core": [
+      "牆壁也會反光，不然晚上開燈就看不到它，為什麼照不出人？",
+      "放大看，牆面高高低低，每一小塊朝的方向都不同。",
+      "每一小塊還是照反射定律彈，合起來就往四面八方散開。",
+      "所以下雨天路面積水變平，對面車燈就整片彈過來，特別刺眼。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "svg",
+       "src": "<line x1='40.0' y1='220.0' x2='300.0' y2='220.0' stroke='#2f6fd6' stroke-width='5'/><line x1='60.0' y1='80.0' x2='116.8' y2='207.7' stroke='#d9822b' stroke-width='3'/><path d='M120.0,215.0 L120.4,202.0 L110.1,206.6 Z' fill='#d9822b' stroke='none'/><line x1='120.0' y1='215.0' x2='176.8' y2='87.3' stroke='#c0392b' stroke-width='3'/><path d='M180.0,80.0 L170.1,88.4 L180.4,93.0 Z' fill='#c0392b' stroke='none'/><line x1='105.0' y1='80.0' x2='161.8' y2='207.7' stroke='#d9822b' stroke-width='3'/><path d='M165.0,215.0 L165.4,202.0 L155.1,206.6 Z' fill='#d9822b' stroke='none'/><line x1='165.0' y1='215.0' x2='221.8' y2='87.3' stroke='#c0392b' stroke-width='3'/><path d='M225.0,80.0 L215.1,88.4 L225.4,93.0 Z' fill='#c0392b' stroke='none'/><line x1='150.0' y1='80.0' x2='206.8' y2='207.7' stroke='#d9822b' stroke-width='3'/><path d='M210.0,215.0 L210.4,202.0 L200.1,206.6 Z' fill='#d9822b' stroke='none'/><line x1='210.0' y1='215.0' x2='266.8' y2='87.3' stroke='#c0392b' stroke-width='3'/><path d='M270.0,80.0 L260.1,88.4 L270.4,93.0 Z' fill='#c0392b' stroke='none'/><text x='170' y='260' font-size='20' text-anchor='middle' fill='#333' stroke='none'>平的，往同一邊彈</text><path d='M380,220 l30,-14 l25,18 l35,-22 l30,20 l35,-16 l30,14 l35,-10' fill='none' stroke='#6b7683' stroke-width='5'/><line x1='385.0' y1='70.0' x2='408.5' y2='196.1' stroke='#d9822b' stroke-width='3'/><path d='M410.0,204.0 L413.4,191.5 L402.3,193.5 Z' fill='#d9822b' stroke='none'/><line x1='410.0' y1='204.0' x2='363.2' y2='97.3' stroke='#c0392b' stroke-width='3'/><path d='M360.0,90.0 L359.5,103.0 L369.9,98.4 Z' fill='#c0392b' stroke='none'/><line x1='445.0' y1='70.0' x2='468.5' y2='192.1' stroke='#d9822b' stroke-width='3'/><path d='M470.0,200.0 L473.3,187.4 L462.2,189.6 Z' fill='#d9822b' stroke='none'/><line x1='470.0' y1='200.0' x2='554.3' y2='115.7' stroke='#c0392b' stroke-width='3'/><path d='M560.0,110.0 L547.7,114.3 L555.7,122.3 Z' fill='#c0392b' stroke='none'/><line x1='510.0' y1='70.0' x2='533.5' y2='194.1' stroke='#d9822b' stroke-width='3'/><path d='M535.0,202.0 L538.4,189.4 L527.3,191.6 Z' fill='#d9822b' stroke='none'/><line x1='535.0' y1='202.0' x2='483.7' y2='102.1' stroke='#c0392b' stroke-width='3'/><path d='M480.0,95.0 L480.3,108.0 L490.4,102.8 Z' fill='#c0392b' stroke='none'/><text x='490' y='260' font-size='20' text-anchor='middle' fill='#333' stroke='none'>粗的，往各個方向彈</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ask": "一個人身高 180 公分，眼睛離地 170 公分。要在牆上的鏡子看到全身，鏡子最少多高？下緣要離地多少？",
+     "qt": "do",
+     "pt": "光打在眼睛和那一點的正中間",
+     "key": [
+      "最少 90 公分",
+      "下緣離地 85 公分"
+     ],
+     "trap": "把鏡子從地板開始放；下緣要在腳和眼睛的中間，貼地的部分用不到。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "光射到鏡子上，跟鏡面夾 {a} 度。反射角是幾度？射進來和彈出去的兩條光夾幾度？",
+   "qt": "val",
+   "pt": "角度要從法線量",
+   "key": [
+    "反射角 {r} 度",
+    "兩條光夾 {t} 度"
+   ],
+   "trap": "把 {a} 度當成入射角；那是跟鏡面夾的，跟法線夾的是 90 − {a}。",
+   "miss": "角度跟鏡面量",
+   "var": {
+    "a": [
+     20,
+     25,
+     30,
+     40,
+     50,
+     60
+    ]
+   },
+   "let": {
+    "r": "90-a",
+    "t": "2*r"
+   }
+  },
+  {
+   "ask": "一種透明材料的折射率是 {n}。真空光速是每秒 30 萬公里，光在這種材料裡每秒走幾萬公里？",
+   "qt": "val",
+   "pt": "真空光速除以折射率",
+   "key": [
+    "{v} 萬公里"
+   ],
+   "trap": "用 30 乘 {n}；折射率比 1 大，光是變慢，不是變快。",
+   "miss": "折射率上下顛倒",
+   "var": {
+    "n": [
+     1.2,
+     1.25,
+     1.5,
+     1.6,
+     2,
+     2.4
+    ]
+   },
+   "let": {
+    "v": "30/n"
+   }
+  },
+  {
+   "ask": "用魚叉抓水裡的魚，要瞄準看到的魚，還是牠的上面或下面？為什麼？",
+   "qt": "do",
+   "pt": "光出水面會彎，魚看起來比較淺",
+   "key": [
+    "瞄看到的位置再下面一點",
+    "魚的光出水面時遠離法線，眼睛往回延長，像就偏高"
+   ],
+   "trap": "瞄看到的位置；光轉過彎，真的魚在比較深的地方。",
+   "miss": "忘了看到的位置偏高"
+  },
+  {
+   "ask": "有人說，光從空氣射向水面，只要夠斜，就會全反射、完全進不去水裡。哪裡錯了？",
+   "qt": "spot",
+   "pt": "全反射要從慢的往快的走",
+   "key": [
+    "空氣進水是變慢，會靠近法線，一定有一部分進得去",
+    "從水裡往空氣才可能全反射"
+   ],
+   "trap": "只記得角度要大；還要看從哪邊往哪邊。",
+   "miss": "全反射方向弄反"
+  },
+  {
+   "ask": "一面白牆不像鏡子能照出人。有人說，因為牆壁不遵守反射定律。對嗎？",
+   "qt": "if",
+   "pt": "每一小塊都照規則彈，只是朝的方向不同",
+   "key": [
+    "不對，每一小塊都遵守",
+    "表面粗糙，光往各方向散開，所以照不出像"
+   ],
+   "trap": "以為散開就是不守規則；是表面高低不平，每一處的法線方向不同。",
+   "miss": "以為漫反射不守定律"
+  },
+  {
+   "ask": "你站在平面鏡前 {d} 公尺，用每秒 {v} 公尺往鏡子走。你和鏡子裡的像，一開始相距多遠？每秒靠近多少？",
+   "qt": "val",
+   "pt": "像和鏡子一樣遠，也會往鏡子靠近",
+   "key": [
+    "相距 {s} 公尺",
+    "每秒靠近 {w} 公尺"
+   ],
+   "trap": "只算自己到鏡子的 {d} 公尺；像在鏡子後面，還有一樣長的一段。",
+   "miss": "忘了像也在動",
+   "var": {
+    "d": [
+     2,
+     3,
+     4
+    ],
+    "v": [
+     1,
+     2
+    ]
+   },
+   "let": {
+    "s": "2*d",
+    "w": "2*v"
+   }
+  },
+  {
+   "ask": "光從空氣垂直射進水裡，會不會變慢？會不會轉彎？",
+   "qt": "why",
+   "pt": "兩邊同時進水",
+   "key": [
+    "會變慢",
+    "不會轉彎，因為沒有哪一邊先慢下來"
+   ],
+   "trap": "以為進水一定會彎；斜著進去才會彎。",
+   "miss": "以為一定會轉彎"
+  },
+  {
+   "ask": "一道光由甲材料斜射進乙材料，離法線變遠了。光在哪一個材料裡比較快？哪個折射率大？",
+   "qt": "if",
+   "pt": "變快就遠離法線",
+   "key": [
+    "在乙比較快",
+    "甲的折射率大"
+   ],
+   "trap": "以為離法線遠是被擋住、變慢；變慢是靠近法線。",
+   "miss": "往哪邊彎記反"
+  }
+ ]
+}
