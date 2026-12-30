@@ -814,7 +814,18 @@
      "move": [
       null,
       null,
-      null
+      {
+       "e": {
+        "kind": "derive",
+        "steps": [
+         {
+          "l": "\\sum\\frac{2n^2+1}{n^3+5}",
+          "r": "\\ ?",
+          "note": "n 從 1 開始加"
+         }
+        ]
+       }
+      }
      ],
      "calc": [
       [
