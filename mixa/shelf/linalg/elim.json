@@ -1589,7 +1589,7 @@
          "color": "綠",
          "size": 25,
          "anchor": "middle",
-         "op": "T*min(1,max(0,1-abs(m-1)*20))"
+         "op": "T*min(1,max(0,1-abs(m-1)*20))*(F<0.01)"
         },
         {
          "at": [

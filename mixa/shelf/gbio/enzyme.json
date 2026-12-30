@@ -73,27 +73,219 @@
       "幾乎不冒泡，所以生馬鈴薯裡，有個東西被煮壞了。"
      ],
      "fig": {
-      "b": {
-       "kind": "svg",
-       "src": "<path d='M100,110 L100,300 L240,300 L240,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='103' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='170' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>沒有加</text><path d='M300,110 L300,300 L440,300 L440,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='303' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='340' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><text x='370' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>生的馬鈴薯</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           100,
+           60
+          ],
+          [
+           320,
+           60
+          ],
+          [
+           320,
+           270
+          ],
+          [
+           100,
+           270
+          ]
+         ],
+         "color": "藍"
+        },
+        {
+         "pts": [
+          [
+           480,
+           60
+          ],
+          [
+           700,
+           60
+          ],
+          [
+           700,
+           270
+          ],
+          [
+           480,
+           270
+          ]
+         ],
+         "color": "藍",
+         "op": "c*3-2"
+        }
+       ],
+       "curves": [
+        {
+         "x": "210+110*max(-1,min(1,(t-1.5)*2))",
+         "y": "60+270*max(0,1-t)+270*max(0,t-2)",
+         "t": [
+          0,
+          3
+         ],
+         "color": "灰",
+         "w": 6
+        },
+        {
+         "x": "210+85*sin(floor(t)*2.4)+0/((t-floor(t)<.5)*(floor(t)<36*b))",
+         "y": "85+215*(floor(t)*.618+m*(1+.3*sin(floor(t)*3))-floor(floor(t)*.618+m*(1+.3*sin(floor(t)*3))))",
+         "t": [
+          0,
+          40
+         ],
+         "color": "#7fb3ee",
+         "w": 15
+        },
+        {
+         "x": "590+110*max(-1,min(1,(t-1.5)*2))",
+         "y": "60+270*max(0,1-t)+270*max(0,t-2)",
+         "t": [
+          0,
+          3
+         ],
+         "color": "灰",
+         "w": 6,
+         "op": "c*3-2"
+        },
+        {
+         "x": "590+85*sin(floor(t)*2.4)+0/((t-floor(t)<.5)*(floor(t)<2.5*k))",
+         "y": "85+215*(floor(t)*.618+m*(1+.3*sin(floor(t)*3))-floor(floor(t)*.618+m*(1+.3*sin(floor(t)*3))))",
+         "t": [
+          0,
+          40
+         ],
+         "color": "#7fb3ee",
+         "w": 15,
+         "op": "k*9"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          210,
+          "400-305*p"
+         ],
+         "name": "馬鈴薯",
+         "size": 100,
+         "op": "p*9"
+        },
+        {
+         "at": [
+          590,
+          "400-305*k"
+         ],
+         "name": "馬鈴薯",
+         "size": 100,
+         "op": "k*9"
+        },
+        {
+         "at": [
+          590,
+          370
+         ],
+         "name": "鍋子",
+         "size": 84,
+         "op": "min(c*3-2,1-k*3)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          210,
+          22
+         ],
+         "t": "生的",
+         "size": 25,
+         "op": "p*3-2"
+        },
+        {
+         "at": [
+          590,
+          22
+         ],
+         "t": "煮熟的",
+         "size": 25,
+         "op": "c*3-2"
+        },
+        {
+         "at": [
+          210,
+          345
+         ],
+         "t": "泡泡是氧氣",
+         "color": "藍",
+         "size": 23,
+         "op": "b*3-2"
+        }
+       ],
+       "v": {
+        "p": 1,
+        "b": 0,
+        "m": 0,
+        "c": 0,
+        "k": 0
+       },
+       "sec": 4,
+       "start": {
+        "p": 0,
+        "b": 0,
+        "m": 0,
+        "c": 0,
+        "k": 0
+       }
       }
      },
      "move": [
       null,
       {
-       "b": {
-        "kind": "svg",
-        "src": "<path d='M100,110 L100,300 L240,300 L240,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='103' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='170' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>沒有加</text><path d='M300,110 L300,300 L440,300 L440,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='303' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='340' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><circle cx='318.0' cy='120.0' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='396.5' cy='196.9' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='371.0' cy='138.8' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='345.5' cy='215.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='320.0' cy='157.7' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='398.5' cy='234.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='373.1' cy='176.5' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='347.6' cy='253.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='322.1' cy='195.4' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='400.6' cy='137.3' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='375.1' cy='214.2' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='349.6' cy='156.2' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='324.1' cy='233.1' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='402.6' cy='175.0' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='377.1' cy='251.9' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='351.6' cy='193.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='326.2' cy='135.8' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='404.7' cy='212.7' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='379.2' cy='154.6' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='353.7' cy='231.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='328.2' cy='173.5' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='406.7' cy='250.4' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><text x='370' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>生的馬鈴薯</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "p": 1,
+         "b": 1,
+         "m": 3,
+         "c": 0,
+         "k": 0
+        },
+        "sec": 4
        }
       },
-      null,
       {
-       "b": {
-        "kind": "svg",
-        "src": "<path d='M100,110 L100,300 L240,300 L240,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='103' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='170' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>沒有加</text><path d='M300,110 L300,300 L440,300 L440,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='303' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='340' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><circle cx='318.0' cy='120.0' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='396.5' cy='196.9' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='371.0' cy='138.8' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='345.5' cy='215.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='320.0' cy='157.7' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='398.5' cy='234.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='373.1' cy='176.5' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='347.6' cy='253.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='322.1' cy='195.4' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='400.6' cy='137.3' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='375.1' cy='214.2' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='349.6' cy='156.2' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='324.1' cy='233.1' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='402.6' cy='175.0' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='377.1' cy='251.9' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='351.6' cy='193.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='326.2' cy='135.8' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='404.7' cy='212.7' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='379.2' cy='154.6' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='353.7' cy='231.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='328.2' cy='173.5' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='406.7' cy='250.4' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><text x='370' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>生的馬鈴薯</text><path d='M500,110 L500,300 L640,300 L640,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='503' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='540' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><text x='570' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>煮熟的馬鈴薯</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "p": 1,
+         "b": 1,
+         "m": 6,
+         "c": 1,
+         "k": 0
+        },
+        "sec": 3.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "p": 1,
+         "b": 1,
+         "m": 10,
+         "c": 1,
+         "k": 1
+        },
+        "sec": 4
        }
       }
      ]
@@ -107,29 +299,152 @@
       "所以它自己沒有少，一直重複用，這種東西叫酵素。"
      ],
      "fig": {
-      "k": {
-       "kind": "svg",
-       "src": "<path d='M170,130 L250,130 L250,170 L290,205 L330,170 L330,130 L410,130 Q430,300 290,310 Q150,300 170,130 Z' fill='#9fc5a5' stroke='#2e9e5b' stroke-width='4'/><text x='290' y='265' font-size='26' text-anchor='middle' fill='#333' stroke='none'>酵素</text><path d='M250,20 L290,20 L290,130 L250,95 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><path d='M290,20 L330,20 L330,95 L290,130 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='420' y='70' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>雙氧水</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
+        {
+         "x": "400+(110-68.2*exp(-((t-1.57)*3)^2))*cos(t)",
+         "y": "150+(110-68.2*exp(-((t-1.57)*3)^2))*sin(t)",
+         "t": [
+          -1.6,
+          4.69
+         ],
+         "color": "橘",
+         "w": 13
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          "384-420*max(0,(c-floor(c))-.55)",
+          "(212+190*(1-min(1,(c-floor(c))*2.4))+330*max(0,(c-floor(c))-.55))"
+         ],
+         "to": [
+          "384-420*max(0,(c-floor(c))-.55)",
+          "(212+190*(1-min(1,(c-floor(c))*2.4))+330*max(0,(c-floor(c))-.55))"
+         ],
+         "color": "藍",
+         "w": 42,
+         "op": "min((c-floor(c))*9,(1-(c-floor(c)))*9)"
+        },
+        {
+         "from": [
+          "416+420*max(0,(c-floor(c))-.55)",
+          "(212+190*(1-min(1,(c-floor(c))*2.4))+330*max(0,(c-floor(c))-.55))"
+         ],
+         "to": [
+          "416+420*max(0,(c-floor(c))-.55)",
+          "(212+190*(1-min(1,(c-floor(c))*2.4))+330*max(0,(c-floor(c))-.55))"
+         ],
+         "color": "紅",
+         "w": 42,
+         "op": "min((c-floor(c))*9,(1-(c-floor(c)))*9)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          128
+         ],
+         "t": "酵素",
+         "color": "橘",
+         "size": 26
+        },
+        {
+         "at": [
+          200,
+          262
+         ],
+         "t": "雙氧水",
+         "size": 24,
+         "op": "9-c*16"
+        },
+        {
+         "at": [
+          140,
+          385
+         ],
+         "t": "拆了 {floor(c+.2)} 個",
+         "size": 26,
+         "op": "c-2.5"
+        },
+        {
+         "at": [
+          640,
+          385
+         ],
+         "t": "酵素還是 1 個",
+         "color": "橘",
+         "size": 26,
+         "op": "c-2.5"
+        },
+        {
+         "at": [
+          205,
+          250
+         ],
+         "t": "水",
+         "color": "藍",
+         "size": 26,
+         "op": "1-9*abs(c-.88)"
+        },
+        {
+         "at": [
+          595,
+          250
+         ],
+         "t": "氧氣",
+         "color": "紅",
+         "size": 26,
+         "op": "1-9*abs(c-.88)"
+        }
+       ],
+       "v": {
+        "c": 0.48
+       },
+       "sec": 4,
+       "start": {
+        "c": 0.05
+       }
       }
      },
      "move": [
       null,
       {
-       "k": {
-        "kind": "svg",
-        "src": "<path d='M170,130 L250,130 L250,170 L290,205 L330,170 L330,130 L410,130 Q430,300 290,310 Q150,300 170,130 Z' fill='#9fc5a5' stroke='#2e9e5b' stroke-width='4'/><text x='290' y='265' font-size='26' text-anchor='middle' fill='#333' stroke='none'>酵素</text><path d='M250,95 L290,95 L290,205 L250,170 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><path d='M290,95 L330,95 L330,170 L290,205 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='430' y='110' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>剛好卡住</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "c": 0.86
+        },
+        "sec": 3
        }
       },
       {
-       "k": {
-        "kind": "svg",
-        "src": "<path d='M170,130 L250,130 L250,170 L290,205 L330,170 L330,130 L410,130 Q430,300 290,310 Q150,300 170,130 Z' fill='#9fc5a5' stroke='#2e9e5b' stroke-width='4'/><text x='290' y='265' font-size='26' text-anchor='middle' fill='#333' stroke='none'>酵素</text><path d='M180,20 L220,20 L220,130 L180,95 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><path d='M360,20 L400,20 L400,95 L360,130 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='160' y='70' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>水</text><text x='440' y='70' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>氧氣</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "c": 1.48
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "c": 6.86
+        },
+        "sec": 5
+       }
+      }
      ]
     },
     {
@@ -141,28 +456,174 @@
       "可是起點和終點都沒變，所以產物不會變多，只是比較快。"
      ],
      "fig": {
-      "p": {
-       "kind": "profile",
-       "reactants": {
-        "label": "雙氧水",
-        "E": 50
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "curves": [
+        {
+         "f": "(150-85/(1+exp((400-x)/35))+h*exp(-((x-400)/80)^2))",
+         "from": 30,
+         "to": 770,
+         "color": "#8a6a4a",
+         "w": 9
+        },
+        {
+         "x": "(90+22*floor(t)+(floor(t)<k)*max(0,min(1,m-floor(t)*.1-floor(m/2)*2))*(530-4*floor(t))+(floor(t)>=k)*(215-22*floor(t))*sin(3.14159*max(0,min(1,m-floor(t)*.1-floor(m/2)*2))))+.01*(t-floor(t))+0/(t-floor(t)<.5)",
+         "y": "(150-85/(1+exp((400-(90+22*floor(t)+(floor(t)<k)*max(0,min(1,m-floor(t)*.1-floor(m/2)*2))*(530-4*floor(t))+(floor(t)>=k)*(215-22*floor(t))*sin(3.14159*max(0,min(1,m-floor(t)*.1-floor(m/2)*2)))))/35))+h*exp(-(((90+22*floor(t)+(floor(t)<k)*max(0,min(1,m-floor(t)*.1-floor(m/2)*2))*(530-4*floor(t))+(floor(t)>=k)*(215-22*floor(t))*sin(3.14159*max(0,min(1,m-floor(t)*.1-floor(m/2)*2))))-400)/80)^2))+17",
+         "t": [
+          0,
+          8
+         ],
+         "color": "藍",
+         "w": 25
+        },
+        {
+         "f": "(150-85/(1+exp((400-x)/35))+190*exp(-((x-400)/80)^2))",
+         "from": 30,
+         "to": "30+740*j",
+         "color": "灰",
+         "w": 3,
+         "dash": true,
+         "op": "j*9"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          30,
+          163
+         ],
+         "to": [
+          330,
+          163
+         ],
+         "color": "灰",
+         "w": 3,
+         "dash": true,
+         "op": "j"
+        },
+        {
+         "from": [
+          470,
+          78
+         ],
+         "to": [
+          770,
+          78
+         ],
+         "color": "灰",
+         "w": 3,
+         "dash": true,
+         "op": "j"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          150,
+          95
+         ],
+         "t": "雙氧水",
+         "color": "藍",
+         "size": 24
+        },
+        {
+         "at": [
+          650,
+          20
+         ],
+         "t": "水和氧氣",
+         "size": 24
+        },
+        {
+         "at": [
+          400,
+          "h*.92+142"
+         ],
+         "t": "要爬的坡",
+         "color": "紅",
+         "size": 24,
+         "op": "(h>100)*2-1+0*m"
+        },
+        {
+         "at": [
+          400,
+          215
+         ],
+         "t": "有酵素，坡變矮",
+         "color": "橘",
+         "size": 25,
+         "op": "(1-(h-60)/30)*(1-j*3)"
+        },
+        {
+         "at": [
+          400,
+          370
+         ],
+         "t": "起點、終點都一樣高",
+         "size": 25,
+         "op": "j"
+        }
+       ],
+       "v": {
+        "h": 190,
+        "m": 1.0,
+        "k": 0,
+        "j": 0
        },
-       "products": {
-        "label": "水和氧氣",
-        "E": 15
-       },
-       "Ea": 60
+       "sec": 4,
+       "start": {
+        "h": 190,
+        "m": 0,
+        "k": 0,
+        "j": 0
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "p": {
-        "catalyst": true
+       "g": {
+        "v": {
+         "h": 190,
+         "m": 1.95,
+         "k": 1,
+         "j": 0
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "h": 50,
+         "m": 3.9,
+         "k": 8,
+         "j": 0
+        },
+        "sec": 4.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "h": 50,
+         "m": 3.9,
+         "k": 8,
+         "j": 1
+        },
+        "sec": 3.6
+       }
+      }
      ]
     },
     {
@@ -170,83 +631,526 @@
      "core": [
       "分子熱一點會動得更快，那酵素是不是越熱越好？",
       "一開始是，到大約三十幾度最快，再熱就突然掉下去。",
-      "因為太熱，蛋白質的形狀散掉，凹洞不見了，這叫變性，冷了也回不來。",
+      "太熱的時候蛋白質形狀散掉，凹洞不見了，這叫變性，冷了也回不來。",
       "太冷不一樣，只是動得慢，形狀還在，拿出來回溫又能用。"
      ],
      "fig": {
-      "t": {
-       "kind": "plot",
+      "g": {
+       "kind": "live",
        "x": [
         0,
-        80
+        800
        ],
        "y": [
         0,
-        110
+        420
        ],
-       "xlabel": "溫度",
-       "ylabel": "反應多快",
-       "curves": [],
-       "points": []
+       "eq": true,
+       "axes": false,
+       "segs": [
+        {
+         "from": [
+          50,
+          60
+         ],
+         "to": [
+          440,
+          60
+         ],
+         "color": "黑",
+         "w": 3,
+         "arrow": true
+        },
+        {
+         "from": [
+          50,
+          60
+         ],
+         "to": [
+          50,
+          370
+         ],
+         "color": "黑",
+         "w": 3,
+         "arrow": true
+        },
+        {
+         "from": [
+          "50+6*u",
+          "60+(230*exp(-((u-37)/19)^2)*(u<37)+230*exp(-((u-37)/7)^2)*(u>=37))*(1-z)"
+         ],
+         "to": [
+          "50+6*u",
+          "60+(230*exp(-((u-37)/19)^2)*(u<37)+230*exp(-((u-37)/7)^2)*(u>=37))*(1-z)"
+         ],
+         "color": "紅",
+         "w": 26
+        },
+        {
+         "from": [
+          "50+6*u",
+          60
+         ],
+         "to": [
+          "50+6*u",
+          "60+(230*exp(-((u-37)/19)^2)*(u<37)+230*exp(-((u-37)/7)^2)*(u>=37))*(1-z)"
+         ],
+         "color": "紅",
+         "w": 2.5,
+         "dash": true
+        },
+        {
+         "from": [
+          610,
+          "243+20*sin(b)"
+         ],
+         "to": [
+          610,
+          "243+20*sin(b)"
+         ],
+         "color": "藍",
+         "w": 36,
+         "op": "1-d*3"
+        }
+       ],
+       "curves": [
+        {
+         "x": "50+6*(r*t)",
+         "y": "60+(230*exp(-(((r*t)-37)/19)^2)*((r*t)<37)+230*exp(-(((r*t)-37)/7)^2)*((r*t)>=37))",
+         "t": [
+          0,
+          1
+         ],
+         "color": "藍",
+         "w": 6,
+         "op": "r"
+        },
+        {
+         "x": "610+(110-68.2*(1-d)*exp(-((t-1.57)*3)^2)+22*d*sin(5*t+1))*cos(t)",
+         "y": "175+(110-68.2*(1-d)*exp(-((t-1.57)*3)^2)+22*d*sin(5*t+1))*sin(t)",
+         "t": [
+          -1.6,
+          4.69
+         ],
+         "color": "橘",
+         "w": 13
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          745,
+          330
+         ],
+         "name": "溫度計",
+         "size": 90
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          "min(400,50+6*u)",
+          28
+         ],
+         "t": "{u|0}°C",
+         "color": "紅",
+         "size": 25
+        },
+        {
+         "at": [
+          110,
+          378
+         ],
+         "t": "反應快慢",
+         "size": 22
+        },
+        {
+         "at": [
+          610,
+          380
+         ],
+         "t": "酵素的形狀",
+         "color": "橘",
+         "size": 23
+        },
+        {
+         "at": [
+          610,
+          6
+         ],
+         "t": "變性",
+         "color": "紅",
+         "size": 28,
+         "op": "d*3-2"
+        }
+       ],
+       "v": {
+        "u": 25,
+        "d": 0,
+        "r": 25,
+        "z": 0,
+        "b": 6
+       },
+       "sec": 3.4,
+       "start": {
+        "u": 10,
+        "d": 0,
+        "r": 0,
+        "z": 0,
+        "b": 0
+       }
       }
      },
      "move": [
       null,
       {
-       "t": {
-        "kind": "plot",
-        "x": [
-         0,
-         80
-        ],
-        "y": [
-         0,
-         110
-        ],
-        "xlabel": "溫度",
-        "ylabel": "反應多快",
-        "curves": [
-         {
-          "id": "t",
-          "f": "100*exp(-((x-37)^2)/(2*(8.5+8.5*(37-x)/(abs(37-x)+0.001))^2+18))",
-          "label": "",
-          "color": "紅"
-         }
-        ],
-        "points": [],
-        "cap": "人體裡很多酵素大概長這樣，曲線是示意"
+       "g": {
+        "v": {
+         "u": 50,
+         "d": 0,
+         "r": 50,
+         "z": 0,
+         "b": 14
+        },
+        "sec": 4.4
        }
       },
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "u": 37,
+         "d": 1,
+         "r": 50,
+         "z": 1,
+         "b": 14
+        },
+        "sec": 4.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "u": 5,
+         "d": 0,
+         "r": 50,
+         "z": 0,
+         "b": 15
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
      "goal": "鳳梨果凍做不成",
      "core": [
       "用吉利丁做果凍，放生鳳梨，冰一整晚還是水水的。",
-      "因為鳳梨裡的酵素會拆蛋白質，吉利丁就是蛋白質，被拆斷了。",
+      "鳳梨裡的酵素會拆蛋白質，吉利丁就是蛋白質，被拆斷了。",
       "換成罐頭鳳梨就會結凍，罐頭加熱過，酵素已經變性了。",
       "它拆不動果凍裡的糖，因為形狀不合，想酵素就先想形狀還在不在。"
      ],
      "fig": {
-      "s": {
-       "kind": "svg",
-       "src": "<path d='M82,195 Q155,315 228,195 Z' fill='#f7e3a1' stroke='none'/><path d='M65,180 Q155,320 245,180' fill='none' stroke='#6b7683' stroke-width='6'/><text x='155' y='300' font-size='22' text-anchor='middle' fill='#333' stroke='none'>生鳳梨：還是水</text>",
-       "cap": "加吉利丁做果凍"
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "polys": [
+        {
+         "pts": [
+          [
+           90,
+           60
+          ],
+          [
+           310,
+           60
+          ],
+          [
+           "200+110-25*(1-.85*k)",
+           "70+130*(1-.85*k)"
+          ],
+          [
+           "200-110+25*(1-.85*k)",
+           "70+130*(1-.85*k)"
+          ]
+         ],
+         "color": "橘",
+         "op": "1-s*3"
+        },
+        {
+         "pts": [
+          [
+           490,
+           60
+          ],
+          [
+           710,
+           60
+          ],
+          [
+           "600+110-25*1",
+           "70+130*1"
+          ],
+          [
+           "600-110+25*1",
+           "70+130*1"
+          ]
+         ],
+         "color": "橘",
+         "op": "c-s*3"
+        },
+        {
+         "pts": [
+          [
+           355,
+           "400-82*j"
+          ],
+          [
+           445,
+           "400-82*j"
+          ],
+          [
+           445,
+           "340-82*j"
+          ],
+          [
+           355,
+           "340-82*j"
+          ]
+         ],
+         "color": "綠",
+         "op": "s*3-2"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          60,
+          55
+         ],
+         "to": [
+          340,
+          55
+         ],
+         "color": "灰",
+         "w": 8,
+         "op": "1-s*3"
+        },
+        {
+         "from": [
+          460,
+          55
+         ],
+         "to": [
+          740,
+          55
+         ],
+         "color": "灰",
+         "w": 8,
+         "op": "c-s*3"
+        }
+       ],
+       "curves": [
+        {
+         "x": "112+176*t+0/((k<.05)+(abs(t*4-floor(t*4)-.5)<.5-.22*k)>0)",
+         "y": "85*(1-.55*k)+36*k*.8+7*sin(t*22+0)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "紅",
+         "w": 5,
+         "op": "1-s*3"
+        },
+        {
+         "x": "112+176*t+0/((k<.05)+(abs(t*4-floor(t*4)-.5)<.5-.22*k)>0)",
+         "y": "111*(1-.55*k)+36*k*.8+7*sin(t*22+1)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "紅",
+         "w": 5,
+         "op": "1-s*3"
+        },
+        {
+         "x": "112+176*t+0/((k<.05)+(abs(t*4-floor(t*4)-.5)<.5-.22*k)>0)",
+         "y": "137*(1-.55*k)+36*k*.8+7*sin(t*22+2)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "紅",
+         "w": 5,
+         "op": "1-s*3"
+        },
+        {
+         "x": "112+176*t+0/((k<.05)+(abs(t*4-floor(t*4)-.5)<.5-.22*k)>0)",
+         "y": "163*(1-.55*k)+36*k*.8+7*sin(t*22+3)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "紅",
+         "w": 5,
+         "op": "1-s*3"
+        },
+        {
+         "x": "515+170*(t-floor(t))/.96+0/(t-floor(t)<.96)",
+         "y": "85+30*floor(t)+7*sin((t-floor(t))*22+floor(t))",
+         "t": [
+          0,
+          4
+         ],
+         "color": "紅",
+         "w": 5,
+         "op": "c-s*3"
+        },
+        {
+         "x": "400+(110-68.2*exp(-((t-1.57)*3)^2))*cos(t)",
+         "y": "130+(110-68.2*exp(-((t-1.57)*3)^2))*sin(t)",
+         "t": [
+          -1.6,
+          4.69
+         ],
+         "color": "橘",
+         "w": 13,
+         "op": "s*3-2"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          200,
+          "400-120*a-75*k"
+         ],
+         "name": "鳳梨",
+         "size": 104,
+         "op": "1-s*3"
+        },
+        {
+         "at": [
+          600,
+          "400-125*c"
+         ],
+         "name": "罐頭",
+         "size": 96,
+         "op": "c-s*3"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          200,
+          18
+         ],
+         "t": "生鳳梨：水水的",
+         "size": 24,
+         "op": "k*3-2-s*3"
+        },
+        {
+         "at": [
+          600,
+          18
+         ],
+         "t": "罐頭：會結凍",
+         "size": 24,
+         "op": "c*3-2-s*3"
+        },
+        {
+         "at": [
+          400,
+          "362-82*j"
+         ],
+         "t": "糖",
+         "color": "綠",
+         "size": 27,
+         "op": "s*3-2"
+        },
+        {
+         "at": [
+          400,
+          110
+         ],
+         "t": "酵素",
+         "color": "橘",
+         "size": 26,
+         "op": "s*3-2"
+        },
+        {
+         "at": [
+          610,
+          250
+         ],
+         "t": "卡不進去",
+         "color": "紅",
+         "size": 27,
+         "op": "s*3-2"
+        }
+       ],
+       "v": {
+        "a": 1,
+        "k": 0,
+        "c": 0,
+        "s": 0,
+        "j": 0
+       },
+       "sec": 3,
+       "start": {
+        "a": 0,
+        "k": 0,
+        "c": 0,
+        "s": 0,
+        "j": 0
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "s": {
-        "kind": "svg",
-        "src": "<path d='M82,195 Q155,315 228,195 Z' fill='#f7e3a1' stroke='none'/><path d='M65,180 Q155,320 245,180' fill='none' stroke='#6b7683' stroke-width='6'/><text x='155' y='300' font-size='22' text-anchor='middle' fill='#333' stroke='none'>生鳳梨：還是水</text><path d='M395,250 L415,150 Q475,125 535,150 L555,250 Z' fill='#f7e3a1' stroke='#c9a227' stroke-width='4'/><line x1='370.0' y1='254.0' x2='580.0' y2='254.0' stroke='#6b7683' stroke-width='6'/><text x='475' y='300' font-size='22' text-anchor='middle' fill='#333' stroke='none'>罐頭鳳梨：結成一塊</text>",
-        "cap": "加吉利丁做果凍"
+       "g": {
+        "v": {
+         "a": 1,
+         "k": 1,
+         "c": 0,
+         "s": 0,
+         "j": 0
+        },
+        "sec": 4
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "a": 1,
+         "k": 1,
+         "c": 1,
+         "s": 0,
+         "j": 0
+        },
+        "sec": 3.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 1,
+         "k": 1,
+         "c": 1,
+         "s": 1,
+         "j": 1
+        },
+        "sec": 4
+       }
+      }
      ],
      "ask": "肉用生鳳梨汁醃過會變軟。如果把鳳梨汁先煮滾、放涼再拿來醃，還會變軟嗎？如果只是先冰過再拿出來呢？",
      "qt": "if",
@@ -287,35 +1191,247 @@
       "它要很快放電，用完還可以再充，那長什麼樣子？"
      ],
      "fig": {
-      "s": {
-       "kind": "scene",
-       "layout": "row",
-       "items": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "icons": [
         {
-         "id": "r",
-         "icon": "rice bowl",
-         "label": "一碗飯"
+         "at": [
+          "150+150*sin(3.14*min(a,1))",
+          215
+         ],
+         "name": "飯",
+         "size": 130,
+         "op": "1-b*4"
         },
         {
-         "id": "m",
-         "icon": "running person",
-         "label": "肌肉要出力"
+         "at": [
+          610,
+          215
+         ],
+         "name": "肌肉",
+         "size": 150,
+         "op": "1-b*4"
+        },
+        {
+         "at": [
+          "120",
+          230
+         ],
+         "name": "插座",
+         "size": 120,
+         "op": "b*3-2-c*4"
+        },
+        {
+         "at": [
+          "400+260*w",
+          230
+         ],
+         "name": "手機",
+         "size": 130,
+         "op": "b*3-2-c*4"
+        },
+        {
+         "at": [
+          "400+260*w",
+          120
+         ],
+         "name": "電池",
+         "size": 76,
+         "op": "min(w*3-1,1-c*4)"
         }
        ],
-       "arrows": [
+       "segs": [
         {
-         "from": "r",
-         "to": "m",
-         "label": "？"
+         "from": [
+          455,
+          110
+         ],
+         "to": [
+          455,
+          320
+         ],
+         "color": "紅",
+         "w": 9,
+         "op": "a*3-1-b*4"
+        },
+        {
+         "from": [
+          405,
+          332
+         ],
+         "to": [
+          455,
+          332
+         ],
+         "color": "灰",
+         "w": 16,
+         "op": "c*3-2"
         }
-       ]
+       ],
+       "curves": [
+        {
+         "x": "180+t*190*(1-w)",
+         "y": "235+22*sin(t*9)*(1-w)",
+         "t": [
+          0,
+          1
+         ],
+         "color": "#5a5a66",
+         "w": 6,
+         "op": "(b*3-2-c*4)*(w<.3)"
+        },
+        {
+         "x": "385+90*(t-floor(t))/.9+0/((t-floor(t)<.9)*(floor(t)<3+3*cos(3.1416*(l-1))))",
+         "y": "146+30*floor(t)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "綠",
+         "w": 22,
+         "op": "c*3-2"
+        }
+       ],
+       "circles": [
+        {
+         "c": [
+          400,
+          215
+         ],
+         "r": 185,
+         "color": "橘",
+         "fill": true,
+         "op": "c*3-2"
+        },
+        {
+         "c": [
+          305,
+          130
+         ],
+         "r": 40,
+         "color": "藍",
+         "fill": true,
+         "op": "c*3-2"
+        }
+       ],
+       "polys": [
+        {
+         "pts": [
+          [
+           360,
+           120
+          ],
+          [
+           500,
+           120
+          ],
+          [
+           500,
+           320
+          ],
+          [
+           360,
+           320
+          ]
+         ],
+         "color": "灰",
+         "op": "c*3-2"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          150,
+          120
+         ],
+         "t": "一碗飯",
+         "size": 23,
+         "op": "1-b*4"
+        },
+        {
+         "at": [
+          610,
+          110
+         ],
+         "t": "肌肉",
+         "size": 23,
+         "op": "1-b*4"
+        },
+        {
+         "at": [
+          430,
+          85
+         ],
+         "t": "細胞裡的小電池",
+         "size": 24,
+         "op": "c*3-2"
+        }
+       ],
+       "v": {
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "w": 0,
+        "l": 0
+       },
+       "sec": 4,
+       "start": {
+        "a": 0,
+        "b": 0,
+        "c": 0,
+        "w": 0,
+        "l": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "a": 1,
+         "b": 1,
+         "c": 0,
+         "w": 1,
+         "l": 0
+        },
+        "sec": 4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 1,
+         "b": 1,
+         "c": 1,
+         "w": 1,
+         "l": 1
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "a": 1,
+         "b": 1,
+         "c": 1,
+         "w": 1,
+         "l": 3
+        },
+        "sec": 4
+       }
+      }
      ]
     },
     {
@@ -327,23 +1443,272 @@
       "再接一個磷酸回去，又變成 ATP。"
      ],
      "fig": {
-      "a": {
-       "kind": "svg",
-       "src": "<rect x='60' y='130' width='130' height='80' rx='10' fill='#d7e8f7' stroke='#2f6fd6' stroke-width='3'/><text x='125' y='178' font-size='24' text-anchor='middle' fill='#333' stroke='none'>腺苷</text><line x1='190.0' y1='170.0' x2='218.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='250.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='250' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='282.0' y1='170.0' x2='328.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='360.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='360' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='392.0' y1='170.0' x2='438.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='470.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='470' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><text x='290' y='262' font-size='24' text-anchor='middle' fill='#333' stroke='none'>ATP（三個磷酸）</text>",
-       "cap": ""
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "segs": [
+        {
+         "from": [
+          190,
+          215
+         ],
+         "to": [
+          "200+330*min(1,n/3)-110*min(1,r*4)",
+          215
+         ],
+         "color": "灰",
+         "w": 10
+        },
+        {
+         "from": [
+          530,
+          "215"
+         ],
+         "to": [
+          "530",
+          "215"
+         ],
+         "color": "灰",
+         "w": 1,
+         "op": "0"
+        },
+        {
+         "from": [
+          190,
+          215
+         ],
+         "to": [
+          190,
+          215
+         ],
+         "color": "橘",
+         "w": 120
+        },
+        {
+         "from": [
+          310,
+          215
+         ],
+         "to": [
+          310,
+          215
+         ],
+         "color": "紫",
+         "w": 76,
+         "op": "(n-0)*3"
+        },
+        {
+         "from": [
+          420,
+          215
+         ],
+         "to": [
+          420,
+          215
+         ],
+         "color": "紫",
+         "w": 76,
+         "op": "(n-1)*3"
+        },
+        {
+         "from": [
+          "530+150*r",
+          "215-105*r"
+         ],
+         "to": [
+          "530+150*r",
+          "215-105*r"
+         ],
+         "color": "紫",
+         "w": 76,
+         "op": "(n-2)*3"
+        },
+        {
+         "from": [
+          "470+20*min(1,r*2)",
+          250
+         ],
+         "to": [
+          "480+90*r",
+          "250+55*r"
+         ],
+         "color": "黃",
+         "w": 9,
+         "arrow": true,
+         "op": "r*4*k*(1-z)"
+        },
+        {
+         "from": [
+          600,
+          40
+         ],
+         "to": [
+          560,
+          150
+         ],
+         "color": "綠",
+         "w": 9,
+         "arrow": true,
+         "op": "z"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          190,
+          206
+         ],
+         "t": "腺苷",
+         "color": "#ffffff",
+         "size": 25
+        },
+        {
+         "at": [
+          310,
+          205
+         ],
+         "t": "P",
+         "color": "#ffffff",
+         "size": 30,
+         "op": "(n-0)*3"
+        },
+        {
+         "at": [
+          420,
+          205
+         ],
+         "t": "P",
+         "color": "#ffffff",
+         "size": 30,
+         "op": "(n-1)*3"
+        },
+        {
+         "at": [
+          "530+150*r",
+          "205-105*r"
+         ],
+         "t": "P",
+         "color": "#ffffff",
+         "size": 30,
+         "op": "(n-2)*3"
+        },
+        {
+         "at": [
+          330,
+          300
+         ],
+         "t": "ATP：三個磷酸",
+         "color": "紫",
+         "size": 26,
+         "op": "(n-2.6)*3-r*9"
+        },
+        {
+         "at": [
+          330,
+          300
+         ],
+         "t": "ADP：剩兩個磷酸",
+         "color": "紫",
+         "size": 26,
+         "op": "r*3-2"
+        },
+        {
+         "at": [
+          600,
+          12
+         ],
+         "t": "充電",
+         "color": "綠",
+         "size": 25,
+         "op": "z"
+        },
+        {
+         "at": [
+          640,
+          250
+         ],
+         "t": "放出能量，肌肉收縮",
+         "color": "黃",
+         "size": 22,
+         "op": "k*(1-z)*(r>.5)"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          640,
+          330
+         ],
+         "name": "肌肉",
+         "size": 110,
+         "rot": "16*sin(u)",
+         "op": "k"
+        }
+       ],
+       "v": {
+        "n": 3,
+        "r": 0,
+        "k": 0,
+        "u": 0,
+        "z": 0
+       },
+       "sec": 4,
+       "start": {
+        "n": 0,
+        "r": 0,
+        "k": 0,
+        "u": 0,
+        "z": 0
+       }
       }
      },
      "move": [
       null,
       {
-       "a": {
-        "kind": "svg",
-        "src": "<rect x='60' y='130' width='130' height='80' rx='10' fill='#d7e8f7' stroke='#2f6fd6' stroke-width='3'/><text x='125' y='178' font-size='24' text-anchor='middle' fill='#333' stroke='none'>腺苷</text><line x1='190.0' y1='170.0' x2='218.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='250.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='250' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='282.0' y1='170.0' x2='328.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='360.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='360' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><circle cx='540.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='540' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='415.0' y1='115.0' x2='415.0' y2='58.0' stroke='#c0392b' stroke-width='6'/><path d='M415.0,50.0 L409.3,61.7 L420.7,61.7 Z' fill='#c0392b' stroke='none'/><text x='500' y='60' font-size='22' text-anchor='middle' fill='#c0392b' stroke='none'>放出能量</text><text x='290' y='262' font-size='24' text-anchor='middle' fill='#333' stroke='none'>ADP（兩個磷酸）</text>",
-        "cap": ""
+       "g": {
+        "v": {
+         "n": 3,
+         "r": 1,
+         "k": 1,
+         "u": 12,
+         "z": 0
+        },
+        "sec": 4.4
        }
       },
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "n": 3,
+         "r": 1,
+         "k": 0,
+         "u": 0,
+         "z": 0
+        },
+        "sec": 3
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "n": 3,
+         "r": 0,
+         "k": 0,
+         "u": 0,
+         "z": 1
+        },
+        "sec": 3.6
+       }
+      }
      ]
     },
     {
@@ -355,21 +1720,251 @@
       "充電的能量，來自呼吸作用分解養分，那碗飯是用在這裡。"
      ],
      "fig": {
-      "c": {
-       "kind": "cycle",
-       "items": [
-        "ATP（充飽）",
-        "放出能量，做事情",
-        "ADP（沒電）",
-        "呼吸作用，充回去"
-       ]
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "segs": [
+        {
+         "from": [
+          60,
+          90
+         ],
+         "to": [
+          740,
+          90
+         ],
+         "color": "灰",
+         "w": 5,
+         "op": "1-w*4"
+        },
+        {
+         "from": [
+          98,
+          278
+         ],
+         "to": [
+          "98+60*y",
+          "278-25*y"
+         ],
+         "color": "綠",
+         "w": 8,
+         "arrow": true,
+         "op": "y*3-2"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          "90+600*min(1,m)",
+          "140+9*abs(sin(m*25))"
+         ],
+         "name": "男孩",
+         "size": 120,
+         "op": "1-w*4"
+        },
+        {
+         "at": [
+          545,
+          175
+         ],
+         "name": "爸爸",
+         "size": 150,
+         "op": "k"
+        },
+        {
+         "at": [
+          "40+30*y",
+          "340-50*y"
+         ],
+         "name": "飯",
+         "size": 90,
+         "op": "min(y*4,1)"
+        }
+       ],
+       "curves": [
+        {
+         "x": "100+30*floor(t)+0/((t-floor(t)<.5)*(floor(t)<20*(1-m)))",
+         "y": "320",
+         "t": [
+          0,
+          20
+         ],
+         "color": "紫",
+         "w": 22,
+         "op": "1-w*4"
+        },
+        {
+         "x": "310+130*cos((6.2832*floor(t)/12-r))+0/(t-floor(t)<.5)",
+         "y": "215+130*sin((6.2832*floor(t)/12-r))",
+         "t": [
+          0,
+          12
+         ],
+         "color": "紫",
+         "w": 40,
+         "op": "w*3-2"
+        },
+        {
+         "x": "310+165*cos((6.2832*floor(t)/12-r))+0/((t-floor(t)<.5)*(cos((6.2832*floor(t)/12-r))>0))",
+         "y": "215+165*sin((6.2832*floor(t)/12-r))",
+         "t": [
+          0,
+          12
+         ],
+         "color": "黃",
+         "w": 22,
+         "op": "w*3-2"
+        },
+        {
+         "x": "630+26*(floor(t)-5*floor(floor(t)/5))+0/((t-floor(t)<.5)*(floor(t)<k*40))",
+         "y": "108+20*floor(floor(t)/5)",
+         "t": [
+          0,
+          40
+         ],
+         "color": "紫",
+         "w": 19,
+         "op": "k"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          400,
+          355
+         ],
+         "t": "身上存的 ATP",
+         "color": "紫",
+         "size": 24,
+         "op": "1-w*4"
+        },
+        {
+         "at": [
+          400,
+          215
+         ],
+         "t": "只夠幾秒",
+         "color": "紅",
+         "size": 28,
+         "op": "m*3-2-w*4"
+        },
+        {
+         "at": [
+          310,
+          216
+         ],
+         "t": "充電、放電",
+         "size": 23,
+         "op": "w*3-2"
+        },
+        {
+         "at": [
+          310,
+          190
+         ],
+         "t": "一直轉",
+         "size": 23,
+         "op": "w*3-2"
+        },
+        {
+         "at": [
+          545,
+          65
+         ],
+         "t": "體重",
+         "size": 23,
+         "op": "k"
+        },
+        {
+         "at": [
+          680,
+          65
+         ],
+         "t": "一天重做的 ATP",
+         "color": "紫",
+         "size": 23,
+         "op": "k"
+        },
+        {
+         "at": [
+          90,
+          345
+         ],
+         "t": "呼吸作用",
+         "color": "綠",
+         "size": 23,
+         "op": "y*3-2"
+        }
+       ],
+       "v": {
+        "m": 0.35,
+        "q": 0,
+        "w": 0,
+        "r": 0,
+        "k": 0,
+        "y": 0
+       },
+       "sec": 3,
+       "start": {
+        "m": 0,
+        "q": 0,
+        "w": 0,
+        "r": 0,
+        "k": 0,
+        "y": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "q": 0,
+         "w": 0,
+         "r": 0,
+         "k": 0,
+         "y": 0
+        },
+        "sec": 3.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "q": 0,
+         "w": 1,
+         "r": 12,
+         "k": 1,
+         "y": 0
+        },
+        "sec": 5
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "m": 1,
+         "q": 0,
+         "w": 1,
+         "r": 20,
+         "k": 1,
+         "y": 1
+        },
+        "sec": 4.4
+       }
+      }
      ]
     },
     {
@@ -381,28 +1976,179 @@
       "酵素的形狀只合 ATP，而且用完不會少，所以細胞管酵素，就管得住放電。"
      ],
      "fig": {
-      "p": {
-       "kind": "profile",
-       "reactants": {
-        "label": "ATP",
-        "E": 50
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "areas": [
+        {
+         "f": "(150-80/(1+exp((420-x)/30))+h*exp(-((x-420)/70)^2))",
+         "g": "0",
+         "from": 30,
+         "to": "770",
+         "color": "紫"
+        }
+       ],
+       "curves": [
+        {
+         "f": "(150-80/(1+exp((420-x)/30))+h*exp(-((x-420)/70)^2))",
+         "from": 30,
+         "to": 770,
+         "color": "紫",
+         "w": 7
+        },
+        {
+         "x": "420+(62-38.44*exp(-((t-1.57)*3)^2))*cos(t)",
+         "y": "(520-220*o)+(62-38.44*exp(-((t-1.57)*3)^2))*sin(t)",
+         "t": [
+          -1.6,
+          4.69
+         ],
+         "color": "橘",
+         "w": 10,
+         "op": "o*3-1"
+        },
+        {
+         "x": "690+36*cos(floor(t)*1.05)*(1+(t-floor(t))*.7)+0/(t-floor(t)<.8)",
+         "y": "100+36*sin(floor(t)*1.05)*(1+(t-floor(t))*.7)",
+         "t": [
+          0,
+          6
+         ],
+         "color": "黃",
+         "w": 7,
+         "op": "(k-floor(k))*6-5"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          "(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))",
+          "(150-80/(1+exp((420-(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k))))/30))+h*exp(-(((170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))-420)/70)^2))+30"
+         ],
+         "to": [
+          "(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))",
+          "(150-80/(1+exp((420-(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k))))/30))+h*exp(-(((170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))-420)/70)^2))+30"
+         ],
+         "color": "紫",
+         "w": 58
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          "(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))",
+          "(150-80/(1+exp((420-(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k))))/30))+h*exp(-(((170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))-420)/70)^2))+22"
+         ],
+         "t": "ATP",
+         "color": "#ffffff",
+         "size": 20,
+         "op": "1-(k-floor(k))*4"
+        },
+        {
+         "at": [
+          "(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))",
+          "(150-80/(1+exp((420-(170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k))))/30))+h*exp(-(((170+75*sin(m)*(1-(k-floor(k)))+(130+400*(k-floor(k)))*(k-floor(k)))-420)/70)^2))+22"
+         ],
+         "t": "ADP",
+         "color": "#ffffff",
+         "size": 20,
+         "op": "(k-floor(k))*4-3"
+        },
+        {
+         "at": [
+          420,
+          "150+h*.95+15-20*o"
+         ],
+         "t": "要先爬的坡",
+         "color": "紅",
+         "size": 24,
+         "op": "(h-60)/40"
+        },
+        {
+         "at": [
+          420,
+          "(513-220*o)"
+         ],
+         "t": "酵素",
+         "color": "橘",
+         "size": 22,
+         "op": "o*3-2"
+        },
+        {
+         "at": [
+          690,
+          165
+         ],
+         "t": "放出能量",
+         "color": "黃",
+         "size": 23,
+         "op": "(k-floor(k))*6-5"
+        }
+       ],
+       "v": {
+        "h": 150,
+        "m": 6.28,
+        "k": 0,
+        "n": 0,
+        "o": 0
        },
-       "products": {
-        "label": "ADP + 磷酸",
-        "E": 15
-       },
-       "Ea": 60
+       "sec": 4,
+       "start": {
+        "h": 150,
+        "m": 0,
+        "k": 0,
+        "n": 0,
+        "o": 0
+       }
       }
      },
      "move": [
       null,
-      null,
       {
-       "p": {
-        "catalyst": true
+       "g": {
+        "v": {
+         "h": 190,
+         "m": 7.5,
+         "k": 0,
+         "n": 0,
+         "o": 0
+        },
+        "sec": 3
        }
       },
-      null
+      {
+       "g": {
+        "v": {
+         "h": 25,
+         "m": 7.5,
+         "k": 0.999,
+         "n": 0,
+         "o": 1
+        },
+        "sec": 4.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "h": 25,
+         "m": 7.5,
+         "k": 1.999,
+         "n": 0,
+         "o": 1
+        },
+        "sec": 4.4
+       }
+      }
      ]
     },
     {
@@ -411,31 +2157,312 @@
       "螢火蟲會發光，是一種酵素用掉 ATP，把能量變成光。",
       "檢查餐具時，就拿棉棒擦一擦，加上這種酵素。",
       "亮起來，表示有 ATP，也就是有食物渣或細菌留在上面。",
-      "可是這種試劑不能煮，太熱酵素的形狀就壞了，再多 ATP 也不會亮。"
+      "可是試劑不能煮，太熱酵素的形狀就壞了，再多 ATP 也不會亮。"
      ],
      "fig": {
-      "b": {
-       "kind": "bars",
-       "items": [
+      "g": {
+       "kind": "live",
+       "x": [
+        0,
+        800
+       ],
+       "y": [
+        0,
+        420
+       ],
+       "eq": true,
+       "axes": false,
+       "circles": [
         {
-         "label": "洗乾淨的盤子",
-         "v": 20,
-         "color": "灰"
+         "c": [
+          250,
+          215
+         ],
+         "r": "150*g+.1",
+         "color": "黃",
+         "fill": true,
+         "op": "g*0.5*(1-w*4)"
         },
         {
-         "label": "沒洗乾淨的盤子",
-         "v": 300,
-         "color": "黃"
+         "c": [
+          250,
+          215
+         ],
+         "r": "105*g+.1",
+         "color": "黃",
+         "fill": true,
+         "op": "g*0.7*(1-w*4)"
+        },
+        {
+         "c": [
+          250,
+          215
+         ],
+         "r": "65*g+.1",
+         "color": "黃",
+         "fill": true,
+         "op": "g*1*(1-w*4)"
+        },
+        {
+         "c": [
+          "200+440*s",
+          145
+         ],
+         "r": "90*d*(1-c)+.1",
+         "color": "黃",
+         "fill": true,
+         "op": "d"
+        },
+        {
+         "c": [
+          "200+440*s",
+          145
+         ],
+         "r": "55*d*(1-c)+.1",
+         "color": "黃",
+         "fill": true,
+         "op": "d"
         }
        ],
-       "cap": "儀器量到多亮（示意）"
+       "curves": [
+        {
+         "x": "250+34*cos(t)",
+         "y": "235+75*sin(t)",
+         "t": [
+          0,
+          6.3
+         ],
+         "color": "#4a443c",
+         "w": 12,
+         "op": "1-w*4"
+        },
+        {
+         "x": "250+t*62",
+         "y": "290+34*sin(abs(t)*3)",
+         "t": [
+          -1,
+          1
+         ],
+         "color": "#6b6b75",
+         "w": 9,
+         "op": "1-w*4"
+        },
+        {
+         "x": "430+250*cos(t)*1",
+         "y": "130+50*sin(t)",
+         "t": [
+          0,
+          6.3
+         ],
+         "color": "灰",
+         "w": 9,
+         "op": "w*3-2"
+        },
+        {
+         "x": "430+200*sin(floor(t)*2.4)+0/((t-floor(t)<.5)*((430+200*sin(floor(t)*2.4))>200+440*s))",
+         "y": "130+34*sin(floor(t)*4.1)",
+         "t": [
+          0,
+          24
+         ],
+         "color": "紫",
+         "w": 11,
+         "op": "w*3-2"
+        }
+       ],
+       "segs": [
+        {
+         "from": [
+          250,
+          320
+         ],
+         "to": [
+          250,
+          320
+         ],
+         "color": "#4a443c",
+         "w": 40,
+         "op": "1-w*4"
+        },
+        {
+         "from": [
+          250,
+          195
+         ],
+         "to": [
+          250,
+          195
+         ],
+         "color": "#e9c33a",
+         "w": 50,
+         "op": "g*(1-w*4)"
+        },
+        {
+         "from": [
+          "560-300*a",
+          "330-120*a"
+         ],
+         "to": [
+          "560-300*a",
+          "330-120*a"
+         ],
+         "color": "紫",
+         "w": 46,
+         "op": "1-w*4"
+        },
+        {
+         "from": [
+          "200+440*s",
+          145
+         ],
+         "to": [
+          "260+440*s",
+          330
+         ],
+         "color": "#c9b48a",
+         "w": 11,
+         "op": "w*3-2"
+        },
+        {
+         "from": [
+          "200+440*s",
+          145
+         ],
+         "to": [
+          "200+440*s",
+          145
+         ],
+         "color": "#e8e2d4",
+         "w": 36,
+         "op": "w*3-2"
+        },
+        {
+         "from": [
+          "200+440*s",
+          145
+         ],
+         "to": [
+          "200+440*s",
+          145
+         ],
+         "color": "#e9c33a",
+         "w": 38,
+         "op": "d*(1-c)"
+        }
+       ],
+       "texts": [
+        {
+         "at": [
+          "560-300*a",
+          "323-120*a"
+         ],
+         "t": "ATP",
+         "color": "#ffffff",
+         "size": 18,
+         "op": "1-w*4-a*2"
+        },
+        {
+         "at": [
+          110,
+          275
+         ],
+         "t": "試劑煮過",
+         "color": "紅",
+         "size": 23,
+         "op": "c"
+        },
+        {
+         "at": [
+          400,
+          30
+         ],
+         "t": "亮了：上面有 ATP",
+         "color": "黃",
+         "size": 26,
+         "op": "d*(1-c*4)"
+        },
+        {
+         "at": [
+          400,
+          30
+         ],
+         "t": "ATP 還在，可是不亮",
+         "color": "紅",
+         "size": 26,
+         "op": "c*3-2"
+        }
+       ],
+       "icons": [
+        {
+         "at": [
+          110,
+          340
+         ],
+         "name": "鍋子",
+         "size": 110,
+         "op": "c"
+        }
+       ],
+       "v": {
+        "g": 1,
+        "a": 1,
+        "s": 0,
+        "w": 0,
+        "c": 0,
+        "d": 0
+       },
+       "sec": 4,
+       "start": {
+        "g": 0,
+        "a": 0,
+        "s": 0,
+        "w": 0,
+        "c": 0,
+        "d": 0
+       }
       }
      },
      "move": [
       null,
-      null,
-      null,
-      null
+      {
+       "g": {
+        "v": {
+         "g": 1,
+         "a": 1,
+         "s": 1,
+         "w": 1,
+         "c": 0,
+         "d": 0
+        },
+        "sec": 4.4
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "g": 1,
+         "a": 1,
+         "s": 1,
+         "w": 1,
+         "c": 0,
+         "d": 1
+        },
+        "sec": 2.6
+       }
+      },
+      {
+       "g": {
+        "v": {
+         "g": 1,
+         "a": 1,
+         "s": 1,
+         "w": 1,
+         "c": 1,
+         "d": 1
+        },
+        "sec": 3.4
+       }
+      }
      ],
      "ask": "用這種試劑擦砧板，結果很亮。代表什麼？如果試劑不小心放在滾水裡燙過，再擦同一塊砧板，會怎樣？",
      "qt": "if",
