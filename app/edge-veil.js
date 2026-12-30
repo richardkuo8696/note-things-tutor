@@ -51,7 +51,7 @@
       float b=min(19.,r.w*.98),v=1.-clamp(-d/b,0.,1.),m=bend(v,b,17.),l=mix(.9,.0,smoothstep(.05,.7,v));vec3 c=m>.4?vec3(at(p-g*m*.945,l).r,at(p-g*m,l).g,at(p-g*m*1.055,l).b):at(p,l).rgb;
       float L=dot(c,vec3(.2126,.7152,.0722)),f=v*v*v*v,hi=shine(g);c=clamp(mix(vec3(L),c,1.5),0.,1.);c=mix(c,tn,clamp(mix(mix(.18,.26,dk),mix(.06,.12,dk),v)+.5*(1.-smoothstep(.2,.8,v))*abs(L-dot(tn,vec3(.333))),0.,1.));
       if(q.w>.5)c=mix(c,pr*(.99+.05*f),mix(.74,.46,smoothstep(.2,.95,v)));
-      c*=1.-(1.-dk*.6)*.18*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi);c*=1.-mix(.10,.16,dk)*f*(1.-hi);c+=smoothstep(-1.3,-.35,d)*hi*mix(.55,.27,dk)+exp(d/3.2)*hi*mix(.03,.03,dk);
+      c*=1.-(1.-dk*.6)*.18*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi);c*=1.-mix(.10,.16,dk)*f*(1.-hi);c+=smoothstep(-1.55,-.35,d)*hi*mix(.68,.56,dk)+exp(d/3.2)*hi*mix(.06,.08,dk);
       gl_FragColor=vec4(clamp(c,0.,1.)*cv,cv+h*(1.-cv))*al;}`;
   function boot() {
     const g = cv.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!g) return null;
