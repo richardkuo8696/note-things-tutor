@@ -5,7 +5,7 @@
    PART=1/3 node mix2.js  只跑第 1 份（共 3 份，可以分開跑）
    node mix2.js off 目錄    沒開混合時，送出的請求跟另一份程式（例如 HEAD 的 worktree）逐字相同 */
 const { open, sleep } = require('../../app/test/h'); const fs = require('fs'), path = require('path');
-const ON = "try{sessionStorage.setItem('mixa_mix2','1');}catch(e){}", J = JSON.stringify;
+const OFF = "try{sessionStorage.setItem('mixa_mix2','0');}catch(e){}", ON = "try{sessionStorage.setItem('mixa_mix2','1');}catch(e){}", J = JSON.stringify;
 const SEC = ['串聯 RLC 接線', '三種阻尼', '改 R 會怎樣'], QS = ['為什麼每個元件的電流一樣大？', '為什麼阻尼小就會來回擺？', '為什麼 R 變大就不擺了？'];
 const SLOWT = ';(' + (() => { let f = null; window.__ab = 0; Object.defineProperty(window, '__mixLib', { configurable: true, set(v) { f = v; }, get() { return f && (X => f(Object.assign({}, X, { call: async o => { if (o.task !== 'mxtalk' || !window.__slowTalk) return X.call(o); const r = await X.call(Object.assign({}, o, { onText: null })), t = String(r.text || ''); let stop = false; o.meta.abort = () => { stop = true; window.__ab++; }; for (let i = 12; i < t.length + 12; i += 12) { if (stop) { const e = new Error('aborted'); e.name = 'AbortError'; throw e; } o.onText(t.slice(i - 12, i), t.slice(0, i)); await new Promise(z => setTimeout(z, window.__slowMs || 180)); } return r; } }))); } }); }).toString() + ')();';
 const card = t => ({ kind: 'card', term: t, def: t + '的意思' }), seg = (say, x, show) => J(Object.assign({ title: 'RLC', frames: [{ say, show: show || { b: card(say.slice(0, 6)) } }, { say: say.replace('。', '') + '，再看仔細一點。', show: { c: card('仔細看') } }] }, x));
@@ -27,7 +27,7 @@ const clean = async (S, ok) => { const lg = await S.log(); ok('沒有出錯', !/
 const sfReady = async S => { for (let i = 0; i < 100; i++) { if (await S.ev(() => !!(window.__mixSF && window.__mixSF.on()))) return; await sleep(100); } };
 let S0 = null;
 async function lesson(o = {}) {
-  const a = await open({ quiet: 1, ls: Object.assign({ mixa_sf: o.sf ? '1' : '0', mic_sv: '0', mixa_lead_ms: '0', mixa_cont_ms: '60000' }, /* 這些情況多半在看答題：當作他要過題目。平常（few）預設少問 */ o.few || o.off ? {} : { mixa_rules: J({ t: Date.now(), l: ['多考我幾題'] }) }, o.ls), init: o.off ? '' : ON + (o.init || '') }), R = [], V = []; let live = o.live || [], li = 0, talks = [], sj = '電路學', packs = 0;
+  const a = await open({ quiet: 1, ls: Object.assign({ mixa_sf: o.sf ? '1' : '0', mic_sv: '0', mixa_lead_ms: '0', mixa_cont_ms: '60000' }, /* 這些情況多半在看答題：當作他要過題目。平常（few）預設少問 */ o.few || o.off ? {} : { mixa_rules: J({ t: Date.now(), l: ['多考我幾題'] }) }, o.ls), init: o.off ? OFF : (o.dft || process.env.DFT ? '' : ON) + (o.init || '') }), R = [], V = []; let live = o.live || [], li = 0, talks = [], sj = '電路學', packs = 0;
   const S = S0 = { a, R, V, talk: x => talks.push(x), live: x => live.push(x), sj: x => { sj = x; }, rd: 700, ld: 1500, pd: 300, notes: o.notes || (k => notes(k)), fail: 0 };
   const L0 = [seg('先選一條路。', { ask: '你想走哪一條？', plans: [{ name: '先看接線', secs: SEC }, { name: '總覽', secs: SEC.slice(0, 2) }] }), seg('接成一圈，只有一條路。', { pick: 1, qt: 'why', ask: QS[0], key: ['只有一條路'], trap: '以為會用掉' })];
   a.st.claude = async (b, k) => {

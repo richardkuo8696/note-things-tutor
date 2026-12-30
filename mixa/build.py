@@ -417,6 +417,9 @@ def haiku_think(s):
     return sub1(s, "if(/haiku/.test(m)){if(!window.__hkThink){", "if(/haiku/.test(m)){if(task!=='mxtalk'&&!window.__hkThink){", '混合開口的 400 不影響整頁')
 
 
+MIXON = """\n<script id="ntMixOn">try{if(sessionStorage.getItem('mixa_mix2')===null)sessionStorage.setItem('mixa_mix2',localStorage.getItem('nt_dev_mix')==='0'?'0':'1')}catch(e){}</script>"""
+
+
 def page():
     s = mic_guard(sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
@@ -581,6 +584,9 @@ def page():
     bt = (D / 'boot.js').read_text(encoding='utf8')
     if '</script' in bt:
         sys.exit('[mixa] boot.js 不可含 </script')
+    # 12/30 Richard：「把目前的合作測試版列為正式版」→ 上課預設走合作上課（mixa/mixer.js）。要整個退回：把 '1' 改成 '0' 重建，或還原那次合併。
+    # 單一分頁看之前的上課方式：prev.html；測試用：localStorage nt_dev_mix=0（畫面上沒有入口）
+    s = s[:i] + MIXON + s[i:]
     s = s[:i] + '\n<script id="ntSrv">\n' + sv + '\n</script>\n<script id="ntBootJs">\n' + bt + '\n</script>' + s[i:]
     if 'ntSrv' not in s[:20000]:
         sys.exit('[mixa] server.js 沒放在最前面')
@@ -589,6 +595,7 @@ def page():
     # 兩個測試版（Richard 12/20 晚）：跟 mixa.html 完全同一份，只多一個 window.__mixVar；正式版不受影響
     for var, fn, ttl in (('s', 'mixa-s.html', 'A 測試版（Sonnet＋先接話）'),):
         v = sub1(s, 'window.__vlab=1;', "window.__vlab=1;window.__mixVar='" + var + "';", '測試版旗標 ' + var)
+        v = sub1(v, MIXON, '', '這個測試版不走合作上課')
         v = sub1(v, '<title>Note Things：MIX A 引擎</title>', '<title>Note Things：' + ttl + '</title>', '測試版標題 ' + var)
         (ROOT / fn).write_text(v, encoding='utf8')
         print(fn, len(v))
