@@ -20,3 +20,5 @@ jobs:
         run: node mixa/test/base.js
       - name: 換圖半路不疊字、不閃、不重複，同一個東西才移動
         run: node mixa/test/trans.js
+      - name: 線一筆一筆畫、箭頭跟著尖端、不閃不跳格
+        run: node mixa/test/pop.js

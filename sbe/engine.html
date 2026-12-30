@@ -63,13 +63,23 @@ async function inspect(spec){ stop(); await SB.load(spec); const H=window.htmlTo
 let Q=Promise.resolve(), rzN=0;
 addEventListener('message',e=>{ const m=e.data||{}; if(!m.cmd) return; if(!/^(play|extend|resize|inspect|describe)$/.test(m.cmd)){ handle(e); return; }
   const n=m.cmd==='resize'?++rzN:0; Q=Q.then(()=>n&&n!==rzN?parent.postMessage({id:m.id,ok:1},'*'):handle(e)).catch(()=>{}); });
+/* 按暫停、開題目卡時畫板的長寬會變，整張重新排版。以前新的排法一格之間就換上去，每張卡瞬間跳到新位置（12/30 他上課時跳了四次）。
+   做法：外框一變大小，舊畫面先貼在螢幕上原本的地方（nail）不動；新的排好以後，每張卡從那裡滑到新位置（glideTo） */
+const seat=()=>{ const r=stage().getBoundingClientRect(); try{ const f=window.frameElement; if(f){ const q=f.getBoundingClientRect(), k=q.width/innerWidth; if(k>0) return [q.left+r.left*k,q.top+r.top*k,k,1]; } }catch(e){} return [r.left-innerWidth/2,r.top-innerHeight/2,1,0]; };   /* 舞台左上角在螢幕上的位置和大小；讀不到外框就從正中間算 */
+let seat0=null, size0=[innerWidth,innerHeight], nailed=0; const note=()=>{ if(!nailed){ seat0=seat(); size0=[innerWidth,innerHeight]; } };
+const free9=()=>{ clearTimeout(nailed); nailed=0; stage().style.transform=''; note(); };
+const nail=()=>{ if(nailed||!seat0||!SB.panels.size||Math.abs(innerWidth-size0[0])+Math.abs(innerHeight-size0[1])<2) return; const q=seat(), a=seat0, k=a[2]/q[2]; if(!(k>.2&&k<5)) return; const s=stage(); s.style.transformOrigin='0 0'; s.style.transform=`translate(${(a[0]-q[0])/q[2]}px,${(a[1]-q[1])/q[2]}px) scale(${k})`; nailed=setTimeout(free9,1500); }; addEventListener('resize',nail);   /* 外面沒有叫我重新排版：一秒半後自己歸位 */
+setInterval(()=>{ if(!document.hidden&&SB.panels.size) note(); },400);
+const spots=()=>{ const o={}; for(const [id,P] of SB.panels){ if(P.dead||!P.el.isConnected||!P.inner) continue; const r=P.inner.getBoundingClientRect(), e=P.el.getBoundingClientRect(); if(r.width>4) o[id]=[r.left,r.top,r.width,r.height,e.left,e.top]; } return o; };   /* 用卡片裡的圖來對，不是外框：框的長寬比會變，圖不會 */
+const glideTo=was=>{ free9(); const now=spots(); for(const [id,P] of SB.panels){ const b=now[id], a=was[id]; if(!b||!P.el.animate) continue; if(!a){ P.el.animate([{opacity:0},{opacity:1}],{duration:350,easing:'ease-out'}); continue; }
+  const k=Math.min(a[2]/b[2],a[3]/b[3]), x=a[0]+(a[2]-b[2]*k)/2-b[4]-k*(b[0]-b[4]), y=a[1]+(a[3]-b[3]*k)/2-b[5]-k*(b[1]-b[5]); if(Math.abs(x)+Math.abs(y)<2&&Math.abs(k-1)<.01) continue; P.el.animate([{transformOrigin:'0 0',transform:`translate(${x}px,${y}px) scale(${k})`},{transformOrigin:'0 0',transform:'none'}],{duration:620,easing:'cubic-bezier(.4,0,.15,1)'}); } };
 const handle=(async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>parent.postMessage(Object.assign({id:m.id},x),'*');
   try{
     if(m.cmd==='goto'){ SB.cue(m.fi); if(!playing&&!SB.done) loopKeep(); return; }
     if(m.cmd==='play'){ stop(); SB.cueT=[]; await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
-    else if(m.cmd==='extend'||m.cmd==='resize'){ const rs=m.cmd==='resize'; if(rs){ const z=m.spec||m; if(!await SB.resize(z.w,z.h)||!SB._spec||!SB.frames.length){ reply({ok:1}); return; } }   /* 轉向：用新的寬高重新排版 */
+    else if(m.cmd==='extend'||m.cmd==='resize'){ const rs=m.cmd==='resize', was=rs?(nail(),spots()):null; if(rs){ const z=m.spec||m; if(!await SB.resize(z.w,z.h)||!SB._spec||!SB.frames.length){ free9(); reply({ok:1}); return; } }   /* 轉向：用新的寬高重新排版 */
       await SB.load(rs?SB._spec:m.spec,!rs); if(SB.kept){ if(!playing) loopKeep(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); return; }
-      const t=SB._t0||0; stop(); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); if(SB.wake) SB.wake(); lastFi=SB.fi; if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
+      const t=SB._t0||0; stop(); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); if(SB.wake) SB.wake(); lastFi=SB.fi; if(was) glideTo(was); if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='inspect'){ reply(await inspect(m.spec)); }
     else if(m.cmd==='describe'){ stop(); await SB.load(m.spec); const k=SB.frames.length-1; const end=SB.frames[k]._end; while(SB.time<end-.15&&!SB.done) SB.advance(.1); await new Promise(r=>setTimeout(r,30));
       const c=SB.check(), d=SB.describe?SB.describe():{}; const icons=[...stage().querySelectorAll('.panel:not([data-dead]) [data-icon]')].map(x=>x.getAttribute('data-icon'));
