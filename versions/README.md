@@ -22,3 +22,9 @@
 - `versions/mixa-1220.html`：12/20 09:18（台灣時間）Richard 說「目前最完美」的 MIX A（mixa.html build 1220.0114，main 在 PR #320「念法：ω 改念歐米嘎、γ 改念嘎瑪」）。
   打開：`https://richardkuo8696.github.io/note-things-tutor/versions/mixa-1220.html`（畫圖引擎在 `versions/mixa-1220/`，金鑰與設定跟 mixa.html 共用）。
 - git 也留了一份：標籤 `mixa-perfect-1220`、分支 `backup/mixa-perfect-1220`（commit 2d6d142），要整個 repo 退回這版用它。
+
+## 2026-12-30 合作上課（Haiku 接話、Sonnet 寫教案和畫圖、教案庫）變成正式版的預設
+- 之前的正式版固定在 commit `633f426`；當時平板用的網頁包存在專案檔案 `official/prev-mix-1230/`。
+- 退回：對這次合併的 commit 做 `git revert -m 1`，平板、iPad 會自動更新回去，電腦重新整理就好。
+- 只想在一個分頁看之前的做法：`prev.html`。介面上沒有切換選項。
+- 開關：build.py 的 `MIXON`（sessionStorage `mixa_mix2`）；測試用 localStorage `nt_dev_mix=0` 關掉。
