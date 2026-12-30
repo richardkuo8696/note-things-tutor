@@ -1,0 +1,715 @@
+{
+ "id": "geng/relative",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "關係子句",
+ "re": "關係子句|關係代名詞|形容詞子句|先行詞|relative (clause|pronoun)s?|who.{0,4}which",
+ "gives": [
+  "合併句子",
+  "讀懂有關係子句的長句"
+ ],
+ "need": [],
+ "terms": [
+  "關係子句",
+  "關係代名詞",
+  "先行詞",
+  "who",
+  "which",
+  "that",
+  "whose",
+  "relative clause"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "who",
+   "v": "前面是人"
+  },
+  {
+   "n": "which",
+   "v": "前面是東西；that 人和東西都可以，但逗號後面不用 that"
+  },
+  {
+   "n": "省略",
+   "v": "後面已經有自己的主詞時，that 可以省掉"
+  },
+  {
+   "n": "whose",
+   "v": "「他的」，The boy whose bike was stolen 是腳踏車被偷的男生"
+  },
+  {
+   "n": "逗號",
+   "v": "沒逗號是挑出哪一個；有逗號是順便補充"
+  }
+ ],
+ "angles": [
+  {
+   "id": "merge",
+   "by": "把兩句黏成一句",
+   "fit": [
+    "第一次學",
+    "不知道什麼時候用 who、which"
+   ],
+   "life": "merge",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "兩句有點囉嗦",
+     "core": [
+      "你想介紹一個會彈吉他的朋友，先講了畫面上這兩句。",
+      "兩句都對，可是 a girl 和 She 是同一個人，講了兩次。",
+      "把 She 換成 who，直接接在 girl 後面，兩句就變一句。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I know",
+         "tag": "我認識"
+        },
+        {
+         "t": "a girl.",
+         "tag": "一個女生"
+        },
+        {
+         "t": "She",
+         "tag": "就是她"
+        },
+        {
+         "t": "plays the guitar.",
+         "tag": "彈吉他"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "I know",
+          "tag": "我認識"
+         },
+         {
+          "t": "a girl",
+          "tag": "先行詞"
+         },
+         {
+          "t": "who",
+          "tag": "換掉 She"
+         },
+         {
+          "t": "plays the guitar.",
+          "tag": "彈吉他"
+         }
+        ],
+        "tr": "我認識一個會彈吉他的女生"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "東西用 which",
+     "core": [
+      "換成東西，這支手機有兩個螢幕，也是兩句。",
+      "手機不是人，先猜，It 要換成什麼？",
+      "換成 which，也可以用 that，它接下 It 原來的位子。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "This is",
+         "tag": "這是"
+        },
+        {
+         "t": "a phone.",
+         "tag": "一支手機"
+        },
+        {
+         "t": "It",
+         "tag": "就是它"
+        },
+        {
+         "t": "has two screens.",
+         "tag": "有兩個螢幕"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "t": {
+        "words": [
+         {
+          "t": "This is",
+          "tag": "這是"
+         },
+         {
+          "t": "a phone",
+          "tag": "先行詞"
+         },
+         {
+          "t": "which",
+          "tag": "換掉 It"
+         },
+         {
+          "t": "has two screens.",
+          "tag": "有兩個螢幕"
+         }
+        ],
+        "tr": "這是一支有兩個螢幕的手機"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "可以省掉的時候",
+     "core": [
+      "再來一組：The cake was sweet. I made it.",
+      "這次重複的 it 是受詞，換成 that，再搬到 cake 後面。",
+      "變成 The cake that I made was sweet。",
+      "後面已經有自己的主詞 I，that 就可以省掉。"
+     ],
+     "fig": {
+      "u": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The cake was sweet.",
+         "tag": "蛋糕很甜"
+        },
+        {
+         "t": "I",
+         "tag": "主詞"
+        },
+        {
+         "t": "made",
+         "tag": "動詞"
+        },
+        {
+         "t": "it.",
+         "tag": "受詞"
+        }
+       ],
+       "hl": [
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "u": {
+        "words": [
+         {
+          "t": "The cake",
+          "tag": "先行詞"
+         },
+         {
+          "t": "that",
+          "tag": "換掉 it"
+         },
+         {
+          "t": "I made",
+          "tag": "我做的"
+         },
+         {
+          "t": "was sweet.",
+          "tag": "很甜"
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": "我做的蛋糕很甜"
+       }
+      },
+      {
+       "u": {
+        "words": [
+         {
+          "t": "The cake",
+          "tag": "先行詞"
+         },
+         {
+          "t": "I made",
+          "tag": "我做的"
+         },
+         {
+          "t": "was sweet.",
+          "tag": "很甜"
+         }
+        ],
+        "hl": [
+         1
+        ],
+        "tr": "我做的蛋糕很甜（that 省略）"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "不要留兩個",
+     "core": [
+      "最常錯的是寫成 the cake that I made it。",
+      "that 已經代替 it 了，兩個都留，就像蛋糕說了兩次。",
+      "黏完以後，把換掉的那個字劃掉，再檢查一次。"
+     ],
+     "fig": {
+      "x": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "錯",
+         "color": "紅",
+         "items": [
+          "the cake that I made it"
+         ]
+        },
+        {
+         "title": "對",
+         "color": "綠",
+         "items": [
+          "the cake that I made"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "自己黏一次",
+     "core": [
+      "這種黏在名詞後面、幫忙說明它是哪一個的句子，叫關係子句。",
+      "做法就三步，找重複、換成 who 或 which、搬到名詞後面。",
+      "畫面上這兩句，說的是同一個男生。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I met",
+         "tag": "我遇到"
+        },
+        {
+         "t": "a boy.",
+         "tag": "一個男生"
+        },
+        {
+         "t": "He",
+         "tag": "就是他"
+        },
+        {
+         "t": "speaks three languages.",
+         "tag": "會說三種語言"
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "把 I met a boy 和 He speaks three languages 黏成一句，怎麼說？要換掉哪個字？",
+     "qt": "do",
+     "pt": "用 who 合併兩句",
+     "key": [
+      "I met a boy who speaks three languages.",
+      "把 He 換成 who，He 不要留下來"
+     ],
+     "trap": "說成 I met a boy who he speaks：who 已經代替 he 了"
+    }
+   ]
+  },
+  {
+   "id": "split",
+   "by": "把一個長句拆開來讀",
+   "fit": [
+    "長句看不懂",
+    "分不清逗號有什麼差"
+   ],
+   "life": "longsentence",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "兩個動詞迷路了",
+     "core": [
+      "閱讀測驗跑出一個長句，The boy who sat 一路接到 bus。",
+      "裡面有 sat，也有 left，到底主要在說哪件事？",
+      "先別急著翻，從 who 開始找。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The boy"
+        },
+        {
+         "t": "who"
+        },
+        {
+         "t": "sat next to me"
+        },
+        {
+         "t": "left"
+        },
+        {
+         "t": "his phone"
+        },
+        {
+         "t": "on the bus."
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "把子句框起來",
+     "core": [
+      "who 前面是 The boy，後面開始說明他，坐在我旁邊。",
+      "說明到哪裡停？停在下一個動詞 left 前面。",
+      "先把這一塊拿掉，剩下的就短了，男生把手機忘在車上。",
+      "再放回去：坐在我旁邊的那個男生，把手機忘在公車上了。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "The boy",
+         "r": "S"
+        },
+        {
+         "t": "who sat next to me",
+         "r": "rel",
+         "to": 0
+        },
+        {
+         "t": "left",
+         "r": "V"
+        },
+        {
+         "t": "his phone",
+         "r": "O"
+        },
+        {
+         "t": "on the bus",
+         "r": "M"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "c": {
+        "parts": [
+         {
+          "t": "The boy",
+          "r": "S"
+         },
+         {
+          "t": "left",
+          "r": "V"
+         },
+         {
+          "t": "his phone",
+          "r": "O"
+         },
+         {
+          "t": "on the bus",
+          "r": "M"
+         }
+        ],
+        "tr": "那個男生把手機忘在公車上了"
+       }
+      },
+      {
+       "c": {
+        "parts": [
+         {
+          "t": "The boy",
+          "r": "S"
+         },
+         {
+          "t": "who sat next to me",
+          "r": "rel",
+          "to": 0
+         },
+         {
+          "t": "left",
+          "r": "V"
+         },
+         {
+          "t": "his phone",
+          "r": "O"
+         },
+         {
+          "t": "on the bus",
+          "r": "M"
+         }
+        ],
+        "tr": "坐在我旁邊的那個男生，把手機忘在公車上了"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "看不到 that 也有",
+     "core": [
+      "有時候連 who、that 都沒有，像 The song we heard。",
+      "名詞 song 後面又冒出一個主詞 we，中間就是省掉了 that。",
+      "一樣框起來，我們聽到的那首歌很棒。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "clause",
+       "parts": [
+        {
+         "t": "The song",
+         "r": "S"
+        },
+        {
+         "t": "we heard",
+         "r": "rel",
+         "to": 0
+        },
+        {
+         "t": "was",
+         "r": "V"
+        },
+        {
+         "t": "great",
+         "r": "C"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "d": {
+        "tr": "我們聽到的那首歌很棒"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "一個逗號差很多",
+     "core": [
+      "再看兩個寫法，都是我住臺南的兄弟，只差逗號。",
+      "猜猜看，哪一句的人可能不只一個兄弟？",
+      "沒有逗號的，是在挑出住臺南的那一個，所以別的兄弟可能住別處。",
+      "有逗號的，只是順便說他住臺南，拿掉也知道是誰。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "My brother who lives in Tainan",
+         "color": "藍",
+         "items": [
+          "沒有逗號"
+         ]
+        },
+        {
+         "title": "My brother, who lives in Tainan,",
+         "color": "橘",
+         "items": [
+          "有逗號"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "cols": [
+         {
+          "title": "My brother who lives in Tainan",
+          "color": "藍",
+          "items": [
+           "沒有逗號",
+           "挑出住臺南的那一個"
+          ]
+         },
+         {
+          "title": "My brother, who lives in Tainan,",
+          "color": "橘",
+          "items": [
+           "有逗號"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "e": {
+        "cols": [
+         {
+          "title": "My brother who lives in Tainan",
+          "color": "藍",
+          "items": [
+           "沒有逗號",
+           "挑出住臺南的那一個"
+          ]
+         },
+         {
+          "title": "My brother, who lives in Tainan,",
+          "color": "橘",
+          "items": [
+           "有逗號",
+           "順便補充"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "先拿掉再放回去",
+     "core": [
+      "這一塊說明名詞的句子，叫關係子句。",
+      "讀長句的時候，先把它拿掉，看清楚誰做了什麼，再放回去。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "The teacher"
+        },
+        {
+         "t": "who"
+        },
+        {
+         "t": "helped my sister"
+        },
+        {
+         "t": "is"
+        },
+        {
+         "t": "from"
+        },
+        {
+         "t": "Canada."
+        }
+       ]
+      }
+     },
+     "move": null,
+     "ask": "The teacher who helped my sister is from Canada. 哪一塊可以先拿掉？拿掉之後，主要的句子是什麼？",
+     "qt": "do",
+     "pt": "找出關係子句和主要句子",
+     "key": [
+      "先拿掉 who helped my sister",
+      "主要句子是 The teacher is from Canada，那位老師來自加拿大"
+     ],
+     "trap": "把 helped 當成主要動詞，以為主要在說老師幫忙：主要動詞是 is"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "I like the movie who has a happy ending. 這句有一個字用錯了。是哪個？要改成什麼？",
+   "qt": "spot",
+   "pt": "東西用 which 或 that",
+   "key": [
+    "who。電影不是人，改成 which 或 that"
+   ],
+   "trap": "以為 who 什麼都能接",
+   "miss": "人和東西搞混"
+  },
+  {
+   "ask": "The bag I bought is blue. 句子裡少了哪個字也沒關係？為什麼可以省掉它？",
+   "qt": "why",
+   "pt": "後面有主詞時 that 可省",
+   "key": [
+    "少了 that 或 which，本來是 the bag that I bought；後面已經有主詞 I，所以可以省"
+   ],
+   "trap": "以為句子寫錯了，一定要補",
+   "miss": "不知道可省略"
+  },
+  {
+   "ask": "The girl who she won the race is my cousin. 哪裡多了一個字？為什麼不能留？",
+   "qt": "spot",
+   "pt": "關係代名詞已經代替主詞",
+   "key": [
+    "多了 she。who 已經代替她了，再寫一次就重複"
+   ],
+   "trap": "覺得 who 後面一定還要有主詞",
+   "miss": "重複代名詞"
+  },
+  {
+   "ask": "一位導遊說：The tourists who were late missed the bus. 是全部的遊客都沒搭到車，還是只有一部分？怎麼看出來的？",
+   "qt": "why",
+   "pt": "沒逗號是限定",
+   "key": [
+    "只有遲到的那些。沒有逗號，who were late 是在挑出哪些遊客"
+   ],
+   "trap": "看到 the tourists 就以為是全部",
+   "miss": "逗號有無不分"
+  },
+  {
+   "ask": "I have a friend. His father is a pilot. 要黏成一句，中間該用 who 還是 whose？黏完怎麼說？",
+   "qt": "do",
+   "pt": "所有格用 whose",
+   "key": [
+    "用 whose：I have a friend whose father is a pilot"
+   ],
+   "trap": "看到人就用 who，寫成 who father",
+   "miss": "whose 用成 who"
+  },
+  {
+   "ask": "The man who fixed my computer works here. 主要在說他修電腦，還是他在這裡工作？你怎麼確定？",
+   "qt": "spot",
+   "pt": "找主要動詞",
+   "key": [
+    "在說他在這裡工作。who fixed my computer 是說明哪個人，拿掉後剩 The man works here"
+   ],
+   "trap": "把第一個動詞當成主要動詞",
+   "miss": "主要動詞抓錯"
+  },
+  {
+   "ask": "我想寫「臺北一〇一，是一棟很高的大樓，有八十九樓的觀景台」。寫成 Taipei 101, that has an observatory on the 89th floor, is very tall. 哪裡要改？",
+   "qt": "spot",
+   "pt": "逗號後面不用 that",
+   "key": [
+    "that 改成 which。前後有逗號是補充說明，不能用 that"
+   ],
+   "trap": "以為 that 到哪裡都能用",
+   "miss": "逗號後用 that"
+  }
+ ]
+}

@@ -1,0 +1,801 @@
+{
+ "id": "geng/tense2",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "完成式：把過去連到現在",
+ "re": "完成式|have.{0,4}(p\\.?p|過去分詞)|has been|had been|since.{0,6}for|過去完成|未來完成|perfect tense",
+ "gives": [
+  "現在完成式什麼時候用",
+  "過去式和完成式怎麼選",
+  "過去完成式怎麼用"
+ ],
+ "need": [],
+ "terms": [
+  "完成式",
+  "現在完成式",
+  "過去完成式",
+  "未來完成式",
+  "過去分詞",
+  "since",
+  "for",
+  "already",
+  "時態"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "現在完成式",
+   "v": "have 或 has 加過去分詞，過去的事，現在還有影響或還在繼續"
+  },
+  {
+   "n": "過去完成式",
+   "v": "had 加過去分詞，兩件過去的事，比較早的那一件用它"
+  },
+  {
+   "n": "未來完成式",
+   "v": "will have 加過去分詞，到未來某個時間點之前會做完"
+  },
+  {
+   "n": "不能配",
+   "v": "yesterday、last year、in 2010 這種結束的時間，配過去式，不配現在完成式"
+  },
+  {
+   "n": "since 和 for",
+   "v": "since 接起點，for 接多久"
+  }
+ ],
+ "angles": [
+  {
+   "id": "hand",
+   "by": "從現在手上還剩下什麼，決定要不要用完成式",
+   "fit": [
+    "第一次學",
+    "不懂跟過去式差在哪"
+   ],
+   "life": "key",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "鑰匙不見了",
+     "core": [
+      "你站在家門口，包包翻遍了，跟媽媽說 I have lost my key.",
+      "這句的重點是現在，你現在進不去。",
+      "要是說 I lost my key yesterday. 只是在講昨天的事。",
+      "鑰匙後來找到沒有？這句沒有告訴你。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": ""
+        },
+        {
+         "t": "have lost",
+         "tag": "現在還沒找到"
+        },
+        {
+         "t": "my key.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "I",
+          "tag": ""
+         },
+         {
+          "t": "lost",
+          "tag": "昨天發生"
+         },
+         {
+          "t": "my key",
+          "tag": ""
+         },
+         {
+          "t": "yesterday.",
+          "tag": "說完了"
+         }
+        ],
+        "hl": [
+         1,
+         3
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "兩個零件",
+     "core": [
+      "have lost 拆開來，have 是現在的字，有。",
+      "lost 是丟了，已經做完的動作，叫過去分詞。",
+      "合起來，現在，我有一件丟了的事在身上，所以它把過去連到現在。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I",
+         "tag": "現在的我"
+        },
+        {
+         "t": "have",
+         "tag": "現在有"
+        },
+        {
+         "t": "lost",
+         "tag": "已經丟了"
+        },
+        {
+         "t": "my key.",
+         "tag": ""
+        }
+       ],
+       "hl": [
+        1,
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "外婆吃過了嗎",
+     "core": [
+      "外婆問你餓不餓，你想說我吃過了，要用 ate 還是 have eaten？",
+      "先猜，外婆在意的是幾點吃的，還是你現在飽不飽？",
+      "是現在飽不飽，所以說 No, I have eaten."
+     ],
+     "fig": {
+      "c": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "外婆",
+         "t": "Are you hungry?",
+         "tr": "你餓嗎？"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "c": {
+        "msgs": [
+         {
+          "who": "外婆",
+          "t": "Are you hungry?",
+          "tr": "你餓嗎？"
+         },
+         {
+          "who": "你",
+          "t": "No, I have eaten.",
+          "tr": "不餓，我吃過了"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "時間結束就斷線",
+     "core": [
+      "如果句子裡說了 yesterday，昨天已經結束，跟現在斷開了。",
+      "所以 I have eaten yesterday. 是錯的，要用 ate。",
+      "already、just、ever 沒說是哪一天，才可以配完成式。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "現在完成式",
+         "color": "green",
+         "items": [
+          "already 已經",
+          "just 剛剛",
+          "ever 曾經"
+         ]
+        },
+        {
+         "title": "過去式",
+         "color": "orange",
+         "items": [
+          "yesterday",
+          "last night",
+          "in 2010"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "看現在有沒有剩",
+     "core": [
+      "選完成式還是過去式，就看現在還剩下什麼。",
+      "東西不見了，肚子飽了，經驗留著，就用現在完成式。",
+      "只是在講以前的一件事，就用過去式。",
+      "朋友去日本了，你去她家，她人不在。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "She",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "to Japan.",
+         "tag": "她人現在在日本"
+        }
+       ],
+       "hl": [
+        1
+       ]
+      }
+     },
+     "move": null,
+     "ask": "你按朋友家的門鈴，她媽媽說「她去日本了，現在不在。」該用 She went to Japan. 還是 She has gone to Japan.？為什麼？",
+     "qt": "why",
+     "pt": "現在完成式表示現在的結果",
+     "key": [
+      "She has gone to Japan.",
+      "重點是現在的結果：她人不在這裡"
+     ],
+     "trap": "只因為去是以前發生的就用過去式：媽媽要說的是她現在不在"
+    }
+   ]
+  },
+  {
+   "id": "line",
+   "by": "從時間線上的點和線來看三種完成式",
+   "fit": [
+    "since 和 for 分不清",
+    "had 不知道什麼時候用"
+   ],
+   "life": "line",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "一條拉到現在的線",
+     "core": [
+      "你五年前搬來，到今天還住在這裡。",
+      "過去式是線上的一個點，這件事卻是一整條線，從以前拉到現在。",
+      "所以用 have lived，have 就是說，線的這一頭在現在。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "tense",
+       "tense": "present perfect",
+       "sentence": "I have lived here for five years.",
+       "tr": "我住這裡五年了"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "起點還是長度",
+     "core": [
+      "同一條線，可以說從哪裡開始，也可以說有多長。",
+      "說起點，2020年，用 since，說長度，五年，用 for。",
+      "先猜，three days 是起點還是長度？",
+      "三天是一段長度，所以是 for three days。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "table",
+       "head": [
+        "你說的是",
+        "用哪個字",
+        "例子"
+       ],
+       "rows": [
+        [
+         "起點",
+         "since",
+         "since 2020"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "w": {
+        "rows": [
+         [
+          "起點",
+          "since",
+          "since 2020"
+         ],
+         [
+          "長度",
+          "for",
+          "for five years"
+         ]
+        ]
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "兩件過去的事",
+     "core": [
+      "整條線往左搬，搬到過去，你昨天衝到車站，火車已經開走。",
+      "有兩件事，火車開走在前面，你到在後面，兩件都過去了。",
+      "比較早的用 had left，比較晚的用一般過去式，arrived。"
+     ],
+     "fig": {
+      "h": {
+       "kind": "tense",
+       "tense": "past perfect",
+       "sentence": "When I arrived, the train had left.",
+       "tr": "我到的時候，火車已經開走了"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "搬到未來",
+     "core": [
+      "整條線再往右搬，搬到未來，老師說星期五交報告。",
+      "你站在星期五往回看，那時候報告已經做完了。",
+      "那就用 will have finished，by 是最晚到那個時候。"
+     ],
+     "fig": {
+      "f": {
+       "kind": "tense",
+       "tense": "future perfect",
+       "sentence": "I will have finished it by Friday.",
+       "tr": "星期五以前我會做完"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "先找站在哪裡",
+     "core": [
+      "三種長得一樣，都是一條線，差在你站在哪個時間往回看。",
+      "站在現在，用 have，站在過去，用 had，站在未來，用 will have。",
+      "昨天去看電影，電影開始的時候，你們早就買好票了。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "When the movie started,",
+         "tag": "電影開始"
+        },
+        {
+         "t": "we",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": "買好票"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "When the movie started, we ___ our tickets. 買票比電影開始更早，該填 bought、have bought 還是 had bought？為什麼？",
+     "qt": "do",
+     "pt": "過去完成式：比過去更早",
+     "key": [
+      "had bought",
+      "電影開始是過去，買票又比它更早"
+     ],
+     "trap": "填 have bought：have 是站在現在往回看，這裡是站在電影開始的那一刻"
+    }
+   ]
+  },
+  {
+   "id": "word",
+   "by": "從句子裡的時間詞倒推要用哪一種",
+   "fit": [
+    "考試選擇題",
+    "寫作常常寫錯時態"
+   ],
+   "life": "clue",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "先圈時間詞",
+     "core": [
+      "看到選時態的題目，先別看動詞，先圈時間詞。",
+      "since 2018，從2018年到現在，線還沒斷，就是 has worked。",
+      "一個時間詞，答案就剩一個。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "here",
+         "tag": ""
+        },
+        {
+         "t": "since 2018.",
+         "tag": "時間詞"
+        }
+       ],
+       "hl": [
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "words": [
+         {
+          "t": "He",
+          "tag": ""
+         },
+         {
+          "t": "has worked",
+          "tag": "一直到現在"
+         },
+         {
+          "t": "here",
+          "tag": ""
+         },
+         {
+          "t": "since 2018.",
+          "tag": "起點"
+         }
+        ],
+        "hl": [
+         1,
+         3
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "關起來的時間",
+     "core": [
+      "只把 since 換成 in，先猜，還能用 has worked 嗎？",
+      "不行，2018年已經關門了，只能用過去式，worked。",
+      "yesterday、last week，這些都是關門的時間。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "He",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "here",
+         "tag": ""
+        },
+        {
+         "t": "in 2018.",
+         "tag": "時間詞"
+        }
+       ],
+       "hl": [
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "c": {
+        "words": [
+         {
+          "t": "He",
+          "tag": ""
+         },
+         {
+          "t": "worked",
+          "tag": "過去式"
+         },
+         {
+          "t": "here",
+          "tag": ""
+         },
+         {
+          "t": "in 2018.",
+          "tag": "已經結束"
+         }
+        ],
+        "hl": [
+         1,
+         3
+        ],
+        "tr": null
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "還開著的時間",
+     "core": [
+      "那今天、這星期呢？門還沒關。",
+      "說今天喝了三杯，用 have drunk，等一下可能再喝。",
+      "so far 是到目前為止，recently 是最近，也是還開著的。"
+     ],
+     "fig": {
+      "o": {
+       "kind": "table",
+       "head": [
+        "時間詞",
+        "門",
+        "用什麼"
+       ],
+       "rows": [
+        [
+         "yesterday",
+         "關了",
+         "過去式"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "o": {
+        "rows": [
+         [
+          "yesterday",
+          "關了",
+          "過去式"
+         ],
+         [
+          "today、so far",
+          "還開著",
+          "現在完成式"
+         ]
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "by the time 的陷阱",
+     "core": [
+      "再來是考試最愛的 by the time，意思是等到那個時候。",
+      "後面接 arrived，是過去，更早就做完的事，就用 had eaten。",
+      "後面換成 arrives，說的是未來，就變成 will have eaten。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "By the time",
+         "tag": "等到…的時候"
+        },
+        {
+         "t": "he arrived,",
+         "tag": "過去式"
+        },
+        {
+         "t": "we",
+         "tag": ""
+        },
+        {
+         "t": "had eaten.",
+         "tag": "更早"
+        }
+       ],
+       "hl": [
+        0,
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "words": [
+         {
+          "t": "By the time",
+          "tag": "等到…的時候"
+         },
+         {
+          "t": "he arrives,",
+          "tag": "還沒到"
+         },
+         {
+          "t": "we",
+          "tag": ""
+         },
+         {
+          "t": "will have eaten.",
+          "tag": "那時已吃完"
+         }
+        ],
+        "hl": [
+         1,
+         3
+        ],
+        "tr": null
+       }
+      }
+     ]
+    },
+    {
+     "goal": "時間詞說了算",
+     "core": [
+      "時間詞關門了，過去式，還開著，現在完成式。",
+      "有兩個時間點，就看哪一件比較早，早的多退一步。",
+      "圈完再看動詞，選項通常只剩一個。",
+      "球隊的比賽還沒打完，記者寫了一句話。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "They",
+         "tag": ""
+        },
+        {
+         "t": "？",
+         "tag": ""
+        },
+        {
+         "t": "three games",
+         "tag": "三場比賽"
+        },
+        {
+         "t": "so far.",
+         "tag": "到目前為止"
+        }
+       ],
+       "hl": [
+        3
+       ]
+      }
+     },
+     "move": null,
+     "ask": "They ___ three games so far. 該填 won 還是 have won？你看哪個字決定的？",
+     "qt": "do",
+     "pt": "用時間詞選時態",
+     "key": [
+      "have won",
+      "看 so far，到目前為止，時間還沒結束"
+     ],
+     "trap": "填 won：如果是 last month 才用過去式，這裡球季還在打"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "I have seen this movie last night. 這句錯在哪裡？怎麼改？",
+   "qt": "spot",
+   "pt": "結束的時間不配現在完成式",
+   "key": [
+    "last night 是已經結束的時間，不能配現在完成式",
+    "改成 I saw this movie last night."
+   ],
+   "trap": "改成 had seen：這裡只有一件過去的事，用過去式就好",
+   "miss": "過去時間配完成式"
+  },
+  {
+   "ask": "We have known each other ___ 2019. 和 We have known each other ___ six years. 兩格各填 since 還是 for？",
+   "qt": "do",
+   "pt": "since 起點、for 長度",
+   "key": [
+    "第一格 since，2019 是起點",
+    "第二格 for，six years 是長度"
+   ],
+   "trap": "看到時間就填 since：先問這是起點還是一段長度",
+   "miss": "since 和 for 弄反"
+  },
+  {
+   "ask": "朋友問 Do you want to watch it with me? 你想說「不用，我看過了」，要用 I saw it. 還是 I have seen it.？為什麼比較好？",
+   "qt": "why",
+   "pt": "完成式強調現在的影響",
+   "key": [
+    "I have seen it.",
+    "重點是現在的結果：看過了，所以現在不想再看"
+   ],
+   "trap": "選過去式、因為看電影是以前的事：這裡要說的是對現在的影響",
+   "miss": "只看事情發生在過去"
+  },
+  {
+   "ask": "When I got home, my brother had eaten the cake. 吃蛋糕和我到家，哪一件先發生？看哪個字知道？",
+   "qt": "val",
+   "pt": "過去完成式表示更早",
+   "key": [
+    "吃蛋糕先發生",
+    "had eaten 用過去完成式，是比較早的那件"
+   ],
+   "trap": "說我到家先、因為寫在前面：順序看 had，不看句子前後",
+   "miss": "用句子順序判斷先後"
+  },
+  {
+   "ask": "By next June, I ___ from high school. 說的是明年六月以前會畢業。該填 have graduated 還是 will have graduated？",
+   "qt": "do",
+   "pt": "未來完成式",
+   "key": [
+    "will have graduated",
+    "站在未來的六月往回看，那時已經畢業"
+   ],
+   "trap": "填 have graduated：have 是站在現在，現在還沒畢業",
+   "miss": "沒看站在哪個時間"
+  },
+  {
+   "ask": "He lived in Tainan for ten years. 和 He has lived in Tainan for ten years. 哪一個人現在還住在臺南？",
+   "qt": "if",
+   "pt": "完成式表示持續到現在",
+   "key": [
+    "第二個 has lived",
+    "第一個用過去式，那十年已經結束了"
+   ],
+   "trap": "說兩個一樣、都是十年：差在那十年有沒有連到現在",
+   "miss": "只看事情發生在過去"
+  },
+  {
+   "ask": "She ___ English since she was six, and she still practices every day. 選 studied、has studied、had studied 哪一個？哪兩個線索告訴你？",
+   "qt": "do",
+   "pt": "用時間詞選時態",
+   "key": [
+    "has studied",
+    "since 和 still，表示從六歲一直到現在"
+   ],
+   "trap": "選 studied：since 說的是從那時一直拉到現在，不是六歲那年的事",
+   "miss": "只看事情發生在過去"
+  }
+ ]
+}

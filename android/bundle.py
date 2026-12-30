@@ -146,6 +146,11 @@ def main():
     if not os.path.isfile(os.path.join(v, 'three.min.js')):
         sys.exit('bundle.py: 找不到 vendor/three.min.js（學習模式的 3D 需要）')
     shutil.copytree(v, os.path.join(OUT, 'tutor', 'vendor'))
+    # 教案庫（mixa/shelf.js 用到哪一份才抓哪一份）：只包教案，不包寫作指南和工具
+    sh = os.path.join(ROOT, 'mixa', 'shelf')
+    shutil.copytree(sh, os.path.join(OUT, 'mixa', 'shelf'), ignore=lambda d, fs: [f for f in fs if f in ('tool', 'catalog') or os.path.isfile(os.path.join(d, f)) and not f.endswith('.json')])
+    if not os.path.isfile(os.path.join(OUT, 'mixa', 'shelf', 'index.json')):
+        sys.exit('bundle.py: 教案庫沒包到')
     print('bundled: notes %d chars, tutor %d chars' % (len(n), len(t)))
 
 

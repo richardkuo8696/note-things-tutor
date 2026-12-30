@@ -1,0 +1,918 @@
+{
+ "id": "geng/conj",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "對等連接詞和平行結構",
+ "re": "對等連接|平行(結構|句)|parallel|both.{0,6}and|either.{0,6}or|neither.{0,6}nor|not only.{0,8}but|although.{0,6}but|連接詞",
+ "gives": [
+  "and 兩邊要長一樣",
+  "成對的連接詞怎麼用",
+  "兩句話怎麼接"
+ ],
+ "need": [],
+ "terms": [
+  "對等連接詞",
+  "平行結構",
+  "both and",
+  "either or",
+  "neither nor",
+  "not only but also",
+  "although",
+  "parallel structure"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "平行",
+   "v": "and、or、but 兩邊要是同一種東西，名詞配名詞，V-ing 配 V-ing"
+  },
+  {
+   "n": "成對連接詞",
+   "v": "both A and B、either A or B、neither A nor B、not only A but also B，A 和 B 要同一種"
+  },
+  {
+   "n": "動詞跟誰",
+   "v": "both A and B 用複數；either or、neither nor、not only but also 跟靠近動詞的那個"
+  },
+  {
+   "n": "接兩句話",
+   "v": "兩句完整的話不能只用逗號，要有連接詞或用句號、分號"
+  },
+  {
+   "n": "一個就夠",
+   "v": "although 和 but 只能用一個，because 和 so 也是"
+  }
+ ],
+ "angles": [
+  {
+   "id": "scale",
+   "by": "從 and 兩邊要放一樣的東西看",
+   "fit": [
+    "第一次學",
+    "寫作常被圈句子不平行"
+   ],
+   "life": "scale",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "怪怪的興趣",
+     "core": [
+      "有人自我介紹，說他喜歡游泳、爬山和看書。",
+      "每個字你都懂，可是聽起來卡了一下，卡在哪裡？",
+      "前面兩個都是 ing，最後一個突然換了樣子。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I like",
+         "tag": "我喜歡"
+        },
+        {
+         "t": "swimming,",
+         "tag": "V-ing"
+        },
+        {
+         "t": "hiking,",
+         "tag": "V-ing"
+        },
+        {
+         "t": "and"
+        },
+        {
+         "t": "to read.",
+         "tag": "to V"
+        }
+       ],
+       "hl": [
+        1,
+        2,
+        4
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "換成一樣的",
+     "core": [
+      "把 to read 換成 reading，三個長一樣，馬上就順了。",
+      "and 像一座天平，兩邊放的東西要同一種，才會平。",
+      "名詞配名詞，形容詞配形容詞，to 加動詞也要配一樣的，這叫平行。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I like",
+         "tag": "我喜歡"
+        },
+        {
+         "t": "swimming,",
+         "tag": "V-ing"
+        },
+        {
+         "t": "hiking,",
+         "tag": "V-ing"
+        },
+        {
+         "t": "and"
+        },
+        {
+         "t": "reading.",
+         "tag": "V-ing"
+        }
+       ],
+       "hl": [
+        1,
+        2,
+        4
+       ],
+       "tr": "我喜歡游泳、爬山和看書"
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "先找後面那個",
+     "core": [
+      "遇到長句子，先看 and 後面是什麼，再往前找同一種。",
+      "後面是 quickly，副詞，就跟前面的 clearly 一對。",
+      "後面是 brush，動詞，就跟前面的 get up 一對。",
+      "找到一對，你就知道這句話在說哪兩件事。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "句子",
+        "後面",
+        "往前找"
+       ],
+       "rows": [
+        [
+         "She answered clearly and quickly.",
+         "quickly",
+         "？"
+        ],
+        [
+         "I get up at six and brush my teeth.",
+         "brush",
+         "？"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "kind": "table",
+        "head": [
+         "句子",
+         "後面",
+         "往前找"
+        ],
+        "rows": [
+         [
+          "She answered clearly and quickly.",
+          "quickly",
+          "clearly"
+         ],
+         [
+          "I get up at six and brush my teeth.",
+          "brush",
+          "？"
+         ]
+        ]
+       }
+      },
+      {
+       "t": {
+        "kind": "table",
+        "head": [
+         "句子",
+         "後面",
+         "往前找"
+        ],
+        "rows": [
+         [
+          "She answered clearly and quickly.",
+          "quickly",
+          "clearly"
+         ],
+         [
+          "I get up at six and brush my teeth.",
+          "brush",
+          "get up"
+         ]
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "比較也要平",
+     "core": [
+      "不只有 and，than 兩邊也一樣，走路比開車健康。",
+      "左邊是 Walking，右邊就要用 driving，不能用 to drive。",
+      "要比，就拿同一種東西來比。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "Walking is healthier than to drive.",
+         "color": "紅",
+         "items": [
+          "Walking",
+          "to drive"
+         ]
+        },
+        {
+         "title": "Walking is healthier than driving.",
+         "color": "綠",
+         "items": [
+          "Walking",
+          "driving"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "自己放天平",
+     "core": [
+      "寫完一句，只要看到 and、or、but，就回頭看兩邊長得像不像。",
+      "考試的選項，也常常只有一個跟前面長得一樣。",
+      "你想介紹一位老師，聰明、善良，又有耐心。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "She is"
+        },
+        {
+         "t": "smart,",
+         "tag": "聰明"
+        },
+        {
+         "t": "kind,",
+         "tag": "善良"
+        },
+        {
+         "t": "and"
+        },
+        {
+         "t": "？",
+         "tag": "有耐心"
+        }
+       ],
+       "hl": [
+        1,
+        2,
+        4
+       ]
+      }
+     },
+     "move": null,
+     "ask": "She is smart, kind, and ___. 耐心的名詞是 patience，形容詞是 patient，空格填哪一個？為什麼？",
+     "qt": "why",
+     "pt": "用平行結構選詞性",
+     "key": [
+      "patient",
+      "前面 smart、kind 都是形容詞，要放同一種"
+     ],
+     "trap": "填 patience：意思對，可是它是名詞，跟前面不一樣"
+    }
+   ]
+  },
+  {
+   "id": "pair",
+   "by": "從成對出現的連接詞看",
+   "fit": [
+    "neither nor、not only 用不好",
+    "動詞單複數選錯"
+   ],
+   "life": "pair",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "只說一半",
+     "core": [
+      "店員問你們要喝什麼，Amy 不喝咖啡，Ben 也不喝。",
+      "英文可以用一句說完，Neither 開頭，中間要放什麼字？先猜。",
+      "放 nor，neither 出現，nor 一定跟著來。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Neither",
+         "tag": "兩個都不"
+        },
+        {
+         "t": "Amy"
+        },
+        {
+         "t": "？"
+        },
+        {
+         "t": "Ben"
+        },
+        {
+         "t": "likes coffee."
+        }
+       ],
+       "hl": [
+        0,
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "Neither",
+          "tag": "兩個都不"
+         },
+         {
+          "t": "Amy"
+         },
+         {
+          "t": "nor"
+         },
+         {
+          "t": "Ben"
+         },
+         {
+          "t": "likes coffee."
+         }
+        ],
+        "hl": [
+         0,
+         2
+        ],
+        "tr": "Amy 和 Ben 都不喜歡咖啡"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "四對",
+     "core": [
+      "這種成對的有四組，both and 是兩個都是，either or 是選一個。",
+      "neither nor 是兩個都不是，最後一組是不只這個，還有那個。",
+      "看到前半，先去找後半，中間夾的就是 A。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "一對",
+        "意思"
+       ],
+       "rows": [
+        [
+         "both A and B",
+         "兩個都是"
+        ],
+        [
+         "either A or B",
+         "兩個選一個"
+        ],
+        [
+         "neither A nor B",
+         "兩個都不是"
+        ],
+        [
+         "not only A but also B",
+         "不只 A，還有 B"
+        ]
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "動詞跟誰",
+     "core": [
+      "兩個都是，人就多了，所以 both and 後面用複數，are。",
+      "那選一個呢，一邊是姊姊們，一邊是爸爸，動詞要跟誰？",
+      "跟離動詞最近的那個，前面這句最後是 my dad，用 is。",
+      "倒過來，最後是 my sisters，就用 are。"
+     ],
+     "fig": {
+      "v": {
+       "kind": "table",
+       "head": [
+        "句子",
+        "動詞"
+       ],
+       "rows": [
+        [
+         "Both my dad and my sisters",
+         "are"
+        ],
+        [
+         "Either my sisters or my dad",
+         "？"
+        ],
+        [
+         "Either my dad or my sisters",
+         "？"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "v": {
+        "kind": "table",
+        "head": [
+         "句子",
+         "動詞"
+        ],
+        "rows": [
+         [
+          "Both my dad and my sisters",
+          "are"
+         ],
+         [
+          "Either my sisters or my dad",
+          "is"
+         ],
+         [
+          "Either my dad or my sisters",
+          "？"
+         ]
+        ]
+       }
+      },
+      {
+       "v": {
+        "kind": "table",
+        "head": [
+         "句子",
+         "動詞"
+        ],
+        "rows": [
+         [
+          "Both my dad and my sisters",
+          "are"
+         ],
+         [
+          "Either my sisters or my dad",
+          "is"
+         ],
+         [
+          "Either my dad or my sisters",
+          "are"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "兩邊也要一樣",
+     "core": [
+      "A 和 B 也要同一種，not only sings，後面就接 dances。",
+      "接 a dancer 就歪了，一邊是動詞，一邊是人。",
+      "所以選字的時候，先看 not only 後面緊接著什麼。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "He not only sings but also dances.",
+         "color": "綠",
+         "items": [
+          "sings",
+          "dances"
+         ]
+        },
+        {
+         "title": "He not only sings but also a dancer.",
+         "color": "紅",
+         "items": [
+          "sings",
+          "a dancer"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "三件事一起看",
+     "core": [
+      "另一半在不在，兩邊一不一樣，動詞跟最近的，就這三件事。",
+      "neither nor 和 not only，動詞也是跟最近的。",
+      "校外教學那天，不只學生很興奮，連老師也是。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Not only"
+        },
+        {
+         "t": "the students"
+        },
+        {
+         "t": "but also"
+        },
+        {
+         "t": "the teacher"
+        },
+        {
+         "t": "？",
+         "tag": "be 動詞"
+        },
+        {
+         "t": "excited."
+        }
+       ],
+       "hl": [
+        0,
+        2,
+        4
+       ]
+      }
+     },
+     "move": null,
+     "ask": "Not only the students but also the teacher ___ excited. 空格填 is 還是 are？你看哪個字？",
+     "qt": "why",
+     "pt": "動詞跟靠近的主詞",
+     "key": [
+      "is",
+      "跟最近的 the teacher，只有一個人"
+     ],
+     "trap": "因為人很多就填 are：這一對要看靠近動詞的那個"
+    }
+   ]
+  },
+  {
+   "id": "glue",
+   "by": "從兩句話之間到底要幾個連接詞看",
+   "fit": [
+    "會寫 although…but",
+    "作文一個逗號接到底"
+   ],
+   "life": "glue",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "只有逗號",
+     "core": [
+      "很晚了，我們就回家了，中文一個逗號就接下去。",
+      "英文也這樣寫，老師卻把逗號圈了起來，為什麼？",
+      "兩邊都是完整的句子，逗號黏不住，中間要有一個連接詞，像 so。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "It was late, we went home.",
+         "color": "紅",
+         "items": [
+          "兩句",
+          "？"
+         ]
+        },
+        {
+         "title": "It was late, so we went home.",
+         "color": "綠",
+         "items": [
+          "兩句",
+          "？"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "c": {
+        "kind": "compare",
+        "cols": [
+         {
+          "title": "It was late, we went home.",
+          "color": "紅",
+          "items": [
+           "兩句",
+           "0 個連接詞"
+          ]
+         },
+         {
+          "title": "It was late, so we went home.",
+          "color": "綠",
+          "items": [
+           "兩句",
+           "1 個連接詞"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "太多也不行",
+     "core": [
+      "那雖然下雨，但是我們還是打球，英文兩個字都要寫嗎？",
+      "這樣有兩個連接詞，Although 一個，but 又一個，多了。",
+      "中文習慣雖然配但是，英文留一個就好，丟掉哪一個都可以。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "Although it rained, but we played.",
+         "color": "紅",
+         "items": [
+          "兩句",
+          "？"
+         ]
+        },
+        {
+         "title": "Although it rained, we played.",
+         "color": "綠",
+         "items": [
+          "兩句",
+          "1 個連接詞"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "d": {
+        "kind": "compare",
+        "cols": [
+         {
+          "title": "Although it rained, but we played.",
+          "color": "紅",
+          "items": [
+           "兩句",
+           "2 個連接詞"
+          ]
+         },
+         {
+          "title": "Although it rained, we played.",
+          "color": "綠",
+          "items": [
+           "兩句",
+           "1 個連接詞"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "數一數",
+     "core": [
+      "兩句話用一個連接詞，那三句話黏成一句，要幾個？",
+      "兩個，就像三張紙黏成一排，要黏兩個地方。",
+      "because、when、if、although 也都算連接詞。",
+      "所以先數有幾組主詞加動詞，再減一，就是連接詞的數目。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "幾個句子",
+        "要幾個連接詞"
+       ],
+       "rows": [
+        [
+         "1",
+         "0"
+        ],
+        [
+         "2",
+         "1"
+        ],
+        [
+         "3",
+         "？"
+        ]
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "kind": "table",
+        "head": [
+         "幾個句子",
+         "要幾個連接詞"
+        ],
+        "rows": [
+         [
+          "1",
+          "0"
+         ],
+         [
+          "2",
+          "1"
+         ],
+         [
+          "3",
+          "2"
+         ]
+        ]
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "however 不算",
+     "core": [
+      "有個字很會騙人，however，意思是可是，看起來像 but。",
+      "它其實是副詞，不能把兩句黏在一起。",
+      "所以前面要用句號或分號，however 後面再加逗號。",
+      "therefore 也一樣，看起來像 so，可是它是副詞。"
+     ],
+     "fig": {
+      "h": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "It rained, however, we played.",
+         "color": "紅",
+         "items": [
+          "however 是副詞",
+          "黏不住"
+         ]
+        },
+        {
+         "title": "It rained. However, we played.",
+         "color": "綠",
+         "items": [
+          "用句號分開"
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "自己數",
+     "core": [
+      "寫完一個長句，先數句子，再數連接詞，差一個就對了。",
+      "同學想說，因為他生病了，所以待在家，就把因為和所以都寫出來。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "Because"
+        },
+        {
+         "t": "he was sick,",
+         "tag": "他生病了"
+        },
+        {
+         "t": "so"
+        },
+        {
+         "t": "he stayed home.",
+         "tag": "待在家"
+        }
+       ],
+       "hl": [
+        0,
+        2
+       ]
+      }
+     },
+     "move": null,
+     "ask": "Because he was sick, so he stayed home. 這句有幾個句子、幾個連接詞？要怎麼改？",
+     "qt": "spot",
+     "pt": "兩句只用一個連接詞",
+     "key": [
+      "兩個句子，兩個連接詞，多了一個",
+      "拿掉 so 或拿掉 Because"
+     ],
+     "trap": "兩個都拿掉：那就剩一個逗號，也黏不住"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "My job is to answer the phone and helping customers. 哪裡不平行？怎麼改？",
+   "qt": "spot",
+   "pt": "to V 要配 to V 或原形",
+   "key": [
+    "前面是 to answer，後面卻是 helping",
+    "改成 and to help 或 and help customers"
+   ],
+   "trap": "把 job 改成複數：問題在 and 兩邊長得不一樣",
+   "miss": "兩邊形式不同"
+  },
+  {
+   "ask": "Neither my parents nor my brother ___ at home. 我爸媽和弟弟都不在家。填 is 還是 are？為什麼？",
+   "qt": "why",
+   "pt": "動詞跟靠近的主詞",
+   "key": [
+    "is",
+    "跟靠近的 my brother，他是一個人"
+   ],
+   "trap": "因為總共三個人所以填 are：neither nor 看最近的那個",
+   "miss": "動詞跟錯人"
+  },
+  {
+   "ask": "Although she was tired, but she kept working. 這句多了什麼？為什麼中文的人很容易寫錯？",
+   "qt": "spot",
+   "pt": "although 和 but 只留一個",
+   "key": [
+    "Although 和 but 要去掉一個",
+    "中文習慣說雖然、但是，兩個一起用"
+   ],
+   "trap": "只把逗號拿掉：問題是有兩個連接詞",
+   "miss": "連接詞太多"
+  },
+  {
+   "ask": "Both Tom and his friends ___ basketball. 填 play 還是 plays？如果 Both and 換成 Either or，還是一樣嗎？",
+   "qt": "if",
+   "pt": "both and 和 either or 的動詞",
+   "key": [
+    "play，兩邊加起來是複數",
+    "換了也是 play，因為最近的是 his friends"
+   ],
+   "trap": "看到 Tom 就填 plays：先看是哪一對連接詞",
+   "miss": "動詞跟錯人"
+  },
+  {
+   "ask": "I was hungry, I ate a sandwich. 老師說這句不能只用逗號。你可以用哪兩種方法改？",
+   "qt": "do",
+   "pt": "兩個完整句子的接法",
+   "key": [
+    "加連接詞，I was hungry, so I ate a sandwich",
+    "或用句號分成兩句"
+   ],
+   "trap": "拿掉逗號：拿掉之後一樣沒有東西把兩句接起來",
+   "miss": "只用逗號接兩句"
+  },
+  {
+   "ask": "The room is clean, bright, and ___. 空格想說很安靜。填 quiet、quietly 還是 quietness？你看什麼決定？",
+   "qt": "do",
+   "pt": "用平行選詞性",
+   "key": [
+    "quiet",
+    "前面 clean、bright 都是形容詞"
+   ],
+   "trap": "只看意思就選：三個意思都跟安靜有關，要看前面是哪一種字",
+   "miss": "兩邊形式不同"
+  },
+  {
+   "ask": "你可以選茶或果汁，只能拿一種。該用 both、either 還是 neither？用它說一句給客人聽。",
+   "qt": "do",
+   "pt": "成對連接詞的意思",
+   "key": [
+    "either",
+    "像 You can have either tea or juice."
+   ],
+   "trap": "用 both tea and juice：那就變成兩種都可以拿",
+   "miss": "成對連接詞意思混"
+  }
+ ]
+}

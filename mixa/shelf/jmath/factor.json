@@ -1,0 +1,606 @@
+{
+ "id": "jmath/factor",
+ "subj": "數學",
+ "lv": [
+  "國中"
+ ],
+ "gr": "8",
+ "name": "因式分解",
+ "re": "因式分解|十字交乘|提公因式|公因式|平方差",
+ "gives": [
+  "因式分解",
+  "提公因式",
+  "十字交乘",
+  "平方差"
+ ],
+ "need": [
+  "jmath/formula"
+ ],
+ "terms": [
+  "因式分解",
+  "公因式",
+  "十字交乘",
+  "平方差",
+  "因式"
+ ],
+ "sym": {
+  "x": "還不知道的數"
+ },
+ "facts": [
+  {
+   "n": "意思",
+   "v": "把一串加減，寫成幾個式子相乘"
+  },
+  {
+   "n": "提公因式",
+   "v": "每一項都有的先提到外面，例如 3x² + 6x = 3x(x + 2)"
+  },
+  {
+   "n": "平方差",
+   "v": "a² − b² = (a + b)(a − b)"
+  },
+  {
+   "n": "找兩個數",
+   "v": "x² + 5x + 6：找加起來是 5、乘起來是 6 的兩個數，3 和 2，得 (x + 3)(x + 2)"
+  },
+  {
+   "n": "檢查",
+   "v": "乘回去要跟原來一樣；括號裡還有公因式就是沒拆完"
+  }
+ ],
+ "angles": [
+  {
+   "id": "tile",
+   "by": "從把零散的紙片拼成長方形看",
+   "fit": [
+    "第一次學",
+    "不知道十字交乘在找什麼"
+   ],
+   "life": "tile",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "一堆紙片",
+     "core": [
+      "桌上有一張大正方形，邊長 x，還有五張長條，六張小方塊。",
+      "長條是一乘 x，小方塊是一乘一，全部加起來，是 x 平方加五 x 加六。",
+      "能不能不多不少，剛好拼成一個大長方形？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"40\" y=\"60\" width=\"130\" height=\"130\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"105.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b6fb5\">x²</text><rect x=\"200\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"217.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"246\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"263.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"292\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"309.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"338\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"355.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"384\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"401.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"450\" y=\"80\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"467.0\" y=\"104.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"496\" y=\"80\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"513.0\" y=\"104.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"542\" y=\"80\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"559.0\" y=\"104.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"450\" y=\"130\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"467.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"496\" y=\"130\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"513.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"542\" y=\"130\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"559.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "試一種排法",
+     "core": [
+      "大正方形放左上角，長條只能貼在右邊和下面，小方塊補右下的角。",
+      "先試右邊四條、下面一條，角落是四乘一，只放得下四塊。",
+      "小方塊有六塊，還剩兩塊放不進去，所以這樣不行。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"40\" y=\"60\" width=\"130\" height=\"130\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"105.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b6fb5\">x²</text><rect x=\"200\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"217.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"246\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"263.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"292\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"309.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"338\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"355.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"384\" y=\"60\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"401.0\" y=\"132.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"450\" y=\"80\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"467.0\" y=\"104.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"496\" y=\"80\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"513.0\" y=\"104.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"542\" y=\"80\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"559.0\" y=\"104.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"450\" y=\"130\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"467.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"496\" y=\"130\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"513.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"542\" y=\"130\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"559.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"50\" width=\"130\" height=\"130\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"125.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b6fb5\">x²</text><rect x=\"190\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"207.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"224\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"241.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"258\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"275.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"292\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"309.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"60\" y=\"180\" width=\"130\" height=\"34\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"125.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"190\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"207.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"224\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"241.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"258\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"275.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"292\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"309.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"366\" y=\"60\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"383.0\" y=\"84.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"408\" y=\"60\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"425.0\" y=\"84.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><text x=\"366\" y=\"190\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">還剩 2 塊放不進去</text>"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "4+1",
+       "5"
+      ],
+      [
+       "4*1",
+       "4"
+      ],
+      [
+       "6-4",
+       "2"
+      ]
+     ]
+    },
+    {
+     "goal": "剛好拼滿",
+     "core": [
+      "五條長條還可以怎麼分？先猜，右邊幾條、下面幾條？",
+      "右邊三條、下面兩條，角落三乘二，剛好六塊，拼滿了。",
+      "長方形的一邊是 x 加三，另一邊是 x 加二，乘起來就是全部的面積。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"50\" width=\"130\" height=\"130\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"125.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b6fb5\">x²</text><rect x=\"190\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"207.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"224\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"241.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"258\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"275.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"292\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"309.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"60\" y=\"180\" width=\"130\" height=\"34\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"125.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"190\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"207.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"224\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"241.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"258\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"275.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"292\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"309.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"366\" y=\"60\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"383.0\" y=\"84.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"408\" y=\"60\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"425.0\" y=\"84.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><text x=\"366\" y=\"190\" text-anchor=\"start\" font-size=\"20\" fill=\"#c0392b\">還剩 2 塊放不進去</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"50\" width=\"130\" height=\"130\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"125.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b6fb5\">x²</text><rect x=\"190\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"207.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"224\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"241.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"258\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"275.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"60\" y=\"180\" width=\"130\" height=\"34\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"125.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"60\" y=\"214\" width=\"130\" height=\"34\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"125.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"190\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"207.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"224\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"241.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"258\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"275.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"190\" y=\"214\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"207.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"224\" y=\"214\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"241.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"258\" y=\"214\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"275.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><text x=\"176.0\" y=\"38\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">x＋3</text><text x=\"50\" y=\"149.0\" text-anchor=\"end\" font-size=\"24\" fill=\"#222\">x＋2</text>"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "3+2",
+       "5"
+      ],
+      [
+       "3*2",
+       "6"
+      ]
+     ]
+    },
+    {
+     "goal": "在找哪兩個數",
+     "core": [
+      "其實剛才在找兩個數，加起來是五，乘起來是六。",
+      "加起來管的是長條有幾條，乘起來管的是角落有幾塊。",
+      "把一長串加的，寫成幾個相乘，這件事就叫因式分解。",
+      "要檢查也很簡單，把它乘回去，看是不是原來那一串。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"50\" width=\"130\" height=\"130\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"125.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b6fb5\">x²</text><rect x=\"190\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"207.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"224\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"241.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"258\" y=\"50\" width=\"34\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"275.0\" y=\"122.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"60\" y=\"180\" width=\"130\" height=\"34\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"125.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"60\" y=\"214\" width=\"130\" height=\"34\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"125.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#d9752b\">x</text><rect x=\"190\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"207.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"224\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"241.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"258\" y=\"180\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"275.0\" y=\"204.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"190\" y=\"214\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"207.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"224\" y=\"214\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"241.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><rect x=\"258\" y=\"214\" width=\"34\" height=\"34\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2\"/><text x=\"275.0\" y=\"238.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3c9152\">1</text><text x=\"176.0\" y=\"38\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">x＋3</text><text x=\"50\" y=\"149.0\" text-anchor=\"end\" font-size=\"24\" fill=\"#222\">x＋2</text>"
+      },
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "x^2+5x+6",
+         "r": "(x+3)(x+2)"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "e": {
+        "steps": [
+         {
+          "l": "(x+3)(x+2)",
+          "r": "x^2+5x+6",
+          "note": "乘回去"
+         }
+        ]
+       }
+      }
+     ],
+     "calc": [
+      [
+       "2+3",
+       "5"
+      ]
+     ]
+    },
+    {
+     "goal": "換一堆紙片",
+     "core": [
+      "以後看到這種式子，心裡先想兩件事，哪兩個數加起來對，乘起來也對。",
+      "從乘的那個開始找比較快，因為能乘出來的組合不多。",
+      "現在紙片換成一張大正方形，七張長條，十二張小方塊。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "x^2+7x+12",
+         "r": "(x+\\,?\\,)(x+\\,?\\,)"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "3+4",
+       "7"
+      ],
+      [
+       "3*4",
+       "12"
+      ]
+     ],
+     "ask": "一張大正方形、7 張長條、12 張小方塊。右邊和下面各放幾條才拼得滿？長方形的兩邊是多少？",
+     "qt": "do",
+     "pt": "十字交乘找兩個數",
+     "key": [
+      "一邊 3 條、一邊 4 條，角落 12 塊",
+      "兩邊是 x + 3 和 x + 4"
+     ],
+     "trap": "只找加起來是 7 的，例如 5 和 2：角落只放得下 10 塊"
+    }
+   ]
+  },
+  {
+   "id": "mental",
+   "by": "從不用計算機也能秒算的數看",
+   "fit": [
+    "覺得因式分解沒有用",
+    "只會背公式"
+   ],
+   "life": "mental",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "怎麼算比較快",
+     "core": [
+      "三十七乘九十八，再加上三十七乘二，不用計算機，你怎麼算？",
+      "一個一個乘很慢，可是兩邊都有三十七，等於三十七拿了九十八次，又拿兩次。",
+      "一共一百次，三千七百，一秒就好。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "37\\times98+37\\times2",
+         "r": "\\ ?"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "steps": [
+         {
+          "l": "37\\times98+37\\times2",
+          "r": "37\\times(98+2)",
+          "note": "都有 37"
+         },
+         {
+          "l": "",
+          "r": "3700"
+         }
+        ]
+       }
+      }
+     ],
+     "calc": [
+      [
+       "98+2",
+       "100"
+      ],
+      [
+       "37*100",
+       "3700"
+      ],
+      [
+       "37*98+37*2",
+       "3700"
+      ]
+     ]
+    },
+    {
+     "goal": "換成 x 也一樣",
+     "core": [
+      "現在換成式子，三 x 平方加六 x，兩邊共同有什麼？",
+      "你可能會說三，其實不只，x 也是兩邊都有，所以共同的是三 x。",
+      "把三 x 提到外面，裡面剩 x 加二，這叫提出公因式。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "3x^2+6x",
+         "r": "3x\\cdot x+3x\\cdot2"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "steps": [
+         {
+          "l": "3x^2+6x",
+          "r": "3x\\cdot x+3x\\cdot2"
+         },
+         {
+          "l": "",
+          "r": "3x(x+2)",
+          "note": "把 3x 提出來"
+         }
+        ]
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "兩個平方相減",
+     "core": [
+      "再來一個，一百零三的平方，減九十七的平方，兩邊沒有一樣的數可以提。",
+      "先猜，會不會就是六的平方，三十六？",
+      "把它畫成面積看看，大正方形挖掉一個小正方形，剩下的當然不只三十六。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "103^2-97^2",
+         "r": "\\ ?"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "103-97",
+       "6"
+      ],
+      [
+       "6*6",
+       "36"
+      ]
+     ]
+    },
+    {
+     "goal": "剪一刀就知道",
+     "core": [
+      "大正方形邊長是 a，",
+      "角落挖掉邊長 b 的小正方形，剩下的形狀，沿虛線剪一刀。",
+      "把剪下來的那條轉過來接上去，變成一個長方形，長 a 加 b，寬 a 減 b。",
+      "所以答案是兩百乘六，一千二，這種寫成相乘的動作，都叫因式分解。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"50\" width=\"210\" height=\"210\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"165.0\" y=\"38\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">a</text><text x=\"42\" y=\"155.0\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">a</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<polygon points=\"60,50 270,50 270,180 190,180 190,260 60,260\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><rect x=\"190\" y=\"180\" width=\"80\" height=\"80\" fill=\"#ffffff\" stroke=\"#9aa5b1\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><text x=\"230.0\" y=\"228.0\" text-anchor=\"middle\" font-size=\"24\" fill=\"#777\">b²</text><text x=\"165.0\" y=\"38\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">a</text><text x=\"42\" y=\"155.0\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">a</text><line x1=\"60\" y1=\"180\" x2=\"190\" y2=\"180\" stroke=\"#c0392b\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/>"
+       }
+      },
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"50\" width=\"210\" height=\"130\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><rect x=\"270\" y=\"50\" width=\"80\" height=\"130\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2\"/><text x=\"165.0\" y=\"38\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">a</text><text x=\"310.0\" y=\"38\" text-anchor=\"middle\" font-size=\"24\" fill=\"#222\">b</text><text x=\"46\" y=\"123.0\" text-anchor=\"end\" font-size=\"24\" fill=\"#222\">a－b</text><text x=\"310.0\" y=\"123.0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#b35614\">轉過來</text>"
+       }
+      },
+      {
+       "e": {
+        "kind": "derive",
+        "steps": [
+         {
+          "l": "a^2-b^2",
+          "r": "(a+b)(a-b)"
+         },
+         {
+          "l": "103^2-97^2",
+          "r": "200\\times6"
+         },
+         {
+          "l": "",
+          "r": "1200"
+         }
+        ]
+       }
+      }
+     ],
+     "calc": [
+      [
+       "103+97",
+       "200"
+      ],
+      [
+       "200*6",
+       "1200"
+      ],
+      [
+       "103*103-97*97",
+       "1200"
+      ]
+     ]
+    },
+    {
+     "goal": "加的變成乘的",
+     "core": [
+      "所以看到一串加加減減，先找兩邊都有的，提出來，再看是不是兩個平方相減。",
+      "變成相乘以後，數字好算，式子也短，乘回去還能檢查。",
+      "現在是五十二的平方，減四十八的平方。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "52^2-48^2",
+         "r": "\\ ?"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "52+48",
+       "100"
+      ],
+      [
+       "52-48",
+       "4"
+      ],
+      [
+       "100*4",
+       "400"
+      ],
+      [
+       "52*52-48*48",
+       "400"
+      ]
+     ],
+     "ask": "52² − 48² 不用一個一個平方，怎麼算？答案是多少？",
+     "qt": "do",
+     "pt": "平方差",
+     "key": [
+      "寫成 (52 + 48) 乘 (52 − 48)",
+      "100 乘 4，等於 400"
+     ],
+     "trap": "算成 4 的平方是 16：平方相減，不是相減再平方"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "x² + {s}x + {p} 要拆成 (x + ?)(x + ?)。這兩個數加起來是 {s}，乘起來是 {p}，是哪兩個？",
+   "qt": "do",
+   "pt": "找兩個數",
+   "key": [
+    "{a} 和 {b}",
+    "所以是 (x + {a})(x + {b})"
+   ],
+   "trap": "只找加起來是 {s} 的：乘起來也要是 {p}",
+   "miss": "只顧加沒顧乘",
+   "var": {
+    "a": [
+     2,
+     3,
+     4
+    ],
+    "b": [
+     5,
+     6,
+     7
+    ]
+   },
+   "let": {
+    "s": "a+b",
+    "p": "a*b"
+   }
+  },
+  {
+   "ask": "{m}² − {n}²，用平方差怎麼算比較快？答案是多少？",
+   "qt": "do",
+   "pt": "平方差速算",
+   "key": [
+    "({m} + {n}) 乘 ({m} − {n})",
+    "{t} 乘 {w}，等於 {r}"
+   ],
+   "trap": "先減再平方，得 {z}：平方相減不能這樣做",
+   "miss": "平方差當差的平方",
+   "var": {
+    "c": [
+     50,
+     100
+    ],
+    "d": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "let": {
+    "m": "c+d",
+    "n": "c-d",
+    "t": "2*c",
+    "w": "2*d",
+    "r": "t*w",
+    "z": "w*w"
+   }
+  },
+  {
+   "ask": "同學把 x² − 9 拆成 (x − 3)²。乘回去看看，錯在哪裡？應該是什麼？",
+   "qt": "spot",
+   "pt": "用乘回去檢查",
+   "key": [
+    "(x − 3)² 乘開是 x² − 6x + 9，不一樣",
+    "應該是 (x + 3)(x − 3)"
+   ],
+   "trap": "說看起來差不多：乘回去多了一個 −6x",
+   "miss": "平方差當差的平方"
+  },
+  {
+   "ask": "有人把 2x² + 8x 寫成 2(x² + 4x) 就停了。拆完了嗎？還可以怎麼寫？",
+   "qt": "spot",
+   "pt": "公因式要提完",
+   "key": [
+    "還沒，括號裡兩項都還有 x",
+    "應該寫成 2x(x + 4)"
+   ],
+   "trap": "說拆完了：只提了 2，x 也是共同的",
+   "miss": "公因式沒提完"
+  },
+  {
+   "ask": "長方形的面積是 x² + 7x + 10，其中一邊是 x + 2。另一邊是多少？",
+   "qt": "do",
+   "pt": "面積反推邊長會考方向",
+   "key": [
+    "找加起來 7、乘起來 10 的兩個數，2 和 5",
+    "另一邊是 x + 5"
+   ],
+   "trap": "用 7 減 2 得 5 就停：剛好對，還要看 2 乘 5 是不是 10",
+   "miss": "只顧加沒顧乘"
+  },
+  {
+   "ask": "兩個數相乘等於 0，其中至少有一個是 0。那 (x − 2)(x − 5) = 0，x 可能是多少？",
+   "qt": "why",
+   "pt": "拆開後好解方程",
+   "key": [
+    "x − 2 是 0 或 x − 5 是 0",
+    "x = 2 或 5"
+   ],
+   "trap": "說 −2 和 −5：要讓括號變成 0，x 要是 2 或 5",
+   "miss": "正負號看反"
+  },
+  {
+   "ask": "A 是把 x(x + 3) 變成 x² + 3x，B 是把 x² + 3x 變成 x(x + 3)。哪一個是因式分解？為什麼？",
+   "qt": "if",
+   "pt": "分清楚方向",
+   "key": [
+    "是 B",
+    "因式分解是把加減寫成相乘，A 是乘開"
+   ],
+   "trap": "選 A：A 是把括號乘開，方向相反",
+   "miss": "展開和分解搞反"
+  }
+ ]
+}

@@ -1,0 +1,497 @@
+{
+ "id": "jphy/buoy",
+ "subj": "理化",
+ "lv": [
+  "國中"
+ ],
+ "gr": "8",
+ "name": "浮力",
+ "re": "浮力|阿基米德|浮體|沉體|buoyan\\w*",
+ "gives": [
+  "浮力大小",
+  "浮和沉的條件"
+ ],
+ "need": [
+  "jphy/density"
+ ],
+ "terms": [
+  "浮力",
+  "阿基米德原理",
+  "沉體",
+  "浮體",
+  "公克重",
+  "彈簧秤"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "浮力多大",
+   "v": "等於它擠開（排開）的液體的重量，方向向上"
+  },
+  {
+   "n": "在水裡的讀數",
+   "v": "空氣中的重量減掉浮力，就是彈簧秤在水裡的讀數"
+  },
+  {
+   "n": "沉下去的",
+   "v": "浮力比重量小，可是不是 0"
+  },
+  {
+   "n": "浮著的",
+   "v": "浮力等於重量"
+  },
+  {
+   "n": "跟什麼有關",
+   "v": "排開的體積和液體的密度；全部沒入以後，跟深度無關"
+  },
+  {
+   "n": "水的重量",
+   "v": "水 1 立方公分重 1 公克重"
+  }
+ ],
+ "angles": [
+  {
+   "id": "scale",
+   "by": "從彈簧秤的讀數變小看",
+   "fit": [
+    "第一次學",
+    "不知道浮力有多大"
+   ],
+   "life": "scale",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "水裡變輕了",
+     "core": [
+      "在游泳池裡抱人，會覺得比岸上輕很多，那輕掉的部分去哪了？",
+      "拿一顆石頭掛在彈簧秤下面，在空氣中是三百公克重。",
+      "慢慢整顆放進水裡，讀數變成兩百。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">300</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"150\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"104\" y=\"150\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"178\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"215\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">在空氣中</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">整顆在水裡</text>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "有東西往上推",
+     "core": [
+      "石頭沒有變少，地球還是拉它三百，可是彈簧秤只要出兩百。",
+      "差的一百，是誰出的？",
+      "是水往上推的，這個往上的力，就叫浮力，一百公克重。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"200\" y=\"190\" width=\"100\" height=\"64\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"250\" y=\"230\" text-anchor=\"middle\" font-size=\"24\" fill=\"#3d382f\">石頭</text><line x1=\"250\" y1=\"254\" x2=\"250\" y2=\"404\" stroke=\"#c0392b\" stroke-width=\"6\"/><polygon points=\"250.0,410.5 242.2,393.6 257.8,393.6\" fill=\"#c0392b\"/><text x=\"268\" y=\"350\" text-anchor=\"start\" font-size=\"24\" fill=\"#c0392b\">重量 300</text><line x1=\"225\" y1=\"190\" x2=\"225\" y2=\"90\" stroke=\"#3b6fb5\" stroke-width=\"6\"/><polygon points=\"225.0,83.5 232.8,100.4 217.2,100.4\" fill=\"#3b6fb5\"/><text x=\"208\" y=\"130\" text-anchor=\"end\" font-size=\"24\" fill=\"#3b6fb5\">彈簧秤 200</text><line x1=\"278\" y1=\"190\" x2=\"278\" y2=\"140\" stroke=\"#3c9152\" stroke-width=\"6\" stroke-dasharray=\"7 5\"/><polygon points=\"278.0,133.5 285.8,150.4 270.2,150.4\" fill=\"#3c9152\"/><text x=\"296\" y=\"160\" text-anchor=\"start\" font-size=\"24\" fill=\"#3c9152\">？ 100</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"200\" y=\"190\" width=\"100\" height=\"64\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"250\" y=\"230\" text-anchor=\"middle\" font-size=\"24\" fill=\"#3d382f\">石頭</text><line x1=\"250\" y1=\"254\" x2=\"250\" y2=\"404\" stroke=\"#c0392b\" stroke-width=\"6\"/><polygon points=\"250.0,410.5 242.2,393.6 257.8,393.6\" fill=\"#c0392b\"/><text x=\"268\" y=\"350\" text-anchor=\"start\" font-size=\"24\" fill=\"#c0392b\">重量 300</text><line x1=\"225\" y1=\"190\" x2=\"225\" y2=\"90\" stroke=\"#3b6fb5\" stroke-width=\"6\"/><polygon points=\"225.0,83.5 232.8,100.4 217.2,100.4\" fill=\"#3b6fb5\"/><text x=\"208\" y=\"130\" text-anchor=\"end\" font-size=\"24\" fill=\"#3b6fb5\">彈簧秤 200</text><line x1=\"278\" y1=\"190\" x2=\"278\" y2=\"140\" stroke=\"#3c9152\" stroke-width=\"6\"/><polygon points=\"278.0,133.5 285.8,150.4 270.2,150.4\" fill=\"#3c9152\"/><text x=\"296\" y=\"160\" text-anchor=\"start\" font-size=\"24\" fill=\"#3c9152\">浮力 100</text>"
+       }
+      }
+     ],
+     "calc": [
+      [
+       "300-200",
+       "100"
+      ]
+     ]
+    },
+    {
+     "goal": "滿出來的水",
+     "core": [
+      "再做一次，這次杯子的水裝到全滿，石頭放進去，把滿出來的水接起來秤。",
+      "先猜，接到的水有多重？",
+      "剛好也是一百公克重，跟浮力一樣大。",
+      "所以浮力有多大，就看它把多少水擠開，擠開的水多重，浮力就多大。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"196\" width=\"170\" height=\"164\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><line x1=\"222\" y1=\"204\" x2=\"300\" y2=\"290\" stroke=\"#3b8fd0\" stroke-width=\"5\"/><polygon points=\"304.4,294.8 287.2,287.5 298.8,277.1\" fill=\"#3b8fd0\"/><rect x=\"300\" y=\"300\" width=\"70\" height=\"60\" fill=\"#ffffff\" stroke=\"#555\" stroke-width=\"3\"/><rect x=\"300\" y=\"322\" width=\"70\" height=\"38\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><text x=\"335\" y=\"392\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b8fd0\">滿出來的水</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"196\" width=\"170\" height=\"164\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><line x1=\"222\" y1=\"204\" x2=\"300\" y2=\"290\" stroke=\"#3b8fd0\" stroke-width=\"5\"/><polygon points=\"304.4,294.8 287.2,287.5 298.8,277.1\" fill=\"#3b8fd0\"/><rect x=\"300\" y=\"300\" width=\"70\" height=\"60\" fill=\"#ffffff\" stroke=\"#555\" stroke-width=\"3\"/><rect x=\"300\" y=\"322\" width=\"70\" height=\"38\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><text x=\"335\" y=\"392\" text-anchor=\"middle\" font-size=\"20\" fill=\"#3b8fd0\">100 公克重</text>"
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "放深一點呢",
+     "core": [
+      "那再往下放，放到更深，浮力會變大嗎？",
+      "很多人會說會，可是你看，石頭已經全部在水裡，擠開的水沒有變多。",
+      "所以讀數還是兩百，浮力還是一百，要換成更重的液體，像鹽水，才會變大。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">剛好沉下去</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"250\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"45\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"45\" y1=\"195\" x2=\"45\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"215\" y1=\"195\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"45\" y1=\"360\" x2=\"215\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"104\" y=\"250\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"130\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">剛好沉下去</text><rect x=\"358\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"414\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">200</text><text x=\"414\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"380\" y1=\"120\" x2=\"380\" y2=\"300\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"295\" y=\"220\" width=\"170\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"295\" y1=\"195\" x2=\"295\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"465\" y1=\"195\" x2=\"465\" y2=\"360\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"295\" y1=\"360\" x2=\"465\" y2=\"360\" stroke=\"#555\" stroke-width=\"4\"/><rect x=\"354\" y=\"300\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"380\" y=\"328\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">石</text><text x=\"380\" y=\"390\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">更深</text>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "先問擠開多少水",
+     "core": [
+      "所以算浮力，不用先管東西是什麼做的，先問它擠開多少液體。",
+      "全部在水裡，擠開的體積就是它自己的體積，水一立方公分是一公克重。",
+      "現在換成一塊鐵，空氣中七百八十公克重，體積一百立方公分。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"108\" y=\"30\" width=\"44\" height=\"90\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"164\" y=\"85\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">780</text><text x=\"164\" y=\"112\" text-anchor=\"start\" font-size=\"17\" fill=\"#666\">公克重</text><line x1=\"130\" y1=\"120\" x2=\"130\" y2=\"150\" stroke=\"#444\" stroke-width=\"3\"/><rect x=\"104\" y=\"150\" width=\"52\" height=\"40\" fill=\"#b9b2a6\" stroke=\"#5d564b\" stroke-width=\"3\"/><text x=\"130\" y=\"178\" text-anchor=\"middle\" font-size=\"22\" fill=\"#3d382f\">鐵</text><text x=\"130\" y=\"215\" text-anchor=\"middle\" font-size=\"20\" fill=\"#444\">在空氣中</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "100*1",
+       "100"
+      ],
+      [
+       "780-100",
+       "680"
+      ]
+     ],
+     "ask": "鐵塊在空氣中 780 公克重，體積 100 立方公分，整塊放進水裡。浮力多大？彈簧秤讀數變多少？",
+     "qt": "do",
+     "pt": "浮力等於排開的水重",
+     "key": [
+      "擠開 100 立方公分的水，浮力 100 公克重",
+      "讀數剩 680 公克重"
+     ],
+     "trap": "說鐵很重所以浮力是 0：沉下去的東西也有浮力，只是比重量小"
+    }
+   ]
+  },
+  {
+   "id": "boat",
+   "by": "從黏土捏成船就會浮看",
+   "fit": [
+    "以為重的東西就會沉",
+    "分不清浮和沉的條件"
+   ],
+   "life": "boat",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "同一塊黏土",
+     "core": [
+      "一團黏土兩百公克重，丟進水裡，馬上沉到底。",
+      "把同一團黏土捏成一個碗，再放進水裡，它就浮起來了。",
+      "重量完全沒有變，為什麼一個沉，一個浮？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><circle cx=\"280\" cy=\"284\" r=\"26\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><text x=\"280\" y=\"240\" text-anchor=\"middle\" font-size=\"22\" fill=\"#7a4420\">200 公克重</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,116 214,116 234,182 326,182 346,116 360,116 336,196 224,196\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,116 234,182 326,182 346,116\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"104\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">還是 200 公克重</text>"
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "沉下去的那團",
+     "core": [
+      "先看那一團，體積是一百立方公分，整團在水裡，就把一百立方公分的水擠開。",
+      "被擠開的水，會往上推，推的力剛好等於那些水的重量，這就是浮力。",
+      "一百立方公分的水是一百公克重，推不動兩百公克重的黏土，所以沉。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><circle cx=\"280\" cy=\"284\" r=\"26\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><text x=\"280\" y=\"240\" text-anchor=\"middle\" font-size=\"22\" fill=\"#7a4420\">體積 100 立方公分</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "100*1",
+       "100"
+      ]
+     ]
+    },
+    {
+     "goal": "捏成碗擠更多",
+     "core": [
+      "捏成碗以後，肚子是空的，往下壓一點，就可以擠開更多水。",
+      "先猜，它會一直沉到底，還是停在某個地方？",
+      "沉到擠開兩百立方公分的水，往上推的力剛好兩百，就停住，浮在那裡。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,90 214,90 234,156 326,156 346,90 360,90 336,170 224,170\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,90 234,156 326,156 346,90\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"78\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">剛放下去</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,116 214,116 234,182 326,182 346,116 360,116 336,196 224,196\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,116 234,182 326,182 346,116\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"104\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">擠開 200 立方公分</text>"
+       }
+      }
+     ],
+     "calc": [
+      [
+       "200*1",
+       "200"
+      ]
+     ]
+    },
+    {
+     "goal": "多放一顆彈珠",
+     "core": [
+      "在碗裡放一顆五十公克重的彈珠，會怎樣？",
+      "總共兩百五，要擠開更多水才撐得住，所以碗往下沉一點，浮力也變兩百五。",
+      "所以浮在水上的東西，浮力永遠等於它的重量，不多也不少。",
+      "要是一直加，加到水淹過碗邊，擠不了更多水，就沉了。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,116 214,116 234,182 326,182 346,116 360,116 336,196 224,196\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,116 234,182 326,182 346,116\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><text x=\"280\" y=\"104\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">200 公克重</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"150\" width=\"440\" height=\"160\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"200,128 214,128 234,194 326,194 346,128 360,128 336,208 224,208\" fill=\"#e0a57c\" stroke=\"#9a5a30\" stroke-width=\"3\"/><polygon points=\"214,128 234,194 326,194 346,128\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"1\"/><circle cx=\"280\" cy=\"181\" r=\"13\" fill=\"#8fb7e8\" stroke=\"#335f99\" stroke-width=\"2\"/><text x=\"280\" y=\"116\" text-anchor=\"middle\" font-size=\"20\" fill=\"#7a4420\">250 公克重</text>"
+       }
+      },
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "200+50",
+       "250"
+      ]
+     ]
+    },
+    {
+     "goal": "換成一艘貨船",
+     "core": [
+      "所以會不會浮，不是看重不重，是看它能不能擠開夠多的水。",
+      "鋼鐵做的船，肚子是空的，跟黏土捏的碗一樣。",
+      "港口有一艘貨船裝滿貨櫃，浮在水面上，現在要把貨櫃都搬走。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"170\" width=\"440\" height=\"140\" fill=\"#cfe6fb\" stroke=\"#3b8fd0\" stroke-width=\"1\"/><line x1=\"60\" y1=\"90\" x2=\"60\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"500\" y1=\"90\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"3\"/><line x1=\"60\" y1=\"310\" x2=\"500\" y2=\"310\" stroke=\"#555\" stroke-width=\"4\"/><polygon points=\"170,126 410,126 380,236 200,236\" fill=\"#c9d2dc\" stroke=\"#4b5966\" stroke-width=\"3\"/><rect x=\"365\" y=\"71\" width=\"30\" height=\"55\" fill=\"#eef1f5\" stroke=\"#4b5966\" stroke-width=\"2\"/><rect x=\"190\" y=\"90\" width=\"50\" height=\"34\" fill=\"#f2b880\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"244\" y=\"90\" width=\"50\" height=\"34\" fill=\"#a9cfa4\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"298\" y=\"90\" width=\"50\" height=\"34\" fill=\"#9dbfe8\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"190\" y=\"54\" width=\"50\" height=\"34\" fill=\"#f2b880\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"244\" y=\"54\" width=\"50\" height=\"34\" fill=\"#a9cfa4\" stroke=\"#555\" stroke-width=\"2\"/><rect x=\"298\" y=\"54\" width=\"50\" height=\"34\" fill=\"#9dbfe8\" stroke=\"#555\" stroke-width=\"2\"/>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "貨船把貨櫃搬走以後，船身會往上升還是往下沉？這時候它受的浮力變大還是變小？",
+     "qt": "if",
+     "pt": "浮著時浮力等於重量",
+     "key": [
+      "船身往上升，擠開的水變少",
+      "浮力變小，跟變輕的重量一樣大"
+     ],
+     "trap": "說船升高所以浮力變大：浮著的時候浮力等於重量，船變輕，浮力也變小"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "一塊石頭在空氣中秤是 {w} 公克重，整塊浸在水裡是 {r} 公克重。浮力多大？石頭體積多少？",
+   "qt": "do",
+   "pt": "用讀數求浮力和體積",
+   "key": [
+    "浮力 {b} 公克重",
+    "排開 {b} 立方公分的水，體積就是 {b} 立方公分"
+   ],
+   "trap": "說浮力是 {r}：那是彈簧秤出的力，差掉的才是浮力",
+   "miss": "把讀數當浮力",
+   "var": {
+    "b": [
+     50,
+     80,
+     100
+    ],
+    "k": [
+     2,
+     3
+    ]
+   },
+   "let": {
+    "w": "b*k+50",
+    "r": "w-b"
+   }
+  },
+  {
+   "ask": "一塊木頭 {w} 公克重，浮在水面不動。它受的浮力多大？它擠開多少立方公分的水？",
+   "qt": "do",
+   "pt": "浮著時浮力等於重量",
+   "key": [
+    "浮力 {w} 公克重",
+    "擠開 {w} 立方公分的水"
+   ],
+   "trap": "說浮力比 {w} 大才會浮：停著不動，往上往下的力要一樣大",
+   "miss": "以為浮力比重量大",
+   "var": {
+    "w": [
+     60,
+     90,
+     120,
+     150,
+     240,
+     300
+    ]
+   }
+  },
+  {
+   "ask": "沉在游泳池底的石頭，還有沒有受到浮力？為什麼？",
+   "qt": "if",
+   "pt": "沉下去也有浮力",
+   "key": [
+    "有，它也擠開了水",
+    "只是浮力比重量小，所以沉"
+   ],
+   "trap": "說沉下去就沒有浮力：只要擠開水就有",
+   "miss": "以為沉了就沒浮力"
+  },
+  {
+   "ask": "雞蛋在清水裡沉下去，一直加鹽，後來浮起來了。蛋沒有變，是什麼變了？",
+   "qt": "why",
+   "pt": "液體密度影響浮力",
+   "key": [
+    "鹽水的密度變大",
+    "擠開一樣多，但鹽水比較重，浮力變大"
+   ],
+   "trap": "說蛋變輕了：蛋的重量沒變，變的是水",
+   "miss": "沒想到液體密度"
+  },
+  {
+   "ask": "鐵球和鋁球一樣大，都沉到水底。哪一個受的浮力比較大？",
+   "qt": "if",
+   "pt": "浮力看排開的體積",
+   "key": [
+    "一樣大",
+    "體積一樣，擠開的水一樣多"
+   ],
+   "trap": "說鐵比較重所以浮力大或小：浮力看擠開多少水，不看自己多重",
+   "miss": "以為浮力看重量"
+  },
+  {
+   "ask": "這張圖是方塊慢慢放進水裡時，彈簧秤的讀數。為什麼 5 公分以後就不再變小？方塊最大的浮力是多少？",
+   "qt": "do",
+   "pt": "讀圖會考方向",
+   "key": [
+    "5 公分時全部沒入，擠開的水不再變多",
+    "300 減 200，浮力是 100 公克重"
+   ],
+   "trap": "說 5 公分以後沒有浮力：讀數沒回到 300，浮力一直都在",
+   "miss": "以為愈深浮力愈大",
+   "fig": {
+    "g": {
+     "kind": "plot",
+     "x": [
+      0,
+      10
+     ],
+     "y": [
+      0,
+      350
+     ],
+     "xlabel": "方塊底部的深度（公分）",
+     "ylabel": "讀數（公克重）",
+     "curves": [
+      {
+       "id": "r",
+       "f": "x<5?300-20*x:200",
+       "label": ""
+      }
+     ],
+     "points": [
+      {
+       "at": [
+        0,
+        300
+       ],
+       "label": "300"
+      },
+      {
+       "at": [
+        5,
+        200
+       ],
+       "label": "200"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "ask": "一塊木頭體積 100 立方公分，浮在水上時剛好一半在水裡。浮力多大？它的密度是多少？",
+   "qt": "do",
+   "pt": "浮體和密度",
+   "key": [
+    "擠開 50 立方公分的水，浮力 50 公克重",
+    "重量也是 50 公克重，密度 0.5 公克／立方公分"
+   ],
+   "trap": "說浮力是 100：只有水裡的那一半擠開水",
+   "miss": "把整個體積當排開"
+  }
+ ]
+}

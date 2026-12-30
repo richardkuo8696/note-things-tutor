@@ -1,0 +1,1202 @@
+{
+ "id": "jmath/pythag",
+ "subj": "數學",
+ "lv": [
+  "國中"
+ ],
+ "gr": "8",
+ "name": "畢氏定理",
+ "re": "畢氏定理|勾股定理|商高定理|兩股|斜邊|pythagor\\w*",
+ "gives": [
+  "畢氏定理",
+  "求斜邊",
+  "求一股"
+ ],
+ "need": [
+  "jmath/sqrt"
+ ],
+ "terms": [
+  "畢氏定理",
+  "勾股定理",
+  "斜邊",
+  "兩股",
+  "直角三角形"
+ ],
+ "sym": {
+  "a、b": "夾著直角的兩股",
+  "c": "直角對面的斜邊"
+ },
+ "facts": [
+  {
+   "n": "公式",
+   "v": "直角三角形裡，兩股的平方相加，等於斜邊的平方"
+  },
+  {
+   "n": "斜邊",
+   "v": "直角對面那條，是三邊裡最長的"
+  },
+  {
+   "n": "常見的三邊",
+   "v": "3、4、5；5、12、13；8、15、17，同時放大幾倍也可以"
+  },
+  {
+   "n": "求一股",
+   "v": "斜邊的平方減掉另一股的平方，再開根號"
+  },
+  {
+   "n": "反過來",
+   "v": "兩條短邊的平方和等於最長邊的平方，就是直角三角形；不相等就不是"
+  }
+ ],
+ "angles": [
+  {
+   "id": "park",
+   "by": "從公園抄近路少走幾步看",
+   "fit": [
+    "第一次學",
+    "不知道斜邊是哪一條"
+   ],
+   "life": "park",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "走斜的近多少",
+     "core": [
+      "從學校到車站，要先直走四百公尺，轉一個直角，再走三百公尺。",
+      "中間是一片草地，你想斜斜切過去，先猜，這條斜的有多長？",
+      "一定比七百短，也一定比四百長，可是到底是多少，用眼睛看不準。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "P": [
+         0,
+         0
+        ],
+        "Q": {
+         "at": [
+          4,
+          0
+         ]
+        },
+        "R": {
+         "at": [
+          4,
+          3
+         ]
+        }
+       },
+       "labels": {
+        "P": "學校",
+        "Q": "轉角",
+        "R": "車站"
+       },
+       "segs": [
+        {
+         "from": "P",
+         "to": "Q",
+         "label": "400 公尺"
+        },
+        {
+         "from": "Q",
+         "to": "R",
+         "label": "300 公尺"
+        },
+        {
+         "from": "P",
+         "to": "R",
+         "label": "？",
+         "color": "橘"
+        }
+       ],
+       "angles": [
+        {
+         "at": "Q",
+         "from": "P",
+         "to": "R",
+         "right": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "在邊上蓋正方形",
+     "core": [
+      "把一百公尺當成一格，兩條直的就是三格和四格。",
+      "在每一條邊上蓋一個正方形，三格那邊有九塊，四格那邊有十六塊。",
+      "九加十六是二十五，斜的那邊蓋出來的正方形，數一數，剛好也是二十五塊。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"190,250 310,250 310,160\" fill=\"#ffffff\" stroke=\"#333\" stroke-width=\"3\"/><rect x=\"296\" y=\"236\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/><text x=\"250.0\" y=\"278\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4 格</text><text x=\"322\" y=\"213.0\" text-anchor=\"start\" font-size=\"22\" fill=\"#222\">3 格</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<polygon points=\"190,250 310,250 310,370 190,370\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2.5\"/><line x1=\"220\" y1=\"250\" x2=\"220\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"280\" x2=\"310\" y2=\"280\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"250\" y1=\"250\" x2=\"250\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"310\" x2=\"310\" y2=\"310\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"280\" y1=\"250\" x2=\"280\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"340\" x2=\"310\" y2=\"340\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><polygon points=\"310,250 310,160 400,160 400,250\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2.5\"/><line x1=\"310\" y1=\"220\" x2=\"400\" y2=\"220\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"310\" y1=\"190\" x2=\"400\" y2=\"190\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"370\" y1=\"250\" x2=\"370\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><polygon points=\"190.0,250.0 310.0,160.0 220.0,40.0 100.0,130.0\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2.5\"/><line x1=\"214.0\" y1=\"232.0\" x2=\"124.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"172.0\" y1=\"226.0\" x2=\"292.0\" y2=\"136.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"238.0\" y1=\"214.0\" x2=\"148.0\" y2=\"94.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"154.0\" y1=\"202.0\" x2=\"274.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"262.0\" y1=\"196.0\" x2=\"172.0\" y2=\"76.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"136.0\" y1=\"178.0\" x2=\"256.0\" y2=\"88.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"286.0\" y1=\"178.0\" x2=\"196.0\" y2=\"58.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"118.0\" y1=\"154.0\" x2=\"238.0\" y2=\"64.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><rect x=\"224.0\" y=\"291.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"250.0\" y=\"319.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">16</text><rect x=\"329.0\" y=\"186.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"355.0\" y=\"214.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3c9152\">9</text><rect x=\"179.0\" y=\"126.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"205.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#b35614\">？</text><polygon points=\"190,250 310,250 310,160\" fill=\"#ffffff\" stroke=\"#333\" stroke-width=\"3\"/><rect x=\"296\" y=\"236\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/>"
+       }
+      },
+      {
+       "s": {
+        "src": "<polygon points=\"190,250 310,250 310,370 190,370\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2.5\"/><line x1=\"220\" y1=\"250\" x2=\"220\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"280\" x2=\"310\" y2=\"280\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"250\" y1=\"250\" x2=\"250\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"310\" x2=\"310\" y2=\"310\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"280\" y1=\"250\" x2=\"280\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"340\" x2=\"310\" y2=\"340\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><polygon points=\"310,250 310,160 400,160 400,250\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2.5\"/><line x1=\"310\" y1=\"220\" x2=\"400\" y2=\"220\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"310\" y1=\"190\" x2=\"400\" y2=\"190\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"370\" y1=\"250\" x2=\"370\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><polygon points=\"190.0,250.0 310.0,160.0 220.0,40.0 100.0,130.0\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2.5\"/><line x1=\"214.0\" y1=\"232.0\" x2=\"124.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"172.0\" y1=\"226.0\" x2=\"292.0\" y2=\"136.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"238.0\" y1=\"214.0\" x2=\"148.0\" y2=\"94.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"154.0\" y1=\"202.0\" x2=\"274.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"262.0\" y1=\"196.0\" x2=\"172.0\" y2=\"76.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"136.0\" y1=\"178.0\" x2=\"256.0\" y2=\"88.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"286.0\" y1=\"178.0\" x2=\"196.0\" y2=\"58.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"118.0\" y1=\"154.0\" x2=\"238.0\" y2=\"64.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><rect x=\"224.0\" y=\"291.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"250.0\" y=\"319.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">16</text><rect x=\"329.0\" y=\"186.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"355.0\" y=\"214.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3c9152\">9</text><rect x=\"179.0\" y=\"126.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"205.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#b35614\">25</text><polygon points=\"190,250 310,250 310,160\" fill=\"#ffffff\" stroke=\"#333\" stroke-width=\"3\"/><rect x=\"296\" y=\"236\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/>"
+       }
+      }
+     ],
+     "calc": [
+      [
+       "3*3",
+       "9"
+      ],
+      [
+       "4*4",
+       "16"
+      ],
+      [
+       "9+16",
+       "25"
+      ]
+     ]
+    },
+    {
+     "goal": "從面積走回邊長",
+     "core": [
+      "二十五塊排成正方形，一邊要幾塊？五乘五是二十五，所以斜的是五格。",
+      "一格一百公尺，斜的那條就是五百公尺。",
+      "跟前面猜的對一下，比七百短，比四百長，真的省了兩百公尺。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"190,250 310,250 310,370 190,370\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2.5\"/><line x1=\"220\" y1=\"250\" x2=\"220\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"280\" x2=\"310\" y2=\"280\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"250\" y1=\"250\" x2=\"250\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"310\" x2=\"310\" y2=\"310\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"280\" y1=\"250\" x2=\"280\" y2=\"370\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"340\" x2=\"310\" y2=\"340\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><polygon points=\"310,250 310,160 400,160 400,250\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2.5\"/><line x1=\"310\" y1=\"220\" x2=\"400\" y2=\"220\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"310\" y1=\"190\" x2=\"400\" y2=\"190\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"370\" y1=\"250\" x2=\"370\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><polygon points=\"190.0,250.0 310.0,160.0 220.0,40.0 100.0,130.0\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2.5\"/><line x1=\"214.0\" y1=\"232.0\" x2=\"124.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"172.0\" y1=\"226.0\" x2=\"292.0\" y2=\"136.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"238.0\" y1=\"214.0\" x2=\"148.0\" y2=\"94.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"154.0\" y1=\"202.0\" x2=\"274.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"262.0\" y1=\"196.0\" x2=\"172.0\" y2=\"76.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"136.0\" y1=\"178.0\" x2=\"256.0\" y2=\"88.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"286.0\" y1=\"178.0\" x2=\"196.0\" y2=\"58.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"118.0\" y1=\"154.0\" x2=\"238.0\" y2=\"64.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><rect x=\"224.0\" y=\"291.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"250.0\" y=\"319.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">16</text><rect x=\"329.0\" y=\"186.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"355.0\" y=\"214.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3c9152\">9</text><rect x=\"179.0\" y=\"126.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"205.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#b35614\">25</text><polygon points=\"190,250 310,250 310,160\" fill=\"#ffffff\" stroke=\"#333\" stroke-width=\"3\"/><rect x=\"296\" y=\"236\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/>"
+      },
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "3^2+4^2",
+         "r": "25",
+         "note": "兩個小正方形加起來"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "steps": [
+         {
+          "l": "3^2+4^2",
+          "r": "25",
+          "note": "兩個小正方形加起來"
+         },
+         {
+          "l": "5^2",
+          "r": "25",
+          "note": "所以斜的是 5 格"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "sqrt(25)",
+       "5"
+      ],
+      [
+       "5*100",
+       "500"
+      ],
+      [
+       "400+300-500",
+       "200"
+      ]
+     ]
+    },
+    {
+     "goal": "每條邊的名字",
+     "core": [
+      "夾著直角的兩條，叫做兩股，直角對面最長的那條，叫斜邊。",
+      "只要有一個角是直角，兩股的平方加起來，就等於斜邊的平方。",
+      "這件事叫畢氏定理，沒有直角的三角形就不能這樣用。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "P": [
+         0,
+         0
+        ],
+        "Q": {
+         "at": [
+          4,
+          0
+         ]
+        },
+        "R": {
+         "at": [
+          4,
+          3
+         ]
+        }
+       },
+       "labels": {
+        "P": "",
+        "Q": "",
+        "R": ""
+       },
+       "segs": [
+        {
+         "from": "P",
+         "to": "Q",
+         "label": "一股"
+        },
+        {
+         "from": "Q",
+         "to": "R",
+         "label": "一股"
+        },
+        {
+         "from": "P",
+         "to": "R",
+         "label": "斜邊",
+         "color": "橘"
+        }
+       ],
+       "angles": [
+        {
+         "at": "Q",
+         "from": "P",
+         "to": "R",
+         "right": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "kind": "derive",
+        "steps": [
+         {
+          "l": "a^2+b^2",
+          "r": "c^2",
+          "note": "a、b 是兩股，c 是斜邊"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "換一個公園",
+     "core": [
+      "下次看到直的走一段，轉直角再走一段，就先想兩個平方加起來。",
+      "最後記得開根號，不然你拿到的是面積，不是長度。",
+      "換一個大一點的公園，兩段直的路，是八百公尺和六百公尺。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "P": [
+         0,
+         0
+        ],
+        "Q": {
+         "at": [
+          4,
+          0
+         ]
+        },
+        "R": {
+         "at": [
+          4,
+          3
+         ]
+        }
+       },
+       "labels": {
+        "P": "家",
+        "Q": "路口",
+        "R": "球場"
+       },
+       "segs": [
+        {
+         "from": "P",
+         "to": "Q",
+         "label": "800 公尺"
+        },
+        {
+         "from": "Q",
+         "to": "R",
+         "label": "600 公尺"
+        },
+        {
+         "from": "P",
+         "to": "R",
+         "label": "？",
+         "color": "橘"
+        }
+       ],
+       "angles": [
+        {
+         "at": "Q",
+         "from": "P",
+         "to": "R",
+         "right": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "8*8+6*6",
+       "100"
+      ],
+      [
+       "sqrt(100)",
+       "10"
+      ],
+      [
+       "800+600-1000",
+       "400"
+      ]
+     ],
+     "ask": "兩段直的路是 800 和 600 公尺，中間轉直角。斜斜走過去是幾公尺？比走直的少幾公尺？",
+     "qt": "do",
+     "pt": "用兩股求斜邊",
+     "key": [
+      "8 和 6 的平方加起來是 100，斜的是 1000 公尺",
+      "比 1400 公尺少走 400 公尺"
+     ],
+     "trap": "把 800 和 600 直接加起來：那是走直的兩段，不是斜的"
+    }
+   ]
+  },
+  {
+   "id": "tiles",
+   "by": "從四塊三角形積木換兩種擺法看",
+   "fit": [
+    "會背公式但不知道為什麼",
+    "喜歡自己動手驗證"
+   ],
+   "life": "tiles",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "四塊一樣的積木",
+     "core": [
+      "剪四張一樣的直角三角形紙片，直角旁邊的兩條是三公分和四公分。",
+      "斜的那條不知道多長，拿尺量，大概是五，可是大概不能算證明。",
+      "我們不用尺，只靠搬一搬這四張紙，把它找出來。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"120,120 246,120 120,288\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"183\" y=\"108\" text-anchor=\"middle\" font-size=\"26\" fill=\"#222\">3</text><text x=\"100\" y=\"212\" text-anchor=\"middle\" font-size=\"26\" fill=\"#222\">4</text><text x=\"205\" y=\"222\" text-anchor=\"start\" font-size=\"28\" fill=\"#b35614\">？</text><rect x=\"120\" y=\"120\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#3b6fb5\" stroke-width=\"2\"/>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "排進一個盒子",
+     "core": [
+      "拿一個正方形的盒子，邊長剛好是三加四，七公分。",
+      "四張紙各放一個角，中間會空出一個斜斜的正方形。",
+      "它的四條邊，都是三角形斜的那一條，所以空的面積，就是斜邊的平方。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"40\" width=\"294\" height=\"294\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><text x=\"207.0\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">7</text><text x=\"40\" y=\"187.0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">7</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"40\" width=\"294\" height=\"294\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><polygon points=\"60,40 186,40 60,208\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"186,40 354,40 354,166\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"354,166 354,334 228,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"60,208 60,334 228,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"123.0\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"40\" y=\"131\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text>"
+       }
+      },
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"40\" width=\"294\" height=\"294\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><polygon points=\"60,40 186,40 60,208\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"186,40 354,40 354,166\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"354,166 354,334 228,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"60,208 60,334 228,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"207.0\" y=\"191.20000000000002\" text-anchor=\"middle\" font-size=\"22\" fill=\"#b35614\">斜邊的正方形</text><text x=\"123.0\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"40\" y=\"131\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text>"
+       }
+      }
+     ],
+     "calc": [
+      [
+       "3+4",
+       "7"
+      ]
+     ]
+    },
+    {
+     "goal": "換一種擺法",
+     "core": [
+      "同一個盒子，同樣四張紙，換一種擺法，兩張兩張拼成長方形。",
+      "這次空出兩個正方形，一個邊長三，一個邊長四。",
+      "先猜，這次空的地方，跟剛才斜的那一塊，哪個大？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"40\" width=\"294\" height=\"294\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><polygon points=\"60,40 186,40 60,208\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"186,40 354,40 354,166\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"354,166 354,334 228,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"60,208 60,334 228,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"207.0\" y=\"191.20000000000002\" text-anchor=\"middle\" font-size=\"22\" fill=\"#b35614\">斜邊的正方形</text><text x=\"123.0\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"40\" y=\"131\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"40\" width=\"294\" height=\"294\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><polygon points=\"186,40 354,40 186,166\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"354,40 354,166 186,166\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"60,166 186,166 60,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"186,166 186,334 60,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"123.0\" y=\"109.3\" text-anchor=\"middle\" font-size=\"24\" fill=\"#b35614\">3×3</text><text x=\"270\" y=\"258.4\" text-anchor=\"middle\" font-size=\"26\" fill=\"#b35614\">4×4</text><text x=\"123.0\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"270\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text>"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "3*3",
+       "9"
+      ],
+      [
+       "4*4",
+       "16"
+      ]
+     ]
+    },
+    {
+     "goal": "空的一樣大",
+     "core": [
+      "盒子沒變，紙也沒變，空出來的面積一定一樣大。",
+      "九加十六是二十五，所以斜邊的平方是二十五，斜邊就是五，不是大概。",
+      "兩股的平方加起來，等於斜邊的平方，這就是畢氏定理。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"40\" width=\"294\" height=\"294\" fill=\"#ffffff\" stroke=\"#444\" stroke-width=\"3\"/><polygon points=\"186,40 354,40 186,166\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"354,40 354,166 186,166\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"60,166 186,166 60,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><polygon points=\"186,166 186,334 60,334\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2\"/><text x=\"123.0\" y=\"109.3\" text-anchor=\"middle\" font-size=\"24\" fill=\"#b35614\">3×3</text><text x=\"270\" y=\"258.4\" text-anchor=\"middle\" font-size=\"26\" fill=\"#b35614\">4×4</text><text x=\"123.0\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">3</text><text x=\"270\" y=\"29.5\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">4</text>"
+      },
+      "e": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "3^2+4^2",
+         "r": "c^2",
+         "note": "兩次空的面積一樣"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "steps": [
+         {
+          "l": "3^2+4^2",
+          "r": "c^2",
+          "note": "兩次空的面積一樣"
+         },
+         {
+          "l": "25",
+          "r": "c^2"
+         },
+         {
+          "l": "c",
+          "r": "5"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "9+16",
+       "25"
+      ],
+      [
+       "sqrt(25)",
+       "5"
+      ]
+     ]
+    },
+    {
+     "goal": "換一張三角形",
+     "core": [
+      "兩股換成別的長度，盒子和紙片跟著換，一樣可以搬，所以每個直角三角形都成立。",
+      "忘記公式的時候，就想那個盒子，斜的一塊，等於直的兩塊。",
+      "現在的紙片，直角旁邊兩條是五公分和十二公分。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"80,220 400,220 400,87\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"3\"/><text x=\"240\" y=\"250\" text-anchor=\"middle\" font-size=\"26\" fill=\"#222\">12</text><text x=\"418\" y=\"162\" text-anchor=\"start\" font-size=\"26\" fill=\"#222\">5</text><text x=\"225\" y=\"138\" text-anchor=\"middle\" font-size=\"28\" fill=\"#b35614\">？</text><rect x=\"382\" y=\"202\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#3b6fb5\" stroke-width=\"2\"/>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "5*5",
+       "25"
+      ],
+      [
+       "12*12",
+       "144"
+      ],
+      [
+       "25+144",
+       "169"
+      ],
+      [
+       "sqrt(169)",
+       "13"
+      ]
+     ],
+     "ask": "直角旁邊兩條是 5 公分和 12 公分。換擺法之後，空出來的兩個正方形面積各是多少？斜的那條多長？",
+     "qt": "do",
+     "pt": "用面積求斜邊",
+     "key": [
+      "25 和 144 平方公分",
+      "加起來 169，斜邊是 13 公分"
+     ],
+     "trap": "說斜邊是 5 加 12 等於 17：相加的是面積，不是長度"
+    }
+   ]
+  },
+  {
+   "id": "ladder",
+   "by": "從一個很多人會算錯的梯子題看",
+   "fit": [
+    "老是分不清要加還是要減",
+    "會背公式但代錯位置"
+   ],
+   "life": "ladder",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "梯子搆得到多高",
+     "core": [
+      "一把五公尺長的梯子，斜靠在牆上，梯腳離牆三公尺。",
+      "梯子頂端碰到牆的地方，離地面有多高？",
+      "有同學馬上算五的平方加三的平方，得到三十四，再開根號，快要六公尺。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "P": [
+         0,
+         0
+        ],
+        "Q": {
+         "at": [
+          3,
+          0
+         ]
+        },
+        "R": {
+         "at": [
+          3,
+          4
+         ]
+        },
+        "W": {
+         "at": [
+          3,
+          4.8
+         ]
+        }
+       },
+       "labels": {
+        "P": "梯腳",
+        "Q": "牆角",
+        "R": "梯頂",
+        "W": ""
+       },
+       "segs": [
+        {
+         "from": "P",
+         "to": "Q",
+         "label": "3 公尺"
+        },
+        {
+         "from": "Q",
+         "to": "R",
+         "label": "？"
+        },
+        {
+         "from": "R",
+         "to": "W"
+        },
+        {
+         "from": "P",
+         "to": "R",
+         "label": "5 公尺",
+         "color": "橘"
+        }
+       ],
+       "angles": [
+        {
+         "at": "Q",
+         "from": "P",
+         "to": "R",
+         "right": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "5*5+3*3",
+       "34"
+      ]
+     ]
+    },
+    {
+     "goal": "哪裡怪怪的",
+     "core": [
+      "你先不要算，看圖就好，這個答案哪裡怪？",
+      "梯子才五公尺，斜斜地靠著，怎麼可能搆到快六公尺高？",
+      "斜邊是直角對面那條，一定最長，這裡最長的是梯子，五公尺。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "P": [
+         0,
+         0
+        ],
+        "Q": {
+         "at": [
+          3,
+          0
+         ]
+        },
+        "R": {
+         "at": [
+          3,
+          4
+         ]
+        },
+        "W": {
+         "at": [
+          3,
+          4.8
+         ]
+        }
+       },
+       "labels": {
+        "P": "梯腳",
+        "Q": "牆角",
+        "R": "梯頂",
+        "W": ""
+       },
+       "segs": [
+        {
+         "from": "P",
+         "to": "Q",
+         "label": "3 公尺"
+        },
+        {
+         "from": "Q",
+         "to": "R",
+         "label": "快 6 公尺？"
+        },
+        {
+         "from": "R",
+         "to": "W"
+        },
+        {
+         "from": "P",
+         "to": "R",
+         "label": "5 公尺",
+         "color": "橘"
+        }
+       ],
+       "angles": [
+        {
+         "at": "Q",
+         "from": "P",
+         "to": "R",
+         "right": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "g": {
+        "kind": "geo",
+        "points": {
+         "P": [
+          0,
+          0
+         ],
+         "Q": {
+          "at": [
+           3,
+           0
+          ]
+         },
+         "R": {
+          "at": [
+           3,
+           4
+          ]
+         },
+         "W": {
+          "at": [
+           3,
+           4.8
+          ]
+         }
+        },
+        "labels": {
+         "P": "梯腳",
+         "Q": "牆角",
+         "R": "梯頂",
+         "W": ""
+        },
+        "segs": [
+         {
+          "from": "P",
+          "to": "Q",
+          "label": "一股"
+         },
+         {
+          "from": "Q",
+          "to": "R",
+          "label": "一股"
+         },
+         {
+          "from": "R",
+          "to": "W"
+         },
+         {
+          "from": "P",
+          "to": "R",
+          "label": "斜邊 5 公尺",
+          "color": "橘"
+         }
+        ],
+        "angles": [
+         {
+          "at": "Q",
+          "from": "P",
+          "to": "R",
+          "right": true
+         }
+        ]
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "加的是兩股",
+     "core": [
+      "在三條邊上各蓋一個正方形，兩個小的加起來，才等於最大的那個。",
+      "最大的在斜邊上，五乘五是二十五，其中一個小的，三乘三是九。",
+      "要找另一個小的，就用二十五減九，剩十六，邊長是四，所以高四公尺。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<polygon points=\"190,250 280,250 280,340 190,340\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2.5\"/><line x1=\"220\" y1=\"250\" x2=\"220\" y2=\"340\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"280\" x2=\"280\" y2=\"280\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"250\" y1=\"250\" x2=\"250\" y2=\"340\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"310\" x2=\"280\" y2=\"310\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><polygon points=\"280,250 280,130 400,130 400,250\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2.5\"/><line x1=\"280\" y1=\"220\" x2=\"400\" y2=\"220\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"310\" y1=\"250\" x2=\"310\" y2=\"130\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"280\" y1=\"190\" x2=\"400\" y2=\"190\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"130\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"280\" y1=\"160\" x2=\"400\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"370\" y1=\"250\" x2=\"370\" y2=\"130\" stroke=\"#3c9152\" stroke-width=\"1\"/><polygon points=\"190.0,250.0 280.0,130.0 160.0,40.0 70.0,160.0\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2.5\"/><line x1=\"208.0\" y1=\"226.0\" x2=\"88.0\" y2=\"136.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"166.0\" y1=\"232.0\" x2=\"256.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"226.0\" y1=\"202.0\" x2=\"106.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"142.0\" y1=\"214.0\" x2=\"232.0\" y2=\"94.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"244.0\" y1=\"178.0\" x2=\"124.0\" y2=\"88.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"118.0\" y1=\"196.0\" x2=\"208.0\" y2=\"76.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"262.0\" y1=\"154.0\" x2=\"142.0\" y2=\"64.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"94.0\" y1=\"178.0\" x2=\"184.0\" y2=\"58.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><rect x=\"209.0\" y=\"276.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"235.0\" y=\"304.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">9</text><rect x=\"314.0\" y=\"171.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"340.0\" y=\"199.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3c9152\">？</text><rect x=\"149.0\" y=\"126.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"175.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#b35614\">25</text><polygon points=\"190,250 280,250 280,130\" fill=\"#ffffff\" stroke=\"#333\" stroke-width=\"3\"/><rect x=\"266\" y=\"236\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<polygon points=\"190,250 280,250 280,340 190,340\" fill=\"#dbe8fb\" stroke=\"#3b6fb5\" stroke-width=\"2.5\"/><line x1=\"220\" y1=\"250\" x2=\"220\" y2=\"340\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"280\" x2=\"280\" y2=\"280\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"250\" y1=\"250\" x2=\"250\" y2=\"340\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><line x1=\"190\" y1=\"310\" x2=\"280\" y2=\"310\" stroke=\"#3b6fb5\" stroke-width=\"1\"/><polygon points=\"280,250 280,130 400,130 400,250\" fill=\"#d8f0dc\" stroke=\"#3c9152\" stroke-width=\"2.5\"/><line x1=\"280\" y1=\"220\" x2=\"400\" y2=\"220\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"310\" y1=\"250\" x2=\"310\" y2=\"130\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"280\" y1=\"190\" x2=\"400\" y2=\"190\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"130\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"280\" y1=\"160\" x2=\"400\" y2=\"160\" stroke=\"#3c9152\" stroke-width=\"1\"/><line x1=\"370\" y1=\"250\" x2=\"370\" y2=\"130\" stroke=\"#3c9152\" stroke-width=\"1\"/><polygon points=\"190.0,250.0 280.0,130.0 160.0,40.0 70.0,160.0\" fill=\"#ffe2cc\" stroke=\"#d9752b\" stroke-width=\"2.5\"/><line x1=\"208.0\" y1=\"226.0\" x2=\"88.0\" y2=\"136.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"166.0\" y1=\"232.0\" x2=\"256.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"226.0\" y1=\"202.0\" x2=\"106.0\" y2=\"112.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"142.0\" y1=\"214.0\" x2=\"232.0\" y2=\"94.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"244.0\" y1=\"178.0\" x2=\"124.0\" y2=\"88.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"118.0\" y1=\"196.0\" x2=\"208.0\" y2=\"76.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"262.0\" y1=\"154.0\" x2=\"142.0\" y2=\"64.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><line x1=\"94.0\" y1=\"178.0\" x2=\"184.0\" y2=\"58.0\" stroke=\"#d9752b\" stroke-width=\"1\"/><rect x=\"209.0\" y=\"276.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"235.0\" y=\"304.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3b6fb5\">9</text><rect x=\"314.0\" y=\"171.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"340.0\" y=\"199.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3c9152\">16</text><rect x=\"149.0\" y=\"126.0\" width=\"52\" height=\"38\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"2\"/><text x=\"175.0\" y=\"154.0\" text-anchor=\"middle\" font-size=\"26\" fill=\"#b35614\">25</text><polygon points=\"190,250 280,250 280,130\" fill=\"#ffffff\" stroke=\"#333\" stroke-width=\"3\"/><rect x=\"266\" y=\"236\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/>"
+       }
+      }
+     ],
+     "calc": [
+      [
+       "5*5",
+       "25"
+      ],
+      [
+       "25-9",
+       "16"
+      ],
+      [
+       "sqrt(16)",
+       "4"
+      ]
+     ]
+    },
+    {
+     "goal": "反過來檢查直角",
+     "core": [
+      "兩股平方加起來等於斜邊平方，這就是畢氏定理，倒過來也好用。",
+      "木工做桌子，從角落往兩邊量三十和四十公分，各點一個記號。",
+      "兩個記號的距離剛好五十公分，這個角就是直角，不是五十就歪了。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "P": {
+         "at": [
+          0,
+          0
+         ]
+        },
+        "Q": [
+         4,
+         0
+        ],
+        "R": {
+         "at": [
+          0,
+          3
+         ]
+        }
+       },
+       "labels": {
+        "P": "角落",
+        "Q": "",
+        "R": ""
+       },
+       "segs": [
+        {
+         "from": "P",
+         "to": "Q",
+         "label": "40 公分"
+        },
+        {
+         "from": "P",
+         "to": "R",
+         "label": "30 公分"
+        },
+        {
+         "from": "Q",
+         "to": "R",
+         "label": "量量看",
+         "color": "橘"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "g": {
+        "segs": [
+         {
+          "from": "P",
+          "to": "Q",
+          "label": "40 公分"
+         },
+         {
+          "from": "P",
+          "to": "R",
+          "label": "30 公分"
+         },
+         {
+          "from": "Q",
+          "to": "R",
+          "label": "50 公分",
+          "color": "橘"
+         }
+        ],
+        "angles": [
+         {
+          "at": "P",
+          "from": "Q",
+          "to": "R",
+          "right": true
+         }
+        ]
+       }
+      }
+     ],
+     "calc": [
+      [
+       "30*30+40*40",
+       "2500"
+      ],
+      [
+       "sqrt(2500)",
+       "50"
+      ]
+     ]
+    },
+    {
+     "goal": "先找最長的",
+     "core": [
+      "所以拿到題目，不要急著加，先找直角，直角對面那條就是斜邊。",
+      "要找斜邊就用加的，已經有斜邊，要找另一股，就用減的。",
+      "一台消防車的雲梯伸出十三公尺，底部離大樓五公尺，先不管車子的高度。"
+     ],
+     "fig": {
+      "g": {
+       "kind": "geo",
+       "points": {
+        "P": [
+         0,
+         0
+        ],
+        "Q": {
+         "at": [
+          5,
+          0
+         ]
+        },
+        "R": {
+         "at": [
+          5,
+          12
+         ]
+        },
+        "W": {
+         "at": [
+          5,
+          14.399999999999999
+         ]
+        }
+       },
+       "labels": {
+        "P": "梯腳",
+        "Q": "牆角",
+        "R": "梯頂",
+        "W": ""
+       },
+       "segs": [
+        {
+         "from": "P",
+         "to": "Q",
+         "label": "5 公尺"
+        },
+        {
+         "from": "Q",
+         "to": "R",
+         "label": "？"
+        },
+        {
+         "from": "R",
+         "to": "W"
+        },
+        {
+         "from": "P",
+         "to": "R",
+         "label": "13 公尺",
+         "color": "橘"
+        }
+       ],
+       "angles": [
+        {
+         "at": "Q",
+         "from": "P",
+         "to": "R",
+         "right": true
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "13*13",
+       "169"
+      ],
+      [
+       "169-25",
+       "144"
+      ],
+      [
+       "sqrt(144)",
+       "12"
+      ]
+     ],
+     "ask": "雲梯長 13 公尺，底部離牆 5 公尺。頂端有多高？要用加的還是減的，為什麼？",
+     "qt": "do",
+     "pt": "已知斜邊求一股",
+     "key": [
+      "雲梯是斜邊，要用減的",
+      "169 減 25 是 144，高 12 公尺"
+     ],
+     "trap": "13 和 5 的平方加起來：這樣高度會比雲梯還長，不可能"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "直角三角形的兩股是 {a} 和 {b}，斜邊多長？",
+   "qt": "do",
+   "pt": "求斜邊",
+   "key": [
+    "平方相加是 {s}",
+    "斜邊是 {c}"
+   ],
+   "trap": "把 {a} 和 {b} 加起來：相加的是平方，不是長度",
+   "miss": "把長度直接相加",
+   "var": {
+    "k": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     10
+    ]
+   },
+   "let": {
+    "a": "3*k",
+    "b": "4*k",
+    "c": "5*k",
+    "s": "c*c"
+   }
+  },
+  {
+   "ask": "直角三角形的斜邊是 {c}，一股是 {a}，另一股多長？",
+   "qt": "do",
+   "pt": "求一股",
+   "key": [
+    "{c} 的平方減 {a} 的平方，得 {s}",
+    "另一股是 {b}"
+   ],
+   "trap": "把兩個平方相加：斜邊已經是最長的，要用減的",
+   "miss": "求股卻用加的",
+   "var": {
+    "t": [
+     1,
+     2,
+     3
+    ],
+    "m": [
+     0,
+     1
+    ]
+   },
+   "let": {
+    "c": "m*13*t+(1-m)*10*t",
+    "a": "m*5*t+(1-m)*6*t",
+    "b": "m*12*t+(1-m)*8*t",
+    "s": "b*b"
+   }
+  },
+  {
+   "ask": "三根竹籤長 2、3、4 公分，圍成的三角形有沒有直角？怎麼知道？",
+   "qt": "if",
+   "pt": "反過來判斷直角",
+   "key": [
+    "沒有直角",
+    "兩條短的平方加起來是 13，最長的平方是 16，不相等"
+   ],
+   "trap": "看到三個連續的數就說是：3、4、5 才剛好",
+   "miss": "沒有真的算平方"
+  },
+  {
+   "ask": "賣場說電視是幾吋，指的是螢幕對角線。有一台螢幕寬 80 公分、高 60 公分，一吋大約 2.5 公分，它大約是幾吋？",
+   "qt": "do",
+   "pt": "生活情境會考方向",
+   "key": [
+    "對角線是 100 公分",
+    "100 除以 2.5，大約 40 吋"
+   ],
+   "trap": "拿 80 加 60 是 140 公分：對角線是斜邊，要用平方算",
+   "miss": "把長度直接相加"
+  },
+  {
+   "ask": "有人算出直角三角形的兩股是 6 和 8，斜邊是 7。不用計算，怎麼看出一定錯？",
+   "qt": "spot",
+   "pt": "斜邊最長",
+   "key": [
+    "斜邊是直角對面那條，一定比兩股都長",
+    "7 比 8 短，不可能"
+   ],
+   "trap": "說因為正確是 10：對，不過光看大小就知道不可能",
+   "miss": "忘了斜邊最長"
+  },
+  {
+   "ask": "直角三角形的兩股旁邊各蓋一個正方形，面積是 {p} 和 {q}。斜邊旁邊的正方形面積多少？斜邊多長？",
+   "qt": "do",
+   "pt": "面積的意思",
+   "key": [
+    "面積是 {s}",
+    "斜邊是 {c}"
+   ],
+   "trap": "把 {p} 和 {q} 再平方一次：它們已經是面積了",
+   "miss": "面積和邊長搞混",
+   "var": {
+    "k": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     10
+    ]
+   },
+   "let": {
+    "p": "9*k*k",
+    "q": "16*k*k",
+    "s": "25*k*k",
+    "c": "5*k"
+   }
+  },
+  {
+   "ask": "一個直角三角形的兩股都變成 2 倍長，斜邊會變成幾倍？",
+   "qt": "if",
+   "pt": "放大的影響",
+   "key": [
+    "也是 2 倍",
+    "例如 3、4、5 變成 6、8、10"
+   ],
+   "trap": "說變成 4 倍：變 4 倍的是平方，開根號回來是 2 倍",
+   "miss": "面積和邊長搞混"
+  }
+ ]
+}

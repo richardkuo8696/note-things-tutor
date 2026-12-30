@@ -1,0 +1,561 @@
+{
+ "id": "gchem/acid",
+ "subj": "化學",
+ "lv": [
+  "學測"
+ ],
+ "name": "酸鹼學說和強弱",
+ "re": "酸鹼(學說|理論|的定義)|阿瑞尼斯|布(忍斯特|洛)|強酸|弱酸|強鹼|弱鹼|解離度|共軛酸",
+ "gives": [
+  "酸和鹼怎麼定義",
+  "強弱和濃稀不同",
+  "分辨誰給 H⁺、誰收 H⁺"
+ ],
+ "need": [],
+ "terms": [
+  "阿瑞尼斯",
+  "布忍斯特",
+  "洛瑞",
+  "強酸",
+  "弱酸",
+  "解離",
+  "氫離子",
+  "氨"
+ ],
+ "sym": {
+  "H⁺": "氫離子",
+  "OH⁻": "氫氧根離子"
+ },
+ "facts": [
+  {
+   "n": "阿瑞尼斯",
+   "v": "溶在水裡放出 H⁺ 的是酸，放出 OH⁻ 的是鹼"
+  },
+  {
+   "n": "布忍斯特和洛瑞",
+   "v": "給出 H⁺ 的是酸，收下 H⁺ 的是鹼，不一定要有水"
+  },
+  {
+   "n": "強弱",
+   "v": "看拆成離子的比例：強酸幾乎全拆，弱酸只拆一小部分；跟濃稀不同"
+  },
+  {
+   "n": "常見的",
+   "v": "強酸：鹽酸、硝酸、硫酸；弱酸：醋酸、碳酸；強鹼：氫氧化鈉；弱鹼：氨"
+  },
+  {
+   "n": "中和要多少",
+   "v": "看總共拿得出多少 H⁺，一樣多的鹽酸和醋酸，要用的氫氧化鈉一樣多"
+  }
+ ],
+ "angles": [
+  {
+   "id": "powder",
+   "by": "從乾的檸檬酸不冒泡看",
+   "fit": [
+    "第一次學",
+    "不懂氨為什麼是鹼"
+   ],
+   "life": "powder",
+   "facts": [
+    {
+     "n": "泡澡錠裡",
+     "v": "檸檬酸粉和小蘇打粉，乾的放一起不會反應"
+    },
+    {
+     "n": "氨",
+     "v": "NH₃ 沒有 OH，溶在水裡卻有 OH⁻"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "混在一起沒反應",
+     "core": [
+      "把檸檬酸粉和小蘇打粉倒在一起，乾乾的，放一整天都沒事。",
+      "檸檬酸明明是酸，碰到小蘇打，怎麼不冒泡？",
+      "倒一點水下去，馬上冒出一大堆泡泡。",
+      "所以粉本身還沒有酸的本事，要有水才行，水做了什麼？"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M200,90 L200,310 L440,310 L440,90' fill='none' stroke='#6b7683' stroke-width='5'/><circle cx='222.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='259.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='296.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='333.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='370.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='407.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='244.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='281.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='318.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='355.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='392.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='229.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='266.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='303.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='340.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='377.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='414.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='251.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='288.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='325.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='362.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='399.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='236.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='273.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='310.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='347.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='384.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='421.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='258.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='295.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='332.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='369.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='406.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='243.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='280.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='317.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='354.0' cy='300.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='391.0' cy='287.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='228.0' cy='274.0' r='8' fill='#f6e7a6' stroke='#8a8a8a' stroke-width='1.5'/><circle cx='265.0' cy='261.0' r='8' fill='#fff' stroke='#8a8a8a' stroke-width='1.5'/>",
+       "cap": "檸檬酸粉和小蘇打粉"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<path d='M200,90 L200,310 L440,310 L440,90' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='203' y='170' width='234' height='137' rx='0' fill='#dcebf9' stroke='none' stroke-width='2'/><circle cx='222.0' cy='188.0' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='370.0' cy='246.1' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='321.9' cy='202.2' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='273.9' cy='260.4' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='225.8' cy='216.5' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='373.8' cy='274.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='325.8' cy='230.7' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='277.7' cy='288.8' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='229.7' cy='245.0' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='377.6' cy='201.1' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='329.6' cy='259.2' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='281.6' cy='215.3' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='233.5' cy='273.4' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='381.5' cy='229.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='333.4' cy='287.7' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='285.4' cy='243.8' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='237.4' cy='199.9' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='385.3' cy='258.0' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='337.3' cy='214.2' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='289.2' cy='272.3' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='241.2' cy='228.4' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='389.2' cy='286.5' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='341.1' cy='242.6' r='12' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='293.1' cy='198.8' r='15' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='245.0' cy='256.9' r='6' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='393.0' cy='213.0' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/>",
+        "cap": "加水以後"
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "水裡多出來的東西",
+     "core": [
+      "用簡單的氯化氫來看，它溶在水裡，會拆成兩個離子。",
+      "一個氫離子，一個氯離子，嘗起來酸，是因為有氫離子。",
+      "醋酸也會放出氫離子，所以酸的性質都很像。",
+      "那鹼呢？它們放出來的，會不會也是同一種東西？"
+     ],
+     "fig": {
+      "e": {
+       "kind": "tex",
+       "src": [
+        "\\ce{HCl -> H+ + Cl-}"
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "+src": [
+         "\\ce{CH3COOH <=> CH3COO- + H+}"
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "鹼放出另一種",
+     "core": [
+      "氫氧化鈉溶在水裡，放出氫氧根，氫氧化鉀也是。",
+      "酸放氫離子，鹼放氫氧根，碰在一起就變成水，這就是中和。",
+      "用這個來分酸鹼的，叫阿瑞尼斯，他只看溶在水裡放出什麼。",
+      "可是氨，化學式只有氮和氫，沒有氫氧根，它的水溶液卻是鹼性。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "tex",
+       "src": [
+        "\\ce{NaOH -> Na+ + OH-}"
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "e": {
+        "+src": [
+         "\\ce{H+ + OH- -> H2O}"
+        ]
+       }
+      },
+      null,
+      {
+       "m": {
+        "kind": "molecule",
+        "formula": "NH3"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "氨跟水要了一個",
+     "core": [
+      "看氨在水裡做了什麼，它從水那邊拿走一個氫離子。",
+      "水少了一個氫離子，剩下的就是氫氧根，原來是這樣來的。",
+      "所以換個說法，給出氫離子的是酸，收下氫離子的是鹼。",
+      "在這裡，水是給的，所以水是酸，這是布忍斯特和洛瑞的說法。"
+     ],
+     "fig": {
+      "e": {
+       "kind": "tex",
+       "src": [
+        "\\ce{NH3 + H2O <=> NH4+ + OH-}"
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "沒有水也算",
+     "core": [
+      "濃氨水和濃鹽酸，兩個瓶子打開，瓶口靠近。",
+      "中間卻冒出白煙，因為兩種氣體在空氣中碰到了。",
+      "氯化氫給一個氫離子，氨收下來，變成氯化銨的小顆粒。",
+      "一滴水都沒有，也分得出酸和鹼，以後就看誰給、誰收。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='60' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><rect x='420' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><text x='140' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃氨水</text><text x='500' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃鹽酸</text>",
+       "cap": "兩個瓶口靠近，液體沒有碰到"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<rect x='60' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><rect x='420' y='150' width='160' height='60' rx='8' fill='#eef1f4' stroke='#9aa3ad' stroke-width='3'/><text x='140' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃氨水</text><text x='500' y='188' font-size='22' text-anchor='middle' fill='#333' stroke='none'>濃鹽酸</text><circle cx='255.0' cy='95.0' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='335.3' cy='119.6' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='285.7' cy='144.2' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='366.0' cy='168.8' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='316.4' cy='108.4' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='266.7' cy='133.0' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='347.0' cy='157.6' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='297.4' cy='97.3' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='377.7' cy='121.9' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='328.1' cy='146.5' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='278.4' cy='171.1' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='358.7' cy='110.7' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='309.1' cy='135.3' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='259.4' cy='159.9' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='339.8' cy='99.5' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='290.1' cy='124.1' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='370.4' cy='148.7' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='320.8' cy='173.3' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='271.1' cy='112.9' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='351.5' cy='137.5' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='301.8' cy='162.1' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='382.1' cy='101.8' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='332.5' cy='126.4' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='282.8' cy='151.0' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='363.2' cy='175.6' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><circle cx='313.5' cy='115.2' r='20' fill='#e3e6ea' stroke='none' stroke-width='1'/><text x='320' y='65' font-size='22' text-anchor='middle' fill='#333' stroke='none'>白煙</text>",
+        "cap": "兩個瓶口靠近，液體沒有碰到"
+       }
+      },
+      {
+       "e": {
+        "kind": "tex",
+        "src": [
+         "\\ce{NH3 + HCl -> NH4Cl}"
+        ]
+       }
+      },
+      null
+     ],
+     "ask": "醋酸在水裡：CH₃COOH + H₂O 變成 CH₃COO⁻ + H₃O⁺。這裡的水是酸還是鹼？跟氨溶在水裡時一樣嗎？",
+     "qt": "if",
+     "pt": "看水是給還是收氫離子",
+     "key": [
+      "水收下 H⁺，是鹼",
+      "不一樣，跟氨在一起時水給出 H⁺，是酸"
+     ],
+     "trap": "以為水永遠是中性，不能當酸或鹼；要看它在這個反應裡給還是收。"
+    }
+   ]
+  },
+  {
+   "id": "bulb",
+   "by": "從燈泡亮不亮看",
+   "fit": [
+    "強酸濃酸分不清",
+    "以為弱酸中和比較省鹼"
+   ],
+   "life": "bulb",
+   "facts": [
+    {
+     "n": "一樣濃",
+     "v": "鹽酸和醋酸都是 0.1 M"
+    },
+    {
+     "n": "拆開的比例",
+     "v": "鹽酸幾乎全部，醋酸大約百分之一"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "一樣濃卻不一樣亮",
+     "core": [
+      "兩杯酸，一杯鹽酸、一杯醋酸，都是零點一 M，各插兩根棒子接燈泡。",
+      "一樣濃，你猜燈會一樣亮嗎？",
+      "鹽酸那邊很亮，醋酸那邊只有一點點光。",
+      "水裡要有離子才導電，所以醋酸那杯，離子比較少。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M70,170 L70,310 L250,310 L250,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='73' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='115.0' y1='280.0' x2='115.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='205.0' y1='280.0' x2='205.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='115.0' y1='90.0' x2='138.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='205.0' y1='90.0' x2='182.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='160.0' cy='72.0' r='22' fill='#fff' stroke='#555' stroke-width='3'/><text x='160' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 0.1 M</text><path d='M380,170 L380,310 L560,310 L560,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='383' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='425.0' y1='280.0' x2='425.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='515.0' y1='280.0' x2='515.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='425.0' y1='90.0' x2='448.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='515.0' y1='90.0' x2='492.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='470.0' cy='72.0' r='22' fill='#fff' stroke='#555' stroke-width='3'/><text x='470' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 0.1 M</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<path d='M70,170 L70,310 L250,310 L250,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='73' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='115.0' y1='280.0' x2='115.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='205.0' y1='280.0' x2='205.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='115.0' y1='90.0' x2='138.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='205.0' y1='90.0' x2='182.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='160.0' cy='72.0' r='34' fill='#ffe27a' stroke='none' stroke-width='2'/><circle cx='160.0' cy='72.0' r='22' fill='#ffc400' stroke='#555' stroke-width='3'/><text x='160' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 0.1 M</text><path d='M380,170 L380,310 L560,310 L560,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='383' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='425.0' y1='280.0' x2='425.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='515.0' y1='280.0' x2='515.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='425.0' y1='90.0' x2='448.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='515.0' y1='90.0' x2='492.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='470.0' cy='72.0' r='27' fill='#fdf6dc' stroke='none' stroke-width='2'/><circle cx='470.0' cy='72.0' r='22' fill='#fbe9a8' stroke='#555' stroke-width='3'/><text x='470' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 0.1 M</text>",
+        "cap": ""
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "看拆了幾個",
+     "core": [
+      "放大看，鹽酸放一百個分子下去，幾乎一百個都拆開。",
+      "醋酸一百個，大約只有一個拆開，其他還是完整的分子。",
+      "幾乎全拆的叫強酸，只拆一小部分的叫弱酸。",
+      "所以氫離子差很多，鹽酸 pH 是一，醋酸大約二點九。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M70,170 L70,310 L250,310 L250,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='73' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='115.0' y1='280.0' x2='115.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='205.0' y1='280.0' x2='205.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='115.0' y1='90.0' x2='138.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='205.0' y1='90.0' x2='182.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='160.0' cy='72.0' r='34' fill='#ffe27a' stroke='none' stroke-width='2'/><circle cx='160.0' cy='72.0' r='22' fill='#ffc400' stroke='#555' stroke-width='3'/><text x='160' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 0.1 M</text><path d='M380,170 L380,310 L560,310 L560,170' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='383' y='200' width='174' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><line x1='425.0' y1='280.0' x2='425.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='515.0' y1='280.0' x2='515.0' y2='90.0' stroke='#555' stroke-width='5'/><line x1='425.0' y1='90.0' x2='448.0' y2='90.0' stroke='#555' stroke-width='4'/><line x1='515.0' y1='90.0' x2='492.0' y2='90.0' stroke='#555' stroke-width='4'/><circle cx='470.0' cy='72.0' r='27' fill='#fdf6dc' stroke='none' stroke-width='2'/><circle cx='470.0' cy='72.0' r='22' fill='#fbe9a8' stroke='#555' stroke-width='3'/><text x='470' y='345' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 0.1 M</text><circle cx='100.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='124.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='148.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='172.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='196.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='220.0' cy='222.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='100.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='124.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='148.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='172.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='196.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='220.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='410.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='434.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='458.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='482.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='506.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='530.0' cy='222.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='410.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='458.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='482.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='506.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='530.0' cy='266.0' r='11' fill='#8fb2dd' stroke='none' stroke-width='2'/><circle cx='434.0' cy='266.0' r='8' fill='#c0392b' stroke='none' stroke-width='2'/>",
+       "cap": "紅點是 H⁺，藍點是還沒拆開的醋酸；數量只是示意"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "p": {
+        "kind": "phscale",
+        "items": [
+         [
+          "鹽酸 0.1 M",
+          1
+         ],
+         [
+          "醋酸 0.1 M",
+          2.9
+         ]
+        ],
+        "note": ""
+       }
+      }
+     ],
+     "calc": [
+      [
+       "-log10(0.1)",
+       "1"
+      ],
+      [
+       "round(-log10(0.1*0.0134)*10)/10",
+       "2.9"
+      ]
+     ]
+    },
+    {
+     "goal": "強不等於濃",
+     "core": [
+      "很多人會說，把醋酸加很多，變得很濃，就是強酸了。",
+      "濃或稀，是放了多少下去，強或弱，是放下去的有幾成會拆開。",
+      "很濃的醋酸，還是只拆一點點，所以是濃的弱酸。",
+      "鹽酸加水沖到很淡，還是全部拆開，是稀的強酸。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "濃或稀",
+         "color": "藍",
+         "items": [
+          "放了多少下去"
+         ]
+        },
+        {
+         "title": "強或弱",
+         "color": "紅",
+         "items": [
+          "放下去的拆開多少"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "c": {
+        "cols": [
+         {
+          "title": "濃或稀",
+          "color": "藍",
+          "items": [
+           "放了多少下去",
+           "濃醋酸：放很多"
+          ]
+         },
+         {
+          "title": "強或弱",
+          "color": "紅",
+          "items": [
+           "放下去的拆開多少",
+           "濃醋酸：還是弱酸"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "中和要用多少鹼",
+     "core": [
+      "兩杯各一百毫升，慢慢滴氫氧化鈉，中和掉要用的量會一樣嗎？",
+      "你可能會想，醋酸的氫離子少，滴幾滴就夠了。",
+      "可是氫離子被用掉，還沒拆的醋酸就再拆一些補上來，一直補到全部拆完。",
+      "兩杯總共拿得出來的一樣多，所以用的氫氧化鈉也一樣多。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M90,130 L90,290 L230,290 L230,130' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='93' y='190' width='134' height='97' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='160' y='325' font-size='20' text-anchor='middle' fill='#333' stroke='none'>鹽酸 100 毫升</text><rect x='152' y='30' width='16' height='70' rx='0' fill='#dcebf9' stroke='#2f6fd6' stroke-width='2'/><circle cx='160.0' cy='118.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><path d='M390,130 L390,290 L530,290 L530,130' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='393' y='190' width='134' height='97' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='460' y='325' font-size='20' text-anchor='middle' fill='#333' stroke='none'>醋酸 100 毫升</text><rect x='452' y='30' width='16' height='70' rx='0' fill='#dcebf9' stroke='#2f6fd6' stroke-width='2'/><circle cx='460.0' cy='118.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='310' y='60' font-size='20' text-anchor='middle' fill='#2f6fd6' stroke='none'>氫氧化鈉</text>",
+       "cap": "兩杯都是 0.1 M"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "0.1*100",
+       "10"
+      ]
+     ]
+    },
+    {
+     "goal": "胃藥選弱的鹼",
+     "core": [
+      "胃酸就是鹽酸，太多會不舒服，要吃鹼來中和。",
+      "氫氧化鈉最強，為什麼胃藥不用它？",
+      "它一碰到水就全部拆開，馬上放出一堆氫氧根，會傷到食道。",
+      "像小蘇打這種弱的鹼，中和得掉酸，又不會一下子太鹼，所以先看拆多少。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "phscale",
+       "items": [
+        [
+         "胃酸",
+         1.5
+        ],
+        [
+         "小蘇打水",
+         8.3
+        ],
+        [
+         "氫氧化鈉 0.1 M",
+         13
+        ]
+       ],
+       "note": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ask": "濃度都是 0.01 M 的硝酸和碳酸，誰的燈泡比較亮？把硝酸加水稀釋 10 倍，它會變成弱酸嗎？",
+     "qt": "if",
+     "pt": "強弱看拆開的比例，不看濃度",
+     "key": [
+      "硝酸比較亮，它是強酸，幾乎全拆",
+      "不會，稀釋只是變稀，放下去的還是全拆"
+     ],
+     "trap": "看到變稀就說變弱；濃稀是放多少，強弱是拆幾成。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "有人說，濃醋酸比稀鹽酸濃，所以醋酸是強酸。哪裡錯了？",
+   "qt": "spot",
+   "pt": "濃是放多少，強是拆多少",
+   "key": [
+    "醋酸不管多濃，都只拆一小部分，是弱酸",
+    "鹽酸再稀也幾乎全拆，是強酸"
+   ],
+   "trap": "把濃當成強；兩個是不同的事。",
+   "miss": "濃度當成強度"
+  },
+  {
+   "ask": "{V} 毫升、{c} M 的醋酸，用 {c} M 的氫氧化鈉中和，要幾毫升？換成一樣多、一樣濃的鹽酸呢？",
+   "qt": "val",
+   "pt": "看總共拿得出多少 H⁺",
+   "key": [
+    "{V} 毫升",
+    "鹽酸也是 {V} 毫升"
+   ],
+   "trap": "說醋酸比較弱，用的比較少；氫離子用掉會再拆出來補，總量一樣。",
+   "miss": "以為弱酸比較省鹼",
+   "var": {
+    "V": [
+     20,
+     25,
+     50
+    ],
+    "c": [
+     0.1,
+     0.2
+    ]
+   }
+  },
+  {
+   "ask": "氨 NH₃ 裡面沒有 OH，為什麼溶在水裡會變鹼性？",
+   "qt": "why",
+   "pt": "它從水那裡收走 H⁺",
+   "key": [
+    "NH₃ 收下水的一個 H⁺，變成 NH₄⁺",
+    "水剩下 OH⁻，溶液就變鹼性"
+   ],
+   "trap": "說氨裡面藏著 OH；OH⁻ 是水失去 H⁺ 以後剩下的。",
+   "miss": "以為鹼一定含 OH"
+  },
+  {
+   "ask": "HCO₃⁻ + H₂O 變成 H₂CO₃ + OH⁻。這個反應裡，誰是酸、誰是鹼？",
+   "qt": "do",
+   "pt": "看 H⁺ 從誰跑到誰",
+   "key": [
+    "水給出 H⁺，是酸",
+    "HCO₃⁻ 收下 H⁺，是鹼"
+   ],
+   "trap": "看到水就說它是中性；水少了一個 H⁺，變成 OH⁻，所以它是給的那個。",
+   "miss": "以為水不能當酸"
+  },
+  {
+   "ask": "氯化氫氣體很乾燥的時候，碰到乾的藍色石蕊試紙，紙幾乎不變色；試紙沾濕就變紅。為什麼？",
+   "qt": "why",
+   "pt": "要溶在水裡才放出 H⁺",
+   "key": [
+    "乾的時候沒有拆出 H⁺",
+    "沾濕以後溶進水裡，放出 H⁺，試紙變紅"
+   ],
+   "trap": "以為只要是酸就一定讓試紙變色；讓它變紅的是水裡的 H⁺。",
+   "miss": "忘了要有水"
+  },
+  {
+   "ask": "每 {N} 個弱酸分子溶在水裡，有 {k} 個拆開放出 H⁺。解離的比例是百分之幾？如果是強酸，大約會有幾個拆開？",
+   "qt": "val",
+   "pt": "拆開的除以放下去的",
+   "key": [
+    "{p}%",
+    "幾乎 {N} 個全部"
+   ],
+   "trap": "把剩下沒拆的當比例；看的是拆開的有幾成。",
+   "miss": "解離比例算反",
+   "var": {
+    "N": [
+     200,
+     500,
+     1000
+    ],
+    "p": [
+     1,
+     2,
+     4
+    ]
+   },
+   "let": {
+    "k": "N*p/100"
+   },
+   "ok": "int(k)"
+  },
+  {
+   "ask": "兩杯無色的酸，濃度都一樣，一杯是強酸、一杯是弱酸。不能嘗，說出一種分辨的方法，和你會看到什麼。",
+   "qt": "do",
+   "pt": "強酸的離子比較多",
+   "key": [
+    "接燈泡看導電，比較亮的是強酸",
+    "或量 pH，比較小的是強酸"
+   ],
+   "trap": "說看中和要用多少鹼；濃度一樣時，兩杯用的一樣多，分不出來。",
+   "miss": "以為弱酸比較省鹼"
+  }
+ ]
+}

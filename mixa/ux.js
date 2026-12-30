@@ -141,6 +141,7 @@
       if (c.contains('v15conn')) return 'conn';
       const L = window.__triLive, T = L && L.turn;
       if (c.contains('ai')) return 'speak';
+      try { if (L && L.netDown && c.contains('live') && sessionStorage.getItem('mixa_mix2') === '1') return 'conn'; } catch (e) {}   /* 12/28：聽寫斷線、還沒接回來時不要亮「換你說」 */
       if (T && !T.over && !T.cut && !T.firstAudio) return 'think';
       if (c.contains('live')) return 'listen';
       return 'idle'; };

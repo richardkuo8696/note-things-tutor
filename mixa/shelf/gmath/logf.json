@@ -1,0 +1,783 @@
+{
+ "id": "gmath/logf",
+ "subj": "數學",
+ "lv": [
+  "學測"
+ ],
+ "name": "對數函數和對數律",
+ "re": "對數函數|對數律|換底(公式)?|對數(方程式|不等式|運算)|log(arithm)? (laws?|function)|真數",
+ "gives": [
+  "對數的意思",
+  "對數律",
+  "換底公式",
+  "對數函數圖形"
+ ],
+ "need": [
+  "gmath/log1"
+ ],
+ "terms": [
+  "對數",
+  "對數律",
+  "換底公式",
+  "真數",
+  "底數",
+  "對數函數",
+  "logarithm"
+ ],
+ "sym": {
+  "logₐb": "a 要乘幾次方才會變成 b"
+ },
+ "facts": [
+  {
+   "n": "意思",
+   "v": "logₐb 就是 a 的幾次方會等於 b；b 要是正的"
+  },
+  {
+   "n": "對數律",
+   "v": "log MN = log M + log N；log(M/N) = log M − log N；log Mᵏ = k log M"
+  },
+  {
+   "n": "換底",
+   "v": "logₐb = log b ÷ log a"
+  },
+  {
+   "n": "圖形",
+   "v": "y = logₐx 過 (1, 0)，只在 y 軸右邊；a 大於 1 往上爬，越來越平"
+  },
+  {
+   "n": "常用的值",
+   "v": "log 2 ≈ 0.3010，log 3 ≈ 0.4771，log 5 ≈ 0.6990"
+  }
+ ],
+ "angles": [
+  {
+   "id": "viral",
+   "by": "從影片幾天會紅看",
+   "fit": [
+    "第一次學",
+    "不知道 log 在問什麼"
+   ],
+   "life": "viral",
+   "facts": [
+    {
+     "n": "影片",
+     "v": "觀看數每天變 2 倍"
+    },
+    {
+     "n": "變 20 倍",
+     "v": "log₂20 ≈ 4.32 天"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "第幾天會二十倍",
+     "core": [
+      "一支影片，觀看數每天變兩倍，三天後是八倍，五天後三十二倍。",
+      "現在反過來問，要變成二十倍，得等幾天？",
+      "四天是十六倍，五天就三十二倍，所以在四和五之間。",
+      "這個數真的存在，只是寫不出漂亮的分數，那就先給它一個名字。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "x": [
+        0,
+        6
+       ],
+       "y": [
+        0,
+        36
+       ],
+       "xlabel": "幾天後",
+       "ylabel": "變幾倍",
+       "curves": [
+        {
+         "id": "e",
+         "f": "2^x",
+         "label": "",
+         "color": "紅"
+        }
+       ],
+       "points": []
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "lines": [
+         {
+          "y": 20,
+          "label": "20 倍",
+          "color": "藍"
+         }
+        ]
+       }
+      },
+      {
+       "p": {
+        "points": [
+         {
+          "x": 4,
+          "y": 16,
+          "label": "4 天"
+         },
+         {
+          "x": 5,
+          "y": 32,
+          "label": "5 天"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "2^3",
+       "8"
+      ],
+      [
+       "2^4",
+       "16"
+      ],
+      [
+       "2^5",
+       "32"
+      ]
+     ]
+    },
+    {
+     "goal": "給它一個名字",
+     "core": [
+      "二要乘幾次方才會變成八？三次，就寫成 log 以二為底的八，等於三。",
+      "二要乘幾次方才會變成二十？就寫 log 以二為底的二十。",
+      "所以 log 其實就是一個次方，問的是要乘幾次。",
+      "那變成一倍呢？不用等，零天，所以 log 一永遠是零。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "變幾倍",
+        "要幾天"
+       ],
+       "rows": [
+        [
+         "2",
+         "1"
+        ],
+        [
+         "4",
+         "2"
+        ],
+        [
+         "8",
+         "3"
+        ]
+       ]
+      },
+      "p": {
+       "kind": "plot",
+       "x": [
+        0,
+        6
+       ],
+       "y": [
+        0,
+        36
+       ],
+       "curves": [
+        {
+         "id": "e",
+         "f": "2^x",
+         "label": "y = 2ˣ",
+         "color": "紅"
+        }
+       ],
+       "points": [
+        {
+         "x": 3,
+         "y": 8,
+         "label": "(3, 8)"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "+rows": [
+         [
+          "20",
+          "log₂20"
+         ]
+        ]
+       }
+      },
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "2^3",
+       "8"
+      ],
+      [
+       "2^0",
+       "1"
+      ]
+     ]
+    },
+    {
+     "goal": "橫的直的對調",
+     "core": [
+      "把倍數放橫的，天數放直的，畫出來是這條線。",
+      "從一、零出發，一直往上，可是越爬越慢。",
+      "從八到十六，走了八格，才高一點，因為又要一次兩倍。",
+      "左邊碰不到零，因為二不管乘幾次方，都不會是零或負的。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "x": [
+        0,
+        20
+       ],
+       "y": [
+        -2,
+        6
+       ],
+       "curves": [
+        {
+         "id": "l",
+         "f": "ln(x)/ln(2)",
+         "label": "y = log₂x",
+         "color": "藍"
+        }
+       ],
+       "points": [
+        {
+         "x": 2,
+         "y": 1,
+         "label": "(2, 1)"
+        },
+        {
+         "x": 4,
+         "y": 2,
+         "label": "(4, 2)"
+        },
+        {
+         "x": 8,
+         "y": 3,
+         "label": "(8, 3)"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "kind": "plot",
+        "x": [
+         0,
+         20
+        ],
+        "y": [
+         -2,
+         6
+        ],
+        "curves": [
+         {
+          "id": "l",
+          "f": "ln(x)/ln(2)",
+          "label": "y = log₂x",
+          "color": "藍"
+         }
+        ],
+        "points": [
+         {
+          "x": 1,
+          "y": 0,
+          "label": "(1, 0)"
+         },
+         {
+          "x": 8,
+          "y": 3,
+          "label": "(8, 3)"
+         },
+         {
+          "x": 16,
+          "y": 4,
+          "label": "(16, 4)"
+         }
+        ]
+       }
+      },
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "16-8",
+       "8"
+      ]
+     ]
+    },
+    {
+     "goal": "計算機只有一種 log",
+     "core": [
+      "回來算那個天數，計算機上的 log，底數是十，不是二。",
+      "兩邊都取這個 log，次方可以搬到前面。",
+      "一點三零一除以零點三零一，大約四點三二天。",
+      "真的在四和五之間，換成會按的底數，這招叫換底。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "derive",
+       "steps": [
+        {
+         "l": "2^x",
+         "r": "20"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "d": {
+        "+steps": [
+         {
+          "l": "x\\log 2",
+          "r": "\\log 20",
+          "note": "兩邊取 log"
+         }
+        ]
+       }
+      },
+      {
+       "d": {
+        "+steps": [
+         {
+          "l": "x",
+          "r": "\\frac{1.301}{0.301}\\approx 4.32"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "round(1.301/0.301*100)/100",
+       "4.32"
+      ]
+     ]
+    },
+    {
+     "goal": "換成每天三倍",
+     "core": [
+      "另一支影片更紅，每天變三倍，幾天會超過一百倍？",
+      "一百的 log 是二，三的 log 是零點四七七，相除大約四點二。",
+      "所以四天還沒到，才八十一倍，第五天才超過。",
+      "以後只要問乘幾次才會到，就是在問 log。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "x": [
+        0,
+        6
+       ],
+       "y": [
+        0,
+        260
+       ],
+       "xlabel": "幾天後",
+       "ylabel": "變幾倍",
+       "curves": [
+        {
+         "id": "e",
+         "f": "3^x",
+         "label": "每天 3 倍",
+         "color": "紅"
+        }
+       ],
+       "points": []
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "lines": [
+         {
+          "y": 100,
+          "label": "100 倍",
+          "color": "藍"
+         }
+        ],
+        "points": [
+         {
+          "x": 4.19,
+          "y": 100,
+          "label": "4.2 天"
+         }
+        ]
+       }
+      },
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "round(2/0.4771*10)/10",
+       "4.2"
+      ],
+      [
+       "3^4",
+       "81"
+      ],
+      [
+       "3^5",
+       "243"
+      ]
+     ],
+     "ask": "一個消息每天傳給 5 倍的人，log 5 大約 0.699。從 1 個人開始，第幾天會超過 1000 人知道？",
+     "qt": "do",
+     "pt": "問 5 要乘幾次方才超過 1000",
+     "key": [
+      "3 ÷ 0.699 約 4.29，第 5 天",
+      "5⁴ = 625 還不到"
+     ],
+     "trap": "用 1000 ÷ 5 = 200 天；每天是乘 5，不是加 5，要問乘幾次。"
+    }
+   ]
+  },
+  {
+   "id": "sliderule",
+   "by": "從兩把尺怎麼算乘法看",
+   "fit": [
+    "對數律背了就忘",
+    "常把 log(a + b) 拆開"
+   ],
+   "life": "sliderule",
+   "facts": [
+    {
+     "n": "對數尺",
+     "v": "數字 N 刻在 log N 的位置"
+    },
+    {
+     "n": "2 接 3",
+     "v": "0.301 + 0.477 = 0.778，剛好是 6"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "用尺算乘法",
+     "core": [
+      "以前沒有計算機，工程師拿兩把尺滑一滑，就能算乘法。",
+      "普通的尺，二公分後面接三公分，停在五，這是加法。",
+      "想讓二接三，停在六的地方，刻度要怎麼改？",
+      "每一格不能一樣寬，得讓乘一樣的倍數，走一樣的距離。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "svg",
+       "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='163' stroke='#333' stroke-width='2'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>0</text><line x1='118.0' y1='150' x2='118.0' y2='163' stroke='#333' stroke-width='2'/><text x='118.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>1</text><line x1='176.0' y1='150' x2='176.0' y2='172' stroke='#333' stroke-width='4'/><text x='176.0' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>2</text><line x1='234.0' y1='150' x2='234.0' y2='163' stroke='#333' stroke-width='2'/><text x='234.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>3</text><line x1='292.0' y1='150' x2='292.0' y2='163' stroke='#333' stroke-width='2'/><text x='292.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>4</text><line x1='350.0' y1='150' x2='350.0' y2='172' stroke='#333' stroke-width='4'/><text x='350.0' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>5</text><line x1='408.0' y1='150' x2='408.0' y2='163' stroke='#333' stroke-width='2'/><text x='408.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>6</text><line x1='466.0' y1='150' x2='466.0' y2='163' stroke='#333' stroke-width='2'/><text x='466.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>7</text><line x1='524.0' y1='150' x2='524.0' y2='163' stroke='#333' stroke-width='2'/><text x='524.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>8</text><line x1='582.0' y1='150' x2='582.0' y2='163' stroke='#333' stroke-width='2'/><text x='582.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>9</text><line x1='640.0' y1='150' x2='640.0' y2='163' stroke='#333' stroke-width='2'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>10</text><line x1='64.0' y1='120' x2='172.0' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='118.0' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>2</text><line x1='180.0' y1='120' x2='346.0' y2='120' stroke='#2e9e5b' stroke-width='9'/><text x='263.0' y='102' font-size='23' text-anchor='middle' fill='#2e9e5b' stroke='none'>3</text>",
+       "cap": "普通的尺"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "2+3",
+       "5"
+      ]
+     ]
+    },
+    {
+     "goal": "把刻度重新排",
+     "core": [
+      "一放在最左邊，從一到二，走這麼一小段。",
+      "二到四也是乘二，就走一樣長，四到八，再一樣長。",
+      "如果一到十的長度算一，二剛好放在零點三零一。",
+      "這個位置就是 log 二，十的零點三零一次方會等於二。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "svg",
+       "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='172' stroke='#333' stroke-width='4'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='172' stroke='#333' stroke-width='4'/><text x='234.6' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>2</text><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='163' stroke='#333' stroke-width='2'/><line x1='465.4' y1='150' x2='465.4' y2='163' stroke='#333' stroke-width='2'/><line x1='511.3' y1='150' x2='511.3' y2='163' stroke='#333' stroke-width='2'/><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='163' stroke='#333' stroke-width='2'/><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='163' stroke='#333' stroke-width='2'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>10</text><line x1='64.0' y1='120' x2='230.6' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='147.3' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>乘 2</text>",
+       "cap": "重新排過的尺"
+      }
+     },
+     "move": [
+      null,
+      {
+       "r": {
+        "kind": "svg",
+        "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='172' stroke='#333' stroke-width='4'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='172' stroke='#333' stroke-width='4'/><text x='234.6' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>2</text><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='172' stroke='#333' stroke-width='4'/><text x='409.2' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>4</text><line x1='465.4' y1='150' x2='465.4' y2='163' stroke='#333' stroke-width='2'/><line x1='511.3' y1='150' x2='511.3' y2='163' stroke='#333' stroke-width='2'/><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='172' stroke='#333' stroke-width='4'/><text x='583.8' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>8</text><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='163' stroke='#333' stroke-width='2'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>10</text><line x1='64.0' y1='120' x2='230.6' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='147.3' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>乘 2</text><line x1='238.6' y1='120' x2='405.2' y2='120' stroke='#2e9e5b' stroke-width='9'/><text x='321.9' y='102' font-size='23' text-anchor='middle' fill='#2e9e5b' stroke='none'>乘 2</text><line x1='413.2' y1='120' x2='579.8' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='496.5' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>乘 2</text>",
+        "cap": "重新排過的尺"
+       }
+      },
+      null,
+      null
+     ],
+     "calc": [
+      [
+       "round(log10(2)*1000)/1000",
+       "0.301"
+      ]
+     ]
+    },
+    {
+     "goal": "接起來就是乘",
+     "core": [
+      "現在拿三的長度，零點四七七，接在二的後面。",
+      "加起來零點七七八，剛好停在六。",
+      "所以乘起來再取 log，等於各自取 log 再相加。",
+      "為什麼？因為 log 是十的次方，數字相乘，次方就相加。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "svg",
+       "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='163' stroke='#333' stroke-width='2'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='172' stroke='#333' stroke-width='4'/><text x='234.6' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>2</text><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='163' stroke='#333' stroke-width='2'/><line x1='465.4' y1='150' x2='465.4' y2='163' stroke='#333' stroke-width='2'/><line x1='511.3' y1='150' x2='511.3' y2='163' stroke='#333' stroke-width='2'/><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='163' stroke='#333' stroke-width='2'/><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='163' stroke='#333' stroke-width='2'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>10</text><line x1='64.0' y1='120' x2='230.6' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='147.3' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>0.301</text>",
+       "cap": "二在 0.301，三在 0.477"
+      }
+     },
+     "move": [
+      null,
+      {
+       "r": {
+        "kind": "svg",
+        "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='163' stroke='#333' stroke-width='2'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='172' stroke='#333' stroke-width='4'/><text x='234.6' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>2</text><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='163' stroke='#333' stroke-width='2'/><line x1='465.4' y1='150' x2='465.4' y2='163' stroke='#333' stroke-width='2'/><line x1='511.3' y1='150' x2='511.3' y2='172' stroke='#333' stroke-width='4'/><text x='511.3' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>6</text><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='163' stroke='#333' stroke-width='2'/><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='163' stroke='#333' stroke-width='2'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>10</text><line x1='64.0' y1='120' x2='230.6' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='147.3' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>0.301</text><line x1='238.6' y1='120' x2='507.3' y2='120' stroke='#2e9e5b' stroke-width='9'/><text x='373.0' y='102' font-size='23' text-anchor='middle' fill='#2e9e5b' stroke='none'>0.477</text>",
+        "cap": "0.301 + 0.477 = 0.778"
+       }
+      },
+      {
+       "e": {
+        "kind": "tex",
+        "src": [
+         "\\log(2\\times 3)=\\log 2+\\log 3"
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "0.301+0.477",
+       "0.778"
+      ],
+      [
+       "round(log10(6)*1000)/1000",
+       "0.778"
+      ]
+     ]
+    },
+    {
+     "goal": "除法跟次方",
+     "core": [
+      "那除法就是往回走，五是十除以二。",
+      "一減零點三零一，零點六九九，就是 log 五。",
+      "八是二乘三次，走三段零點三零一，零點九零三。",
+      "所以次方可以搬到前面，變成乘。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "svg",
+       "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='163' stroke='#333' stroke-width='2'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='163' stroke='#333' stroke-width='2'/><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='163' stroke='#333' stroke-width='2'/><line x1='465.4' y1='150' x2='465.4' y2='172' stroke='#333' stroke-width='4'/><text x='465.4' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>5</text><line x1='511.3' y1='150' x2='511.3' y2='163' stroke='#333' stroke-width='2'/><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='163' stroke='#333' stroke-width='2'/><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='172' stroke='#333' stroke-width='4'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>10</text><line x1='64.0' y1='120' x2='636.0' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='350.0' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>1</text>",
+       "cap": "10 在 1 的位置"
+      }
+     },
+     "move": [
+      null,
+      {
+       "r": {
+        "kind": "svg",
+        "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='163' stroke='#333' stroke-width='2'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='163' stroke='#333' stroke-width='2'/><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='163' stroke='#333' stroke-width='2'/><line x1='465.4' y1='150' x2='465.4' y2='172' stroke='#333' stroke-width='4'/><text x='465.4' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>5</text><line x1='511.3' y1='150' x2='511.3' y2='163' stroke='#333' stroke-width='2'/><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='163' stroke='#333' stroke-width='2'/><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='172' stroke='#333' stroke-width='4'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>10</text><line x1='64.0' y1='120' x2='461.4' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='262.7' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>0.699</text><line x1='469.4' y1='120' x2='636.0' y2='120' stroke='#2e9e5b' stroke-width='9'/><text x='552.7' y='102' font-size='23' text-anchor='middle' fill='#2e9e5b' stroke='none'>0.301</text>",
+        "cap": "1 − 0.301 = 0.699"
+       }
+      },
+      {
+       "r": {
+        "kind": "svg",
+        "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='163' stroke='#333' stroke-width='2'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='172' stroke='#333' stroke-width='4'/><text x='234.6' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>2</text><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='172' stroke='#333' stroke-width='4'/><text x='409.2' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>4</text><line x1='465.4' y1='150' x2='465.4' y2='163' stroke='#333' stroke-width='2'/><line x1='511.3' y1='150' x2='511.3' y2='163' stroke='#333' stroke-width='2'/><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='172' stroke='#333' stroke-width='4'/><text x='583.8' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>8</text><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='163' stroke='#333' stroke-width='2'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>10</text><line x1='64.0' y1='120' x2='230.6' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='147.3' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>0.301</text><line x1='238.6' y1='120' x2='405.2' y2='120' stroke='#2e9e5b' stroke-width='9'/><text x='321.9' y='102' font-size='23' text-anchor='middle' fill='#2e9e5b' stroke='none'>0.301</text><line x1='413.2' y1='120' x2='579.8' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='496.5' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>0.301</text>",
+        "cap": "3 × 0.301 = 0.903"
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "1-0.301",
+       "0.699"
+      ],
+      [
+       "3*0.301",
+       "0.903"
+      ]
+     ]
+    },
+    {
+     "goal": "相加不能拆",
+     "core": [
+      "那 log 二加三，能不能拆成 log 二加 log 三？",
+      "不行，接起來停在六，不是五，尺只會把乘變成加。",
+      "拿來估大數很好用，三的二十次方，就是二十乘零點四七七，九點五四。",
+      "十的九次方多一點，十位數，三十幾億，所以乘很多次就先取 log。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "svg",
+       "src": "<line x1='60' y1='150' x2='640' y2='150' stroke='#333' stroke-width='3'/><line x1='60.0' y1='150' x2='60.0' y2='163' stroke='#333' stroke-width='2'/><text x='60.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>1</text><line x1='234.6' y1='150' x2='234.6' y2='163' stroke='#333' stroke-width='2'/><line x1='336.7' y1='150' x2='336.7' y2='163' stroke='#333' stroke-width='2'/><line x1='409.2' y1='150' x2='409.2' y2='163' stroke='#333' stroke-width='2'/><line x1='465.4' y1='150' x2='465.4' y2='172' stroke='#333' stroke-width='4'/><text x='465.4' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>5</text><line x1='511.3' y1='150' x2='511.3' y2='172' stroke='#333' stroke-width='4'/><text x='511.3' y='200' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>6</text><line x1='550.2' y1='150' x2='550.2' y2='163' stroke='#333' stroke-width='2'/><line x1='583.8' y1='150' x2='583.8' y2='163' stroke='#333' stroke-width='2'/><line x1='613.5' y1='150' x2='613.5' y2='163' stroke='#333' stroke-width='2'/><line x1='640.0' y1='150' x2='640.0' y2='163' stroke='#333' stroke-width='2'/><text x='640.0' y='200' font-size='24' text-anchor='middle' fill='#333' stroke='none'>10</text><line x1='64.0' y1='120' x2='230.6' y2='120' stroke='#2f6fd6' stroke-width='9'/><text x='147.3' y='102' font-size='23' text-anchor='middle' fill='#2f6fd6' stroke='none'>log 2</text><line x1='238.6' y1='120' x2='507.3' y2='120' stroke='#2e9e5b' stroke-width='9'/><text x='373.0' y='102' font-size='23' text-anchor='middle' fill='#2e9e5b' stroke='none'>log 3</text>",
+       "cap": "log 2 + log 3 停在 6，不是 5"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "e": {
+        "kind": "tex",
+        "src": [
+         "\\log 3^{20}=20\\times 0.477=9.54"
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "20*0.477",
+       "9.54"
+      ],
+      [
+       "3^20",
+       "3486784401"
+      ]
+     ],
+     "ask": "log 2 用 0.301、log 3 用 0.477。log 12 和 log 1.5 各是多少？",
+     "qt": "do",
+     "pt": "先把數字拆成 2 和 3 的乘除",
+     "key": [
+      "log 12 = 0.301 × 2 + 0.477 = 1.079",
+      "log 1.5 = 0.477 − 0.301 = 0.176"
+     ],
+     "trap": "把 12 拆成 10 + 2 去加；相加不能拆，要用 2 × 2 × 3。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "log 以 {b} 為底的 {v} 是多少？log 以 {v} 為底的 {b} 呢？",
+   "qt": "val",
+   "pt": "問底數的幾次方會等於後面那個數",
+   "key": [
+    "{k} 和 1/{k}"
+   ],
+   "trap": "用 {v} 除以 {b}；log 問的是次方，不是倍數。",
+   "miss": "把 log 當除法",
+   "var": {
+    "b": [
+     2,
+     3,
+     5
+    ],
+    "k": [
+     2,
+     3
+    ]
+   },
+   "let": {
+    "v": "b^k"
+   }
+  },
+  {
+   "ask": "有人寫 log(2 + 3) = log 2 + log 3。哪裡錯了？右邊其實等於什麼？",
+   "qt": "spot",
+   "pt": "相乘才會變成相加",
+   "key": [
+    "右邊是 log 6",
+    "log 5 約 0.699，右邊約 0.778"
+   ],
+   "trap": "以為 log 可以分配進去；只有裡面是乘的時候才能拆。",
+   "miss": "把相加也拆開"
+  },
+  {
+   "ask": "log 2 約 0.301，log 3 約 0.477。log 以 2 為底的 3，大約是多少？",
+   "qt": "do",
+   "pt": "用換底，相除",
+   "key": [
+    "0.477 ÷ 0.301，約 1.58"
+   ],
+   "trap": "用 0.477 減 0.301；相減是 log(3/2)，換底要相除。",
+   "miss": "換底寫成相減"
+  },
+  {
+   "ask": "為什麼 log 裡面不能放負數或 0？用 log 以 2 為底的 −4 說明。",
+   "qt": "why",
+   "pt": "要找 2 的幾次方會是 −4",
+   "key": [
+    "2 的任何次方都是正的，找不到這個次方"
+   ],
+   "trap": "以為答案是 −2；2 的 −2 次方是 1/4，不是 −4。",
+   "miss": "負次方當負數"
+  },
+  {
+   "ask": "解 log₂x + log₂(x − 2) = 3。",
+   "qt": "do",
+   "pt": "合起來變成相乘，最後檢查裡面是不是正的",
+   "key": [
+    "x = 4",
+    "x(x − 2) = 8 還有 x = −2，但不能用"
+   ],
+   "trap": "把 −2 也寫進答案；代回去 log 裡面是負的。",
+   "miss": "忘了檢查正負"
+  },
+  {
+   "ask": "存錢每年變 1.05 倍，log 1.05 約 0.0212，log 2 約 0.301。第幾年底會超過原來的 2 倍？",
+   "qt": "do",
+   "pt": "問 1.05 的幾次方會超過 2",
+   "key": [
+    "0.301 ÷ 0.0212 約 14.2，第 15 年底"
+   ],
+   "trap": "用 1 ÷ 0.05 = 20 年；那是每年加一樣多，這裡每年是乘。",
+   "miss": "把倍數當成相加"
+  },
+  {
+   "ask": "y = log₂x 的圖上，x 從 {a} 變成 {b}，y 增加多少？從 {b} 變成 {c} 呢？",
+   "qt": "if",
+   "pt": "x 乘 2，y 就加 1",
+   "key": [
+    "都增加 1",
+    "y 要多 1，x 得再乘一次 2"
+   ],
+   "trap": "因為後面那段 x 走得比較多，就說 y 也增加比較多；看的是倍數，不是差。",
+   "miss": "看差不看倍數",
+   "var": {
+    "a": [
+     2,
+     3,
+     4,
+     5,
+     8,
+     10
+    ]
+   },
+   "let": {
+    "b": "2*a",
+    "c": "4*a"
+   }
+  }
+ ]
+}

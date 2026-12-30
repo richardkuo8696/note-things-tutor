@@ -1,0 +1,672 @@
+{
+ "id": "geng/subjunctive",
+ "subj": "英文",
+ "lv": [
+  "學測"
+ ],
+ "name": "假設語氣",
+ "re": "假設語氣|與(現在|過去)事實相反|subjunctive|if ?(子句|假設)|條件句|i wish|要是我是",
+ "gives": [
+  "分辨真的可能和不是真的",
+  "選對 if 句的時態"
+ ],
+ "need": [],
+ "terms": [
+  "假設語氣",
+  "if",
+  "were",
+  "would",
+  "would have",
+  "I wish",
+  "had",
+  "過去分詞",
+  "subjunctive"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "真的可能",
+   "v": "If 用現在式，後面用 will"
+  },
+  {
+   "n": "跟現在相反",
+   "v": "If 用過去式，後面用 would 加原形；be 動詞常用 were"
+  },
+  {
+   "n": "跟過去相反",
+   "v": "If 用 had 加過去分詞，後面用 would have 加過去分詞"
+  },
+  {
+   "n": "I wish",
+   "v": "後面用過去式，是現在做不到；用 had 加過去分詞，是後悔過去"
+  }
+ ],
+ "angles": [
+  {
+   "id": "back",
+   "by": "把時間往過去退一格",
+   "fit": [
+    "第一次學",
+    "時態總是選錯"
+   ],
+   "life": "stepback",
+   "facts": [
+    {
+     "n": "口訣",
+     "v": "說的是現在，動詞用過去式；說的是過去，用 had 加過去分詞"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "鳥和我",
+     "core": [
+      "有人寫訊息：If I were a bird，我就飛去找你。",
+      "他明明在講現在，為什麼用 were 這種過去的樣子？",
+      "因為他現在根本不是鳥，英文就用過去式，表示這不是真的。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "If",
+         "tag": "如果"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "were",
+         "tag": "過去式"
+        },
+        {
+         "t": "a bird,",
+         "tag": "一隻鳥"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "would fly",
+         "tag": "就會飛"
+        },
+        {
+         "t": "to you.",
+         "tag": "去找你"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "真的可能不用退",
+     "core": [
+      "先看不用退的：If it rains，我就待在家。",
+      "等一下真的可能下雨，所以用平常的時態，rains 配 will。",
+      "可是今天太陽很大，你想像現在在下雨，rains 要變成什麼？",
+      "往過去退一格，變成 were raining，will 也變成 would。"
+     ],
+     "fig": {
+      "r": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "If it",
+         "tag": "如果"
+        },
+        {
+         "t": "rains,",
+         "tag": "現在式"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "will stay",
+         "tag": "就會待"
+        },
+        {
+         "t": "home.",
+         "tag": "在家"
+        }
+       ],
+       "hl": [
+        1,
+        3
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "r": {
+        "words": [
+         {
+          "t": "If it",
+          "tag": "如果"
+         },
+         {
+          "t": "？",
+          "tag": ""
+         },
+         {
+          "t": "now,",
+          "tag": "現在"
+         },
+         {
+          "t": "I",
+          "tag": "我"
+         },
+         {
+          "t": "？",
+          "tag": ""
+         },
+         {
+          "t": "home.",
+          "tag": "在家"
+         }
+        ],
+        "hl": [
+         1,
+         4
+        ]
+       }
+      },
+      {
+       "r": {
+        "words": [
+         {
+          "t": "If it",
+          "tag": "如果"
+         },
+         {
+          "t": "were raining",
+          "tag": "退一格"
+         },
+         {
+          "t": "now,",
+          "tag": "現在"
+         },
+         {
+          "t": "I",
+          "tag": "我"
+         },
+         {
+          "t": "would stay",
+          "tag": "will 也退"
+         },
+         {
+          "t": "home.",
+          "tag": "在家"
+         }
+        ],
+        "tr": "要是現在在下雨，我就待在家（其實沒下雨）"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "昨天的事再退一格",
+     "core": [
+      "那想像的是昨天呢？你昨天沒帶傘，淋濕了。",
+      "過去式已經是昨天了，要表示不是真的，還要再退一格。",
+      "退到 had 加過去分詞，If I had brought。",
+      "後面接 would not have gotten，就不會淋濕了。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "timeline",
+       "items": [
+        {
+         "t": "說現在",
+         "label": "用過去式",
+         "note": "were、had"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "t": {
+        "+items": [
+         {
+          "t": "說過去",
+          "label": "用 had + p.p.",
+          "note": "had brought"
+         }
+        ],
+        "hl": 1
+       }
+      },
+      {
+       "u": {
+        "kind": "sentence",
+        "words": [
+         {
+          "t": "If I",
+          "tag": "如果我"
+         },
+         {
+          "t": "had brought",
+          "tag": "再退一格"
+         },
+         {
+          "t": "an umbrella,",
+          "tag": "傘"
+         },
+         {
+          "t": "I",
+          "tag": "我"
+         },
+         {
+          "t": "would not have gotten",
+          "tag": "就不會"
+         },
+         {
+          "t": "wet.",
+          "tag": "淋濕"
+         }
+        ],
+        "hl": [
+         1,
+         4
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "選哪一格",
+     "core": [
+      "所以寫之前先問兩件事，這是真的可能，還是想像的？",
+      "是想像的，再問在說現在還是過去，現在退一格，過去退兩格。",
+      "這種故意退時態、表示不是真的的寫法，叫假設語氣。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "真的可能",
+         "color": "綠",
+         "items": [
+          "不退：rains，will"
+         ]
+        },
+        {
+         "title": "跟現在相反",
+         "color": "藍",
+         "items": [
+          "退一格：were，would"
+         ]
+        },
+        {
+         "title": "跟過去相反",
+         "color": "橘",
+         "items": [
+          "退兩格：had p.p.，would have p.p."
+         ]
+        }
+       ]
+      }
+     },
+     "move": null
+    },
+    {
+     "goal": "沒讀書的那天",
+     "core": [
+      "用在自己身上看看，上禮拜沒讀書，考試沒過，想起來好後悔。",
+      "事情已經發生了，時間是上禮拜。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "If I",
+         "tag": "如果我"
+        },
+        {
+         "t": "？",
+         "tag": "study"
+        },
+        {
+         "t": "harder last week,",
+         "tag": "上週更用功"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "？",
+         "tag": "pass"
+        },
+        {
+         "t": "the test.",
+         "tag": "考試"
+        }
+       ],
+       "hl": [
+        1,
+        4
+       ]
+      }
+     },
+     "move": null,
+     "ask": "上禮拜沒用功，考試沒過。If I ___ harder last week, I ___ the test. 兩格要用 study 和 pass 的什麼樣子？為什麼？",
+     "qt": "do",
+     "pt": "跟過去相反用 had p.p. 和 would have p.p.",
+     "key": [
+      "If I had studied harder last week, I would have passed the test.",
+      "說的是上禮拜，又跟事實相反，所以退到 had 加過去分詞"
+     ],
+     "trap": "寫成 If I studied：那是跟現在相反，時間是上禮拜就要再退一格"
+    }
+   ]
+  },
+  {
+   "id": "truth",
+   "by": "聽到假設句，反推真正發生的事",
+   "fit": [
+    "會背公式但看不懂意思",
+    "閱讀測驗老是看反"
+   ],
+   "life": "truth",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "他到底有沒有錢",
+     "core": [
+      "小恩站在店門口看腳踏車，說 If I had enough money。",
+      "他有沒有錢買？先猜。",
+      "沒有，If 後面是過去式 had，又有 would，現在不是這樣。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "小恩",
+         "t": "If I had enough money, I would buy that bike."
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "f": {
+        "kind": "compare",
+        "cols": [
+         {
+          "title": "他說的",
+          "color": "藍",
+          "items": [
+           "If I had enough money"
+          ]
+         },
+         {
+          "title": "真正的情況",
+          "color": "橘",
+          "items": [
+           "現在錢不夠，沒買"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "這句就不一定",
+     "core": [
+      "過一下他又改口，If I have enough money。",
+      "這次 have 沒有變成過去式，後面是 will。",
+      "那就是真的可能，下個月存夠了就會買。",
+      "差一個動詞，一個是作夢，一個是計畫。"
+     ],
+     "fig": {
+      "c2": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "小恩",
+         "t": "If I have enough money next month, I will buy it."
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "f2": {
+        "kind": "compare",
+        "cols": [
+         {
+          "title": "had ... would",
+          "color": "藍",
+          "items": [
+           "現在不是這樣"
+          ]
+         },
+         {
+          "title": "have ... will",
+          "color": "綠",
+          "items": [
+           "真的可能發生"
+          ]
+         }
+        ]
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "昨天的遲到",
+     "core": [
+      "隔天他遲到，說 If I had gotten up earlier。",
+      "他早起了嗎？搭到車了嗎？",
+      "都沒有，had 加過去分詞，講的是已經過去、改不了的事。"
+     ],
+     "fig": {
+      "d": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "小恩",
+         "t": "If I had gotten up earlier, I would have caught the bus."
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "g": {
+        "kind": "compare",
+        "cols": [
+         {
+          "title": "他說的",
+          "color": "藍",
+          "items": [
+           "早起",
+           "搭上公車"
+          ]
+         },
+         {
+          "title": "真正發生的",
+          "color": "橘",
+          "items": [
+           "太晚起",
+           "沒搭到車"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "goal": "wish 也一樣",
+     "core": [
+      "他又嘆氣：I wish I could fly。",
+      "沒有 if，可是 wish 後面用了 could，也是過去的樣子。",
+      "所以真正的情況是，他現在不會飛。",
+      "像這樣故意用過去的樣子講不是真的事，就叫假設語氣。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "sentence",
+       "words": [
+        {
+         "t": "I wish",
+         "tag": "真希望"
+        },
+        {
+         "t": "I",
+         "tag": "我"
+        },
+        {
+         "t": "could",
+         "tag": "過去式"
+        },
+        {
+         "t": "fly.",
+         "tag": "飛"
+        }
+       ],
+       "hl": [
+        2
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "w": {
+        "tr": "真希望我會飛（其實不會）"
+       }
+      }
+     ]
+    },
+    {
+     "goal": "把真相翻出來",
+     "core": [
+      "所以看到假設句，先看動詞，再把真正發生的事翻成一句白話。",
+      "有 had 加過去分詞的，就往過去找。",
+      "換你聽一句朋友傳來的訊息。"
+     ],
+     "fig": {
+      "q": {
+       "kind": "chat",
+       "msgs": [
+        {
+         "who": "朋友",
+         "t": "If you had told me earlier, I would have helped you."
+        }
+       ]
+      }
+     },
+     "move": null,
+     "ask": "If you had told me earlier, I would have helped you. 真正的情況是什麼？你有早點告訴他嗎？他有幫你嗎？",
+     "qt": "why",
+     "pt": "由假設句反推事實",
+     "key": [
+      "你沒有早點告訴他",
+      "所以他也沒有幫上忙，兩件事都跟句子說的相反"
+     ],
+     "trap": "照字面說他有幫忙：had told、would have helped 都是跟過去事實相反"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "If I were you, I would apologize. 說話的人真的變成你了嗎？為什麼用 were？",
+   "qt": "why",
+   "pt": "were 表示不是事實",
+   "key": [
+    "沒有。我不可能變成你，用 were 表示是想像的"
+   ],
+   "trap": "說 were 是因為 you 是複數",
+   "miss": "以為 were 是複數"
+  },
+  {
+   "ask": "氣象說明天八成會下雨。要說「如果明天下雨，比賽就取消」，該用 If it rains 還是 If it rained？為什麼？",
+   "qt": "why",
+   "pt": "真的可能不用假設語氣",
+   "key": [
+    "If it rains, the game will be canceled。明天真的可能下雨，不用往過去退"
+   ],
+   "trap": "看到 if 就用過去式",
+   "miss": "有 if 就退時態"
+  },
+  {
+   "ask": "I wish I had brought my camera. 他有帶相機嗎？他在講現在還是過去？",
+   "qt": "spot",
+   "pt": "wish 加 had p.p. 是後悔過去",
+   "key": [
+    "沒帶。had brought 說的是過去，他在後悔"
+   ],
+   "trap": "說他希望以後帶相機",
+   "miss": "wish 當成希望"
+  },
+  {
+   "ask": "If I know her number, I would call her. 他現在不知道號碼。句子哪裡要改？",
+   "qt": "spot",
+   "pt": "跟現在相反 if 用過去式",
+   "key": [
+    "know 改成 knew。他現在不知道，跟現在事實相反，要和 would 搭配"
+   ],
+   "trap": "以為 would 錯了、只改後面",
+   "miss": "if 句忘了退"
+  },
+  {
+   "ask": "If she had left earlier, she would have arrived on time. 她準時到了嗎？為什麼從句子就看得出來？",
+   "qt": "why",
+   "pt": "由 had p.p. 推出事實",
+   "key": [
+    "沒有。had left 和 would have arrived 是跟過去相反，她太晚出發，所以遲到"
+   ],
+   "trap": "照字面說她準時到",
+   "miss": "事實看反"
+  },
+  {
+   "ask": "Without your help, I would have failed. 這句沒有 if。without 是「要是沒有」。他失敗了嗎？對方有幫忙嗎？",
+   "qt": "if",
+   "pt": "沒有 if 也能是假設",
+   "key": [
+    "沒有失敗，因為對方有幫忙。would have failed 是跟過去事實相反"
+   ],
+   "trap": "看到 failed 就說他失敗了",
+   "miss": "事實看反"
+  },
+  {
+   "ask": "If I studied harder last night, I would have passed today's quiz. 時間是昨天晚上，哪一個動詞沒有退夠？",
+   "qt": "spot",
+   "pt": "跟過去相反要 had p.p.",
+   "key": [
+    "studied 要改成 had studied，因為說的是昨天、跟過去相反"
+   ],
+   "trap": "以為過去的事用過去式就好",
+   "miss": "過去只退一格"
+  }
+ ]
+}

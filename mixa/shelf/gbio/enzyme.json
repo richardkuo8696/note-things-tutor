@@ -1,0 +1,531 @@
+{
+ "id": "gbio/enzyme",
+ "subj": "生物",
+ "lv": [
+  "學測"
+ ],
+ "name": "酵素和 ATP",
+ "re": "酵素|酶|\\bATP\\b|腺苷三磷酸|受質|活化能.*(生物|細胞)|enzyme",
+ "gives": [
+  "酵素怎麼加快反應",
+  "溫度和酸鹼的影響",
+  "ATP 怎麼存放能量"
+ ],
+ "need": [],
+ "terms": [
+  "酵素",
+  "受質",
+  "專一性",
+  "變性",
+  "活化能",
+  "ATP",
+  "ADP",
+  "磷酸",
+  "enzyme"
+ ],
+ "sym": {
+  "ATP": "腺苷三磷酸，細胞直接拿來用的能量"
+ },
+ "facts": [
+  {
+   "n": "酵素",
+   "v": "多半是蛋白質，讓反應更容易發生，自己不會用掉，可以一直重複用"
+  },
+  {
+   "n": "專一性",
+   "v": "形狀要合，一種酵素只對特定的東西（受質）有用"
+  },
+  {
+   "n": "怕什麼",
+   "v": "太熱、太酸或太鹼會改變形狀，叫變性，通常救不回來；太冷只是變慢"
+  },
+  {
+   "n": "ATP",
+   "v": "有三個磷酸；拆掉最後一個變成 ADP，放出能量給細胞用"
+  },
+  {
+   "n": "充回去",
+   "v": "呼吸作用分解養分，用放出的能量把 ADP 接上磷酸，變回 ATP"
+  }
+ ],
+ "angles": [
+  {
+   "id": "potato",
+   "by": "從馬鈴薯碰到雙氧水會冒泡看",
+   "fit": [
+    "第一次學",
+    "變性和變慢分不清"
+   ],
+   "life": "potato",
+   "facts": [
+    {
+     "n": "馬鈴薯裡",
+     "v": "有過氧化氫酶，把雙氧水變成水和氧氣"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "丟一片馬鈴薯",
+     "core": [
+      "一杯雙氧水放在桌上，看起來沒動靜，丟一片生的馬鈴薯進去。",
+      "馬上冒出一堆泡泡，是氧氣。",
+      "那換成煮熟的馬鈴薯，會冒得更多還是更少？",
+      "幾乎不冒泡，所以生馬鈴薯裡，有個東西被煮壞了。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M100,110 L100,300 L240,300 L240,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='103' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='170' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>沒有加</text><path d='M300,110 L300,300 L440,300 L440,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='303' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='340' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><text x='370' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>生的馬鈴薯</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<path d='M100,110 L100,300 L240,300 L240,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='103' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='170' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>沒有加</text><path d='M300,110 L300,300 L440,300 L440,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='303' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='340' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><circle cx='318.0' cy='120.0' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='396.5' cy='196.9' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='371.0' cy='138.8' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='345.5' cy='215.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='320.0' cy='157.7' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='398.5' cy='234.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='373.1' cy='176.5' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='347.6' cy='253.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='322.1' cy='195.4' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='400.6' cy='137.3' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='375.1' cy='214.2' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='349.6' cy='156.2' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='324.1' cy='233.1' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='402.6' cy='175.0' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='377.1' cy='251.9' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='351.6' cy='193.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='326.2' cy='135.8' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='404.7' cy='212.7' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='379.2' cy='154.6' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='353.7' cy='231.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='328.2' cy='173.5' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='406.7' cy='250.4' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><text x='370' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>生的馬鈴薯</text>",
+        "cap": ""
+       }
+      },
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<path d='M100,110 L100,300 L240,300 L240,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='103' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><text x='170' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>沒有加</text><path d='M300,110 L300,300 L440,300 L440,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='303' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='340' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><circle cx='318.0' cy='120.0' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='396.5' cy='196.9' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='371.0' cy='138.8' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='345.5' cy='215.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='320.0' cy='157.7' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='398.5' cy='234.6' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='373.1' cy='176.5' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='347.6' cy='253.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='322.1' cy='195.4' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='400.6' cy='137.3' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='375.1' cy='214.2' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='349.6' cy='156.2' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='324.1' cy='233.1' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='402.6' cy='175.0' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='377.1' cy='251.9' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='351.6' cy='193.8' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='326.2' cy='135.8' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='404.7' cy='212.7' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='379.2' cy='154.6' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='353.7' cy='231.5' r='7' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='328.2' cy='173.5' r='9' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><circle cx='406.7' cy='250.4' r='5' fill='#fff' stroke='#2f6fd6' stroke-width='2'/><text x='370' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>生的馬鈴薯</text><path d='M500,110 L500,300 L640,300 L640,110' fill='none' stroke='#6b7683' stroke-width='5'/><rect x='503' y='190' width='134' height='107' rx='0' fill='#e4eef8' stroke='none' stroke-width='2'/><rect x='540' y='262' width='60' height='34' rx='4' fill='#ead9a0' stroke='#b59a45' stroke-width='2'/><text x='570' y='335' font-size='21' text-anchor='middle' fill='#333' stroke='none'>煮熟的馬鈴薯</text>",
+        "cap": ""
+       }
+      }
+     ]
+    },
+    {
+     "goal": "形狀剛好卡住",
+     "core": [
+      "那個東西是一種蛋白質，表面有個凹洞，雙氧水剛好放得進去。",
+      "一卡進去，雙氧水就很容易拆開。",
+      "變成水和氧氣以後就離開，凹洞空出來，再換下一個。",
+      "所以它自己沒有少，一直重複用，這種東西叫酵素。"
+     ],
+     "fig": {
+      "k": {
+       "kind": "svg",
+       "src": "<path d='M170,130 L250,130 L250,170 L290,205 L330,170 L330,130 L410,130 Q430,300 290,310 Q150,300 170,130 Z' fill='#9fc5a5' stroke='#2e9e5b' stroke-width='4'/><text x='290' y='265' font-size='26' text-anchor='middle' fill='#333' stroke='none'>酵素</text><path d='M250,20 L290,20 L290,130 L250,95 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><path d='M290,20 L330,20 L330,95 L290,130 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='420' y='70' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>雙氧水</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "k": {
+        "kind": "svg",
+        "src": "<path d='M170,130 L250,130 L250,170 L290,205 L330,170 L330,130 L410,130 Q430,300 290,310 Q150,300 170,130 Z' fill='#9fc5a5' stroke='#2e9e5b' stroke-width='4'/><text x='290' y='265' font-size='26' text-anchor='middle' fill='#333' stroke='none'>酵素</text><path d='M250,95 L290,95 L290,205 L250,170 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><path d='M290,95 L330,95 L330,170 L290,205 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='430' y='110' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>剛好卡住</text>",
+        "cap": ""
+       }
+      },
+      {
+       "k": {
+        "kind": "svg",
+        "src": "<path d='M170,130 L250,130 L250,170 L290,205 L330,170 L330,130 L410,130 Q430,300 290,310 Q150,300 170,130 Z' fill='#9fc5a5' stroke='#2e9e5b' stroke-width='4'/><text x='290' y='265' font-size='26' text-anchor='middle' fill='#333' stroke='none'>酵素</text><path d='M180,20 L220,20 L220,130 L180,95 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><path d='M360,20 L400,20 L400,95 L360,130 Z' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='160' y='70' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>水</text><text x='440' y='70' font-size='22' text-anchor='middle' fill='#d9822b' stroke='none'>氧氣</text>",
+        "cap": ""
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "山變矮了",
+     "core": [
+      "雙氧水自己也會慢慢變成水和氧氣，為什麼平常看不出來？",
+      "因為反應前要先爬一段能量的坡，常溫下爬得過去的很少。",
+      "酵素讓坡變矮，爬得過去的就多很多。",
+      "可是起點和終點都沒變，所以產物不會變多，只是比較快。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "profile",
+       "reactants": {
+        "label": "雙氧水",
+        "E": 50
+       },
+       "products": {
+        "label": "水和氧氣",
+        "E": 15
+       },
+       "Ea": 60
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "p": {
+        "catalyst": true
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "越熱越快嗎",
+     "core": [
+      "分子熱一點會動得更快，那酵素是不是越熱越好？",
+      "一開始是，到大約三十幾度最快，再熱就突然掉下去。",
+      "因為太熱，蛋白質的形狀散掉，凹洞不見了，這叫變性，冷了也回不來。",
+      "太冷不一樣，只是動得慢，形狀還在，拿出來回溫又能用。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "plot",
+       "x": [
+        0,
+        80
+       ],
+       "y": [
+        0,
+        110
+       ],
+       "xlabel": "溫度",
+       "ylabel": "反應多快",
+       "curves": [],
+       "points": []
+      }
+     },
+     "move": [
+      null,
+      {
+       "t": {
+        "kind": "plot",
+        "x": [
+         0,
+         80
+        ],
+        "y": [
+         0,
+         110
+        ],
+        "xlabel": "溫度",
+        "ylabel": "反應多快",
+        "curves": [
+         {
+          "id": "t",
+          "f": "100*exp(-((x-37)^2)/(2*(8.5+8.5*(37-x)/(abs(37-x)+0.001))^2+18))",
+          "label": "",
+          "color": "紅"
+         }
+        ],
+        "points": [],
+        "cap": "人體裡很多酵素大概長這樣，曲線是示意"
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "鳳梨果凍做不成",
+     "core": [
+      "用吉利丁做果凍，放生鳳梨，冰一整晚還是水水的。",
+      "因為鳳梨裡的酵素會拆蛋白質，吉利丁就是蛋白質，被拆斷了。",
+      "換成罐頭鳳梨就會結凍，罐頭加熱過，酵素已經變性了。",
+      "它拆不動果凍裡的糖，因為形狀不合，想酵素就先想形狀還在不在。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<path d='M82,195 Q155,315 228,195 Z' fill='#f7e3a1' stroke='none'/><path d='M65,180 Q155,320 245,180' fill='none' stroke='#6b7683' stroke-width='6'/><text x='155' y='300' font-size='22' text-anchor='middle' fill='#333' stroke='none'>生鳳梨：還是水</text>",
+       "cap": "加吉利丁做果凍"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<path d='M82,195 Q155,315 228,195 Z' fill='#f7e3a1' stroke='none'/><path d='M65,180 Q155,320 245,180' fill='none' stroke='#6b7683' stroke-width='6'/><text x='155' y='300' font-size='22' text-anchor='middle' fill='#333' stroke='none'>生鳳梨：還是水</text><path d='M395,250 L415,150 Q475,125 535,150 L555,250 Z' fill='#f7e3a1' stroke='#c9a227' stroke-width='4'/><line x1='370.0' y1='254.0' x2='580.0' y2='254.0' stroke='#6b7683' stroke-width='6'/><text x='475' y='300' font-size='22' text-anchor='middle' fill='#333' stroke='none'>罐頭鳳梨：結成一塊</text>",
+        "cap": "加吉利丁做果凍"
+       }
+      },
+      null
+     ],
+     "ask": "肉用生鳳梨汁醃過會變軟。如果把鳳梨汁先煮滾、放涼再拿來醃，還會變軟嗎？如果只是先冰過再拿出來呢？",
+     "qt": "if",
+     "pt": "看酵素的形狀還在不在",
+     "key": [
+      "煮滾過就不會，酵素變性了，放涼也回不來",
+      "冰過的還會，只是冷的時候比較慢"
+     ],
+     "trap": "以為放涼就恢復了；太熱會把形狀弄壞，太冷才只是變慢。"
+    }
+   ]
+  },
+  {
+   "id": "battery",
+   "by": "從手機充電看細胞的能量",
+   "fit": [
+    "ATP 只會背名字",
+    "酵素和能量連不起來"
+   ],
+   "life": "battery",
+   "facts": [
+    {
+     "n": "ATP",
+     "v": "三個磷酸，拆掉一個變 ADP"
+    },
+    {
+     "n": "用量",
+     "v": "一天重做的 ATP，總重量大約跟體重差不多"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "飯不能直接用",
+     "core": [
+      "吃一碗飯，裡面很多能量，可是肌肉不能直接拿飯來動。",
+      "就像牆上插座有電，可是走在路上，手機要靠電池。",
+      "細胞也需要一種小小的、隨時能拿來用的電池。",
+      "它要很快放電，用完還可以再充，那長什麼樣子？"
+     ],
+     "fig": {
+      "s": {
+       "kind": "scene",
+       "layout": "row",
+       "items": [
+        {
+         "id": "r",
+         "icon": "rice bowl",
+         "label": "一碗飯"
+        },
+        {
+         "id": "m",
+         "icon": "running person",
+         "label": "肌肉要出力"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "r",
+         "to": "m",
+         "label": "？"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "拆掉一個就放電",
+     "core": [
+      "這個分子尾巴有三個磷酸，排成一串，叫 ATP。",
+      "把最後一個拆下來，就放出能量，肌肉拿去收縮。",
+      "剩下兩個磷酸的叫 ADP，像用掉電的電池，沒有丟掉。",
+      "再接一個磷酸回去，又變成 ATP。"
+     ],
+     "fig": {
+      "a": {
+       "kind": "svg",
+       "src": "<rect x='60' y='130' width='130' height='80' rx='10' fill='#d7e8f7' stroke='#2f6fd6' stroke-width='3'/><text x='125' y='178' font-size='24' text-anchor='middle' fill='#333' stroke='none'>腺苷</text><line x1='190.0' y1='170.0' x2='218.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='250.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='250' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='282.0' y1='170.0' x2='328.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='360.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='360' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='392.0' y1='170.0' x2='438.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='470.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='470' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><text x='290' y='262' font-size='24' text-anchor='middle' fill='#333' stroke='none'>ATP（三個磷酸）</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "a": {
+        "kind": "svg",
+        "src": "<rect x='60' y='130' width='130' height='80' rx='10' fill='#d7e8f7' stroke='#2f6fd6' stroke-width='3'/><text x='125' y='178' font-size='24' text-anchor='middle' fill='#333' stroke='none'>腺苷</text><line x1='190.0' y1='170.0' x2='218.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='250.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='250' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='282.0' y1='170.0' x2='328.0' y2='170.0' stroke='#333' stroke-width='5'/><circle cx='360.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='360' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><circle cx='540.0' cy='170.0' r='33' fill='#f3c08a' stroke='#d9822b' stroke-width='3'/><text x='540' y='179' font-size='19' text-anchor='middle' fill='#333' stroke='none'>磷酸</text><line x1='415.0' y1='115.0' x2='415.0' y2='58.0' stroke='#c0392b' stroke-width='6'/><path d='M415.0,50.0 L409.3,61.7 L420.7,61.7 Z' fill='#c0392b' stroke='none'/><text x='500' y='60' font-size='22' text-anchor='middle' fill='#c0392b' stroke='none'>放出能量</text><text x='290' y='262' font-size='24' text-anchor='middle' fill='#333' stroke='none'>ADP（兩個磷酸）</text>",
+        "cap": ""
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "身上存得很少",
+     "core": [
+      "你猜，身上存的 ATP，夠用力跑多久？",
+      "只夠幾秒，因為細胞裡本來就只放一點點。",
+      "可是一直充、一直用，一天重做的總重量，大約跟你的體重差不多。",
+      "充電的能量，來自呼吸作用分解養分，那碗飯是用在這裡。"
+     ],
+     "fig": {
+      "c": {
+       "kind": "cycle",
+       "items": [
+        "ATP（充飽）",
+        "放出能量，做事情",
+        "ADP（沒電）",
+        "呼吸作用，充回去"
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "放著不會自己漏電",
+     "core": [
+      "既然拆開就放能量，為什麼 ATP 不會自己一直拆光？",
+      "因為開始拆之前，也有一段坡要爬，放著很難自己過去。",
+      "要用的時候，有專門的酵素卡住它，坡變矮，馬上就拆。",
+      "酵素的形狀只合 ATP，而且用完不會少，所以細胞管酵素，就管得住放電。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "profile",
+       "reactants": {
+        "label": "ATP",
+        "E": 50
+       },
+       "products": {
+        "label": "ADP + 磷酸",
+        "E": 15
+       },
+       "Ea": 60
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "p": {
+        "catalyst": true
+       }
+      },
+      null
+     ]
+    },
+    {
+     "goal": "用光來抓髒東西",
+     "core": [
+      "螢火蟲會發光，是一種酵素用掉 ATP，把能量變成光。",
+      "檢查餐具時，就拿棉棒擦一擦，加上這種酵素。",
+      "亮起來，表示有 ATP，也就是有食物渣或細菌留在上面。",
+      "可是這種試劑不能煮，太熱酵素的形狀就壞了，再多 ATP 也不會亮。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "bars",
+       "items": [
+        {
+         "label": "洗乾淨的盤子",
+         "v": 20,
+         "color": "灰"
+        },
+        {
+         "label": "沒洗乾淨的盤子",
+         "v": 300,
+         "color": "黃"
+        }
+       ],
+       "cap": "儀器量到多亮（示意）"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ask": "用這種試劑擦砧板，結果很亮。代表什麼？如果試劑不小心放在滾水裡燙過，再擦同一塊砧板，會怎樣？",
+     "qt": "if",
+     "pt": "要有 ATP，也要有好的酵素才會亮",
+     "key": [
+      "上面有 ATP，表示有食物渣或細菌",
+      "幾乎不會亮，酵素變性了，不能說砧板是乾淨的"
+     ],
+     "trap": "看到不亮就說很乾淨；也可能是酵素壞了，ATP 其實還在。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "有人說，酵素做完一次反應就用掉了，所以要一直吃酵素補充。哪裡錯了？",
+   "qt": "spot",
+   "pt": "酵素反應前後自己不變",
+   "key": [
+    "用完會放開，可以重複用",
+    "吃下去的酵素是蛋白質，也會在胃和小腸被分解"
+   ],
+   "trap": "以為酵素像燃料會燒掉；它只是幫忙，不會變成產物。",
+   "miss": "以為酵素會用掉"
+  },
+  {
+   "ask": "唾液裡的酵素能把澱粉拆成糖，卻拆不動蛋白質。為什麼？",
+   "qt": "why",
+   "pt": "形狀要合才卡得進去",
+   "key": [
+    "一種酵素只合特定的受質",
+    "蛋白質的形狀放不進它的凹洞"
+   ],
+   "trap": "說因為蛋白質比較硬或太大；差在形狀合不合。",
+   "miss": "忘了形狀要合"
+  },
+  {
+   "ask": "一種酵素在 37 度最快。放到 5 度變得很慢，放到 90 度完全沒作用。兩管都放回 37 度，會怎樣？",
+   "qt": "if",
+   "pt": "冷只是慢，太熱會壞掉",
+   "key": [
+    "5 度那管恢復",
+    "90 度那管還是沒作用，已經變性"
+   ],
+   "trap": "以為兩管都會恢復；太熱會改變形狀，通常救不回來。",
+   "miss": "變性和變慢搞混"
+  },
+  {
+   "ask": "胃裡是強酸，有一種在胃裡分解蛋白質的酵素，到了偏鹼的小腸就不太作用了。這說明什麼？",
+   "qt": "do",
+   "pt": "每種酵素有自己合適的酸鹼度",
+   "key": [
+    "酸鹼改變也會影響酵素的形狀",
+    "胃裡的這種酵素適合很酸的環境"
+   ],
+   "trap": "以為酵素都喜歡中性；不同地方的酵素，合適的 pH 不同。",
+   "miss": "以為都適合中性"
+  },
+  {
+   "ask": "氰化物會讓細胞的呼吸作用停下來，人很快就有危險。用 ATP 說明為什麼這麼快。",
+   "qt": "why",
+   "pt": "ATP 存得很少，要一直充",
+   "key": [
+    "呼吸作用停了，ADP 充不回 ATP",
+    "身上的 ATP 只夠用幾秒，心臟和腦很快就沒能量"
+   ],
+   "trap": "以為身體存了很多 ATP 可以撐；存的是糖和脂肪，沒有呼吸作用就換不成足夠的 ATP。",
+   "miss": "以為 ATP 存很多"
+  },
+  {
+   "ask": "加了酵素，雙氧水變成水和氧氣的速度快很多。最後得到的氧氣會變多嗎？",
+   "qt": "if",
+   "pt": "只改快慢，不改總量",
+   "key": [
+    "不會，雙氧水一樣多，氧氣就一樣多",
+    "酵素只是讓反應前的能量坡變矮"
+   ],
+   "trap": "看到泡泡冒得快就說總量變多。",
+   "miss": "以為產物變多"
+  },
+  {
+   "ask": "ATP、ADP 和磷酸，哪一個方向會放出能量？哪一個方向要給能量？細胞從哪裡拿這個能量？",
+   "qt": "do",
+   "pt": "拆開放能量，接回去要能量",
+   "key": [
+    "ATP 變成 ADP 和磷酸，放出能量",
+    "ADP 接上磷酸要能量，主要來自呼吸作用"
+   ],
+   "trap": "把兩個方向弄反；充電要給能量，放電才拿得到。",
+   "miss": "充電放電弄反"
+  }
+ ]
+}

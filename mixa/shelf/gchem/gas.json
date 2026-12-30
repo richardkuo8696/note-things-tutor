@@ -1,0 +1,838 @@
+{
+ "id": "gchem/gas",
+ "subj": "化學",
+ "lv": [
+  "學測"
+ ],
+ "name": "氣體的基本性質",
+ "re": "氣體(的)?(性質|定律|通性)|波以耳|查理定律|給呂薩克|亞佛加厥定律|理想氣體|氣體(的)?(壓力|體積)",
+ "gives": [
+  "壓力和體積的關係",
+  "溫度和體積的關係",
+  "同溫同壓的分子數"
+ ],
+ "need": [],
+ "terms": [
+  "波以耳定律",
+  "查理定律",
+  "亞佛加厥定律",
+  "大氣壓力",
+  "絕對溫度",
+  "理想氣體",
+  "ideal gas"
+ ],
+ "sym": {
+  "P": "壓力",
+  "V": "體積",
+  "n": "莫耳數"
+ },
+ "facts": [
+  {
+   "n": "壓力",
+   "v": "是氣體分子一直撞牆壁來的；撞得越密、越用力，壓力越大"
+  },
+  {
+   "n": "壓力和體積",
+   "v": "溫度、分子數不變時，P × V 不變：體積剩一半，壓力變兩倍"
+  },
+  {
+   "n": "溫度和體積",
+   "v": "壓力、分子數不變時，體積和絕對溫度成正比；絕對溫度 = 攝氏 + 273"
+  },
+  {
+   "n": "分子數",
+   "v": "同溫同壓下，一樣大的體積裝一樣多個分子，不管是哪種氣體"
+  },
+  {
+   "n": "合起來",
+   "v": "PV = nRT"
+  }
+ ],
+ "angles": [
+  {
+   "id": "chipsbag",
+   "by": "從零食包上山鼓起來看",
+   "fit": [
+    "第一次學",
+    "壓力變大變小會搞反"
+   ],
+   "life": "chipsbag",
+   "facts": [
+    {
+     "n": "零食包",
+     "v": "平地 1 大氣壓時裡面約 200 毫升"
+    },
+    {
+     "n": "高山上",
+     "v": "大約 0.7 大氣壓，變成約 286 毫升"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "上山就鼓起來",
+     "core": [
+      "一包洋芋片帶上高山，沒有打開，袋子卻越來越鼓。",
+      "裡面的空氣沒有變多，是什麼讓它脹大？",
+      "先看袋子裡，空氣的分子到處亂飛，一直撞袋子，往外推。",
+      "外面的空氣也在撞，往裡推，兩邊推得一樣大力，袋子就不動。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M220,90 Q300,62 380,90 Q400,190 380,290 Q300,318 220,290 Q200,190 220,90 Z' fill='#f6c453' stroke='#b57d00' stroke-width='4'/><text x='300' y='185' font-size='28' text-anchor='middle' fill='#333' stroke='none'>洋芋片</text><text x='300' y='225' font-size='22' text-anchor='middle' fill='#333' stroke='none'>平地</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<path d='M190,90 Q300,52 410,90 Q438,190 410,290 Q300,328 190,290 Q162,190 190,90 Z' fill='#f6c453' stroke='#b57d00' stroke-width='4'/><text x='300' y='185' font-size='28' text-anchor='middle' fill='#333' stroke='none'>洋芋片</text><text x='300' y='225' font-size='22' text-anchor='middle' fill='#333' stroke='none'>高山上</text>",
+        "cap": ""
+       }
+      },
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "壓一半會怎樣",
+     "core": [
+      "用注射筒來看，封住口，裡面六十毫升，一大氣壓。",
+      "推到剩三十毫升，手會覺得越來越難推。",
+      "分子沒變少，擠在一半的地方，撞牆壁的次數就變兩倍。",
+      "所以壓力變兩倍，二大氣壓。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x='100' y='120' width='320' height='80' rx='0' fill='#f4f7fa' stroke='#6b7683' stroke-width='4'/><rect x='400' y='122' width='14' height='76' rx='0' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='414.0' y1='160.0' x2='555.0' y2='160.0' stroke='#5b6b80' stroke-width='9'/><rect x='551.0' y='125' width='12' height='70' rx='0' fill='#5b6b80' stroke='none' stroke-width='2'/><rect x='78' y='150' width='22' height='20' rx='0' fill='#6b7683' stroke='none' stroke-width='2'/><circle cx='112.0' cy='134.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='302.6' cy='163.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='217.3' cy='138.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='131.9' cy='167.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='322.6' cy='142.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='237.2' cy='171.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='151.8' cy='146.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='342.5' cy='175.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='257.1' cy='150.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='171.8' cy='179.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='362.4' cy='154.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='277.0' cy='183.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='191.7' cy='158.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='382.3' cy='187.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='296.9' cy='162.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='211.6' cy='137.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='126.2' cy='166.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='316.9' cy='141.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='250.0' y='235' font-size='24' text-anchor='middle' fill='#333' stroke='none'>60 毫升</text><text x='250.0' y='100' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>1 大氣壓</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<rect x='100' y='120' width='320' height='80' rx='0' fill='#f4f7fa' stroke='#6b7683' stroke-width='4'/><rect x='250' y='122' width='14' height='76' rx='0' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='264.0' y1='160.0' x2='517.5' y2='160.0' stroke='#5b6b80' stroke-width='9'/><rect x='513.5' y='125' width='12' height='70' rx='0' fill='#5b6b80' stroke='none' stroke-width='2'/><rect x='78' y='150' width='22' height='20' rx='0' fill='#6b7683' stroke='none' stroke-width='2'/><circle cx='112.0' cy='134.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='199.0' cy='163.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='160.1' cy='138.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='121.1' cy='167.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='208.1' cy='142.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='169.2' cy='171.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='130.2' cy='146.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='217.2' cy='175.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='178.2' cy='150.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='139.3' cy='179.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='226.3' cy='154.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='187.3' cy='183.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='148.4' cy='158.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='235.4' cy='187.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='196.4' cy='162.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='157.5' cy='137.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='118.5' cy='166.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='205.5' cy='141.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='175.0' y='235' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30 毫升</text><text x='175.0' y='100' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>？ 大氣壓</text>",
+        "cap": ""
+       }
+      },
+      null,
+      {
+       "s": {
+        "kind": "svg",
+        "src": "<rect x='100' y='120' width='320' height='80' rx='0' fill='#f4f7fa' stroke='#6b7683' stroke-width='4'/><rect x='250' y='122' width='14' height='76' rx='0' fill='#5b6b80' stroke='none' stroke-width='2'/><line x1='264.0' y1='160.0' x2='517.5' y2='160.0' stroke='#5b6b80' stroke-width='9'/><rect x='513.5' y='125' width='12' height='70' rx='0' fill='#5b6b80' stroke='none' stroke-width='2'/><rect x='78' y='150' width='22' height='20' rx='0' fill='#6b7683' stroke='none' stroke-width='2'/><circle cx='112.0' cy='134.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='199.0' cy='163.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='160.1' cy='138.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='121.1' cy='167.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='208.1' cy='142.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='169.2' cy='171.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='130.2' cy='146.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='217.2' cy='175.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='178.2' cy='150.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='139.3' cy='179.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='226.3' cy='154.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='187.3' cy='183.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='148.4' cy='158.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='235.4' cy='187.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='196.4' cy='162.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='157.5' cy='137.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='118.5' cy='166.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><circle cx='205.5' cy='141.0' r='6' fill='#2f6fd6' stroke='none' stroke-width='2'/><text x='175.0' y='235' font-size='24' text-anchor='middle' fill='#333' stroke='none'>30 毫升</text><text x='175.0' y='100' font-size='24' text-anchor='middle' fill='#c0392b' stroke='none'>2 大氣壓</text>",
+        "cap": ""
+       }
+      }
+     ],
+     "calc": [
+      [
+       "60/30",
+       "2"
+      ]
+     ]
+    },
+    {
+     "goal": "乘起來都一樣",
+     "core": [
+      "六十乘一是六十，三十乘二，也是六十。",
+      "那擠到二十毫升呢？猜猜看，壓力會是三。",
+      "反過來拉到一百二十，壓力就剩零點五。",
+      "只要溫度沒變、沒漏氣，壓力乘體積都一樣，這叫波以耳定律。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "x": [
+        0,
+        130
+       ],
+       "y": [
+        0,
+        5
+       ],
+       "xlabel": "體積（毫升）",
+       "ylabel": "壓力（大氣壓）",
+       "curves": [
+        {
+         "id": "z",
+         "f": "0*x",
+         "label": "",
+         "color": "灰"
+        }
+       ],
+       "points": [
+        {
+         "x": 60,
+         "y": 1,
+         "label": "60，1"
+        },
+        {
+         "x": 30,
+         "y": 2,
+         "label": "30，2"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "points": [
+         {
+          "x": 60,
+          "y": 1,
+          "label": "60，1"
+         },
+         {
+          "x": 30,
+          "y": 2,
+          "label": "30，2"
+         },
+         {
+          "x": 20,
+          "y": 3,
+          "label": "20，3"
+         }
+        ]
+       }
+      },
+      {
+       "p": {
+        "points": [
+         {
+          "x": 120,
+          "y": 0.5,
+          "label": "120，0.5"
+         },
+         {
+          "x": 60,
+          "y": 1,
+          "label": "60，1"
+         },
+         {
+          "x": 30,
+          "y": 2,
+          "label": "30，2"
+         },
+         {
+          "x": 20,
+          "y": 3,
+          "label": "20，3"
+         }
+        ],
+        "curves": [
+         {
+          "id": "z",
+          "f": "60/x",
+          "label": "",
+          "color": "藍"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "60*1",
+       "60"
+      ],
+      [
+       "30*2",
+       "60"
+      ],
+      [
+       "60/20",
+       "3"
+      ],
+      [
+       "60/120",
+       "0.5"
+      ]
+     ]
+    },
+    {
+     "goal": "算山上脹多大",
+     "core": [
+      "零食包在平地是一大氣壓，兩百毫升，乘起來是兩百。",
+      "高山上外面只剩大約零點七大氣壓，往裡推的力變小了。",
+      "袋子就往外脹，脹到裡面也剩零點七，兩邊才一樣。",
+      "兩百除以零點七，大約二百八十六毫升，多了四成。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "table",
+       "head": [
+        "",
+        "壓力",
+        "體積",
+        "相乘"
+       ],
+       "rows": [
+        [
+         "平地",
+         "1",
+         "200 毫升",
+         "200"
+        ]
+       ]
+      },
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M220,90 Q300,62 380,90 Q400,190 380,290 Q300,318 220,290 Q200,190 220,90 Z' fill='#f6c453' stroke='#b57d00' stroke-width='4'/><text x='300' y='185' font-size='28' text-anchor='middle' fill='#333' stroke='none'>洋芋片</text><text x='300' y='225' font-size='22' text-anchor='middle' fill='#333' stroke='none'>平地</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<path d='M190,90 Q300,52 410,90 Q438,190 410,290 Q300,328 190,290 Q162,190 190,90 Z' fill='#f6c453' stroke='#b57d00' stroke-width='4'/><text x='300' y='185' font-size='28' text-anchor='middle' fill='#333' stroke='none'>洋芋片</text><text x='300' y='225' font-size='22' text-anchor='middle' fill='#333' stroke='none'>高山上</text>",
+        "cap": ""
+       }
+      },
+      {
+       "t": {
+        "+rows": [
+         [
+          "高山",
+          "0.7",
+          "286 毫升",
+          "200"
+         ]
+        ]
+       }
+      }
+     ],
+     "calc": [
+      [
+       "round(200/0.7)",
+       "286"
+      ],
+      [
+       "round((1/0.7-1)*100)",
+       "43"
+      ]
+     ]
+    },
+    {
+     "goal": "潛水不能憋氣上來",
+     "core": [
+      "潛水員在十公尺深，水加空氣的壓力，大約是二大氣壓。",
+      "他吸飽一口氣，三公升，如果憋著直接浮到水面呢？",
+      "壓力剩一半，肺裡的氣就要脹成六公升，肺會受傷。",
+      "所以浮上來要一直吐氣，看到壓力變小，就想到體積要變大。"
+     ],
+     "fig": {
+      "w": {
+       "kind": "svg",
+       "src": "<rect x='40' y='70' width='560' height='270' rx='0' fill='#d7e8f7' stroke='none' stroke-width='2'/><line x1='40.0' y1='70.0' x2='600.0' y2='70.0' stroke='#2f6fd6' stroke-width='4'/><text x='520' y='105' font-size='20' text-anchor='middle' fill='#333' stroke='none'>水面 1 大氣壓</text><text x='500' y='300' font-size='20' text-anchor='middle' fill='#333' stroke='none'>10 公尺深 2 大氣壓</text><circle cx='250.0' cy='290.0' r='20' fill='#fff' stroke='#2f6fd6' stroke-width='3'/><text x='180' y='298' font-size='20' text-anchor='middle' fill='#333' stroke='none'>3 公升</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "w": {
+        "kind": "svg",
+        "src": "<rect x='40' y='70' width='560' height='270' rx='0' fill='#d7e8f7' stroke='none' stroke-width='2'/><line x1='40.0' y1='70.0' x2='600.0' y2='70.0' stroke='#2f6fd6' stroke-width='4'/><text x='520' y='105' font-size='20' text-anchor='middle' fill='#333' stroke='none'>水面 1 大氣壓</text><text x='500' y='300' font-size='20' text-anchor='middle' fill='#333' stroke='none'>10 公尺深 2 大氣壓</text><circle cx='250.0' cy='290.0' r='20' fill='#fff' stroke='#2f6fd6' stroke-width='3'/><text x='180' y='298' font-size='20' text-anchor='middle' fill='#333' stroke='none'>3 公升</text><line x1='250.0' y1='260.0' x2='250.0' y2='158.0' stroke='#9aa3ad' stroke-width='4'/><path d='M250.0,150.0 L244.3,161.7 L255.7,161.7 Z' fill='#9aa3ad' stroke='none'/><circle cx='250.0' cy='110.0' r='25' fill='#fff' stroke='#c0392b' stroke-width='3'/><text x='178' y='118' font-size='20' text-anchor='middle' fill='#c0392b' stroke='none'>6 公升</text>",
+        "cap": ""
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "2*3/1",
+       "6"
+      ]
+     ],
+     "ask": "水面下 30 公尺，壓力大約 4 大氣壓，潛水員吐出一個 2 毫升的氣泡。水溫不變，氣泡升到水面時多大？",
+     "qt": "do",
+     "pt": "壓力乘體積不變",
+     "key": [
+      "8 毫升",
+      "4 × 2 = 1 × 8"
+     ],
+     "trap": "用 2 ÷ 4 得 0.5 毫升；往上壓力變小，氣泡會變大。"
+    }
+   ]
+  },
+  {
+   "id": "bottle",
+   "by": "從冰箱裡扁掉的寶特瓶看",
+   "fit": [
+    "會用攝氏去算倍數",
+    "不知道熱氣球怎麼飛"
+   ],
+   "life": "bottle",
+   "facts": [
+    {
+     "n": "一袋空氣",
+     "v": "27 度、3 公升，壓力不變"
+    },
+    {
+     "n": "變兩倍",
+     "v": "要到 327 度，也就是 600 K"
+    }
+   ],
+   "beats": [
+    {
+     "goal": "瓶子自己扁了",
+     "core": [
+      "喝完的寶特瓶鎖緊蓋子，放進冰箱，隔天看，瓶身凹進去了。",
+      "蓋子沒開，空氣一點都沒跑掉，為什麼會變小？",
+      "變冷以後，分子飛得慢，撞瓶子撞得比較輕。",
+      "外面的空氣推得比較大力，就把瓶子壓小了。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<path d='M152,70 L188,70 L188,100 Q228,130 228,200 Q228,260 228,310 L112,310 Q112,260 112,200 Q112,130 152,100 Z' fill='#dcebf9' stroke='#2f6fd6' stroke-width='4'/><text x='170' y='345' font-size='22' text-anchor='middle' fill='#333' stroke='none'>剛放進去</text><path d='M432,70 L468,70 L468,100 Q508,130 482,200 Q508,260 508,310 L392,310 Q392,260 418,200 Q392,130 432,100 Z' fill='#dcebf9' stroke='#2f6fd6' stroke-width='4'/><text x='450' y='345' font-size='22' text-anchor='middle' fill='#333' stroke='none'>隔天</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "goal": "五十四度會兩倍嗎",
+     "core": [
+      "換一袋可以自由脹縮的空氣，二十七度，三公升。",
+      "加熱到五十四度，體積會變兩倍，六公升嗎？",
+      "不會，只有三點二七公升，才多一點點。",
+      "二十七變五十四，數字是兩倍，可是攝氏的零度，不是真的零。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "x": [
+        -300,
+        400
+       ],
+       "y": [
+        0,
+        7
+       ],
+       "xlabel": "攝氏溫度",
+       "ylabel": "體積（公升）",
+       "curves": [
+        {
+         "id": "v",
+         "f": "0*x",
+         "label": "",
+         "color": "灰"
+        }
+       ],
+       "points": [
+        {
+         "x": 27,
+         "y": 3,
+         "label": "27 度，3 公升"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "p": {
+        "kind": "plot",
+        "x": [
+         -300,
+         400
+        ],
+        "y": [
+         0,
+         7
+        ],
+        "xlabel": "攝氏溫度",
+        "ylabel": "體積（公升）",
+        "curves": [
+         {
+          "id": "v",
+          "f": "0*x",
+          "label": "",
+          "color": "灰"
+         }
+        ],
+        "points": [
+         {
+          "x": 27,
+          "y": 3,
+          "label": "27 度，3 公升"
+         },
+         {
+          "x": 54,
+          "y": 3.27,
+          "label": "54 度，3.27"
+         }
+        ]
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "3*(54+273)/300",
+       "3.27"
+      ]
+     ]
+    },
+    {
+     "goal": "往左延長到零",
+     "core": [
+      "多量幾個溫度，畫起來是一條直線，每升一百度多一公升。",
+      "把線往左邊一直拉，體積變成零的地方，是零下二百七十三度。",
+      "從這裡開始數，二十七度就是三百 K，這叫絕對溫度。",
+      "體積要變兩倍，得到六百 K，也就是三百二十七度，這是查理定律。"
+     ],
+     "fig": {
+      "p": {
+       "kind": "plot",
+       "x": [
+        -300,
+        400
+       ],
+       "y": [
+        0,
+        7
+       ],
+       "xlabel": "攝氏溫度",
+       "ylabel": "體積（公升）",
+       "curves": [
+        {
+         "id": "v",
+         "f": "3*(x+273)/300",
+         "label": "",
+         "color": "藍"
+        }
+       ],
+       "points": [
+        {
+         "x": 27,
+         "y": 3,
+         "label": "27 度，3 公升"
+        },
+        {
+         "x": 127,
+         "y": 4,
+         "label": "127 度，4 公升"
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      {
+       "p": {
+        "kind": "plot",
+        "x": [
+         -300,
+         400
+        ],
+        "y": [
+         0,
+         7
+        ],
+        "xlabel": "攝氏溫度",
+        "ylabel": "體積（公升）",
+        "curves": [
+         {
+          "id": "v",
+          "f": "3*(x+273)/300",
+          "label": "",
+          "color": "藍"
+         }
+        ],
+        "points": [
+         {
+          "x": -273,
+          "y": 0,
+          "label": "−273 度"
+         },
+         {
+          "x": 27,
+          "y": 3,
+          "label": "27 度，3 公升"
+         },
+         {
+          "x": 127,
+          "y": 4,
+          "label": "127 度，4 公升"
+         }
+        ]
+       }
+      },
+      null,
+      {
+       "p": {
+        "kind": "plot",
+        "x": [
+         -300,
+         400
+        ],
+        "y": [
+         0,
+         7
+        ],
+        "xlabel": "攝氏溫度",
+        "ylabel": "體積（公升）",
+        "curves": [
+         {
+          "id": "v",
+          "f": "3*(x+273)/300",
+          "label": "",
+          "color": "藍"
+         }
+        ],
+        "points": [
+         {
+          "x": -273,
+          "y": 0,
+          "label": "0 K"
+         },
+         {
+          "x": 27,
+          "y": 3,
+          "label": "300 K"
+         },
+         {
+          "x": 327,
+          "y": 6,
+          "label": "600 K，6 公升"
+         }
+        ]
+       }
+      }
+     ],
+     "calc": [
+      [
+       "27+273",
+       "300"
+      ],
+      [
+       "3*(127+273)/300",
+       "4"
+      ],
+      [
+       "600-273",
+       "327"
+      ]
+     ]
+    },
+    {
+     "goal": "熱氣球為什麼會飛",
+     "core": [
+      "熱氣球下面開口，把裡面從二十七度燒到一百二十七度。",
+      "三百 K 變四百 K，空氣要脹成三分之四倍，裝不下的就從下面跑掉。",
+      "留在球裡的，只剩原來的四分之三，重量就少了四分之一。",
+      "球裡面比外面一樣大的空氣輕，就會浮起來。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<circle cx='160.0' cy='160.0' r='105' fill='#e6eefb' stroke='#2f6fd6' stroke-width='3'/><circle cx='173.1' cy='160.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='143.2' cy='175.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='162.6' cy='130.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='181.1' cy='187.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='121.2' cy='153.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='196.8' cy='136.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='147.7' cy='205.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='136.6' cy='114.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='210.9' cy='178.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='107.1' cy='181.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='185.5' cy='105.5' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='178.8' cy='220.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='103.2' cy='127.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='226.7' cy='145.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='119.3' cy='217.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='150.6' cy='87.5' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='217.7' cy='208.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='82.4' cy='163.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='216.7' cy='103.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='156.2' cy='241.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='106.2' cy='95.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='245.4' cy='171.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='87.6' cy='210.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='179.8' cy='72.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='160' y='300' font-size='21' text-anchor='middle' fill='#333' stroke='none'>27 度</text>",
+       "cap": ""
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "b": {
+        "kind": "svg",
+        "src": "<circle cx='160.0' cy='160.0' r='105' fill='#e6eefb' stroke='#2f6fd6' stroke-width='3'/><circle cx='173.1' cy='160.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='143.2' cy='175.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='162.6' cy='130.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='181.1' cy='187.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='121.2' cy='153.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='196.8' cy='136.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='147.7' cy='205.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='136.6' cy='114.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='210.9' cy='178.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='107.1' cy='181.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='185.5' cy='105.5' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='178.8' cy='220.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='103.2' cy='127.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='226.7' cy='145.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='119.3' cy='217.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='150.6' cy='87.5' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='217.7' cy='208.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='82.4' cy='163.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='216.7' cy='103.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='156.2' cy='241.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='106.2' cy='95.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='245.4' cy='171.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='87.6' cy='210.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='179.8' cy='72.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='160' y='300' font-size='21' text-anchor='middle' fill='#333' stroke='none'>27 度</text><circle cx='460.0' cy='160.0' r='105' fill='#e6eefb' stroke='#2f6fd6' stroke-width='3'/><circle cx='475.2' cy='160.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='440.6' cy='177.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='463.0' cy='126.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='484.4' cy='191.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='415.2' cy='152.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='502.4' cy='133.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='445.8' cy='212.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='432.9' cy='107.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='518.7' cy='181.5' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='398.9' cy='185.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='489.5' cy='97.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='481.7' cy='229.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='394.4' cy='121.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='537.0' cy='143.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='413.0' cy='226.8' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='449.2' cy='76.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='526.6' cy='216.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='370.3' cy='163.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='460' y='300' font-size='21' text-anchor='middle' fill='#333' stroke='none'>127 度</text>",
+        "cap": ""
+       }
+      },
+      null
+     ],
+     "calc": [
+      [
+       "round(400/300*100)/100",
+       "1.33"
+      ],
+      [
+       "24*3/4",
+       "18"
+      ]
+     ]
+    },
+    {
+     "goal": "氦氣球輕在哪裡",
+     "core": [
+      "氦氣球沒有加熱也會飛，是裡面的分子比較少嗎？",
+      "不是，一樣大、同溫同壓，不管什麼氣體，分子都一樣多。",
+      "差別在每個分子多重，空氣平均大約二十九，氦只有四。",
+      "一樣多個，每個比較輕，整球就輕，看數量也要看重量。"
+     ],
+     "fig": {
+      "b": {
+       "kind": "svg",
+       "src": "<circle cx='160.0' cy='160.0' r='95' fill='#e6eefb' stroke='#2f6fd6' stroke-width='3'/><circle cx='172.8' cy='160.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='143.6' cy='175.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='162.5' cy='131.5' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='180.6' cy='186.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='122.2' cy='153.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='195.8' cy='137.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='148.0' cy='204.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='137.1' cy='116.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='209.6' cy='178.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='108.4' cy='181.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='184.9' cy='106.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='178.4' cy='218.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='104.6' cy='127.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='225.0' cy='145.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='120.3' cy='216.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='150.9' cy='89.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='216.2' cy='207.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='84.3' cy='163.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='215.3' cy='105.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='156.2' cy='239.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='160' y='300' font-size='21' text-anchor='middle' fill='#333' stroke='none'>空氣</text><circle cx='460.0' cy='160.0' r='95' fill='#e6eefb' stroke='#2f6fd6' stroke-width='3'/><circle cx='472.8' cy='160.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='443.6' cy='175.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='462.5' cy='131.5' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='480.6' cy='186.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='422.2' cy='153.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='495.8' cy='137.2' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='448.0' cy='204.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='437.1' cy='116.0' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='509.6' cy='178.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='408.4' cy='181.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='484.9' cy='106.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='478.4' cy='218.6' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='404.6' cy='127.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='525.0' cy='145.7' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='420.3' cy='216.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='450.9' cy='89.3' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='516.2' cy='207.4' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='384.3' cy='163.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='515.3' cy='105.1' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><circle cx='456.2' cy='239.9' r='5' fill='#c0392b' stroke='none' stroke-width='2'/><text x='460' y='300' font-size='21' text-anchor='middle' fill='#333' stroke='none'>氦氣</text>",
+       "cap": "一樣大、一樣溫度、一樣壓力"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ask": "一顆 3 公升的氣球，在 27 度的房間裡，拿到零下 73 度的冷凍庫。壓力不變，變成幾公升？",
+     "qt": "do",
+     "pt": "先換成絕對溫度再看倍數",
+     "key": [
+      "2 公升",
+      "300 K 變成 200 K，剩三分之二"
+     ],
+     "trap": "直接拿 27 和 −73 去除；要先加 273 才能算倍數。"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "溫度不變，一筒氣體在 {p} 大氣壓時是 {v} 毫升。壓力變成 {q} 大氣壓，體積是多少？",
+   "qt": "val",
+   "pt": "壓力乘體積不變",
+   "key": [
+    "{w} 毫升"
+   ],
+   "trap": "壓力變大，體積也跟著乘大；壓力變幾倍，體積就變幾分之一。",
+   "miss": "壓力體積看成正比",
+   "var": {
+    "p": [
+     1,
+     2
+    ],
+    "k": [
+     2,
+     3,
+     4
+    ],
+    "v": [
+     60,
+     120
+    ]
+   },
+   "let": {
+    "q": "p*k",
+    "w": "v/k"
+   }
+  },
+  {
+   "ask": "壓力不變，{v} 公升的氣體在 {c} 度。加熱到 {d} 度，變成幾公升？",
+   "qt": "val",
+   "pt": "先加 273 換成絕對溫度",
+   "key": [
+    "{w} 公升",
+    "{a} K 變成 {b} K"
+   ],
+   "trap": "用 {d} ÷ {c} 當倍數；攝氏的 0 度不是真的零。",
+   "miss": "用攝氏算倍數",
+   "var": {
+    "c": [
+     27
+    ],
+    "b": [
+     400,
+     500,
+     600
+    ],
+    "u": [
+     1,
+     2
+    ]
+   },
+   "let": {
+    "a": "c+273",
+    "d": "b-273",
+    "v": "3*u",
+    "w": "v*b/300"
+   }
+  },
+  {
+   "ask": "為什麼氣體裝在密閉的鐵罐裡，加熱會讓壓力變大？用分子說明。",
+   "qt": "why",
+   "pt": "分子撞得更用力、更多次",
+   "key": [
+    "溫度高，分子飛得快",
+    "體積沒變，撞罐子更重也更密，壓力變大"
+   ],
+   "trap": "說因為分子變多或變大了；罐子是封住的，分子數和大小都沒變。",
+   "miss": "以為分子變多變大"
+  },
+  {
+   "ask": "同溫同壓下，一公升的氧氣和一公升的氫氣，哪一個分子比較多？哪一個比較重？",
+   "qt": "if",
+   "pt": "同溫同壓、一樣大，分子一樣多",
+   "key": [
+    "分子一樣多",
+    "氧氣比較重，每個分子重 16 倍"
+   ],
+   "trap": "以為氧分子比較大，所以裝得比較少；氣體分子之間幾乎都是空的。",
+   "miss": "以為大分子裝得少"
+  },
+  {
+   "ask": "有人說，溫度從 10 度升到 20 度，氣體的體積會變成兩倍。哪裡錯了？",
+   "qt": "spot",
+   "pt": "倍數要用絕對溫度算",
+   "key": [
+    "是 283 K 變 293 K，只多約 3.5%"
+   ],
+   "trap": "看攝氏數字兩倍就說兩倍；要先加 273。",
+   "miss": "用攝氏算倍數"
+  },
+  {
+   "ask": "氣泡從湖底升到水面，水溫差不多，體積變成原來的 {k} 倍。湖底的壓力大約是幾大氣壓？每 10 公尺水深多 1 大氣壓，湖大約多深？",
+   "qt": "do",
+   "pt": "體積變幾倍，壓力就變幾分之一",
+   "key": [
+    "{k} 大氣壓",
+    "大約 {h} 公尺，要先扣掉水面上的 1 大氣壓"
+   ],
+   "trap": "直接用 {k} 乘 10 公尺；水面本來就有 1 大氣壓的空氣壓著。",
+   "miss": "忘了扣大氣壓",
+   "var": {
+    "k": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "let": {
+    "h": "10*(k-1)"
+   }
+  },
+  {
+   "ask": "飛機升空時，密封的優格蓋子會鼓起來。是裡面的氣體變多，還是別的原因？",
+   "qt": "if",
+   "pt": "外面推的力變小",
+   "key": [
+    "裡面的氣體沒變多",
+    "機艙壓力比地面小，裡面的氣體就往外脹"
+   ],
+   "trap": "以為優格壞掉產生氣體；外面壓力變小，體積就會變大。",
+   "miss": "以為分子變多變大"
+  }
+ ]
+}

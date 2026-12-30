@@ -1,0 +1,450 @@
+{
+ "id": "jbio/circ",
+ "subj": "生物",
+ "lv": [
+  "國中"
+ ],
+ "gr": "7",
+ "name": "血液循環",
+ "re": "血液循環|肺循環|體循環|動脈|靜脈|微血管|充氧血|缺氧血",
+ "gives": [
+  "肺循環和體循環",
+  "動脈和靜脈的分別"
+ ],
+ "need": [
+  "jbio/cell"
+ ],
+ "terms": [
+  "肺循環",
+  "體循環",
+  "動脈",
+  "靜脈",
+  "微血管",
+  "左心室",
+  "右心房",
+  "充氧血",
+  "缺氧血"
+ ],
+ "sym": {},
+ "facts": [
+  {
+   "n": "肺循環",
+   "v": "右心室 → 肺動脈 → 肺 → 肺靜脈 → 左心房，去換氧氣"
+  },
+  {
+   "n": "體循環",
+   "v": "左心室 → 主動脈 → 全身 → 大靜脈 → 右心房，去送氧氣"
+  },
+  {
+   "n": "動脈和靜脈",
+   "v": "離開心臟的叫動脈，壁厚有彈性；流回心臟的叫靜脈，壁薄，有瓣膜防止倒流"
+  },
+  {
+   "n": "氧氣多少",
+   "v": "去過肺的氧氣多，去過全身的氧氣少；肺動脈氧氣少、肺靜脈氧氣多"
+  },
+  {
+   "n": "微血管",
+   "v": "只有一層細胞，氧氣、養分、二氧化碳在這裡交換"
+  }
+ ],
+ "angles": [
+  {
+   "id": "drop",
+   "by": "跟著一滴血走一圈看",
+   "fit": [
+    "第一次學",
+    "四個腔室的順序背不起來"
+   ],
+   "life": "drop",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "從腳回來的血",
+     "core": [
+      "跑完步，腿上的一滴血，氧氣已經給肌肉用掉，還帶了一些二氧化碳。",
+      "它現在要去補氧氣，可是它不會自己跑到肺，要靠心臟推。",
+      "所以它先順著大靜脈回到心臟，進到右心房。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#c4cad2\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#3f74c9\"/><text x=\"56\" y=\"270\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">大靜脈</text><circle cx=\"70\" cy=\"310\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>",
+       "cap": "心臟是面對你畫的，所以他的右邊在圖的左邊；紅＝氧氣多，藍＝氧氣少"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#c4cad2\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#3f74c9\"/><text x=\"56\" y=\"270\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">大靜脈</text><circle cx=\"192\" cy=\"153\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "先去肺一趟",
+     "core": [
+      "從右心房往下，就是右心室，這一格一縮，就把血推出去。",
+      "先猜，推去哪裡，是全身，還是肺？",
+      "是肺，它沒有氧氣，現在推到全身也沒有用，走的這條叫肺動脈。",
+      "在肺裡，二氧化碳出去，氧氣進來。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#c4cad2\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#3f74c9\"/><text x=\"56\" y=\"270\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">大靜脈</text><circle cx=\"192\" cy=\"153\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>",
+       "cap": "心臟是面對你畫的，所以他的右邊在圖的左邊；紅＝氧氣多，藍＝氧氣少"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#3f74c9\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/><text x=\"350\" y=\"92\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">肺動脈</text><circle cx=\"362\" cy=\"130\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>"
+       }
+      },
+      {
+       "s": {
+        "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#3f74c9\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/><text x=\"350\" y=\"92\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">肺動脈</text><circle cx=\"362\" cy=\"36\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "再回來一次",
+     "core": [
+      "拿到氧氣，要直接去全身嗎？在肺裡繞一圈，推的力氣已經不夠了。",
+      "所以它先回心臟，走肺靜脈，這次進的是左心房。",
+      "再到左心室，用很大的力氣一推，從主動脈送到全身。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#3f74c9\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/><text x=\"350\" y=\"92\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">肺動脈</text><circle cx=\"362\" cy=\"36\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>",
+       "cap": "心臟是面對你畫的，所以他的右邊在圖的左邊；紅＝氧氣多，藍＝氧氣少"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#c4cad2\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#d0433b\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#d0433b\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#c4cad2\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#d0433b\" stroke-width=\"9\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#d0433b\" stroke-width=\"9\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#d0433b\" stroke-width=\"9\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#d0433b\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/><text x=\"704\" y=\"105\" text-anchor=\"start\" font-size=\"24\" fill=\"#d0433b\">肺靜脈</text><circle cx=\"462\" cy=\"153\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>"
+       }
+      },
+      {
+       "s": {
+        "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#c4cad2\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#d0433b\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#d0433b\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#c4cad2\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#d0433b\" stroke-width=\"9\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#d0433b\" stroke-width=\"9\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#d0433b\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/><text x=\"414\" y=\"334\" text-anchor=\"start\" font-size=\"24\" fill=\"#d0433b\">主動脈</text><circle cx=\"398\" cy=\"300\" r=\"15\" fill=\"#ffd34d\" stroke=\"#7a5a00\" stroke-width=\"4\"/>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "兩個圈",
+     "core": [
+      "整張圖一起看，上面一圈去肺換氣，叫肺循環，下面一圈送到全身，叫體循環。",
+      "兩圈接起來，血每繞完一次，要經過心臟兩次，右邊一次，左邊一次。",
+      "到了全身，血會走進很細的微血管，管壁很薄，氧氣和養分就在那裡交給細胞。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#d0433b\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#d0433b\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#3f74c9\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#d0433b\" stroke-width=\"9\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#d0433b\" stroke-width=\"9\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#d0433b\" stroke-width=\"9\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#d0433b\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#d0433b\" stroke-width=\"9\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#d0433b\" stroke-width=\"9\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#d0433b\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#3f74c9\"/><text x=\"350\" y=\"92\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">肺動脈</text><text x=\"704\" y=\"105\" text-anchor=\"start\" font-size=\"24\" fill=\"#d0433b\">肺靜脈</text><text x=\"414\" y=\"334\" text-anchor=\"start\" font-size=\"24\" fill=\"#d0433b\">主動脈</text><text x=\"56\" y=\"270\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">大靜脈</text>",
+       "cap": "心臟是面對你畫的，所以他的右邊在圖的左邊；紅＝氧氣多，藍＝氧氣少"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "跟著走就不用背",
+     "core": [
+      "所以忘記順序的時候，就問，這滴血現在有沒有氧氣。",
+      "沒有氧氣，就在右邊，下一站是肺，有氧氣，就在左邊，下一站是全身。",
+      "有人手臂打針，藥進到靜脈裡，要跟著血送到腳。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#c4cad2\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#c4cad2\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/>",
+       "cap": "心臟是面對你畫的，所以他的右邊在圖的左邊；紅＝氧氣多，藍＝氧氣少"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "藥從手臂的靜脈進去，先到心臟的哪一個腔室？送到腳以前，會不會經過肺？",
+     "qt": "do",
+     "pt": "血液走的路線",
+     "key": [
+      "先到右心房",
+      "會，右心室先送去肺，回左心再送到全身"
+     ],
+     "trap": "說直接從右心送到腳：右心室只送到肺，左心室才送全身"
+    }
+   ]
+  },
+  {
+   "id": "color",
+   "by": "從手背上的青色血管看",
+   "fit": [
+    "以為動脈就是充氧血",
+    "老是把肺動脈和肺靜脈搞反"
+   ],
+   "life": "color",
+   "facts": [],
+   "beats": [
+    {
+     "goal": "血有藍色的嗎",
+     "core": [
+      "看看你的手背，有幾條青青藍藍的線，那是血管。",
+      "課本的圖也常把有些血畫成藍的，那身體裡真的有藍色的血嗎？",
+      "沒有，你去抽血，抽出來就是暗紅色，只是隔著皮膚看起來青青的。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"60\" y=\"80\" width=\"420\" height=\"130\" fill=\"#f3cfb0\" stroke=\"#c08a5e\" stroke-width=\"3\"/><polygon points=\"60,130 480,120 480,150 60,160\" fill=\"#7fa39a\" stroke=\"none\" stroke-width=\"0\"/><text x=\"270\" y=\"240\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">手背的皮膚</text><text x=\"270\" y=\"60\" text-anchor=\"middle\" font-size=\"24\" fill=\"#4a746a\">看起來青青的</text>"
+      }
+     },
+     "move": [
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"60\" y=\"80\" width=\"420\" height=\"130\" fill=\"#f3cfb0\" stroke=\"#c08a5e\" stroke-width=\"3\"/><polygon points=\"60,130 480,120 480,150 60,160\" fill=\"#8b2430\" stroke=\"none\" stroke-width=\"0\"/><text x=\"270\" y=\"240\" text-anchor=\"middle\" font-size=\"22\" fill=\"#222\">手背的皮膚</text><text x=\"270\" y=\"60\" text-anchor=\"middle\" font-size=\"24\" fill=\"#8b2430\">血管裡其實是暗紅色</text>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "紅和藍在說什麼",
+     "core": [
+      "那圖上的紅和藍，畫的是氧氣多還是少。",
+      "氧氣多的叫充氧血，比較鮮紅，氧氣少的叫缺氧血，比較暗。",
+      "很多人就記成，動脈是紅的，靜脈是藍的，大部分剛好對，可是有兩條會讓你錯。"
+     ],
+     "fig": {
+      "t": {
+       "kind": "compare",
+       "cols": [
+        {
+         "title": "畫成紅的",
+         "color": "red",
+         "items": [
+          "氧氣多",
+          "真的顏色是鮮紅"
+         ]
+        },
+        {
+         "title": "畫成藍的",
+         "color": "blue",
+         "items": [
+          "氧氣少",
+          "真的顏色是暗紅"
+         ]
+        }
+       ]
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": []
+    },
+    {
+     "goal": "名字看的是方向",
+     "core": [
+      "動脈和靜脈的名字，看的是方向，離開心臟的叫動脈，流回心臟的叫靜脈。",
+      "這兩條都從心臟出去，都是動脈，先猜，去肺的這條肺動脈，氧氣多還是少？",
+      "它就是要去肺拿氧氣的，所以氧氣少，是缺氧血。",
+      "去肺換氣再回來的這一圈，叫肺循環，在這一圈裡，就不能只背動脈是紅的。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#d0433b\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#d0433b\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#3f74c9\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#d0433b\" stroke-width=\"9\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#d0433b\" stroke-width=\"9\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#d0433b\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/><text x=\"350\" y=\"92\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">肺動脈</text><text x=\"414\" y=\"334\" text-anchor=\"start\" font-size=\"24\" fill=\"#d0433b\">主動脈</text>",
+       "cap": "心臟是面對你畫的，所以他的右邊在圖的左邊；紅＝氧氣多，藍＝氧氣少"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null,
+      {
+       "s": {
+        "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#3f74c9\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#3f74c9\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#3f74c9\" stroke-width=\"9\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#3f74c9\" stroke-width=\"9\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#3f74c9\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/><text x=\"350\" y=\"92\" text-anchor=\"end\" font-size=\"24\" fill=\"#3f74c9\">肺動脈</text>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "管子也長得不一樣",
+     "core": [
+      "為什麼要看方向？因為從心臟出來的血，力氣很大，動脈的壁就要厚，還要有彈性。",
+      "流回去的時候力氣小了，靜脈壁比較薄，裡面有瓣膜，不讓血倒流。",
+      "兩種中間接著微血管，只有一層細胞，氧氣和養分從這裡交給細胞。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<circle cx=\"110\" cy=\"140\" r=\"62\" fill=\"#f3b7b0\" stroke=\"#b23a30\" stroke-width=\"3\"/><circle cx=\"110\" cy=\"140\" r=\"28\" fill=\"#ffffff\" stroke=\"#b23a30\" stroke-width=\"2\"/><text x=\"110\" y=\"240\" text-anchor=\"middle\" font-size=\"24\" fill=\"#b23a30\">動脈</text><text x=\"110\" y=\"268\" text-anchor=\"middle\" font-size=\"18\" fill=\"#222\">管壁厚、有彈性</text>"
+      }
+     },
+     "move": [
+      null,
+      {
+       "s": {
+        "src": "<circle cx=\"110\" cy=\"140\" r=\"62\" fill=\"#f3b7b0\" stroke=\"#b23a30\" stroke-width=\"3\"/><circle cx=\"110\" cy=\"140\" r=\"28\" fill=\"#ffffff\" stroke=\"#b23a30\" stroke-width=\"2\"/><text x=\"110\" y=\"240\" text-anchor=\"middle\" font-size=\"24\" fill=\"#b23a30\">動脈</text><text x=\"110\" y=\"268\" text-anchor=\"middle\" font-size=\"18\" fill=\"#222\">管壁厚、有彈性</text><circle cx=\"310\" cy=\"140\" r=\"62\" fill=\"#bcd0f0\" stroke=\"#2f5fae\" stroke-width=\"3\"/><circle cx=\"310\" cy=\"140\" r=\"48\" fill=\"#ffffff\" stroke=\"#2f5fae\" stroke-width=\"2\"/><text x=\"310\" y=\"240\" text-anchor=\"middle\" font-size=\"24\" fill=\"#2f5fae\">靜脈</text><text x=\"310\" y=\"268\" text-anchor=\"middle\" font-size=\"18\" fill=\"#222\">管壁薄、裡面有瓣膜</text>"
+       }
+      },
+      {
+       "s": {
+        "src": "<circle cx=\"110\" cy=\"140\" r=\"62\" fill=\"#f3b7b0\" stroke=\"#b23a30\" stroke-width=\"3\"/><circle cx=\"110\" cy=\"140\" r=\"28\" fill=\"#ffffff\" stroke=\"#b23a30\" stroke-width=\"2\"/><text x=\"110\" y=\"240\" text-anchor=\"middle\" font-size=\"24\" fill=\"#b23a30\">動脈</text><text x=\"110\" y=\"268\" text-anchor=\"middle\" font-size=\"18\" fill=\"#222\">管壁厚、有彈性</text><circle cx=\"310\" cy=\"140\" r=\"62\" fill=\"#bcd0f0\" stroke=\"#2f5fae\" stroke-width=\"3\"/><circle cx=\"310\" cy=\"140\" r=\"48\" fill=\"#ffffff\" stroke=\"#2f5fae\" stroke-width=\"2\"/><text x=\"310\" y=\"240\" text-anchor=\"middle\" font-size=\"24\" fill=\"#2f5fae\">靜脈</text><text x=\"310\" y=\"268\" text-anchor=\"middle\" font-size=\"18\" fill=\"#222\">管壁薄、裡面有瓣膜</text><circle cx=\"500\" cy=\"140\" r=\"12\" fill=\"#ffffff\" stroke=\"#7d5ba6\" stroke-width=\"3\"/><text x=\"500\" y=\"240\" text-anchor=\"middle\" font-size=\"24\" fill=\"#7d5ba6\">微血管</text><text x=\"500\" y=\"268\" text-anchor=\"middle\" font-size=\"18\" fill=\"#222\">只有一層細胞</text>"
+       }
+      }
+     ],
+     "calc": []
+    },
+    {
+     "goal": "先看方向再看氧",
+     "core": [
+      "所以問到一條血管，分兩步想，先看它離開心臟還是回來，再看它去過肺了沒。",
+      "去過肺，還沒到全身，氧氣就多，去過全身，還沒到肺，氧氣就少。",
+      "現在看從肺回到心臟的那一條。"
+     ],
+     "fig": {
+      "s": {
+       "kind": "svg",
+       "src": "<rect x=\"130\" y=\"10\" width=\"500\" height=\"52\" fill=\"#fdeff0\" stroke=\"#c98a92\" stroke-width=\"3\"/><text x=\"480\" y=\"46\" text-anchor=\"middle\" font-size=\"30\" fill=\"#9b4c57\">肺</text><rect x=\"130\" y=\"348\" width=\"500\" height=\"52\" fill=\"#f4efe4\" stroke=\"#a08a5a\" stroke-width=\"3\"/><text x=\"480\" y=\"384\" text-anchor=\"middle\" font-size=\"28\" fill=\"#75623a\">全身</text><rect x=\"155\" y=\"104\" width=\"450\" height=\"200\" fill=\"#fafafa\" stroke=\"#aaaaaa\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/><rect x=\"170\" y=\"116\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心房</text><rect x=\"170\" y=\"216\" width=\"150\" height=\"74\" fill=\"#dfe9fa\" stroke=\"#3f74c9\" stroke-width=\"3\"/><text x=\"254\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#3f74c9\">右心室</text><rect x=\"440\" y=\"116\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"162\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心房</text><rect x=\"440\" y=\"216\" width=\"150\" height=\"74\" fill=\"#fbe0de\" stroke=\"#d0433b\" stroke-width=\"3\"/><text x=\"524\" y=\"262\" text-anchor=\"middle\" font-size=\"26\" fill=\"#d0433b\">左心室</text><line x1=\"245\" y1=\"190\" x2=\"245\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"245.0,222.5 237.2,205.6 252.8,205.6\" fill=\"#c4cad2\"/><line x1=\"515\" y1=\"190\" x2=\"515\" y2=\"216\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"515.0,222.5 507.2,205.6 522.8,205.6\" fill=\"#c4cad2\"/><line x1=\"320\" y1=\"253\" x2=\"362\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"362\" y1=\"253\" x2=\"362\" y2=\"68\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"362.0,61.5 369.8,78.4 354.2,78.4\" fill=\"#c4cad2\"/><line x1=\"630\" y1=\"36\" x2=\"690\" y2=\"36\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"36\" x2=\"690\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"690\" y1=\"153\" x2=\"596\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"589.5,153.0 606.4,145.2 606.4,160.8\" fill=\"#c4cad2\"/><line x1=\"440\" y1=\"253\" x2=\"398\" y2=\"253\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"398\" y1=\"253\" x2=\"398\" y2=\"342\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"398.0,348.5 390.2,331.6 405.8,331.6\" fill=\"#c4cad2\"/><line x1=\"130\" y1=\"374\" x2=\"70\" y2=\"374\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"374\" x2=\"70\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><line x1=\"70\" y1=\"153\" x2=\"164\" y2=\"153\" stroke=\"#c4cad2\" stroke-width=\"6\"/><polygon points=\"170.5,153.0 153.6,160.8 153.6,145.2\" fill=\"#c4cad2\"/>",
+       "cap": "心臟是面對你畫的，所以他的右邊在圖的左邊；紅＝氧氣多，藍＝氧氣少"
+      }
+     },
+     "move": [
+      null,
+      null,
+      null
+     ],
+     "calc": [],
+     "ask": "從肺流回心臟的血管，叫動脈還是靜脈？裡面的血氧氣多還是少？",
+     "qt": "do",
+     "pt": "用方向和氧氣判斷血管",
+     "key": [
+      "流回心臟，是靜脈，叫肺靜脈",
+      "剛從肺拿到氧氣，氧氣多"
+     ],
+     "trap": "說靜脈所以氧氣少：靜脈看的是方向，不是氧氣多少"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "從右心房開始，把這幾站排出先後：左心室、肺、全身、右心室、左心房。",
+   "qt": "do",
+   "pt": "血液走的路線",
+   "key": [
+    "右心室、肺、左心房、左心室、全身"
+   ],
+   "trap": "右心室後面接全身：右心室只送去肺，要拿到氧氣才送全身",
+   "miss": "路線順序弄錯"
+  },
+  {
+   "ask": "同學說：動脈裡流的都是氧氣多的血。哪一條血管可以證明他錯了？為什麼？",
+   "qt": "spot",
+   "pt": "動脈不一定氧氣多",
+   "key": [
+    "肺動脈",
+    "它離開心臟所以是動脈，可是要去肺拿氧氣，氧氣少"
+   ],
+   "trap": "說靜脈：要找的是動脈裡氧氣少的",
+   "miss": "以為動脈就是充氧血"
+  },
+  {
+   "ask": "左心室和右心室都會把血推出去，左心室的肌肉卻厚很多。想想它們各推到哪裡，為什麼？",
+   "qt": "why",
+   "pt": "構造和功能",
+   "key": [
+    "左心室要推到全身，路很遠",
+    "右心室只推到旁邊的肺，不用那麼大力"
+   ],
+   "trap": "說左邊血比較多：兩邊每次推出的量差不多，差在推多遠",
+   "miss": "沒想到推的距離"
+  },
+  {
+   "ask": "心臟每分鐘跳 {r} 次，左心室每次推出 {v} 毫升的血。一分鐘推出幾毫升？大約幾公升？",
+   "qt": "do",
+   "pt": "心臟輸出量計算",
+   "key": [
+    "{t} 毫升",
+    "大約 {l} 公升"
+   ],
+   "trap": "只看跳幾次：還要乘上每次推出多少",
+   "miss": "少乘一個量",
+   "var": {
+    "r": [
+     60,
+     70,
+     80
+    ],
+    "v": [
+     60,
+     70
+    ]
+   },
+   "let": {
+    "t": "r*v",
+    "l": "round(t/1000,1)"
+   }
+  },
+  {
+   "ask": "量兩條血管裡的血：甲的氧氣少、二氧化碳多；乙的氧氣多、二氧化碳少。這兩條都接在肺和心臟中間。哪一條是肺靜脈？怎麼判斷？",
+   "qt": "do",
+   "pt": "讀資料會考方向",
+   "key": [
+    "乙",
+    "從肺回來，剛換好氣，氧氣多、二氧化碳少"
+   ],
+   "trap": "選甲，因為靜脈氧氣少：肺靜脈是從肺回來的，相反",
+   "miss": "以為動脈就是充氧血"
+  },
+  {
+   "ask": "站很久腳會腫，走一走就好一點。靜脈裡有瓣膜，旁邊有肌肉。走路為什麼可以幫腳上的血流回心臟？",
+   "qt": "why",
+   "pt": "靜脈瓣膜的用處",
+   "key": [
+    "肌肉一縮就擠壓靜脈，把血往上推",
+    "瓣膜不讓血往下倒流"
+   ],
+   "trap": "說走路讓靜脈自己縮：主要是旁邊的肌肉在擠",
+   "miss": "不懂瓣膜的用處"
+  },
+  {
+   "ask": "同樣流 幾秒，粗管流得快，微血管流得很慢。微血管的管壁又只有一層細胞。這兩件事對細胞有什麼好處？",
+   "qt": "why",
+   "pt": "微血管交換物質",
+   "key": [
+    "流得慢，有時間交換",
+    "壁很薄，氧氣和養分容易過去"
+   ],
+   "trap": "說慢是因為堵住了：慢剛好讓交換來得及",
+   "miss": "不懂微血管的用處"
+  }
+ ]
+}
