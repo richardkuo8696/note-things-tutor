@@ -22,7 +22,7 @@
   html.ln body.u2home:not(.v15m) #mxMicP{translate:-62px 0;scale:.5}
   html.ln body #cvBar{transition:opacity .35s ease,visibility .35s,translate .42s ${EZ}}
   html.ln body.u2home:not(.v15m) #cvBar{translate:18px 0}
-  html.ln body #nttBtn#nttBtn{interpolate-size:allow-keywords;overflow:hidden;transition:top .42s ${EZ},width .48s ${EZ},padding .48s ${EZ},opacity .3s ease,visibility .3s,scale .15s,background-color .2s,color .2s!important}
+  html.ln body #nttBtn#nttBtn{interpolate-size:allow-keywords;overflow:hidden;transition:top .42s ${EZ},left .48s ${EZ},width .48s ${EZ},padding .48s ${EZ},opacity .3s ease,visibility .3s,scale .15s,background-color .2s,color .2s!important}
   html.ln body #nttBtn svg{flex:none}html.ln body #nttBtn span{transition:opacity .22s ease}html.ln body:not(.v15m):not(.u2home) #nttBtn span{opacity:0}
   html.ln body.v15m #v15kb #agPlus#agPlus{max-width:52px;max-height:52px;transition:width .48s ${EZ},height .48s ${EZ},max-width .48s ${EZ},max-height .48s ${EZ},opacity .22s ease,background .2s,rotate .4s!important}
   html.ln body.v15m #v15kb{transition:width .45s ${EZ},left .45s ${EZ},right .45s ${EZ},padding .45s ${EZ},gap .48s ${EZ}}

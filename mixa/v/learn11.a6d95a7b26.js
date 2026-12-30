@@ -117,7 +117,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* ---------- 畫面 ---------- */
   const css = document.createElement('style'); css.textContent = `
   html body #nttBtn{all:unset;box-sizing:border-box;position:fixed;z-index:19;left:24px;bottom:76px;height:36px;padding:0 14px;border-radius:18px;display:flex;align-items:center;gap:8px;background:var(--pane,#fff);color:var(--ink,#111);border:1px solid var(--line,rgba(127,127,127,.3));box-shadow:0 2px 10px rgba(0,0,0,.08);font:600 13px/1 "Noto Sans TC","PingFang TC",system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .15s,background-color .2s,color .2s}
-  html body #nttBtn:active{scale:.95}html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
   html body #nttBtn.on{background:var(--ink,#111);color:var(--pane,#fff);border-color:transparent}
   html body.v15m #nttBtn{left:50%;translate:-50% 0;bottom:auto;top:calc(var(--v15st,0px) + 13px)}
   #ntt{--i:var(--gdInk,var(--ink,#111));--hl:color-mix(in srgb,var(--i) 11%,transparent);--soft:color-mix(in srgb,var(--i) 5%,transparent);--acc1:var(--gdLn,var(--ln,var(--i)));position:fixed;inset:0;z-index:2147470000;background:var(--pane,#fff);color:var(--ink,#111);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s;-webkit-user-select:none;user-select:none}
@@ -125,7 +125,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #ntt .in{box-sizing:border-box;position:relative;width:100%;max-width:1440px;height:100%;margin:0 auto;padding:78px 28px 24px;display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,30vw,400px);gap:28px;transform:scale(.94);transform-origin:var(--ox,50%) var(--oy,100%);transition:transform .55s cubic-bezier(.28,.4,.1,1)}#ntt.on .in{transform:none}
   #ntt :is(h2,h3,p){margin:0}#ntt h3{font-size:24px;line-height:1.35;font-weight:600;text-wrap:balance}#ntt .sub{opacity:.7;font-size:15px}#ntt .sub:empty{display:none}#ntt .hid{display:none!important}#ntt .bad{color:#b3402a}
   #ntt button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:600;line-height:1.3;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--i) 22%,transparent);transition:background-color .2s,color .2s,scale .16s,opacity .2s}
-  #ntt button:active{scale:.96}#ntt button:is(.p,.sel){background:var(--i);color:var(--pane,#fff);box-shadow:none}#ntt button.t{box-shadow:none;opacity:.78;padding:0 12px}#ntt button:disabled{opacity:.4;pointer-events:none}
+#ntt button:is(.p,.sel){background:var(--i);color:var(--pane,#fff);box-shadow:none}#ntt button.t{box-shadow:none;opacity:.78;padding:0 12px}#ntt button:disabled{opacity:.4;pointer-events:none}
   #ntt .x{position:absolute;top:14px;right:16px;width:44px;padding:0!important;box-shadow:none!important}
   /* 行事曆 */
   #ntt .cal{min-width:0;min-height:0;display:flex;flex-direction:column}#ntt .cal header{display:flex;align-items:center;gap:8px;min-height:44px;padding-bottom:10px}#ntt .cal header>i{flex:1}#ntt h2{font-size:28px;line-height:1.3;font-weight:600;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}

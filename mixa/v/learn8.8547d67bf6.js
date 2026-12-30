@@ -2736,7 +2736,7 @@ document.head.appendChild(st);
 '#v15kb .v15subj{flex-basis:100%;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}#v15kb .v15subj::-webkit-scrollbar{display:none}'+
 '#v15kb .v15subj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
 'body.v15m #v15kb .v15subj button{all:unset;width:auto!important;height:auto!important;display:block!important;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font:14px var(--ui,system-ui);color:var(--ink);background:var(--pane);white-space:nowrap;transition:background .2s,color .2s,transform .15s}'+
-'body.v15m #v15kb .v15subj button:active{transform:scale(.95)}body.v15m #v15kb .v15subj button.on{background:var(--ink);color:var(--pane)}';
+'body.v15m #v15kb .v15subj button:active{}body.v15m #v15kb .v15subj button.on{background:var(--ink);color:var(--pane)}';
 document.head.appendChild(st);
   setTimeout(()=>{try{const kb=document.getElementById('v15kb');if(!kb)return;
   /* 12/15：只有高度真的變了才寫 --v15kbh（寫在 body 上會讓整頁重算樣式，按＋、開拍照選單時卡 40ms 以上） */
@@ -2950,7 +2950,7 @@ document.head.appendChild(st);
    '#v15mute{display:none}'+
    'body.v15m:not(.agnv) #v15mute{all:unset;box-sizing:border-box;position:fixed;z-index:9;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;'+
      'top:calc(var(--v15st,0px) + 14px);right:calc(var(--v15sr,0px) + 12px + 44px + 4px);color:var(--ink);opacity:.45;cursor:pointer;transition:opacity .2s,background .2s,scale .28s cubic-bezier(.28,.4,.1,1)}'+
-   'body.v15m:not(.agnv) #v15mute:active{scale:.88}body.v15mute.v15m:not(.agnv) #v15mute{opacity:.9;background:color-mix(in srgb,var(--ink) 8%,transparent)}'+
+   'body.v15m:not(.agnv) #v15mute:active{}body.v15mute.v15m:not(.agnv) #v15mute{opacity:.9;background:color-mix(in srgb,var(--ink) 8%,transparent)}'+
    '#v15mcap{display:none}body.v15mute:not(.agnv) #v15mcap{display:block;position:fixed;z-index:8;left:50%;translate:-50% calc(-1 * var(--v15ime,0px));width:min(560px,calc(100% - 48px));'+
      'bottom:calc(var(--v15sb,0px) + 12px + var(--v15kbh,64px) + 10px);text-align:center;font:14px/1.5 var(--ui,system-ui);color:var(--ink);opacity:0;transition:opacity .35s ease;pointer-events:none;'+
      'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
@@ -3243,7 +3243,7 @@ const lastKin=()=>[...document.querySelectorAll('#stage > .blk')].filter(x=>x.__
 const is3D=spec=>JSON.stringify((spec&&spec.actors)||[]).includes('"space3d"');
 const ICON_FS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>';
 const ICON_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
-(()=>{const st=document.createElement('style');st.textContent='.v15fs{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,var(--bg,#1e1e21) 78%,transparent);color:var(--ink,#e8e6e1);display:grid;place-items:center;cursor:pointer;opacity:.85;transition:opacity .2s,transform .2s;z-index:3}.v15fs:hover{opacity:1;transform:scale(1.06)}#v15ov{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#1e1e21);color:var(--ink,#e8e6e1);opacity:0;transition:opacity .25s}#v15ov.on{opacity:1}#v15ov .v15fs{top:max(14px,var(--ntst,env(safe-area-inset-top,0px)));right:max(14px,var(--ntsr,env(safe-area-inset-right,0px)));width:48px;height:48px}#v15ov .cv{position:absolute;inset:0}';document.head.appendChild(st);})();
+(()=>{const st=document.createElement('style');st.textContent='.v15fs{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,var(--bg,#1e1e21) 78%,transparent);color:var(--ink,#e8e6e1);display:grid;place-items:center;cursor:pointer;opacity:.85;transition:opacity .2s,transform .2s;z-index:3}.v15fs:hover{opacity:1;}#v15ov{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#1e1e21);color:var(--ink,#e8e6e1);opacity:0;transition:opacity .25s}#v15ov.on{opacity:1}#v15ov .v15fs{top:max(14px,var(--ntst,env(safe-area-inset-top,0px)));right:max(14px,var(--ntsr,env(safe-area-inset-right,0px)));width:48px;height:48px}#v15ov .cv{position:absolute;inset:0}';document.head.appendChild(st);})();
 let ov=null;
 function closeFs(){if(!ov)return false;const o=ov;ov=null;o.classList.remove('on');setTimeout(()=>{try{o.__p&&o.__p.destroy();}catch(e){}o.remove();},260);return true;}
 function openFs(spec){closeFs();const o=document.createElement('div');o.id='v15ov';const cv=document.createElement('div');cv.className='cv';o.append(cv);const b=document.createElement('button');b.type='button';b.className='v15fs';b.setAttribute('aria-label','關閉全螢幕');b.innerHTML=ICON_X;b.onclick=closeFs;o.append(b);document.body.append(o);ov=o;
@@ -5480,7 +5480,7 @@ body.v15m #upPill{top:calc(var(--v15st) + 52px)!important;left:50%!important;rig
 body.v15m #gst{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(var(--v15sb) + 98px)!important;transform:translateX(-50%)!important;z-index:30}
 body.v15m #v15bar{display:flex;position:fixed;left:50%;bottom:calc(var(--v15sb) + 14px);transform:translateX(-50%);z-index:30;align-items:center;gap:4px;padding:6px 10px;border-radius:40px;background:color-mix(in srgb,var(--pane,#f4f2ee) 92%,transparent);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 14px 40px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);transition:transform .55s cubic-bezier(.28,.4,.1,1),opacity .3s}
 body.v15m #v15bar>button{width:52px;height:52px;border-radius:26px;border:0;background:transparent;color:var(--mut,#777);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,transform .28s cubic-bezier(.28,.4,.1,1)}
-body.v15m #v15bar>button:active{transform:scale(.9)}
+body.v15m #v15bar>button:active{}
 body.v15m #v15bar>button.on{color:var(--ink);background:var(--sel,rgba(0,0,0,.06))}
 
 #v15hello{display:none}
@@ -5502,7 +5502,7 @@ body.v15m #v15bar #vbtn{position:relative;width:54px!important;height:54px!impor
 body.v15m #v15bar #vbtn::before,body.v15m #v15bar #vbtn::after{display:none!important}
 body.v15m #v15bar #vbtn .bar{display:none!important}
 body.v15m #v15bar #vbtn svg{width:28px;height:28px;stroke:var(--on-accent,#fff)!important}
-body.v15m #v15bar #vbtn:active{transform:scale(.93)}
+body.v15m #v15bar #vbtn:active{}
 body.v15m.v15conn #v15bar #vbtn{animation:v15conn 1.1s ease-in-out infinite!important}
 body.v15m.live #v15bar #vbtn{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#9c7a3c) 28%,transparent),0 4px 14px color-mix(in srgb,var(--accent,#9c7a3c) 40%,transparent)!important}
 
