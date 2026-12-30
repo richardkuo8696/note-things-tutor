@@ -6,7 +6,7 @@
  ],
  "gr": "9",
  "name": "現在完成式",
- "re": "現在完成式|完成式|present perfect|have ?\\+? ?p\\.?p\\.?|過去分詞",
+ "re": "現在完成式|完成式|present perfect|have\\+?p\\.?p\\.?|過去分詞",
  "gives": [
   "現在完成式",
   "ever、never",
