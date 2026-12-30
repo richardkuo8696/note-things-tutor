@@ -1,4 +1,4 @@
-# 每一輪寫手怎麼做（12/30 晚起，同時五位；這份比 WRITER.md 新，衝突時照這份）
+# 每一輪寫手怎麼做（12/30 23:20 起改兩位寫手，只寫 catalog/TOP80.md；這份比 WRITER.md 新，衝突時照這份）
 工作目錄 /home/user/note-things-tutor。不要 commit、push、切分支、傳訊息、開子代理、呼叫付費 API、用記憶或連接器工具。只改指派給你的 mixa/shelf/科/重點.json。
 先完整讀：TOP.md（畫面標準，最重要）、GUIDE.md（特別是 3.5 連起來像一口氣講完）、MOVE.md、mixa/live.js 開頭說明；範本 calc/deriv.json 的 rocket、gphy/newton2.json、gchem/rate.json 各看一個角度怎麼演；講法看 /mnt/project-files/shelf/style/ 任一份前 150 行。
 
@@ -15,6 +15,7 @@
 - check.js 的警告全部看，不要用 grep 濾掉。用過就放進自己的出圖資料夾，產生用的程式也放那裡，不要放進 repo。
 - re 裡不要寫空白和「 ?」（比對前會拿掉空白，剩下的 ? 會讓整條壞掉）；寫完跑 `node mixa/shelf/tool/check.js` 沒過就改。
 - 事實、年代、法條、統計、引文要上網查；查不到就不寫。不抄課本和考題，不出現任何學校、老師的名字。
+- 省額度：圖只看縮圖拼成的一張，不重讀看過的檔，同一份最多拍兩次；標準不降。
 - 看圖省著看：先看縮圖拼成的一張，有問題的那幾格才放大。
 
 - 冷門讀音才在最外層寫 pron（寫法在 GUIDE.md，用 node mixa/test/read.js "句子" "科目" 先看會怎麼念）。
