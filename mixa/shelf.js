@@ -24,7 +24,7 @@ const fill=(q,v)=>{const t=deep({ask:q.ask,key:q.key,trap:q.trap},v),r=Object.as
 root.__mixShelf=function(o){const I=o.index||[],by=new Map(I.map(u=>[u.i,u])),rnd=o.rnd||Math.random,C=new Map(),any=L=>L[Math.floor(rnd()*L.length)];
 const nm=x=>String(x||'').toLowerCase().replace(/[\s，。！？、,.!?「」〈〉《》（）()]/g,'');
 const bi=s=>{const r=new Set();for(let i=0;i<s.length-1;i++)r.add(s.slice(i,i+2));return r;};
-const lvOf=t=>/國小|小學|小[一二三四五六]|[一二三四五六]年級/.test(t)?'國小':/國中|會考|國[一二三]|[七八九]年級/.test(t)?'國中':/高中|高職|學測|分科|高[一二三]/.test(t)?'學測':/研究所|考研/.test(t)?'研究所':/大學|大[一二三四]|期末考?|轉學考/.test(t)?'大學':'';
+const lvOf=t=>/國小|小學|小[一二三四五六]|[一二三四五六]年級/.test(t)?'國小':/國中|會考|國[一二三]|[七八九]年級/.test(t)?'國中':/高中|高職|學測|分科|高[一二三]/.test(t)?'學測':/研究所|考研/.test(t)?'研究所':/大學|大[一二三四]|轉學考/.test(t)?'大學':'';
 function find(text,q){q=q||{};const LV=lvOf(String(text))||q.lv||'';const t=nm(text),B=bi(t),R=[];if(!t)return R;for(const u of I){let s=0,ex=false;const m=t.match(new RegExp(nm2(u.r),'gi'));if(m){const k=Math.max(...m.map(x=>x.length));if(k){s+=10+k*2;ex=true;}}
 const n=nm(u.n);if(t.includes(n)){s+=10+n.length*2;ex=true;}for(const g of u.g||[]){const k=nm(g);if(k.length>1&&t.includes(k))s+=4+k.length;}let c=0;for(const x of bi(n))if(B.has(x))c++;s+=c;
 if(s>=3){if(q.subj&&u.s===q.subj)s+=6;if(t.includes(nm(u.s)))s+=6;if(LV)s+=(u.l||[]).includes(LV)?12:(u.l||[]).includes('國小')!==(LV==='國小')?-6:0;R.push({id:u.i,name:u.n,subj:u.s,lv:(u.l||[]).join('、'),score:s,exact:ex});}}
