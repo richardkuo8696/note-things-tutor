@@ -936,7 +936,7 @@ const SBV=(()=>{
       '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。'+(MIX2()?'學生沒有說第幾條，而是說要直接從某個主題開始、或只學某個主題：不要替他選原來的路線，寫一份新的 "plans"（只有一條，第 1 節就是他說的那個主題，不要先補別的章節）加 "pick":1。':'')+'學生說要改學別的主題：這幾條作廢，改寫新主題的 "plans" 請他選。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
     if(OL.skip||(covTxt()&&!newTp(stuOf(job.req)))||(window.__mixResume&&window.__mixResume.going&&window.__mixResume.going(stuOf(job.req))))return '';
     return '\n\n【開課先給路線】這堂課還沒有大綱。如果學生是要開始學一個主題、一個觀念或一章（不是問一個小問題、不是在做一題具體的題目、也沒說不用大綱），這次先不要開始教：只寫 1～2 格，第 0 格放一張 compare 或 card，列出 2～3 條不同的學習路線（依主題取名，例如「從零慢慢學」「重點總覽」「直接做題」），'+secN()+'、前一節是後一節的基礎，連成一條線；'+(MIX2()?'從零開始的那條也要早點走到主題本身：前面只放這個主題馬上用得到的基礎，最多兩節，能併的併成一節，其他的用到時再補；':'')+'say 簡短說每條差在哪、適合什麼樣的人；ask 問他想走哪一條（也可以說他想怎麼學）。'+
-      '並在 JSON 最外層加 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（節標題每個 4～14 字）。學生只是問一個具體的小問題、在解一題題目、或說不用大綱直接教，就照常回答，不寫 plans（說不用大綱時加 "no_plan":true）。';}
+      '並在 JSON 最外層加 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（節標題每個 4～14 字）。'+(MIX2()?/* 12/30 模擬：「教我用聯立方程算電路，直接開始」整堂沒有大綱，就整堂沒有教案、每段都現寫 */'他要學一個主題、但說直接教、直接開始、不用選：不請他選，"plans" 只寫一條（照主題大小 2～5 節，第 1 節就是他要的那件事，不要先補別的章節）加 "pick":1，這段就直接教第 1 節的第一小步。學生只是問一個具體的小問題、或在解一題題目，就照常回答，不寫 plans；他說不要大綱才加 "no_plan":true。':'學生只是問一個具體的小問題、在解一題題目、或說不用大綱直接教，就照常回答，不寫 plans（說不用大綱時加 "no_plan":true）。');}
   /* 換節只靠老師自己寫 sec_done，漏寫就一直留在同一節繞。同一節教了很多段就提醒他收尾（學生還不懂、還在問的不催） */
   const olLong=k=>{const n=OL.nk===k&&OL.nl===OL.secs?OL.nn:0;return n<4?'':'\n這一節已經教了 '+n+' 段。對照「已經講過」的清單：'+(n<7?'還有沒講過的關鍵重點才再教一段，沒有就這段收尾並加 "sec_done":true，不要為了補細節留在這一節。':'除非學生這次說不懂、答錯、或還在問這一節的東西，這段就收尾：一句話總結，加 "sec_done":true。');};
   function olCount(a){if(!OL.secs||(a&&a.mx&&!a.mx.teach)||MAT.on||(a&&a.cutK!=null))return;if(OL.nk!==OL.cur||OL.nl!==OL.secs){OL.nk=OL.cur;OL.nl=OL.secs;OL.nn=0;if(a&&a.olBk)return;}OL.nn++;}
@@ -1375,7 +1375,7 @@ const SBV=(()=>{
     const D={do:'tell',j:'none'},R={do:'tell',j:'none',cutBy:'',ask:null},t={st:null,stu:P0.stu,p:null,up:false,meta:{},t0:T(),D,R,on:null,run:Promise.resolve(R)};
     t.text=JSON.stringify({title:d.topic,frames:[{say:(a.lead?'':'好，我們來看'+d.topic+'。')+'有兩條路可以走：第一條「'+L[0].name+'」，第二條「'+L[1].name+'」。',show:{rd:{kind:'compare',cols:L.map((p,i)=>({title:(i+1)+'. '+p.name,color:i?'橘':'藍',items:p.secs}))}}}],ask:'你想走哪一條？'});
     a.meta=t.meta;a.mx={t,D,st:null,teach:false,p:null,right:false};return {t,user:P0.user};}
-  function rdTake(){const p=OL.plans[0];msDrop('選了路線');OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}log('MIX A','大綱：選了「'+p.name+'」（'+OL.secs.length+' 節）');olDraw();}
+  function rdTake(){const p=OL.plans[0];msDrop('選了路線');OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}log('MIX A','大綱：選了「'+p.name+'」（'+OL.secs.length+' 節）');if(sfOn()&&OL.secs.some((x,k)=>!sfId({secs:OL.secs,sec:k,sj:subjNow()})))sfKw(OL.secs);olDraw();}
   /* 教案存起來重用（Richard 12/28：「好啊，那能不能把它存起來呢？…根據已有的去更改，並且有之前的記錄」）。只存在這台裝置，localStorage mixa_sheets，=0 關。
      一個主題一份：路線＋開場那段（下次不叫 AI）、每一節的教案、上到哪一節哪一段、哪幾段沒答出來。
      同一條路線照順序上：前後本來就接得上，直接用、不花錢。跳著上、上次有沒答出來的、他有新要求：Sonnet 看著舊的只改接不上的地方（mixer.js FIT）。
@@ -1486,13 +1486,34 @@ const SBV=(()=>{
   function sfOnly(p){const x={name:p.name,secs:p.ids.map(sfN)};SF.of.set(x.secs,p.ids);OL.plans=[x];sfTake(0);OL.plT=OL.pkT;}
   const sfKey=st=>st.epoch+'|'+shSig(st.secs)+'|'+st.sec;
   /* 把這一節的教案放進來（要抓檔，所以是非同步）。同一節還沒開始教就沿用抽好的角度；教過了再來一次就換下一種 */
-  function sfFill(st){const id=sfId(st);if(!id||sfHard()||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);
+  /* 整堂都是庫裡的節才整份照用。老師排的路線只有中間一節剛好對到（兩圈電路裡的「高斯消去」），整份照搬會突然換成別的例子（12/30 模擬：電路講到一半變早餐收據），這時當底改寫；第一節還沒有例子，可以照用 */
+  const sfMixed=st=>st.sec>0&&!st.secs.every((x,k)=>sfId(Object.assign({},st,{sec:k})));
+  function sfFill(st){const id=sfId(st);if(!id||sfHard()||sfMixed(st)||SF.bad.has(id)||ML.sheet(st))return null;const k=sfKey(st),o=SF.L.get(k);if(o&&o.p)return o.p;const m=sfM(id),x={id,p:null,L:o&&!o.said?o.L:null},pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1})));SF.L.set(k,x);
     /* 一堂課用同一個例子：前一節用什麼就接著用；第一節（或前一節的接不下去）就挑後面最多節也用得到的那一個。
        12/30 模擬課：第一節備料單、第二節飲料店客人，沒基礎的學生問「怎麼突然講飲料」 */
     const U=SF.by.get(id),pl=pr&&pr.L&&pr.L.life||'',own=U.a.map(a=>a[1]).filter(Boolean),run=w=>{let n=0;for(let j=st.sec+1;j<st.secs.length;j++){const y=SF.by.get(sfId(Object.assign({},st,{sec:j})));if(!y||!y.a.some(a=>a[1]===w))break;n++;}return n;},far=own.map(run),mx=Math.max(0,...far),top=own.filter((w,j)=>far[j]===mx),nh=top.filter(w=>U.a.some(a=>a[1]===w&&!m.h.includes(a[0]))),lf=own.includes(pl)?pl:mx?(nh.length?nh:top)[Math.floor(Math.random()*(nh.length||top.length))]:'';
     if(SF.L.size>40)SF.L.delete(SF.L.keys().next().value);
     x.p=(x.L?Promise.resolve(x.L):SF.S.lesson(id,{heard:pl?m.h.filter(h=>!(U.a.find(a=>a[0]===h&&a[1]===lf))):m.h,asked:m.a.concat(TC.q.map(y=>y.q)),miss:m.m,life:lf,stuck:st.stuck||''})).then(L=>{x.p=null;x.L=L;if(!L||MS.ep!==st.epoch||ML.sheet(st))return !!ML.sheet(st);if(!ML.put(st,{facts:L.sheet.facts,terms:L.terms,pron:L.pron,beats:L.sheet.beats},st.secs[st.sec]))return false;sfAt(st,x);tlog('教案','「'+st.secs[st.sec]+'」用教案庫的：'+(L.by||L.angle)+(L.fresh?'':'（每種都聽過了，輪回最久以前的）'));return true;})
       .catch(e=>{x.p=null;SF.bad.add(id);tlog('教案庫','「'+id+'」沒拿到，改由老師寫：'+String(e&&e.message||e).slice(0,50));return false;});return x.p;}
+  /* 庫裡沒有剛好這一節（跨學科、沒看過的題目，或他要別的講法）：找最近的幾份給老師當底，最多 5 份，庫再大送的都一樣長。
+     先看這一節的名稱，再看整堂的主題；同一科最多 3 份，跨學科時兩邊都拿得到 */
+  /* find 是「他要的就是這個重點」用的，跨學科的一句話（用矩陣解電路）常常一個都找不到。這裡只看有沒有共同的詞，越少重點有的詞越算數 */
+  let sfX=null;const sfBg=t=>{const o=new Set();(String(t||'').toLowerCase().match(/[a-z]{2,}|[\u4e00-\u9fff]+/g)||[]).forEach(w=>{if(/[a-z]/.test(w))o.add(w);else for(let i=0;i+1<w.length;i++){const g=w.substr(i,2);if(!/[和與的是用在成寫看及從到不了一個怎為什麼有做把]|方法|應用|計算|關係|老師|可以|我想|學習|問題|意思/.test(g))o.add(g);}});return o;};
+  function sfNear(t){if(!sfX||sfX.I!==SF.I){const D={},L=SF.I.map(u=>({u,n:sfBg(u.n),g:sfBg((u.g||[]).join(' ')+' '+String(u.r).replace(/[()?|\\.*{},\d<!]/g,' '))}));L.forEach(x=>new Set([...x.n,...x.g]).forEach(b=>D[b]=(D[b]||0)+1));sfX={I:SF.I,L,D};}
+    const B=[...sfBg(t)].filter(b=>sfX.D[b]);return sfX.L.map(x=>({id:x.u.i,v:B.reduce((a,b)=>a+Math.log(sfX.I.length/sfX.D[b])*(x.n.has(b)?1.4:x.g.has(b)?1:0),0)})).filter(x=>x.v>=4).sort((a,b)=>b.v-a.v);}
+  /* 節名多半是老師自己取的，跟庫裡的名稱對不上（「兩圈的電路」要用到歐姆定律）。選好路線就請 Haiku 把每一節會用到的課本主題列出來，一堂一次，送的長度固定 */
+  const SFQ=new WeakMap(),SFKW='一個學生要上一堂課。請幫每一節列出「教這一節時用得到的課本主題」，要拿去教案庫裡找現成的教案。用課本目錄上的標準名稱，2～8 個字，像「高斯消去法」「歐姆定律」「指數函數」。先寫這一節最核心的，再寫講之前要先會的；跨兩個學科的，兩邊都要寫。每節 4～6 個，不要寫太大的（數學、物理、線性代數）。只輸出 JSON，鍵是節號：{"1":["…","…"],"2":["…"]}';
+  function sfKw(secs){if(!SFQ.has(secs)){const lv=sfLv('');SFQ.set(secs,Claude.call({system:SFKW,messages:[{role:'user',content:(OL.name?'這堂課：'+OL.name+'\n':'')+'科目：'+(subjNow()||'沒說')+(lv?'\n學生：'+lv:'')+'\n大綱：\n'+secs.slice(0,12).map((x,i)=>(i+1)+'. '+x).join('\n')}],m:'claude-haiku-5-5',effort:'low',max_tokens:2500,timeout:12000,task:'mxkw'}).then(r=>{const o=jsonOf(r&&r.text);tlog('教案庫','每一節用得到的主題：'+JSON.stringify(o).slice(0,300));return o||{};}).catch(e=>{tlog('教案庫','沒問到用得到的主題，只比對節名：'+String(e&&e.message||e).slice(0,40));return {};}));}return SFQ.get(secs);}
+  const SFO=new Map();
+  function sfMix(st){if(!sfOn()||!st)return null;return sfKw(st.secs).then(K=>{const own=sfId(st),b=LVB[sfLv('')],C={},U=[],add=(id,n)=>{const I=SF.by.get(id);if(!I||U.length>=n||U.includes(id)||SF.bad.has(id)||(C[I.s]||0)>=3||b==='大學'&&/國小|國中/.test(sfBand(I)))return;C[I.s]=(C[I.s]||0)+1;U.push(id);};
+    if(own)add(own,5);
+    const kw=(Array.isArray(K[st.sec+1])?K[st.sec+1]:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,6);
+    kw.forEach(w=>{const h=SF.S.find(w,{max:6}).filter(x=>x.exact||x.score>=7).map(x=>({id:x.id,v:x.score+(x.exact?6:0)+(b&&sfBand(SF.by.get(x.id))===b?8:0)})).sort((x,y)=>y.v-x.v)[0];if(h)add(h.id,5);});
+    if(U.length<2)sfNear(st.secs[st.sec]).filter(x=>x.v>=6.5).slice(0,3).forEach(x=>add(x.id,3));
+    if(!U.length)return null;
+    /* 例子盡量同一個：前一節用的，不然挑最多份都有的 */
+    const pr=SF.L.get(sfKey(Object.assign({},st,{sec:st.sec-1}))),pl=pr&&pr.L&&pr.L.life||'',N={};U.forEach(i=>new Set(SF.by.get(i).a.map(a=>a[1]).filter(Boolean)).forEach(w=>{N[w]=(N[w]||0)+(w===pl?9:1);}));const lf=Object.keys(N).sort((x,y)=>N[y]-N[x])[0]||'';
+    return Promise.all(U.map(id=>{const k=SFO.get(id);if(k&&Date.now()-k.t<36e5)return k.L;/* 同一堂每一節都拿同一種角度，例子才接得起來 */const L=SF.S.lesson(id,{heard:sfM(id).h,life:lf}).then(L=>L&&{id,name:SF.by.get(id).n,subj:SF.by.get(id).s,by:L.by,beats:L.sheet.beats,pron:L.pron}).catch(()=>null);SFO.set(id,{t:Date.now(),L});return L;})).then(L=>L.filter(Boolean));});}
   /* 接著上次的上：要同一個角度，所以放進來的也存一份 */
   function sfAt(st,x){if(!SHON())return;const {it,p}=shOf(st.secs),d=ML.pack(st);if(!d)return;it.sh[p+'.'+st.sec]={v:SHV,sig:paceSig(),facts:d.facts,beats:d.beats,terms:d.terms||[],...(d.pron?{pron:d.pron}:{}),sf:x.id,ang:x.L.angle};it.t=Date.now();shWrite();}
   const sfWait=async(st,ms)=>{const p=st&&!ML.sheet(st)&&sfFill(st);if(!p)return false;return Promise.race([p,new Promise(z=>setTimeout(()=>z(false),ms||2500))]);};
@@ -1686,7 +1707,7 @@ const SBV=(()=>{
   function msNotes(one){try{if(!MIX2()||!ML||MAT.on)return;const v=msView();if(!v.st||v.fin)return;let st=null;if(!v.ex&&ML.want(v.st)&&!one)st=v.st;else if(v.ex||v.s&&v.s.done&&v.todo-(one?1:0)<=(msRules().some(r=>/(不要|別|不用|少).{0,5}問/.test(r))||ML.few({asks:ASK_.v,rules:msRules(),stu:''})||!stuOf((A||{}).q||'')?2:1)){/* 寫一份要三四十秒，等最後一段才寫會來不及 */const n=msNext(v.st);if(n)shFill(n);if(n&&ML.want(n))st=n;}if(!st||sfFill(st))return;
       const rest=st.sec!==v.st.sec&&v.s?v.s.beats.filter(b=>b.st!=='skip').map(b=>'（第 '+(v.st.sec+1)+' 節會先教完）'+b.goal+'：'+b.core.join('')):[];
       const w={st,t:T(),end:0},pre=st.sec===v.st.sec?shPre(st):[],base=shBase(st);if(base)tlog('教案','「'+st.secs[st.sec]+'」以前備過，看著舊的改');MS.nw.push(w);while(MS.nw.length>4)MS.nw.shift();
-      ML.notes(st,{outline:OL.secs.slice(),sec:st.sec,name:OL.name,covered:[covTxt()].concat(rest).filter(Boolean),spoken:HS.slice(HS0).filter(y=>y.said.length&&(y._in!==1||y.mxS===OL.secs&&y.mxK===OL.cur)).map(msHeard).join('\n').slice(-2500),turns:msTurns(3,300),asked:TC.q.map(y=>y.q).concat(v.s&&st!==v.st?v.s.beats.filter(b=>b.st==='todo'&&b.ask).map(b=>b.ask):[]),ans:MS.ans.filter(x=>x.of===OL.secs).map(x=>x.j+'：'+x.q),rules:msRules(),pace:PACE.v,board:msBoard(A),base:base?base.d:null,miss:base?base.miss:null},
+      ML.notes(st,{outline:OL.secs.slice(),sec:st.sec,name:OL.name,covered:[covTxt()].concat(rest).filter(Boolean),spoken:HS.slice(HS0).filter(y=>y.said.length&&(y._in!==1||y.mxS===OL.secs&&y.mxK===OL.cur)).map(msHeard).join('\n').slice(-2500),turns:msTurns(3,300),asked:TC.q.map(y=>y.q).concat(v.s&&st!==v.st?v.s.beats.filter(b=>b.st==='todo'&&b.ask).map(b=>b.ask):[]),ans:MS.ans.filter(x=>x.of===OL.secs).map(x=>x.j+'：'+x.q),rules:msRules(),pace:PACE.v,board:msBoard(A),base:base?base.d:null,parts:base?null:sfMix(st),miss:base?base.miss:null},
         {system:sbSys(sbFixed(),SG.L.slice(),matSys('')).concat(qSys(S56)),wrap:t=>{warmT=T();warmM=S56;return sysEnd([{role:'user',content:sqMsg(SQ,t)}],base?QUICK.trim():NSLOW);}}).then(ok=>{w.end=1;if(ok){try{shSave(st,pre,!!base);}catch(e){tlog('教案','沒存到：'+String(e.message||e).slice(0,60));}msSeen();}});return true;}catch(e){log('MIX A','教案沒送出：'+String(e&&e.message||e).slice(0,60));}}
   function msDead(a,prevA,ms0){tlog('混合','他又開口了，這次不算');if(a.msW)msKill(a.msW);if(a.msR)msKill(a.msR);if(a.mx)msAbort(a.mx.t.meta);else if(a.meta)msAbort(a.meta);a.dead=true;a.done=true;a.msW=null;if(CUT==null&&ms0.cut)CUT=ms0.cut;if(window.__hoDone)window.__hoDone.told=ms0.ho;if(a.back){try{a.back();}catch(e){}a.back=null;}if(!(a.mxL&&a.h&&a.h.heard()))msRestore(ms0);/* 接的那句已經聽到了：答對就算答對，只退回還沒聽到的 */COV.list=COV.list.filter(c=>!a.h||c.id!==a.h.id);if(A!==a)return;const i=HS.indexOf(a);if(i>=0&&i===HS.length-1)HS.pop();if(WQ[WQ.length-1]===prevA)WQ.pop();if(H.length&&H[H.length-1].a===prevA)H.pop();A=prevA;try{a.h.end({ok:false,n:0,text:''});}catch(e){}}
   async function draw(job){remountIfNeeded();mount();
