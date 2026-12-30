@@ -1210,7 +1210,7 @@
   function shape(force) {
     const n = find(); if (!force && same(n, aim)) return; aim = n; cancelAnimationFrame(mv);
     if (force || n.length !== pills.length || matchMedia('(prefers-reduced-motion:reduce)').matches) { pills = n; reach(); paint(); return; }
-    const a = pills, t0 = now(), go = () => { const t = Math.min(1, (now() - t0) / 320), k = 1 - (1 - t) ** 3; pills = a.map((p, i) => p.map((v, j) => v + (n[i][j] - v) * k)); reach(); paint(); if (t < 1) mv = requestAnimationFrame(go); }; mv = requestAnimationFrame(go);
+    const a = pills, fade = G && G.ok && a.every((p, i) => p.slice(0, 5).every((v, j) => Math.abs(v - n[i][j]) < 1)), t0 = now(), go = () => { const t = Math.min(1, (now() - t0) / 320), k = 1 - (1 - t) ** 3; pills = a.map((p, i) => p.map((v, j) => v + (n[i][j] - v) * k)); if (fade) draw(); else { reach(); paint(); } if (t < 1) mv = requestAnimationFrame(go); }; mv = requestAnimationFrame(go);
   }
   const busy = () => now() - penT < 700, later = ms => { clearTimeout(tm); tm = setTimeout(() => { if (busy() || pen) return later(400); if (stale) paint(); }, ms); };
   function hook() {

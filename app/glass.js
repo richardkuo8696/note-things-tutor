@@ -63,7 +63,10 @@
       const { c, g, u } = G, d = Math.min(2, devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); g.viewport(0, 0, c.width, c.height); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, s); g.generateMipmap(g.TEXTURE_2D); g.uniform2f(u('z'), w, h); g.uniform1f(u('rr'), Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2)); g.uniform1f(u('dark'), H.classList.contains('gdK') ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3);
       let v = el.__lq; if (!v) { v = el.__lq = document.createElement('canvas'); v.setAttribute('aria-hidden', 'true'); v.dataset.moGhost = v.dataset.nqGhost = '1'; } const fresh = !v.isConnected || !v.__on; v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); const cs = getComputedStyle(el); v.style.cssText = `position:absolute;left:${-parseFloat(cs.borderLeftWidth) || 0}px;top:${-parseFloat(cs.borderTopWidth) || 0}px;width:${w}px;height:${h}px;max-width:none;margin:0;z-index:-1;pointer-events:none;border-radius:inherit;corner-shape:inherit`; if (v.parentElement !== el) el.appendChild(v); v.__on = true; if (fresh && v.animate) v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
     };
-    for (const [sel, on] of Q) { let was = false, el = null; const see = () => { const e = document.querySelector(sel); if (!e) return; if (e !== el) { el = e; new MutationObserver(see).observe(e, { attributes: true, attributeFilter: ['class'], childList: true }); } const o = on(e); if (!o) { if (was && e.__lq) e.__lq.__on = false; was = false; return; } if (was && e.__lq && e.__lq.isConnected) return; was = true; requestAnimationFrame(() => lay(e, on)); };
+    const F = () => window.__ntFluid, after = (e, on, n = 0) => setTimeout(() => { if (!on(e)) return; if (n < 12 && F() && F().busy(e)) return after(e, on, n + 1); requestAnimationFrame(() => lay(e, on)); }, n ? 60 : 340);
+    /* 第一次開不要卡：手停下來有空時先把畫法備好 */
+    const warm = () => { if (F() && F().calm) F().calm(() => { if (!G && !dead && !pace.cheap) { G = boot(); if (G) { G.c.width = G.c.height = 8; G.g.drawArrays(G.g.TRIANGLES, 0, 3); G.g.flush(); } else dead = true; } }); }; setTimeout(warm, 3500);
+    for (const [sel, on] of Q) { let was = false, el = null; const see = () => { const e = document.querySelector(sel); if (!e) return; if (e !== el) { el = e; new MutationObserver(see).observe(e, { attributes: true, attributeFilter: ['class'], childList: true }); } const o = on(e); if (!o) { if (was && e.__lq) e.__lq.__on = false; was = false; return; } if (was && e.__lq && e.__lq.isConnected) return; was = true; after(e, on); };
       new MutationObserver(see).observe(H, { attributes: true, attributeFilter: ['class'] }); addEventListener('click', () => requestAnimationFrame(see)); }
   }
   if (window.LINE_PAGE !== 'learn') return;
@@ -99,11 +102,11 @@
     gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return false; gl.useProgram(P); U = {}; for (const k of ['box', 'v', 'T', 'dpr', 'K', 'dark', 'n', 'R', 'Q', 'A', 'P', 'pri', 'tint', 'glow']) U[k] = gl.getUniformLocation(P, k);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.T, 0); C = null; W = 0; return true;
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.T, 0); W = 0; return true;
   }
   const hex = s => { s = (s || '').trim(); if (/^#\w{6}/.test(s)) return [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255); return (s.match(/[\d.]+/g) || [160, 120, 50]).slice(0, 3).map(v => v / 255); };
   /* 顏色跟著外觀：主鍵用那種外觀的主色（紙本是朱紅印章），字的深淺看主色多亮 */
-  function tone() { const s = getComputedStyle(H), dk = H.classList.contains('gdK') ? 1 : 0, look = H.dataset.lk || ''; let p = look === 'paper' ? hex('#b8452f') : look ? hex(s.getPropertyValue('--gdLn')) : dk ? hex('#d9b873') : hex('#b98d3c'); const lu = p[0] * .3 + p[1] * .59 + p[2] * .11; H.style.setProperty('--lqOn', lu > .64 ? '#1c1710' : '#ffffff'); const pn = hex(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')); C = { key: H.className + look, dk, pri: p, tint: dk ? pn.map(v => v * .8 + .05) : pn.map(v => mix(v, 1, .7)), ink: hex(dk ? '#e9e3d6' : '#26231d') }; }
+  function tone() { const s = getComputedStyle(H), dk = H.classList.contains('gdK') ? 1 : 0, look = H.dataset.lk || ''; let p = look === 'paper' ? hex('#b8452f') : look ? hex(s.getPropertyValue('--gdLn')) : dk ? hex('#d9b873') : hex('#b98d3c'); const lu = p[0] * .3 + p[1] * .59 + p[2] * .11; H.style.setProperty('--lqOn', lu > .64 ? '#1c1710' : '#ffffff'); H.style.setProperty('--lqP', `rgb(${p.map(v => Math.round(v * 255))})`); const pn = hex(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')); C = { key: H.className + look, dk, pri: p, tint: dk ? pn.map(v => v * .8 + .05) : pn.map(v => mix(v, 1, .7)), ink: hex(dk ? '#e9e3d6' : '#26231d') }; }
   /* 量按鍵：只有會動的那一小段時間才量 */
   function read(dt) {
     let mv = false, lo = 1e9; const vh = innerHeight; SET.forEach((ids, gi) => { const b = []; for (const id of ids) { const e = get(id); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (r.bottom < vh - 230 || r.top > vh || r.width > 420) continue; let o = 1; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue;
@@ -121,8 +124,12 @@
       if (g.k > 1) box(x0 - 36, y0 - 36, x1 + 36, y1 + 40); else { const xs = b.map(q => [q.x - q.w, q.x + q.w]).sort((a, c) => a[0] - c[0]); let c = x0 - 36; xs.forEach((q, i) => { const e = i < xs.length - 1 ? Math.min(q[1] + 36, (q[1] + xs[i + 1][0]) / 2) : x1 + 36; box(Math.max(c, q[0] - 36), y0 - 36, e, y1 + 40); c = e; }); } }   /* 分開的時候各畫各的，中間空白不算 */
     if (!H.classList.contains('lqOn')) H.classList.add('lqOn');
   }
+  /* 看著筆記或檔案頁時學習頁是藏著的，一格都不畫；換回來那一刻再量一次 */
+  const seen = () => { try { return parent === window || parent.document.body.matches('.L,.S') || !parent.document.body.matches('.N,.Q'); } catch (e) { return true; } };
   function step(t) {
-    raf = 0; if (window.__ntPace.cheap || document.hidden || !gl || gl.isContextLost()) return; const dt = Math.min(50, t - last || 16); last = t; let go = false;
+    raf = 0; if (!seen()) { watch = 0; return; }
+    /* 橫拿並排：這些鍵在一條有底的橫列裡，畫布在它底下看不到，用靜態玻璃 */
+    if (document.body.classList.contains('v15m')) { watch = 0; if (H.classList.contains('lqOn')) { H.classList.remove('lqOn'); if (gl && !gl.isContextLost()) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } clear = true; } return; } if (window.__ntPace.cheap || document.hidden || !gl || gl.isContextLost()) return; const dt = Math.min(50, t - last || 16); last = t; let go = false;
     if (t < watch) { const [mv, lo] = read(dt); if (lo < 1e9) size(lo); if (mv) watch = Math.max(watch, t + 180); go = true; }
     for (const g of G) { const a = g.mv && t < watch && !RM.matches ? 66 : 0, k = g.k; g.k = mix(k, a, 1 - Math.exp(-dt / (a > k ? 70 : 190))); if (Math.abs(g.k - a) < .4) g.k = a; else go = true; }
     if (press) { const a = press.on ? 1 : 0; press.v = mix(press.v, a, 1 - Math.exp(-dt / 70)); glow[3] = press.v; if (Math.abs(press.v - a) < .01) { press.v = a; if (!a) press = null, glow[3] = 0; } else go = true; }
@@ -134,22 +141,24 @@
     src: null, line(c, q, d) { this.src = [c, q, d]; if (window.__ntPace.cheap || !gl || !W || gl.isContextLost()) return; if (tmp.width !== W || tmp.height !== V) { tmp.width = W; tmp.height = V; } else tx.clearRect(0, 0, W, V); const h = c.height / d; tx.drawImage(c, 0, 0, c.width, c.height, 0, q - Y0, c.width / d, h); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; if (!raf) raf = requestAnimationFrame(step); },
     look, get st() { return { G, W, V, Y0, on: H.classList.contains('lqOn'), raf: !!raf }; }, frames: 0
   };
-  const S = ['#mxKb', '#mxMicP', '#nttBtn', 'body:not(.v15m) #lnEnd', 'body.u2home #inkBar button[data-t=add]'], X = 'html.lqOn:not(#_#_#_#_#_#_#_#_)', st = document.createElement('style');
+  const S = ['#mxKb', '#mxMicP', '#nttBtn', 'body:not(.v15m) #lnEnd', 'body.u2home #inkBar button[data-t=add]'], X = 'html.lqOn:not(#_#_#_#_#_#_#_#_)', Y = 'html.gd:not(.lqOn):not(#_#_#_#_#_#_#_#_)', st = document.createElement('style');
   st.textContent = `${S.map(s => X + ' ' + s).join()}{background:none!important;box-shadow:none!important;border-color:transparent!important}
   ${X} #vbtn{background:none!important;box-shadow:none!important;outline:0!important}
   ${X} #vbtn svg{stroke:var(--lqOn)!important}${X} #vbtn .v15wv i,${X} #vbtn .bar{background:var(--lqOn)!important}${X} #vbtn>.lnGl{color:var(--lqOn)!important}
+  ${Y} #vbtn{background:linear-gradient(180deg,color-mix(in srgb,var(--lqP) 86%,#fff),var(--lqP) 48%,color-mix(in srgb,var(--lqP) 86%,#000))!important;box-shadow:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.6),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.34),0 8px 18px -8px rgba(40,30,12,.45)!important;outline:0!important}
+  ${Y} #vbtn svg{stroke:var(--lqOn)!important}${Y} #vbtn .v15wv i,${Y} #vbtn .bar{background:var(--lqOn)!important}${Y} #vbtn>.lnGl{color:var(--lqOn)!important}
   ${X} body.mxMicPaused #mxMicP,${X} #nttBtn.on{color:var(--lqOn)!important}${X} body.mxMicPaused #mxMicP svg{stroke:currentColor!important}
   ${X} body[data-ux=idle] #vbtn .uxR{opacity:0!important}`;
   const quit = () => { H.classList.remove('lqOn'); cv && (cv.style.display = 'none'); }; window.__ntPace.off = quit;
   function start() {
-    if (window.__ntPace.cheap) return;
-    if (!document.body || !$('vbtn')) return void setTimeout(start, 200); document.head.appendChild(st); cv = document.createElement('canvas'); cv.id = 'lqG'; cv.setAttribute('aria-hidden', 'true'); cv.dataset.moGhost = cv.dataset.nqGhost = '1'; if (!boot()) return; document.body.appendChild(cv);
+    if (!$('vbtn')) return void setTimeout(start, 200); document.head.appendChild(st); tone(); new MutationObserver(() => { if (C.key !== H.className + (H.dataset.lk || '')) tone(); }).observe(H, { attributes: true, attributeFilter: ['class', 'data-lk'] }); if (window.__ntPace.cheap) return;
+    cv = document.createElement('canvas'); cv.id = 'lqG'; cv.setAttribute('aria-hidden', 'true'); cv.dataset.moGhost = cv.dataset.nqGhost = '1'; if (!boot()) return; document.body.appendChild(cv);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); H.classList.remove('lqOn'); clear = true; }); cv.addEventListener('webglcontextrestored', () => { if (boot()) look(); });
     const hit = e => e.target.closest && e.target.closest('#vbtn,#mxKb,#mxMicP,#nttBtn,#lnEnd,#inkBar button[data-t=add]');
     addEventListener('pointerdown', e => { const h = hit(e); if (h) { press = { id: h.id || '+', v: press ? press.v : 0, on: true }; glow = [e.clientX, e.clientY, 0, 0]; } look(h ? 900 : 500); }, { capture: true, passive: true });
     for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (press) press.on = false; look(700); }, { capture: true, passive: true });
     for (const k of ['transitionrun', 'transitionend']) document.addEventListener(k, e => { if (hit(e) && !e.target.closest('.v15wv,.uxR,.lnGl')) look(k === 'transitionrun' ? 700 : 200); }, { capture: true, passive: true });
-    const mo = new MutationObserver(() => look(500)); mo.observe(H, { attributes: true, attributeFilter: ['class', 'data-lk'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-ux'] }); addEventListener('resize', () => look(600)); document.addEventListener('visibilitychange', () => look(400)); look(2500);
+    const mo = new MutationObserver(() => look(500)); mo.observe(H, { attributes: true, attributeFilter: ['class', 'data-lk'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-ux'] }); addEventListener('resize', () => look(600)); document.addEventListener('visibilitychange', () => look(400)); try { if (parent !== window) { let o = seen(); new MutationObserver(() => { const v = seen(); if (v && !o) look(600); o = v; }).observe(parent.document.body, { attributes: true, attributeFilter: ['class'] }); } } catch (e) {} look(2500);
   }
   start();
 })();
