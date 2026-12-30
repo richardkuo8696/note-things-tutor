@@ -153,7 +153,7 @@
   .lnG b{font-size:17px;font-weight:500;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
   .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .lnG:has(u) span{display:flex;align-items:center;gap:8px;overflow:visible;opacity:1;margin-top:3px}.lnG span i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}.lnG:has(u) span i{opacity:.72}
-  .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}.lnG u:active{scale:.95}
+  .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}
   .lnG:focus-visible,.lnG u:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   html.lnS body :is(#rail,#inkBar,#cvBar,#ntq,#v15mute,#v15depth,#mxVidBtn,#dock,#mxKb,#mxMicP,#v15bar,#v15kb,#gst,#uxHand,#nttBtn){opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
   html.lnS body :is(#v15kb,#v15bar,#rail,#cvBar,#inkBar) :is(button,textarea,input,select,label,#agPlus,.v15subj),html.lnZ body #v15kb :is(button,textarea,input,select,label,#agPlus,.v15subj){pointer-events:none!important}   /* 裡面的鍵自己開了 auto：看不見的「＋」會蓋在「看不懂」上面，按了變成開選單。不可寫成 *：html 的 class 一變，整頁每個元件都會重算 */
@@ -184,13 +184,13 @@
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important}
   html.ln body #cvBar#cvBar{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 「對話」收進右上角「⋯」（more.js），主畫面不放 */
-  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:38px;top:calc(var(--lnCy,var(--lnLY,0px)) - var(--lnCo,66px));bottom:auto}html.ln body.u2home:not(.v15m) #nttBtn{bottom:calc(var(--ntsb,env(safe-area-inset-bottom,0px)) + 73px)}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
+  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:12px;top:calc(var(--lnCy,var(--lnLY,0px)) - var(--lnCo,66px));bottom:auto}html.ln body.u2home:not(.v15m) #nttBtn{bottom:calc(var(--ntsb,env(safe-area-inset-bottom,0px)) + 73px)}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
   html.ln.lnTwo body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:12px}   /* 上課中右邊多一顆一樣大的「下課」：兩顆的左右緣剛好對齊上面那張縮圖卡（12～108px） */
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
   #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:15px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
   html.ln body:not(.v15m) #lnRc{width:96px;height:84px;padding:5px;flex-direction:column;gap:4px;font-size:12px;border-radius:16px}html.ln body:not(.v15m) #lnRc .lnPic{width:86px;height:52px;border-radius:12px}#lnRc s{display:none}
-  #lnRc.on{display:flex}#lnRc:active{scale:.96}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
+  #lnRc.on{display:flex}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnRc em{font-style:normal;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
   .lnPic iframe{color-scheme:light;position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
@@ -204,13 +204,13 @@
   html.gd #lnTr{background:var(--gdG);border-color:var(--gdE);box-shadow:var(--gdGs);-webkit-backdrop-filter:var(--ntBl,blur(20px) saturate(1.5));backdrop-filter:var(--ntBl,blur(20px) saturate(1.5))}
   .lnTh{all:unset;box-sizing:border-box;flex:none;width:148px;cursor:pointer;color:var(--ink,#111);-webkit-tap-highlight-color:transparent;transition:translate .28s cubic-bezier(.28,.4,.1,1)}
   .lnTh .lnPic{width:148px;height:92px;border-radius:13px;transition:box-shadow .2s}.lnTh span{display:block;margin:7px 2px 0;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:600}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
+  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:600}@media(hover:hover){.lnTh:hover{}}
   body.v15m #lnRc{width:54px;height:40px;padding:4px;border-radius:13px;font-size:12px}body.v15m #lnRc::after{content:"";position:absolute;inset:-3px}body.v15m #lnRc .lnPic{width:46px;height:32px;border-radius:10px}body.v15m #lnRc em{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;line-height:20px;text-align:center;opacity:1;font-weight:600;background:var(--ink,#111);color:var(--pane,#fff)}
   #lnView{position:fixed;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
   #lnView.on{opacity:1;visibility:visible;transition:opacity .22s ease}
   #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}#lnView.on iframe{transition:transform .55s cubic-bezier(.28,.4,.1,1)}
   .lnPill{all:unset;box-sizing:border-box;height:44px;padding:0 20px;border-radius:22px;display:inline-flex;align-items:center;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;background:var(--ink,#111);color:var(--pane,#fff);-webkit-tap-highlight-color:transparent;transition:scale .15s}
-  .lnPill:active{scale:.95}.lnPill.w{background:var(--pane,#fff);color:var(--ink,#111);box-shadow:inset 0 0 0 1.5px var(--ink,#111)}
+.lnPill.w{background:var(--pane,#fff);color:var(--ink,#111);box-shadow:inset 0 0 0 1.5px var(--ink,#111)}
   #lnBack{position:fixed;z-index:22;left:50%;translate:-50% 8px;opacity:0;pointer-events:none;transition:opacity .2s,translate .55s cubic-bezier(.28,.4,.1,1),scale .15s}#lnBack.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.ln body #triThink{background:var(--ink,#111)!important;color:var(--pane,#fff)!important;box-shadow:none!important}html.ln body #triThink i{background:currentColor!important}
   #sbOv{transform-origin:0 0}
@@ -234,7 +234,7 @@
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
   #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:var(--lnMoT,calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 14px));right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
-  #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
+#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .55s cubic-bezier(.28,.4,.1,1),translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,right .55s cubic-bezier(.28,.4,.1,1),translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s}
@@ -434,13 +434,14 @@
      語音鍵裡的音條一直在變，但鍵本身沒動，不算（算進去等於整堂課每一格都重量、重畫）。 */
   const BEAD = ['lnEnd', 'lnCue', 'vbtn', 'mxKb', 'mxMicP', 'lnGoB', 'lnMp', 'lnTip', 'nttBtn', 'qPanel', 'qMini', 'v15kb', 'v15bar'], beadS = '#' + BEAD.join(',#'); let beadT = 0, beadL = [], beadK = '';
   function beadRead() {
-    beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - SH || q.top > LY + SH)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o]); }
-    const k = beadL.map(b => b.map(v => v.toFixed(1)).join()).join(';'), ch = k !== beadK; beadK = k; return ch;
+    beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - SH || q.top > LY + SH)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o, id]); }
+    const k = beadL.map(b => b.map(v => v.toFixed ? v.toFixed(1) : v).join()).join(';'), ch = k !== beadK; beadK = k; return ch;
   }
   function beads(now) {
-    if (now < beadT) beadRead(); if (!beadL.length) return;
+    if (now < beadT) beadRead(); const G = window.__ntLq && __ntLq.shape && __ntLq.shape(); if (!beadL.length && !G) return;
     cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
-    for (const [x, y, w, h, rd, o] of beadL) { cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
+    if (G) { cx.globalAlpha = 1; cx.fill(G.path); }   /* 玻璃的鍵照玻璃自己的輪廓挖（黏在一起的頸子也算），不然線會疊兩層 */
+    for (const [x, y, w, h, rd, o, id] of beadL) { if (G && G.ids[id]) continue; cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
     cx.globalAlpha = 1;
     cx.globalCompositeOperation = 'source-over';
   }
@@ -730,7 +731,9 @@
   const send = k => { quietHint(); leave(); V.say(SAY[k][1]); LN.tick(); };
   /* 「已停下，說『繼續』接著上」：語音鍵自己會變成「繼續」，不用再寫一次 */
   const quietHint = () => setTimeout(() => { try { window.__triHint && window.__triHint('', 1); } catch (e) {} }, 0);
-  end.onclick = e => { e.stopPropagation(); const v = $('vbtn'); if (V.live() && v) v.click(); };   /* 程式按的 click：走原本的「結束」 */
+  /* 手掌靠在旁邊時，瀏覽器會把大面積的觸控吸到最近的鍵上：落點在鍵外面，又是一大片或靠很久，就不是要下課 */
+  let nearPalm = false, nearT = 0; end.addEventListener('pointerdown', e => { const r = end.getBoundingClientRect(); nearT = 0; if (e.pointerType === 'touch' && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) nearT = Math.max(e.width, e.height) > 50 ? 1 : performance.now(); }); end.addEventListener('pointerup', () => { nearPalm = nearT === 1 || nearT > 1 && performance.now() - nearT > 500; });
+  end.onclick = e => { e.stopPropagation(); if (nearPalm) { nearPalm = false; return; } const v = $('vbtn'); if (V.live() && v) v.click(); };   /* 程式按的 click：走原本的「結束」 */
 
   /* ---------- 停／繼續 ---------- */
   const micP = () => !!(window.__micPaused && window.__micPaused()), micSet = p => { if (micP() !== p) { const b = $('mxMicP'); if (b) b.click(); } };
@@ -851,7 +854,7 @@
   html.ln body.u2home:not(.v15m) #mxMicP{translate:-62px 0;scale:.5}
   html.ln body #cvBar{transition:opacity .35s ease,visibility .35s,translate .42s ${EZ}}
   html.ln body.u2home:not(.v15m) #cvBar{translate:18px 0}
-  html.ln body #nttBtn#nttBtn{interpolate-size:allow-keywords;overflow:hidden;transition:top .42s ${EZ},width .48s ${EZ},padding .48s ${EZ},opacity .3s ease,visibility .3s,scale .15s,background-color .2s,color .2s!important}
+  html.ln body #nttBtn#nttBtn{interpolate-size:allow-keywords;overflow:hidden;transition:top .42s ${EZ},left .48s ${EZ},width .48s ${EZ},padding .48s ${EZ},opacity .3s ease,visibility .3s,scale .15s,background-color .2s,color .2s!important}
   html.ln body #nttBtn svg{flex:none}html.ln body #nttBtn span{transition:opacity .22s ease}html.ln body:not(.v15m):not(.u2home) #nttBtn span{opacity:0}
   html.ln body.v15m #v15kb #agPlus#agPlus{max-width:52px;max-height:52px;transition:width .48s ${EZ},height .48s ${EZ},max-width .48s ${EZ},max-height .48s ${EZ},opacity .22s ease,background .2s,rotate .4s!important}
   html.ln body.v15m #v15kb{transition:width .45s ${EZ},left .45s ${EZ},right .45s ${EZ},padding .45s ${EZ},gap .48s ${EZ}}
@@ -952,7 +955,7 @@
   #lnMenu svg{flex:none;display:block}
   #lnMenu .tl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
   #lnMenu .tl button{height:92px;padding:14px;border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;background:var(--gdP,rgba(127,127,127,.1));box-shadow:var(--gdPs,none);transition:background-color .25s,color .25s,scale .28s cubic-bezier(.28,.4,.1,1)}
-  #lnMenu .tl button:active{scale:.96}
+
   #lnMenu .tl b{font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}#lnMenu .tl em{font-style:normal;font-weight:500;font-size:13px;opacity:.74}
   #lnMenu .tl .on{background:var(--gdA,var(--pane,#fff));box-shadow:var(--gdAs,inset 0 0 0 1.5px var(--ink,#111))}#lnMenu .tl .on svg{color:var(--gdLn,currentColor)}
   #lnMenu .off .w,#lnMenu .tl :not(.off)>svg .x{display:none}
@@ -966,7 +969,7 @@
   #lnMenu .cus{display:flex;gap:8px;padding:0 10px 10px}#lnMenu .cus label{flex:1;display:flex;align-items:center;gap:8px;font-size:13px}#lnMenu .cus input{appearance:none;-webkit-appearance:none;width:34px;height:34px;padding:0;border:0;border-radius:12px;background:none;overflow:hidden}#lnMenu .cus input::-webkit-color-swatch-wrapper{padding:0}#lnMenu .cus input::-webkit-color-swatch{border:1px solid rgba(128,110,80,.35);border-radius:12px}
   #lnMenu hr{border:0;height:1px;margin:6px 14px;background:currentColor;opacity:.1}
   html.lnM #catDel{left:50%!important;top:50%!important;translate:-50% -50%;z-index:40}
-  html.ln #lnMo svg circle{transition:transform .55s cubic-bezier(.28,.4,.1,1);transform-origin:12px 12px}html.lnM #lnMo svg{rotate:90deg}html.ln #lnMo svg{transition:rotate .55s cubic-bezier(.28,.4,.1,1)}
+  html.ln #lnMo svg circle{transition:transform .55s cubic-bezier(.28,.4,.1,1);transform-origin:12px 12px}html.ln #lnMo svg{transition:rotate .55s cubic-bezier(.28,.4,.1,1)}
   @media(max-height:560px){#lnMenu{width:520px}#lnMenu .tl button{height:64px}#lnMenu .ls{display:grid;grid-template-columns:1fr 1fr}#lnMenu hr{display:none}#lnMenu .ls>:is(.lk,.sw7,.cus){grid-column:1/-1}#lnMenu .lk{padding-bottom:0}}
   @media(prefers-reduced-motion:reduce){#lnMenu,html.lnM #lnMenu{transition:none}}`;
   document.head.append(css);
@@ -1052,7 +1055,7 @@
   ${S}:not(.dirty):not([data-sec=adv]) #ssave{display:none!important}
   #lnSetNav{grid-column:1!important;grid-row:1/span 30;align-self:start;position:sticky;top:58px;z-index:2;margin-top:58px;display:flex;flex-direction:column;gap:4px}
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{all:unset;box-sizing:border-box;display:flex!important;align-items:center;gap:12px;height:46px;padding:0 14px!important;border-radius:16px!important;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer;background:none!important;box-shadow:none!important;color:inherit!important;opacity:.7;-webkit-tap-highlight-color:transparent;transition:opacity .2s,background-color .2s,scale .15s}
-  html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:active{scale:.97}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button.on{opacity:1;font-weight:600;background:var(--gdF,rgba(127,127,127,.14))!important;box-shadow:none!important}#lnSetNav button.on svg{color:var(--gdLn,currentColor)}
+html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button.on{opacity:1;font-weight:600;background:var(--gdF,rgba(127,127,127,.14))!important;box-shadow:none!important}#lnSetNav button.on svg{color:var(--gdLn,currentColor)}
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:-2px}
   /* 矮的畫面（手機橫拿、視窗拉矮）：每一類都要看得到；選單在頁尾那條的上面，兩顆鍵在右邊不會碰到 */
   @media(min-width:701px) and (max-height:560px){${S}{--snH:calc(100dvh - 16px);--snP:14px;top:8px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important}${S.replace('html.ln', 'html.ln.lnFr')}{--snH:calc(100dvh - 72px);top:64px!important}#lnSetNav{margin-top:44px;top:44px;gap:0;z-index:3}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{height:min(44px,calc((100dvh - 84px)/7))}html.ln.lnFr body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{height:min(44px,calc((100dvh - 144px)/7))}}
@@ -1290,7 +1293,7 @@
   #lnTell b{font-size:17px;font-weight:600;line-height:1.4;align-self:end}#lnTell p{margin:0;font-size:15px;line-height:1.55;opacity:.74}
   #lnTell:not(.has) b:only-of-type{align-self:center}
   #lnTell .bt{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;margin-top:14px}#lnTell .bt:empty{display:none}
-  #lnTell .bt button{all:unset;box-sizing:border-box;height:46px;padding:0 22px;border-radius:23px;font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;background:var(--gdP,transparent);box-shadow:var(--gdPs,0 0 0 1px var(--line,#ddd));color:inherit;-webkit-tap-highlight-color:transparent;transition:scale .16s}#lnTell .bt button:active{scale:.95}#lnTell .bt button:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
+  #lnTell .bt button{all:unset;box-sizing:border-box;height:46px;padding:0 22px;border-radius:23px;font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;background:var(--gdP,transparent);box-shadow:var(--gdPs,0 0 0 1px var(--line,#ddd));color:inherit;-webkit-tap-highlight-color:transparent;transition:scale .16s}#lnTell .bt button:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnTell .bt button.go{background:var(--gdM,var(--ink,#111));box-shadow:var(--gdMs,none);color:var(--gdOn,var(--bg,#fff))}
   body.v15m #lnTell .bt button{flex:1;padding:0 10px}
   #lnTip{position:fixed;z-index:21;left:var(--tpX,50%);top:var(--tpY,80%);translate:-50% calc(-100% + 8px);padding:10px 18px;border-radius:20px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--gdP,var(--pane,#fff));color:var(--gdInk,var(--ink));box-shadow:var(--gdPs,0 0 0 1px var(--line));opacity:0;pointer-events:none;transition:opacity .3s,translate .55s cubic-bezier(.28,.4,.1,1)}#lnTip.on{opacity:1;translate:-50% -100%}#lnTip.sd{translate:calc(-100% - 8px) -50%}#lnTip.sd.on{translate:-100% -50%}#lnTip.sd.su{translate:-100% calc(-100% + 8px)}#lnTip.sd.su.on{translate:-100% -100%}
@@ -1608,11 +1611,11 @@
   const css = document.createElement('style'); css.id = 'ntGeCss';
   css.textContent = `.ntGe{text-align:left}.ntGe .ntGeC{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
   html body .ntGe.ntGe .ntGeC button{all:unset;box-sizing:border-box;min-height:44px;padding:0 18px;border-radius:22px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer;color:inherit;background:var(--gdF,rgba(127,127,127,.14));-webkit-tap-highlight-color:transparent;transition:scale .15s}
-  html body .ntGe.ntGe .ntGeC button:active{scale:.96}.ntGeP{margin:4px 0 18px}.ntGeP>b{display:block;font-size:15px;font-weight:600;margin:0 0 8px}html body .ntGe.ntGe .ntGeR{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:-6px 0 0 -4px;border-radius:22px;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}html body .ntGe.ntGe .ntGeR[hidden]{display:none}html body .ntGe.ntGe .ntGeC button:is([aria-checked=true],[aria-pressed=true]):not(#_#_#_#_){font-weight:600;background:var(--gdM,#1d1d1f)!important;color:var(--gdOn,#fff)!important;box-shadow:var(--gdMs,none)!important}
+.ntGeP{margin:4px 0 18px}.ntGeP>b{display:block;font-size:15px;font-weight:600;margin:0 0 8px}html body .ntGe.ntGe .ntGeR{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:-6px 0 0 -4px;border-radius:22px;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}html body .ntGe.ntGe .ntGeR[hidden]{display:none}html body .ntGe.ntGe .ntGeC button:is([aria-checked=true],[aria-pressed=true]):not(#_#_#_#_){font-weight:600;background:var(--gdM,#1d1d1f)!important;color:var(--gdOn,#fff)!important;box-shadow:var(--gdMs,none)!important}
   html body .ntGe.ntGe .ntGeC button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:2px}
   .ntGe dl{margin:0;display:grid;grid-template-columns:max-content 1fr;font-size:15px;line-height:1.5}.ntGe dt,.ntGe dd{margin:0;padding:10px 0;border-top:1px solid var(--gdFl,rgba(127,127,127,.22))}.ntGe dt{padding-right:28px;font-weight:600}.ntGe dt:first-of-type,.ntGe dd:first-of-type{border-top:0}
   .ntGe .ntGeS{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:10px;margin:6px 0 20px}
-  html body .ntGe.ntGe .ntGeS button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px 10px 10px;border-radius:20px;cursor:pointer;color:inherit;background:var(--gdF,rgba(127,127,127,.14));--osBg:var(--gdPanF,#f1f1f3);-webkit-tap-highlight-color:transparent;transition:scale .15s}html body .ntGe.ntGe .ntGeS button:active{scale:.97}
+  html body .ntGe.ntGe .ntGeS button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px 10px 10px;border-radius:20px;cursor:pointer;color:inherit;background:var(--gdF,rgba(127,127,127,.14));--osBg:var(--gdPanF,#f1f1f3);-webkit-tap-highlight-color:transparent;transition:scale .15s}
   .ntGeS span{min-width:0;font-size:15px;font-weight:600;line-height:1.35}.ntGeS i{font-style:normal;text-wrap:balance;display:block;margin-top:2px;font-size:13px;font-weight:400;line-height:1.4}
   html body .ntGe.ntGe .ntGeS button[aria-checked=true]:not(#_#_#_#_){background:var(--gdM,#1d1d1f)!important;color:var(--gdOn,#fff)!important;box-shadow:var(--gdMs,none)!important;--osBg:var(--gdM,#1d1d1f)}
   html body .ntGe.ntGe .ntGeS button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:2px}`;

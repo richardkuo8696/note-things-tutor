@@ -496,7 +496,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       vb.innerHTML = VBTN; vb.addEventListener('pointerdown', e => e.stopPropagation()); vb.onclick = e => { e.stopPropagation(); now(); }; document.body.appendChild(vb);
       const s = document.createElement('style'); s.textContent =
         '#mxVidBtn{position:fixed;z-index:8;height:36px;padding:0 12px 0 11px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--pane,#fff);color:var(--ink,#111);font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);transition:color .25s,border-color .25s,background .25s,scale .08s;-webkit-tap-highlight-color:transparent;white-space:nowrap}' +
-        '#mxVidBtn svg{flex:none;opacity:.8}#mxVidBtn:active{scale:.96}#mxVidBtn.busy{border-color:var(--ink,#111)}#mxVidBtn.busy svg{animation:mxVb 1.2s ease-in-out infinite}@keyframes mxVb{50%{opacity:.25}}' +
+        '#mxVidBtn svg{flex:none;opacity:.8}#mxVidBtn.busy{border-color:var(--ink,#111)}#mxVidBtn.busy svg{animation:mxVb 1.2s ease-in-out infinite}@keyframes mxVb{50%{opacity:.25}}' +
         '#mxVidBtn.uxHov{border-color:color-mix(in srgb,var(--ink,#111) 45%,var(--line,#ccc))}' +
         '#mxVidBtn.ico{width:36px;padding:0;justify-content:center;border-radius:50%}#mxVidBtn.ico span{display:none}' +
         '@media (prefers-reduced-motion:reduce){#mxVidBtn.busy svg{animation:none}}';

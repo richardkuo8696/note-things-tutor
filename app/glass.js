@@ -58,7 +58,7 @@
       g.bindAttribLocation(P, 0, 'a'); g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) { console.warn('玻璃選單', g.getProgramInfoLog(P)); return null; } g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
       g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); return { c, g, u: k => g.getUniformLocation(P, k) }; };
     const lay = (el, on) => {
-      if (dead || pace.cheap || !on(el) || !H.classList.contains('gd')) return; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h || el.scrollHeight > el.clientHeight + 1) return; G = G || boot(); if (!G || G.g.isContextLost()) { dead = !G; G = null; return; }
+      if (H.classList.contains('lqS') || dead || pace.cheap || !on(el) || !H.classList.contains('gd')) return; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h || el.scrollHeight > el.clientHeight + 1) return; G = G || boot(); if (!G || G.g.isContextLost()) { dead = !G; G = null; return; }
       const x = el.offsetLeft, y = el.offsetTop, s = document.createElement('canvas'); s.width = w + 2 * M; s.height = h + 2 * M; const q = s.getContext('2d'); q.translate(M - x, M - y); if (window.LINE_PAGE === 'learn') { const L = window.__ntLq && window.__ntLq.src; if (!L) return; q.drawImage(L[0], 0, L[1], L[0].width / L[2], L[0].height / L[2]); } else if (!(window.__ntVeil && window.__ntVeil.grab && window.__ntVeil.grab(q, y - M, h + 2 * M))) return;
       const { c, g, u } = G, d = Math.min(2, devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); g.viewport(0, 0, c.width, c.height); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, s); g.generateMipmap(g.TEXTURE_2D); g.uniform2f(u('z'), w, h); g.uniform1f(u('rr'), Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2)); g.uniform1f(u('dark'), H.classList.contains('gdK') ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3);
       let v = el.__lq; if (!v) { v = el.__lq = document.createElement('canvas'); v.setAttribute('aria-hidden', 'true'); v.dataset.moGhost = v.dataset.nqGhost = '1'; } const fresh = !v.isConnected || !v.__on; v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); const cs = getComputedStyle(el); v.style.cssText = `position:absolute;left:${-parseFloat(cs.borderLeftWidth) || 0}px;top:${-parseFloat(cs.borderTopWidth) || 0}px;width:${w}px;height:${h}px;max-width:none;margin:0;z-index:-1;pointer-events:none;border-radius:inherit;corner-shape:inherit`; if (v.parentElement !== el) el.appendChild(v); v.__on = true; if (fresh && v.animate) v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
@@ -77,29 +77,30 @@
   const VS = `#version 300 es
     in vec2 a;uniform vec4 box;uniform vec2 v;out vec2 p;void main(){p=box.xy+a*box.zw;gl_Position=vec4(p.x/v.x*2.-1.,1.-p.y/v.y*2.,0.,1.);}`;
   const FS = `#version 300 es
-    precision highp float;in vec2 p;out vec4 o;uniform sampler2D T;uniform vec2 v;uniform float dpr,K,dark,on;uniform int n;uniform vec4 R[${N}];uniform float Q[${N}],A[${N}],P[${N}];uniform vec3 pri,tint;uniform vec4 glow;${OPT}
-    float map(vec2 q){float d=rb(q,R[0],Q[0]);for(int i=1;i<n;i++){float e=rb(q,R[i],Q[i]),h=max(K-abs(d-e),0.)/max(K,.001);d=min(d,e)-h*h*K*.25;}return d;}
-    vec4 take(vec2 q,float l){return textureLod(T,q/v,l);}
+    precision highp float;in vec2 p;out vec4 o;uniform sampler2D T;uniform vec2 v;uniform float dpr,K,dark,al,ls;uniform int n;uniform vec4 R[${N}];uniform float Q[${N}],P[${N}],J[${N}];uniform vec3 pri,tint;uniform vec4 glow;${OPT}
+    float map(vec2 q){float d=rb(q,R[0],Q[0]);for(int i=1;i<n;i++){float e=rb(q,R[i],Q[i]),k=max(K*J[i],.01),h=max(k-abs(d-e),0.)/k;d=min(d,e)-h*h*k*.25;}return d;}
+    vec4 take(vec2 q,float l){return textureLod(T,q/v,l+ls);}
     void main(){float d=map(p),s=map(p-vec2(0.,6.));
-      /* 每一點看自己最靠近哪一顆：那一顆的深淺、顏色 */
-      float w=0.,al=0.,pr=0.;for(int i=0;i<n;i++){float k=exp(-(rb(p,R[i],Q[i])+R[i].w)*.13);w+=k;al+=k*A[i];pr+=k*P[i];}al/=max(w,1e-5);pr=smoothstep(.2,.8,pr/max(w,1e-5));
+      /* 顏色：離有色的那顆近就有色，離白的近就是白，交界慢慢過渡（12/30：原本是一刀切的直邊） */
+      float dm=1e4,dn=1e4;for(int i=0;i<n;i++){float z=rb(p,R[i],Q[i]);dm=min(dm,z+(1.-P[i])*70.);dn=min(dn,z+P[i]*70.);}float pr=smoothstep(-22.,22.,dn-dm);
       float sh=mix(.15,.5,dark)*(.72*exp(-pow(max(s,0.)/17.,2.)*2.2)+.28*exp(-max(d,0.)/2.2)),cv=clamp(.5-d*dpr,0.,1.);
       if(cv<=0.){o=vec4(0.,0.,0.,sh*al*(1.-smoothstep(26.,34.,d)));return;}
       vec2 e=vec2(.6,0.),g=vec2(map(p+e.xy)-map(p-e.xy),map(p+e.yx)-map(p-e.yx));g=length(g)>1e-4?normalize(g):vec2(0.);
-      float b=19.,x=clamp(-d/b,0.,1.),u=1.-x,m=bend(u,b,17.),l=mix(2.6,.2,smoothstep(.1,.8,u));
+      float b=19.,x=clamp(-d/b,0.,1.),u=1.-x,m=bend(u,b,17.),l=mix(1.5,.0,smoothstep(.1,.7,u));
       vec4 c;if(m>.4){vec4 r=take(p-g*m*.93,l),q=take(p-g*m,l),z=take(p-g*m*1.07,l);c=vec4(r.r,q.g,z.b,max(max(r.a,q.a),z.a));}else c=take(p,l);
-      c*=mix(.22,1.,smoothstep(.5,.95,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.80,.30,smoothstep(.1,.8,u)),mix(.78,.38,smoothstep(.1,.8,u)),dark);vec3 k=tint;
-      k=mix(k,pri*(mix(1.10,.88,smoothstep(-24.,24.,p.y-R[0].y))+.10*L),pr);t=mix(t,mix(.88,.74,L),pr);
+      c*=mix(mix(.42,.8,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.52,.12,smoothstep(.1,.8,u)),mix(.42,.14,smoothstep(.1,.8,u)),dark);vec3 k=tint;
+      k=mix(k,pri*(mix(1.04,.95,smoothstep(-24.,24.,p.y-R[0].y))*mix(.92,1.12,L)),pr);t=mix(t,mix(.74,.56,smoothstep(.2,.95,u)),pr);
       vec3 col=c.rgb*(1.-t)+k*t;float a=c.a*(1.-t)+t;
       /* 邊：先一圈極細的暗，再一道亮，兩個疊起來才像有厚度 */
       float ed=(1.-dark*.6)*.17*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi)+.07*L*(1.-hi);col*=1.-ed;a+=ed*(1.-a);
       float r=smoothstep(-1.55,-.35,d)*hi*mix(.82,.62,dark)+exp(d/3.2)*hi*mix(.10,.08,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
       col=col*(1.-r)+r;a=a*(1.-r)+r;o=vec4(min(col,vec3(a)),a)*cv+vec4(0.,0.,0.,sh)*(1.-cv)*(1.-a*cv);o*=al;}`;
-  let cv, gl, P, U = {}, tex, tmp = document.createElement('canvas'), tx = tmp.getContext('2d'), W = 0, V = 0, Y0 = 0, dpr = 1, raf = 0, watch = 0, G = SET.map(() => ({ k: 0, b: [] })), last = 0, src = false, clear = true, glow = [0, 0, 0, 0], press = null, C = null, quietN = 0;
+  const K0 = 20;   /* 停著的時候表面張力多大：兩顆靠得更近時跟著間隔變小，所以各自是正圓 */
+  let cv, gl, P, U = {}, tex, tmp = document.createElement('canvas'), tx = tmp.getContext('2d'), W = 0, V = 0, Y0 = 0, dpr = 1, raf = 0, watch = 0, G = SET.map(() => ({ k: K0, b: [], m: new Map(), pull: 0, al: 0 })), last = 0, lineAt = 0, TS = 1, SP = null, src = false, clear = true, glow = [0, 0, 0, 0], press = null, C = null, quietN = 0;
   function boot() {
     gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); if (!gl) return false;
     P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.warn('玻璃', gl.getShaderInfoLog(h)); return false; } gl.attachShader(P, h); }
-    gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return false; gl.useProgram(P); U = {}; for (const k of ['box', 'v', 'T', 'dpr', 'K', 'dark', 'n', 'R', 'Q', 'A', 'P', 'pri', 'tint', 'glow']) U[k] = gl.getUniformLocation(P, k);
+    gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return false; gl.useProgram(P); U = {}; for (const k of ['box', 'v', 'T', 'dpr', 'K', 'dark', 'n', 'R', 'Q', 'P', 'J', 'al', 'ls', 'pri', 'tint', 'glow']) U[k] = gl.getUniformLocation(P, k);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.T, 0); W = 0; return true;
@@ -107,38 +108,63 @@
   const hex = s => { s = (s || '').trim(); if (/^#\w{6}/.test(s)) return [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255); return (s.match(/[\d.]+/g) || [160, 120, 50]).slice(0, 3).map(v => v / 255); };
   /* 顏色跟著外觀：主鍵用那種外觀的主色（紙本是朱紅印章），字的深淺看主色多亮 */
   function tone() { const s = getComputedStyle(H), dk = H.classList.contains('gdK') ? 1 : 0, look = H.dataset.lk || ''; let p = look === 'paper' ? hex('#b8452f') : look ? hex(s.getPropertyValue('--gdLn')) : dk ? hex('#d9b873') : hex('#b98d3c'); const lu = p[0] * .3 + p[1] * .59 + p[2] * .11; H.style.setProperty('--lqOn', lu > .64 ? '#1c1710' : '#ffffff'); H.style.setProperty('--lqP', `rgb(${p.map(v => Math.round(v * 255))})`); const pn = hex(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')); C = { key: H.className + look, dk, pri: p, tint: dk ? pn.map(v => v * .8 + .05) : pn.map(v => mix(v, 1, .7)), ink: hex(dk ? '#e9e3d6' : '#26231d') }; }
-  /* 量按鍵：只有會動的那一小段時間才量 */
-  function read(dt) {
-    let mv = false, lo = 1e9; const vh = innerHeight; SET.forEach((ids, gi) => { const b = []; for (const id of ids) { const e = get(id); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (r.bottom < vh - 230 || r.top > vh || r.width > 420) continue; let o = 1; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue;
-        const main = id === 'vbtn' ? 1 : (id === 'nttBtn' && e.classList.contains('on')) || (id === 'mxMicP' && document.body.classList.contains('mxMicPaused')) ? 1 : 0; b.push({ id, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2 - (id === 'vbtn' ? 0 : 0), h: r.height / 2, o, main }); lo = Math.min(lo, r.top); }
-      const g = G[gi], sp = b.reduce((s, q) => { const z = g.b.find(k => k.id === q.id); return s + (z ? Math.abs(z.x - q.x) + Math.abs(z.w - q.w) + Math.abs(z.y - q.y) + Math.abs(z.o - q.o) * 20 : 6); }, Math.abs(b.length - g.b.length) * 6); g.b = b; g.mv = sp > .25; if (g.mv) mv = true; });
-    return [mv, lo];
+  /* 量按鍵：只有會動的那一小段時間才量。大小用版面的，不用縮放後的 */
+  function read() {
+    let lo = 1e9; const vh = innerHeight; SET.forEach((ids, gi) => { const b = []; for (const id of ids) { const e = get(id); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (r.bottom < vh - 230 || r.top > vh || e.offsetWidth > 420) continue; let o = 1; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden') { o = 0; break; } if (q !== e || id !== 'vbtn' || +c.opacity < .3) o *= +c.opacity; } if (o < .02) continue;
+        const main = id === 'vbtn' ? 1 : (id === 'nttBtn' && e.classList.contains('on')) || (id === 'mxMicP' && document.body.classList.contains('mxMicPaused')) ? 1 : 0; b.push({ id, x: r.left + r.width / 2, y: r.top + r.height / 2, w: e.offsetWidth / 2, h: e.offsetHeight / 2, o, main }); lo = Math.min(lo, r.top); }
+      G[gi].to = b; });
+    return lo;
   }
-  function size(lo) { const y = Math.max(0, Math.floor(Math.min(lo - 40, innerHeight - 110))), w = innerWidth, h = innerHeight - y, d = Math.min(2, devicePixelRatio || 1); if (w === W && h === V && d === dpr && y === Y0) return; W = w; V = h; dpr = d; Y0 = y; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.cssText = `position:fixed;left:0;top:${y}px;width:${w}px;height:${h}px;z-index:5;pointer-events:none`; src = false; }
+  /* 水滴的形狀只由「按鍵在哪裡、離多近、移動多快」決定，每個量都是慢慢變的。
+     12/30 他說「一直跳來跳去，一下有一下沒有」：原本是「有沒有在動」的開關，半個像素的動靜就把整排黏成一團、下一格又放開；
+     冒出來或消失的鍵也是瞬間出現。現在：
+     - 新的鍵從主鍵裡分出來，不見的鍵收回主鍵裡（e：0 在裡面，1 到定位）。
+     - 真的在移動時，旁邊的鍵往主鍵拉長一點，頸子接起來；停下來頸子變細、斷開（pull）。圖示的位置完全不受影響。 */
+  function flow(dt) {
+    let go = false; const near = (a, b, tau, d = .004) => { const v = mix(a, b, 1 - Math.exp(-dt / tau)); if (Math.abs(v - b) < d) return b; go = true; return v; };
+    for (const g of G) { const to = g.to || [], mo = Math.max(0, ...to.map(q => q.o)), was = g.al; g.al = mo; if (!to.length) { g.m.clear(); g.b = []; g.pull = 0; g.k = K0; continue; } const fresh = was < .03 || RM.matches; let v = 0;
+      for (const q of to) { let d = g.m.get(q.id); if (!d) g.m.set(q.id, d = { e: fresh ? 1 : 0, p: q.main }); d.on = q.o > mo * .3; if (d.q) v += Math.abs(d.q.w - q.w) + Math.abs(d.q.x - q.x); d.q = q; } for (const [id, d] of g.m) if (!to.some(q => q.id === id)) d.on = false;
+      const M = g.m.get(SET[G.indexOf(g)][0]) || [...g.m.values()].find(d => d.on) || [...g.m.values()][0]; g.pull = near(g.pull, RM.matches ? 0 : Math.min(1, v / Math.max(dt, 4) * 1000 / 170), v / Math.max(dt, 4) * 1000 / 170 > g.pull ? 110 : 280); let k = g.pull, sp = K0; const b = [];
+      for (const [id, d] of g.m) { d.e = near(d.e, d.on || d === M && to.length ? 1 : 0, 130); d.p = near(d.p, d.q.main, 110); if (d.e < .05 && !d.on) { g.m.delete(id); continue; } const q = d.q, m = M.q; if (d === M) { b.unshift({ ...q, main: d.p }); continue; }
+        const s = Math.sign(q.x - m.x) || 1, E = d.e * d.e * (3 - 2 * d.e), z = mix(.55, 1, E), gap = Math.max(0, Math.abs(q.x - m.x) - m.w - q.w), st = Math.min(gap, 40) * .36 * g.pull * E; if (d.on) sp = Math.min(sp, Math.max(4, gap)); k = Math.max(k, 1 - E); const bx = mix(m.x + s * Math.max(0, m.w - q.w * z), q.x, E) - s * st, bw = q.w * z + st, ou = Math.min(1, Math.max(0, ((Math.abs(bx - m.x) - m.w) / bw + 1) / 1.3)); b.push({ id, x: bx, y: mix(m.y, q.y, E), w: bw, h: q.h * z, main: d.p, o: 1, j: ou * ou * (3 - 2 * ou) }); }   /* j：還在主鍵裡面時不黏，不然主鍵會鼓一塊 */
+      g.k0 = near(g.k0 || sp, sp, 140, .1); g.k = g.k0 + 24 * k; g.b = b.slice(0, N); }
+    return go;
+  }
+  /* 玻璃現在的輪廓（和著色器同一條公式），line-ui.js 用它把線挖掉 */
+  const sd = (x, y, q) => { const k = Math.min(q.w, q.h), a = Math.abs(x - q.x) - q.w + k, b = Math.abs(y - q.y) - q.h + k; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - k; };
+  const map = (x, y, g) => { let d = 1e4; g.b.forEach((q, i) => { const e = sd(x, y, q); if (!i) { d = e; return; } const k = Math.max(.01, g.k * q.j), h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * .25; }); return d + .8; };
+  function shape() {
+    if (!H.classList.contains('lqOn') || clear) return null; const key = G.map(g => g.al > .02 ? g.k.toFixed(1) + g.b.map(q => [q.x, q.y, q.w, q.h].map(v => v.toFixed(1))).join() : '').join('|'); if (SP && SP.key === key) return SP; const path = new Path2D(), ids = {};
+    for (const g of G) { if (g.al <= .02 || !g.b.length) continue; g.b.forEach(q => ids[q.id] = 1); const x0 = Math.min(...g.b.map(q => q.x - q.w)) - 3, x1 = Math.max(...g.b.map(q => q.x + q.w)) + 3, cy = g.b[0].y, hh = Math.max(...g.b.map(q => q.h + Math.abs(q.y - cy))) + 12; let up = [], dn = [];
+      const edge = (x, s) => { let a = 0, b = hh; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; map(x, cy + s * m, g) < 0 ? a = m : b = m; } return cy + s * a; }, end = () => { if (up.length > 1) { path.moveTo(...up[0]); up.slice(1).concat(dn.reverse()).forEach(q => path.lineTo(...q)); path.closePath(); } up = []; dn = []; };
+      for (let x = x0; x <= x1; x += 1) { if (map(x, cy, g) >= 0) { end(); continue; } up.push([x, edge(x, -1)]); dn.push([x, edge(x, 1)]); } end(); }
+    return SP = { key, path, ids };
+  }
+  function size(lo) { const y = Math.max(0, Math.floor(Math.min(lo - 40, innerHeight - 110))), w = innerWidth, h = innerHeight - y, d = Math.min(2, devicePixelRatio || 1); if (w === W && h === V && d === dpr && y === Y0) return; W = w; V = h; dpr = d; Y0 = y; TS = H.classList.contains('ntSm') ? 1 : d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.cssText = `position:fixed;left:0;top:${y}px;width:${w}px;height:${h}px;z-index:5;pointer-events:none`; src = false; }
   function draw() {
-    if (!C || C.key !== H.className + (H.dataset.lk || '')) tone(); const show = G.some(g => g.b.length); if (!show && clear) return; gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clear = !show; if (!show) return;
-    if (!src) { tmp.width = W; tmp.height = V; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; window.__ntLq.want && window.__ntLq.want(); }
-    gl.uniform2f(U.v, W, V); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.dark, C.dk); gl.uniform3fv(U.pri, C.pri); gl.uniform3fv(U.tint, C.tint); gl.uniform4f(U.glow, glow[0], glow[1] - Y0, 0, glow[3]);
-    for (const g of G) { const b = g.b.slice(0, N); if (!b.length) continue; const R = new Float32Array(N * 4), Q = new Float32Array(N), A = new Float32Array(N), M = new Float32Array(N); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; b.forEach((q, i) => { const f = press && press.id === q.id ? press.v * 2.6 : 0, w = q.w + f, h = q.h + f; R.set([q.x, q.y - Y0, w, h], i * 4); Q[i] = Math.min(w, h); A[i] = q.o; M[i] = q.main; x0 = Math.min(x0, q.x - w); x1 = Math.max(x1, q.x + w); y0 = Math.min(y0, q.y - Y0 - h); y1 = Math.max(y1, q.y - Y0 + h); });
-      gl.uniform1i(U.n, b.length); gl.uniform4fv(U.R, R); gl.uniform1fv(U.Q, Q); gl.uniform1fv(U.A, A); gl.uniform1fv(U.P, M); gl.uniform1f(U.K, g.k); const box = (l, t, r, z) => { gl.uniform4f(U.box, l, t, r - l, z - t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-      if (g.k > 1) box(x0 - 36, y0 - 36, x1 + 36, y1 + 40); else { const xs = b.map(q => [q.x - q.w, q.x + q.w]).sort((a, c) => a[0] - c[0]); let c = x0 - 36; xs.forEach((q, i) => { const e = i < xs.length - 1 ? Math.min(q[1] + 36, (q[1] + xs[i + 1][0]) / 2) : x1 + 36; box(Math.max(c, q[0] - 36), y0 - 36, e, y1 + 40); c = e; }); } }   /* 分開的時候各畫各的，中間空白不算 */
+    if (!C || C.key !== H.className + (H.dataset.lk || '')) tone(); const show = G.some(g => g.b.length && g.al > .02); if (!show && clear) return; gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clear = !show; if (!show) return;
+    if (!src) { tmp.width = Math.round(W * TS); tmp.height = Math.round(V * TS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; window.__ntLq.want && window.__ntLq.want(); }
+    gl.uniform2f(U.v, W, V); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.dark, C.dk); gl.uniform1f(U.ls, Math.log2(TS)); gl.uniform3fv(U.pri, C.pri); gl.uniform3fv(U.tint, C.tint); gl.uniform4f(U.glow, glow[0], glow[1] - Y0, 0, glow[3]);
+    for (const g of G) { const b = g.b; if (!b.length || g.al <= .02) continue; const R = new Float32Array(N * 4), Q = new Float32Array(N), M = new Float32Array(N), J = new Float32Array(N); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; b.forEach((q, i) => { const y = q.y - Y0; R.set([q.x, y, q.w, q.h], i * 4); Q[i] = Math.min(q.w, q.h); M[i] = q.main; J[i] = q.j || 0; x0 = Math.min(x0, q.x - q.w); x1 = Math.max(x1, q.x + q.w); y0 = Math.min(y0, y - q.h); y1 = Math.max(y1, y + q.h); });
+      gl.uniform1i(U.n, b.length); gl.uniform4fv(U.R, R); gl.uniform1fv(U.Q, Q); gl.uniform1fv(U.P, M); gl.uniform1fv(U.J, J); gl.uniform1f(U.al, g.al); gl.uniform1f(U.K, g.k); gl.uniform4f(U.box, x0 - 36, y0 - 36, x1 - x0 + 72, y1 - y0 + 76); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (!H.classList.contains('lqOn')) H.classList.add('lqOn');
   }
+  let alive = false, last0 = 0; const move = t => { const dt = Math.min(120, Math.max(1, t - last || 16)); last = t; if (t < watch) { const lo = read(); if (lo < 1e9) size(lo); } return alive = flow(dt) || t < watch; };
   /* 看著筆記或檔案頁時學習頁是藏著的，一格都不畫；換回來那一刻再量一次 */
   const seen = () => { try { return parent === window || parent.document.body.matches('.L,.S') || !parent.document.body.matches('.N,.Q'); } catch (e) { return true; } };
   function step(t) {
     raf = 0; if (!seen()) { watch = 0; return; }
     /* 橫拿並排：這些鍵在一條有底的橫列裡，畫布在它底下看不到，用靜態玻璃 */
-    if (document.body.classList.contains('v15m')) { watch = 0; if (H.classList.contains('lqOn')) { H.classList.remove('lqOn'); if (gl && !gl.isContextLost()) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } clear = true; } return; } if (window.__ntPace.cheap || document.hidden || !gl || gl.isContextLost()) return; const dt = Math.min(50, t - last || 16); last = t; let go = false;
-    if (t < watch) { const [mv, lo] = read(dt); if (lo < 1e9) size(lo); if (mv) watch = Math.max(watch, t + 180); go = true; }
-    for (const g of G) { const a = g.mv && t < watch && !RM.matches ? 66 : 0, k = g.k; g.k = mix(k, a, 1 - Math.exp(-dt / (a > k ? 70 : 190))); if (Math.abs(g.k - a) < .4) g.k = a; else go = true; }
+    if (document.body.classList.contains('v15m')) { watch = 0; if (H.classList.contains('lqOn')) { H.classList.remove('lqOn'); if (gl && !gl.isContextLost()) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } clear = true; } return; } if (window.__ntPace.cheap || document.hidden || !gl || gl.isContextLost()) return; /* 形狀在動的時候由線那邊帶著畫（線挖掉的地方和玻璃要在同一格）；線沒在畫才自己來 */
+    let go = false; if (t - lineAt > 90) go = move(t); else if (t < watch || alive) go = true; if (go && window.__ntLq.want) window.__ntLq.want(); const dt = Math.min(50, t - last0 || 16); last0 = t;
     if (press) { const a = press.on ? 1 : 0; press.v = mix(press.v, a, 1 - Math.exp(-dt / 70)); glow[3] = press.v; if (Math.abs(press.v - a) < .01) { press.v = a; if (!a) press = null, glow[3] = 0; } else go = true; }
     draw(); if (go) { window.__ntPace.tick(); kick(); }
   }
   const kick = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(step); }, look = (ms = 700) => { watch = Math.max(watch, now() + ms); kick(); };
   window.__ntLq = {
     /* line-ui.js 每畫完一格就交過來：q＝那張畫布最上面在畫面的哪裡 */
-    src: null, line(c, q, d) { this.src = [c, q, d]; if (window.__ntPace.cheap || !gl || !W || gl.isContextLost()) return; if (tmp.width !== W || tmp.height !== V) { tmp.width = W; tmp.height = V; } else tx.clearRect(0, 0, W, V); const h = c.height / d; tx.drawImage(c, 0, 0, c.width, c.height, 0, q - Y0, c.width / d, h); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; if (!raf) raf = requestAnimationFrame(step); },
+    src: null, line(c, q, d) { this.src = [c, q, d]; if (window.__ntPace.cheap || !gl || !W || gl.isContextLost()) return; const t = now(); lineAt = t; if (t < watch || alive) move(t); const w = Math.round(W * TS), v = Math.round(V * TS); if (tmp.width !== w || tmp.height !== v) { tmp.width = w; tmp.height = v; } else tx.clearRect(0, 0, w, v); const h = c.height / d; tx.drawImage(c, 0, 0, c.width, c.height, 0, (q - Y0) * TS, c.width / d * TS, h * TS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; if (seen() && !document.body.classList.contains('v15m')) draw(); if (!raf && (alive || press)) raf = requestAnimationFrame(step); },
+    shape,
     look, get st() { return { G, W, V, Y0, on: H.classList.contains('lqOn'), raf: !!raf }; }, frames: 0
   };
   const S = ['#mxKb', '#mxMicP', '#nttBtn', 'body:not(.v15m) #lnEnd', 'body.u2home #inkBar button[data-t=add]'], X = 'html.lqOn:not(#_#_#_#_#_#_#_#_)', Y = 'html.gd:not(.lqOn):not(#_#_#_#_#_#_#_#_)', st = document.createElement('style');
@@ -148,7 +174,7 @@
   ${Y} #vbtn{background:linear-gradient(180deg,color-mix(in srgb,var(--lqP) 86%,#fff),var(--lqP) 48%,color-mix(in srgb,var(--lqP) 86%,#000))!important;box-shadow:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.6),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.34),0 8px 18px -8px rgba(40,30,12,.45)!important;outline:0!important}
   ${Y} #vbtn svg{stroke:var(--lqOn)!important}${Y} #vbtn .v15wv i,${Y} #vbtn .bar{background:var(--lqOn)!important}${Y} #vbtn>.lnGl{color:var(--lqOn)!important}
   ${X} body.mxMicPaused #mxMicP,${X} #nttBtn.on{color:var(--lqOn)!important}${X} body.mxMicPaused #mxMicP svg{stroke:currentColor!important}
-  ${X} body[data-ux=idle] #vbtn .uxR{opacity:0!important}`;
+  ${X} #vbtn .uxR{opacity:0!important}`;
   const quit = () => { H.classList.remove('lqOn'); cv && (cv.style.display = 'none'); }; window.__ntPace.off = quit;
   function start() {
     if (!$('vbtn')) return void setTimeout(start, 200); document.head.appendChild(st); tone(); new MutationObserver(() => { if (C.key !== H.className + (H.dataset.lk || '')) tone(); }).observe(H, { attributes: true, attributeFilter: ['class', 'data-lk'] }); if (window.__ntPace.cheap) return;
