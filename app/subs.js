@@ -65,7 +65,9 @@
   function when(T, S, i) { const pos = S.ch[i].p; let k = -1; while (k + 1 < S.cut.length && S.cut[k + 1].ch <= i) k++; const b = k < 0 ? null : S.brk[k]; if (k >= 0 && !b) return 1e12; const A0 = b ? b.a + b.ms : 0, P0 = k < 0 ? 0 : S.cut[k].pos, nb = S.brk[k + 1], nc = S.cut[k + 1];
     if (S.ch[i].p <= P0 + .01 || !i) return A0; let an = S.anc && S.anc.k === k ? S.anc : { a: A0, p: P0 }; const done = nb || (!nc && (T.ttsDone || T.over)), A1 = nb ? nb.a : S.a, P1 = nc ? nc.pos : T.spC || 0; let r = 0;
     if (done && A1 - A0 > 600) { r = (P1 - an.p) / Math.max(200, A1 - 150 - an.a); S.rate = (P1 - P0) / (A1 - A0); } if (!(r > 0)) { try { r = S.rate || +localStorage.getItem('qw_rate') || .0045; } catch (e) { r = .0045; } } r = Math.max(.002, Math.min(.012, r));
-    const est = an.a + (pos - an.p) / r, win = Math.min(900, 260 + (est - an.a) * .15); let best = null; ((T.qw && T.qw.sil) || []).forEach(s => { if (s > an.a + 250 && Math.abs(s - est) < win && (best == null || Math.abs(s - est) < Math.abs(best - est))) best = s; });
+    const est = an.a + (pos - an.p) / r, win = Math.min(900, 260 + (est - an.a) * .15); let best = null, bs = 1e9;
+    /* 停頓清單是 [開口的時刻, 停多久]（語音橋 qwScan）。標點停得比較久，換氣、中英交界停得短：靠得近、停得久的優先 */
+    const Z = ((T.qw && T.qw.sil) || []).filter(z => z[0] > an.a + 250 && Math.abs(z[0] - est) < win), mx = Math.max(1, ...Z.map(z => z[1])); Z.forEach(z => { const c = Math.abs(z[0] - est) - 500 * z[1] / mx; if (c < bs) { bs = c; best = z[0]; } });
     S.snap = best == null || !MID.test((S.ch[i - 1] || {}).c || '') && !END.test((S.ch[i - 1] || {}).c || '') ? null : { k, a: best, p: pos }; return S.snap ? best : est; }
 
   /* ---------- 畫 ---------- */
