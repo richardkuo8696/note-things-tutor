@@ -504,6 +504,9 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
     close() { want = false; shut(); } }; }
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
+/* 12/30～31 Richard：講快、講慢不要慢放也不要快放，聲音和腔調要跟原本一樣。根因：以前靠千問的 rate，0.78、0.66 量起來聲音比較悶；加指示請它慢慢講會變成別的腔調，不可以用。
+   現在：語速只在聽不出差別的範圍動（0.85～1），快慢主要靠標點停頓的長短（beta/say-gap.js）。回到以前：localStorage nt_slow=0（只給測試） */
+const paceP = r => LS.get('nt_slow', '1') === '0' ? { rate: r } : r < 0.72 ? { rate: 0.85, add: 600 } : r < 0.87 ? { rate: 0.87, add: 360 } : r > 1 ? { rate: 1, cut: 1 } : { rate: r };
 window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快要慢：下一格開始就用新的速度 */
 const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
   /* 念稿連線池（12/30 真課：40 秒完全沒聲音）。根因：以前每一格、每一次重試都各開一條新連線；瀏覽器對同一台主機的 WebSocket 是一條接好才接下一條，
@@ -527,11 +530,11 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
       noRe() { if (!one) { one = true; Log.add('念稿', '同一條連線不能連著用，改成一段一條', true); } idle.slice().filter(w => w.__used).forEach(drop); }, drop, warm() { if (QW.ready() && !idle.length && !opening) { warm = true; pump(); } }, close() { warm = false; idle.slice().forEach(drop); }, n: () => ({ live, idle: idle.length, wait: wait.length }) }; })();
   const NET = { f: null };
   const prewarm = () => POOL.warm();
-  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0, gc = null;
+  function begin(onAudio, onFinal) { let id = QW.tid(), tries = 0, pv = -1, w = null, ready = false, dead = false, q = [], got = 0, unq = null, wd = 0, re = false, sent = '', ended = false, odd = null, ms = 0, chars = 0, gc = null, pz = {};
     /* 念完的連線還回去給下一段用；中途不要了的（正在念別的字）就關掉 */
     const free = keep => { clearTimeout(wd); if (unq) { unq(); unq = null; } const o = w; w = null; if (o) { o.onmessage = o.onclose = null; if (keep) POOL.park(o); else POOL.drop(o); } };
-    /* 中文夾英文：英文念完切回中文多停的那一下縮短（beta/say-gap.js）。ms 照收到的長度算，語速和斷線接續才不會偏。關掉：localStorage nt_gap=0 */
-    const give = p => { if (p.length) onAudio(bytesToB64(new Uint8Array(p.buffer, p.byteOffset, p.byteLength)), null); };
+    /* 中文夾英文：英文念完切回中文多停的那一下縮短（beta/say-gap.js）。ms 照真的播出去的長度算，換圖、字幕的語速才對得上。關掉：localStorage nt_gap=0 */
+    const give = p => { ms += p.length / 24; if (p.length) onAudio(bytesToB64(new Uint8Array(p.buffer, p.byteOffset, p.byteLength)), null); };
     const spill = () => { if (gc) { const g = gc; gc = null; give(g.end()); } };
     const fin = (keep, lost) => { if (dead) return; dead = true; spill(); const mute = !got && sent.trim(); if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
       free(keep); if (mute || lost) { Log.add('念稿', '這段沒念出來：' + sent.slice(0, 20), true); try { if (NET.f && NET.f('dead', lost || '念稿沒有聲音')) return; } catch (e) {} err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); } onFinal(); };
@@ -552,16 +555,17 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
     const link = () => { unq = POOL.get(sock => { unq = null; w = sock; if (dead) { const o = w; w = null; POOL.park(o); return; } prewarm(); re = !!sock.__used; sock.__used = true; watch(re ? 2500 : 6000, '念稿沒有開始');
       w.onmessage = e => { if (dead) return;
         if (typeof e.data !== 'string') { let u = new Uint8Array(e.data); if (odd) { const v = new Uint8Array(u.length + 1); v[0] = odd; v.set(u, 1); u = v; odd = null; } if (u.length & 1) { odd = u[u.length - 1]; u = u.subarray(0, u.length - 1); } if (!u.length) return;
-          if (!ready) return; if (!got) clearTimeout(wd); got++; ms += u.length / 48;
-          if (!gc && LS.get('nt_gap', '1') !== '0' && gapNeed(sent)) gc = GAPCUT(); if (gc) give(gc.push(new Int16Array(u.slice().buffer))); else onAudio(bytesToB64(u), null); return; }
+          if (!ready) return; if (!got) clearTimeout(wd); got++;
+          if (!gc) { const en = LS.get('nt_gap', '1') !== '0' && gapNeed(sent); if (en || pz.add || pz.cut) gc = GAPCUT({ en, add: pz.add, cut: pz.cut }); } if (gc) give(gc.push(new Int16Array(u.slice().buffer))); else { ms += u.length / 48; onAudio(bytesToB64(u), null); } return; }
         let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {}; if (h.task_id && h.task_id !== id) return;   /* 同一條連線上一段的尾巴 */
         if (h.event === 'task-started') { ready = true; clearTimeout(wd); if (sent.trim()) watch(8000, '字送了沒有聲音'); q.forEach(snd); q = []; }
         else if (h.event === 'task-finished') fin(true);
         else if (h.event === 'task-failed' && re && !got) { ready = false; again('同一條連線不能再念'); }
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); if (/clone|voice/i.test(h.error_message || '')) err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(false, '千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); } };
       w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { fin(false, '語音：' + QW.why(ev)); return; } again('千問念稿連線中斷'); } };
+      pz = paceP((+LS.get('tri_speed', '1') || 1) * VRATE);
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
-        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); },
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: pz.rate, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); },
       e => { unq = null; fin(false, e.message || '連線失敗'); }); };
     link();
     /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
