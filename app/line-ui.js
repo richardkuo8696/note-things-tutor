@@ -422,7 +422,7 @@
       const at = (o, v) => g.addColorStop(clamp(.5 + o / half / 2, 0, 1), `rgba(${c},${v * al})`), up = o => clamp(1 - (o - half) / w, 0, 1);   /* 走出線的盡頭就淡掉，交給外框 */
       at(-x - w, 0); at(-x, up(x)); if (x > w) { at(-x + w, 0); at(x - w, 0); } else at(0, 1 - x / w); at(x, up(x)); at(x + w, 0);
       cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 2.75; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
-    cx.globalAlpha = 1; if (now < beadT) busy = true; if (window.__ntLq) __ntLq.line(cv, oy, dpr);   /* 玻璃要折射完整的線，所以在挖掉之前給 */ beads(now);
+    cx.globalAlpha = 1; if (now < beadT) busy = true; if (window.__ntLq) __ntLq.line(cv, oy, dpr, !amp && !pk && !PO && M === Mt && drawn >= 1 && (hue === 0 || hue === 1) && !(M === 0 && (st === 'think' || st === 'conn') && vis) && !hotV.some(v => v > 0) ? [M, W, HH, LY, SH, strip, cen, dpr, C.ink, C.ln, K, vis, hue, cx.lineWidth, H.classList.contains('lnS'), H.classList.contains('gd')].join() : '');   /* 玻璃要折射完整的線，所以在挖掉之前給 */ beads(now);
     /* 手指拉著的那一點和走過的路 */
     if (M === 0 && PL.sk > .02 && vis) { const q = Math.min(1, PL.sk); cx.strokeStyle = cx.fillStyle = C.ln; cx.lineWidth = 2.75; cx.globalAlpha = Math.min(1, q * 1.6); cx.beginPath(); const a = Math.min(PL.x0, PL.sx), b = Math.max(PL.x0, PL.sx); for (let x = a; ; x = Math.min(b, x + 6)) { x === a ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); if (x >= b) break; } cx.stroke(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(PL.sx, Y(PL.sx), 3 + 6 * PL.sk, 0, 7); cx.fill(); }
     if (busy) { if (M === 0 && !homeOn() && now > beadT && !PL.on && !PL.live) rest = setTimeout(() => { rest = 0; kick(); }, (amp < .3 ? 50 : 33) - 10); else kick(); }

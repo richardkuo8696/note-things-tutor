@@ -628,6 +628,22 @@ sh = _re.sub(r'<button data-m="Q">.*?出題</button>', '', sh)
 MERGEJS = "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});\n"
 # 外觀選單的「跟隨系統／明亮／深色」縮圖也畫成白金、黑金（關掉一條線介面時照舊）
 sh = rep(sh, "function drawSet(){", "function drawSet(){if(window.__ntGold)Object.assign(PAL,__ntGold.pics);", 'app 外觀縮圖')
+# 12/31 Richard：「這裡的按鈕按下去很卡」。根因：按下去要等整個 App（連藏著的那一頁）換完色，按鍵才亮。
+# 改成按鍵先亮、下一格才換看得到的頁；藏著的頁等空檔再換，換頁時還沒換就先補。縮圖只在內容變了才重畫（整塊重畫會把按到一半的鍵換掉）
+sh = rep(sh, "['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});try{const w=win('T');w&&w.__ntLook&&w.__ntLook(P);}catch(e){}\n  drawSet();}",
+         "lookTo.w={T:1,N:1};lookTo();clearTimeout(lookTo.t);lookTo.t=setTimeout(()=>window.requestIdleCallback?requestIdleCallback(()=>lookTo(1),{timeout:1500}):lookTo(1),900);\n  drawSet();}\n"
+         "function lookTo(all){const g=lookTo.w||{};for(const k of ['N','T']){if(!g[k]||!all&&!split&&(k==='T'?mode==='N'||mode==='Q':mode==='L'))continue;g[k]=0;try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}if(k==='T')try{const w=win('T');w&&w.__ntLook&&w.__ntLook(P);}catch(e){}}}\n"
+         "let lookN=0;const lookAft=f=>{const n=++lookN;requestAnimationFrame(()=>setTimeout(()=>{if(n===lookN)f();}));};", 'app 換外觀先換看得到的')
+sh = rep(sh, "mode=m;if(sp!==undefined)split=sp;", "mode=m;if(sp!==undefined)split=sp;lookTo();", 'app 換頁補外觀')
+sh = rep(sh, "$('stys').innerHTML=STY.map(", "const sH=STY.map(", 'app 縮圖不重畫')
+if sh.count("<button class=\"sty'+(cur===id?' on':'')+'\"") != 2:
+    sys.exit('app/build.py: 找不到外觀縮圖')
+sh = sh.replace("<button class=\"sty'+(cur===id?' on':'')+'\"", "<button class=\"sty\"")
+sh = rep(sh, "'</button>';}).join('');\n  const c=Object", "'</button>';}).join('');if(drawSet.h!==sH){drawSet.h=sH;$('stys').innerHTML=sH;}for(const b of $('stys').children)b.classList.toggle('on',b.dataset.s===cur);\n  const c=Object", 'app 縮圖選取')
+sh = rep(sh, "if(b)setLook({style:b.dataset.s,auto:'off'});", "if(b){for(const x of $('stys').children)x.classList.toggle('on',x===b);$('set').classList.remove('dn');lookAft(()=>setLook({style:b.dataset.s,auto:'off'}));}", 'app 外觀先亮')
+sh = rep(sh, "$('dnT').onclick=()=>{const L=look();setLook(L.auto==='daynight'?{auto:'off'}:{auto:'daynight',day:L.day||'paper',night:L.night||'midnight'});};", "$('dnT').onclick=()=>{const L=look(),on=!$('set').classList.contains('dn');$('set').classList.toggle('dn',on);lookAft(()=>setLook(on?{auto:'daynight',day:L.day||'paper',night:L.night||'midnight'}:{auto:'off'}));};", 'app 日夜先亮')
+# 「跟隨系統」縮圖：兩塊各畫一條斜線，接不起來像斷掉 → 整張只有一條
+sh = rep(sh, '<i style="background:linear-gradient(135deg,#fff 50%,#232326 50%)"></i>', '<i style="background:none;box-shadow:none"></i>', 'app 跟隨系統縮圖')
 sh = rep(sh, 'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)', "'+(window.__ntGold?'#c9a04c':'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)')+'", 'app 外觀縮圖金點')
 # 並排進出（12/22 夜）：以前每頁收到 3～5 次 resize（外框假的、模式切換假的、瀏覽器真的），每次都整頁重排 → 大小真的變了就只等瀏覽器那一次
 sh = rep(sh, "tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}",
