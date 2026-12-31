@@ -12,7 +12,7 @@
   /* 一條液態玻璃，字在裡面：電腦和 lens.js 的鍵同一組光（--lqK、--lqE、--lqD），其他裝置用 glass.js 的靜態玻璃。底下沒有東西可以折射，所以不掛濾鏡 */
   #ntSub>span{position:absolute;left:0;top:0;translate:-50% 0;box-sizing:border-box;height:46px;border-radius:23px;white-space:nowrap;padding:0 26px;font-size:clamp(20px,1.5vw,24px);line-height:46px;font-weight:500;letter-spacing:.05em;text-indent:.05em;font-variant-numeric:tabular-nums;color:var(--sbI);text-shadow:none;visibility:hidden;transition:none!important;animation:none!important;
     background:var(--gdP,var(--pane,#fff));box-shadow:var(--lqS,var(--gdPs,0 0 0 1px rgba(0,0,0,.08)))}
-  html.lqS #ntSub>span{background:var(--lqK),color-mix(in srgb,var(--lqT) 26%,transparent);box-shadow:var(--lqE),var(--lqD)}
+  html.lqS #ntSub>span{background:none;box-shadow:var(--lqE),var(--lqD)}
   html.ntSbF #ntSub>span{font-family:NtSubL,NtSubT,NtSubX,"Noto Sans TC","Microsoft JhengHei",sans-serif}
   body.v15m #ntSub,body.v15m #ntSub>span{height:36px}body.v15m #ntSub>span{border-radius:18px;padding:0 16px;font-size:17px;line-height:36px;letter-spacing:.02em;text-indent:.02em}
   #ntSub>span.in{visibility:visible}   /* 換句直接跳切：沒有淡入淡出（12/30 Richard：「直接跳切就好了」） */

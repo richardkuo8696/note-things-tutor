@@ -290,7 +290,7 @@
   let rk = ''; function row() {
     const p = pbar(); if (!p) return; const t = p.querySelector('._title_a0upv_8>span'), ai = H.classList.contains('nq-ai'), k0 = [innerWidth, ai, p.childElementCount, t && t.textContent, (p.querySelector(':is(._count_a0upv_23,._count_wqv0i_7)') || {}).textContent, H.classList.contains('lnLH')].join(); if (k0 === rk) return; rk = k0;
     const W = innerWidth, X = W < 560 ? 12 : 20, G = 10, was = H.classList.contains('lnBc'); if (t) t.style.setProperty('transition', 'none', 'important');
-    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', Math.ceil(t.getBoundingClientRect().width) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
+    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', (t.offsetWidth + 1) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
     const L = H.classList.contains('lnLH'), box = pw => { const a = pw ? X + pw + G : X, b = X + 48 + G, w = Math.min(560, W - a - b), l = L ? b : a, r = W - (L ? a : b); return [Math.max(l + w / 2, Math.min(W / 2, r - w / 2)), w]; };
     let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
     H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');
@@ -1133,16 +1133,25 @@
       col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*(1.+2.*b.a)/255.;gl_FragColor=vec4(clamp(col,0.,1.)*al*(1.-g)+bg*g,al*(1.-g)+g);}`;
   /* 液態玻璃的按鍵（12/30，光學在 glass.js）：紙的那一小段已經抓在顯示卡上，按鍵範圍直接拿它折射，不必再抓一次，捲動時也不多傳任何東西。
      s0 是原尺寸，s1～s3 一級比一級糊：靠邊用清楚的（看得到線彎進來），中間用糊的（字才讀得到）。q.w＝這一顆有沒有顏色（AI 圓鍵） */
-  const OPT = window.__ntOpt, GLASS = OPT && 'precision highp float;varying vec2 u;' + `uniform sampler2D s0,s1,s2,s3;uniform vec4 bx,r,q;uniform vec2 pg;uniform float vw,a0,sh,dp,dk,ed;uniform vec3 bg,tn,pr;${OPT}
-    vec4 at(vec2 p,float l){vec2 t=vec2(p.x/vw,(p.y-a0)/sh);vec4 c=l<1.?mix(texture2D(s0,t),texture2D(s1,t),l):l<2.?mix(texture2D(s1,t),texture2D(s2,t),l-1.):mix(texture2D(s2,t),texture2D(s3,t),min(l-2.,1.));float w=.5/dp+exp2(l)*.8-.8,k=smoothstep(-w,w,p.x-pg.x)*smoothstep(-w,w,pg.y-p.x);return vec4(c.rgb*k+bg*(1.-c.a*k),1.);}
-    void main(){vec2 p=bx.xy+vec2(u.x,1.-u.y)*bx.zw;float d=rb(p,r,q.x),s=rb(p-vec2(0.,6.),r,q.x),al=q.z,cv=clamp(.5-d*dp,0.,1.),h=(d>-1.?mix(.46,.12,smoothstep(.1,.5,dot(at(p,2.6).rgb,vec3(.2126,.7152,.0722)))):0.)*(.72*exp(-pow(max(s,0.)/17.,2.)*2.2)+.28*exp(-max(d,0.)/2.2));
+  const OPT = window.__ntOpt, GLASS = OPT && 'precision highp float;varying vec2 u;' + `uniform sampler2D s0,s1,s2,s3;uniform vec4 bx,r,q;uniform vec2 pg;uniform float vw,a0,sh,dp;uniform vec3 bg,pr;${OPT}
+    /* ka＝紙蓋了多少。桌面那半不畫任何底色，直接露出後面真的桌面（12/31 19:14 Richard：不要白霧，直接透明就好） */
+    float ed1(float x,float w){return smoothstep(-w,w,x-pg.x)*smoothstep(-w,w,pg.y-x);}
+    vec4 raw(vec2 p,float l){vec2 t=vec2(p.x/vw,(p.y-a0)/sh);vec4 c=l<1.?mix(texture2D(s0,t),texture2D(s1,t),l):l<2.?mix(texture2D(s1,t),texture2D(s2,t),l-1.):mix(texture2D(s2,t),texture2D(s3,t),min(l-2.,1.));return c;}
+    vec4 at(vec2 p,float l,float w){return raw(p,l)*ed1(p.x,w);}
+    vec4 at(vec2 p,float l){return at(p,l,.5/dp+exp2(l)*.8-.8);}
+    void main(){vec2 p=bx.xy+vec2(u.x,1.-u.y)*bx.zw;float d=rb(p,r,q.x),s=rb(p-vec2(0.,6.),r,q.x),al=q.z,cv=clamp(.5-d*dp,0.,1.);vec4 z=(raw(p,3.)+raw(p+vec2(15.,5.),3.)+raw(p-vec2(15.,5.),3.)+raw(p+vec2(5.,-13.),3.)+raw(p-vec2(5.,-13.),3.))*.2*ed1(p.x,.5/dp);float Lz=dot(z.rgb+bg*(1.-z.a),vec3(.2126,.7152,.0722)),dk=1.-smoothstep(.3,.55,Lz),h=(d>-1.?mix(.46,.12,smoothstep(.1,.5,Lz)):0.)*(.72*exp(-pow(max(s,0.)/17.,2.)*2.2)+.28*exp(-max(d,0.)/2.2));
       if(cv<=0.){gl_FragColor=vec4(0.,0.,0.,h*al*(1.-smoothstep(24.,32.,d)));return;}
       vec2 e=vec2(.6,0.),g=vec2(rb(p+e.xy,r,q.x)-rb(p-e.xy,r,q.x),rb(p+e.yx,r,q.x)-rb(p-e.yx,r,q.x));g=length(g)>1e-4?normalize(g):vec2(0.);
-      float b=min(19.,r.w*.98),v=1.-clamp(-d/b,0.,1.),m=bend(v,b,17.),l=mix(.9,.0,smoothstep(.05,.7,v));vec3 c=m>.4?vec3(at(p-g*m*.945,l).r,at(p-g*m,l).g,at(p-g*m*1.055,l).b):at(p,l).rgb;
-      float L=dot(c,vec3(.2126,.7152,.0722)),f=v*v*v*v,hi=shine(g);c=clamp(mix(vec3(L),c,1.5),0.,1.);c=mix(c,tn,clamp(mix(mix(.18,.26,dk),mix(.06,.12,dk),v)+.5*(1.-smoothstep(mix(.2,.7,q.y),mix(.8,1.25,q.y),v))*abs(L-dot(tn,vec3(.333)))+.34*q.y*(1.-.45*smoothstep(.5,1.,v)),0.,1.));
-      if(q.w>.5)c=mix(c,pr*(.99+.05*f),mix(.74,.46,smoothstep(.2,.95,v)));
-      c*=1.-(1.-dk*.6)*.18*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi);c*=1.-mix(.10,.16,dk)*f*(1.-hi);c+=smoothstep(-1.55,-.35,d)*hi*mix(.68,.56,dk)+exp(d/3.2)*hi*mix(.06,.08,dk);
-      gl_FragColor=vec4(clamp(c,0.,1.)*cv,cv+h*(1.-cv))*al;}`;
+      float b=min(19.,r.w*.98),v=1.-clamp(-d/b,0.,1.),m=bend(v,b,17.),l=mix(2.3,.0,smoothstep(.05,.7,v));vec4 c;if(m>.4){vec4 x=at(p-g*m*.945,l),y=at(p-g*m,l),w=at(p-g*m*1.055,l);c=vec4(x.r,y.g,w.b,y.a);}else c=at(p,l);
+      float f=v*v*v*v,hi=shine(g);
+      /* 中間的筆跡往它旁邊紙的顏色淡一點，字才讀得到；不加任何顏色 */
+      c=mix(c,z,.8*(1.-smoothstep(.45,1.,v)));
+      /* 紙在這裡、但彎過來的是桌面：要蓋住底下的紙 */
+      float A=max(c.a,at(p,0.,.5/dp).a);vec3 k=c.rgb+bg*max(0.,A-c.a);
+      if(q.w>.5){float t=mix(.74,.46,smoothstep(.2,.95,v));k=mix(k,pr*(.99+.05*f),t);A=mix(A,1.,t);}
+      float o=(1.-dk*.6)*.18*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi);k*=1.-o;A+=o*(1.-A);o=mix(.10,.16,dk)*f*(1.-hi);k*=1.-o;A+=o*(1.-A);
+      o=min(1.,smoothstep(-1.55,-.35,d)*hi*mix(.68,.56,dk)+exp(d/3.2)*hi*mix(.06,.08,dk));k=k*(1.-o)+o;A=A*(1.-o)+o;
+      gl_FragColor=vec4(min(k,vec3(A))*cv,A*cv+h*(1.-cv))*al;}`;
   function boot() {
     const g = cv.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!g) return null;
     const pr = fs => { const o = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, fs]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS) && !g.isContextLost()) console.warn('veil', g.getShaderInfoLog(h)); g.attachShader(o, h); } g.bindAttribLocation(o, 0, 'a'); g.linkProgram(o); return g.getProgramParameter(o, g.LINK_STATUS) ? { o, l: new Proxy({}, { get: (c, k) => k in c ? c[k] : (c[k] = g.getUniformLocation(o, k)) }) } : null; };
@@ -1174,24 +1183,22 @@
   /* 每一顆按鍵畫成玻璃。顏色跟著外觀，和 glass.js 的 tone() 一樣 */
   const rgb6 = v => { const m = /#(\w{6})/.exec(v || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255) : null; };
   const TK = () => ['gd', 'gdK', 'lnDk', 'lnMx'].map(c => H.classList.contains(c) ? 1 : 0).join('') + (H.dataset.lk || '') + (H.dataset.u2look || '');
-  function tone() { const s = getComputedStyle(H), k = H.dataset.lk || '', dk = H.classList.contains('gdK') ? 1 : 0, p = k === 'paper' ? rgb6('#b8452f') : k ? rgb6(s.getPropertyValue('--gdLn')) || [.6, .5, .3] : rgb6(dk ? '#d9b873' : '#b98d3c'), t = rgb6(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')) || (dk ? [.11, .11, .11] : [1, 1, 1]); H.style.setProperty('--lqOn', p[0] * .3 + p[1] * .59 + p[2] * .11 > .64 ? '#1c1710' : '#ffffff'); return { key: TK(), dk, pr: p, tn: dk ? t.map(v => v * .8 + .05) : t.map(v => (v + 1) / 2) }; }
+  function tone() { const s = getComputedStyle(H), k = H.dataset.lk || '', dk = H.classList.contains('gdK') ? 1 : 0, p = k === 'paper' ? rgb6('#b8452f') : k ? rgb6(s.getPropertyValue('--gdLn')) || [.6, .5, .3] : rgb6(dk ? '#d9b873' : '#b98d3c'); H.style.setProperty('--lqOn', p[0] * .3 + p[1] * .59 + p[2] * .11 > .64 ? '#1c1710' : '#ffffff'); return { key: TK(), dk, pr: p }; }
   const files = () => { try { return !!window.__ntFiles.shown(); } catch (e) { return false; } }, away = () => { try { return parent !== window && (!parent.document.body.matches('.N,.Q,.S') || files()); } catch (e) { return false; } }, bar = () => { try { return parent !== window && parent.document.body.matches('.N,.Q') && !files() && !(parent.__ntLens && parent.__ntLens.nav && parent.__ntLens.nav()); } catch (e) { return false; } };
   const mine = on => { H.classList.toggle('lqN', on); try { if (parent !== window) parent.document.documentElement.classList.toggle('lqN', on && bar()); } catch (e) {} };
-  /* 一半在紙上、一半在桌面的按鍵（紙比螢幕窄時）：0～1，越平均越大。一顆只能有一種字色，所以玻璃多上一點色，兩半的字都讀得到 */
-  let slots = []; const cross = p => { let on = 0; for (const z of slots) on += Math.max(0, Math.min(p[0] + p[2], z[0] + z[2]) - Math.max(p[0], z[0])) * Math.max(0, Math.min(p[1] + p[3], z[1] + z[3]) - Math.max(p[1], z[1])); on = Math.min(1, on / (p[2] * p[3])); return Math.min(1, on * (1 - on) * 9); };
   function drops() {
     const { g, gls, c } = G; const pc = window.__ntPace; if (!gls || pc && pc.cheap || !H.classList.contains('gd') || window.__ntLens && window.__ntLens.bars()) { if (lk) { lk = null; mine(false); } return; } if (!lk || lk.key !== TK()) lk = tone(); const l = gls.l, sp = span();
-    g.useProgram(gls.o); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); for (let k = 0; k < 4; k++) g.uniform1i(l['s' + k], k); g.uniform1f(l.vw, W); g.uniform1f(l.dp, DP); g.uniform2f(l.pg, side[0], side[1]); g.uniform1f(l.dk, lk.dk); g.uniform3fv(l.bg, bgc); g.uniform3fv(l.tn, lk.tn); g.uniform3fv(l.pr, lk.pr);
+    g.useProgram(gls.o); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); for (let k = 0; k < 4; k++) g.uniform1i(l['s' + k], k); g.uniform1f(l.vw, W); g.uniform1f(l.dp, DP); g.uniform2f(l.pg, side[0], side[1]); g.uniform3fv(l.bg, bgc); g.uniform3fv(l.pr, lk.pr);
     for (let i = 0; i < 2; i++) { let any = false; for (const p of pills) { if ((p[1] + p[3] / 2 < V / 2 ? 0 : 1) !== i || p[3] > 90 && p[2] > 90) continue; if (!any) { any = true; for (let k = 0; k < 4; k++) { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, c[i][k].t); } g.uniform1f(l.a0, sp[i][0]); g.uniform1f(l.sh, c[i][0].h); }
       const M = 38, x = Math.max(0, p[0] - M), y = Math.max(0, p[1] - M), x1 = Math.min(W, p[0] + p[2] + M), y1 = Math.min(V, p[1] + p[3] + M); if (x1 <= x || y1 <= y) continue; const a = Math.round(x * DP), b = Math.round((V - y1) * DP), w = Math.round((x1 - x) * DP), h = Math.round((y1 - y) * DP);
-      g.viewport(a, b, w, h); g.uniform4f(l.bx, a / DP, V - (b + h) / DP, w / DP, h / DP); g.uniform4f(l.r, p[0] + p[2] / 2, p[1] + p[3] / 2, p[2] / 2, p[3] / 2); { const d = (p[7] ?? lk.dk * 100) / 100, a = lk.dk ? [1, 1, 1] : lk.tn, b = lk.dk ? lk.tn : [.075, .075, .085]; g.uniform1f(l.dk, d); g.uniform3f(l.tn, ...a.map((v, i) => v + (b[i] - v) * d)); } g.uniform4f(l.q, p[4], cross(p), (p[5] ?? 100) / 100, p[6] || 0); g.drawArrays(g.TRIANGLES, 0, 3); } }
+      g.viewport(a, b, w, h); g.uniform4f(l.bx, a / DP, V - (b + h) / DP, w / DP, h / DP); g.uniform4f(l.r, p[0] + p[2] / 2, p[1] + p[3] / 2, p[2] / 2, p[3] / 2); g.uniform4f(l.q, p[4], 0, (p[5] ?? 100) / 100, p[6] || 0); g.drawArrays(g.TRIANGLES, 0, 3); } }
     g.disable(g.BLEND); g.activeTexture(g.TEXTURE0); if (pc) pc.tick(); if (!H.classList.contains('lqN')) mine(true);
   }
 
   /* 浮在紙上的按鍵在哪裡（左上切換列在外框） */
   const PILL = ['main > nav[aria-label="工具列"]', 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])', '#nqAI', '._dock_l4mik_1 form'];
   function find() {
-    const out = [], add = (e, fx, fy) => { if (!e) return; const r = e.getBoundingClientRect(), c = e.ownerDocument.defaultView.getComputedStyle(e); if (r.width < 8 || c.visibility === 'hidden') return; let al = 1; for (let q = e; q && q !== e.ownerDocument.body; q = q.parentElement) al *= +q.ownerDocument.defaultView.getComputedStyle(q).opacity; if (al < .05) return; const x = r.left - fx, y = r.top - fy; if (x > W || y > V || x + r.width < 0 || y + r.height < 0) return; out.push([x, y, r.width, r.height, Math.min(r.height / 2, parseFloat(c.borderTopLeftRadius) || 0), al * 100, e.id === 'nqAI' ? 1 : 0, 100 * (e.dataset.lqT ? e.dataset.lqT === 'd' : H.classList.contains('gdK'))].map(Math.round)); };
+    const out = [], add = (e, fx, fy) => { if (!e) return; const r = e.getBoundingClientRect(), c = e.ownerDocument.defaultView.getComputedStyle(e); if (r.width < 8 || c.visibility === 'hidden') return; let al = 1; for (let q = e; q && q !== e.ownerDocument.body; q = q.parentElement) al *= +q.ownerDocument.defaultView.getComputedStyle(q).opacity; if (al < .05) return; const x = r.left - fx, y = r.top - fy; if (x > W || y > V || x + r.width < 0 || y + r.height < 0) return; out.push([x, y, r.width, r.height, Math.min(r.height / 2, parseFloat(c.borderTopLeftRadius) || 0), al * 100, e.id === 'nqAI' ? 1 : 0].map(Math.round)); };
     for (const s of PILL) add(D.querySelector(s), 0, 0); try { if (parent !== window) { let fx = 0, fy = 0; for (let q = frameElement; q; q = q.offsetParent) { fx += q.offsetLeft; fy += q.offsetTop; }   /* 用排版的位置，不用畫面上的：換頁進場時整頁在輕輕移動，照畫面量會以為切換列一直在動 */ const on = bar(); if (on) add(parent.document.getElementById('nav'), fx, fy); if (parent.document.documentElement.classList.contains('lqN') !== (on && H.classList.contains('lqN'))) mine(H.classList.contains('lqN')); } } catch (e) {}
     return out;
   }
@@ -1204,8 +1211,10 @@
     const e = E; if (!e || !e.r.slots) return false; const b = e.r.paper.parentElement, k = e.cam.scale; q.fillStyle = `rgb(${bgc.map(v => Math.round(v * 255))})`; q.fillRect(0, y, W, h); q.save(); q.beginPath(); for (const z of e.r.slots) q.rect(e.cam.x + z.x * k, e.cam.y + z.y * k, z.w * k, z.h * k); q.clip();
     for (const c of b.querySelectorAll('canvas')) { if (!c.width || c === e.r.live) continue; const r = c.getBoundingClientRect(); if (r.width > 1 && r.top < y + h && r.bottom > y) try { q.drawImage(c, r.left, r.top, r.width, r.height); } catch (x) {} } q.restore(); return true;
   }
+  /* 紙的左右邊動了（縮放、左右移）：壓在紙邊上的圖示要馬上重看自己在哪一邊 */
+  let sk = '', mt = 0; const moved = () => { if (mt) return; mt = setTimeout(() => { mt = 0; for (const w of [window, parent]) try { w.__ntLens && w.__ntLens.tones(); } catch (e) {} }, 60); };
   function paint() {
-    const e = E; if (!e || !W || !G || D.hidden || G.g.isContextLost()) return; stale = true; if (away()) return; stale = false; const b = e.r.paper.parentElement, o = b.getBoundingClientRect(), k = e.cam.scale, list = [], sl = e.r.slots.map(q => [e.cam.x + q.x * k, e.cam.y + q.y * k, q.w * k, q.h * k]).filter(q => q[1] < V && q[1] + q[3] > 0); side = [Math.min(...sl.map(q => q[0])), Math.max(...sl.map(q => q[0] + q[2]))]; if (!sl.length) side = [0, W]; slots = sl;
+    const e = E; if (!e || !W || !G || D.hidden || G.g.isContextLost()) return; stale = true; if (away()) return; stale = false; const b = e.r.paper.parentElement, o = b.getBoundingClientRect(), k = e.cam.scale, list = [], sl = e.r.slots.map(q => [e.cam.x + q.x * k, e.cam.y + q.y * k, q.w * k, q.h * k]).filter(q => q[1] < V && q[1] + q[3] > 0); side = [Math.min(...sl.map(q => q[0])), Math.max(...sl.map(q => q[0] + q[2]))]; if (!sl.length) side = [0, W]; { const k = side.map(Math.round).join(); if (k !== sk) { sk = k; moved(); } }
     for (const c of b.querySelectorAll('canvas')) { if (!c.width || c === e.r.live) continue; const r = c.getBoundingClientRect(); if (r.width < 2 || r.bottom < o.top || r.top > o.bottom || r.right < o.left || r.left > o.right) continue; list.push([c, r]); }
     span().forEach(([y, h], i) => {
       if (src.width !== W || src.height !== h) { src.width = W; src.height = h; } sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, W, h); sx.save(); sx.beginPath(); for (const q of sl) sx.rect(q[0], q[1] - y, q[2], q[3]); sx.clip();
@@ -1254,7 +1263,7 @@
   /* 平板省電時會把顯示卡的東西收走：先藏起來，還回來再重建 */
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.style.visibility = 'hidden'; edg.classList.remove('gl'); lk = null; mine(false); }); cv.addEventListener('webglcontextrestored', () => { G = boot(); if (G) { paint(); cv.style.visibility = ''; } });
   addEventListener('resize', () => setTimeout(tick, 60)); setInterval(tick, 400); setInterval(ends, 450); tick();
-  window.__ntVeil = { lum, half: b => cross([b.left, b.top, b.width, b.height]) > .4, touch: () => { rev++; }, tick, paint, grab, cv, px: (x, y) => { paint(); const d = new Uint8Array(4); G.g.readPixels(Math.round(x * DP), cv.height - 1 - Math.round(y * DP), 1, 1, G.g.RGBA, G.g.UNSIGNED_BYTE, d); return [...d]; }, holes, get pills() { return pills; } };
+  window.__ntVeil = { lum, get side() { return side; }, get desk() { const u = rgb(); return u[0] * .2126 + u[1] * .7152 + u[2] * .0722; }, touch: () => { rev++; }, tick, paint, grab, cv, px: (x, y) => { paint(); const d = new Uint8Array(4); G.g.readPixels(Math.round(x * DP), cv.height - 1 - Math.round(y * DP), 1, 1, G.g.RGBA, G.g.UNSIGNED_BYTE, d); return [...d]; }, holes, get pills() { return pills; } };
 })();
 
 /* iPad：紙的畫布內容被系統弄丟時自己補畫（12/28）。
