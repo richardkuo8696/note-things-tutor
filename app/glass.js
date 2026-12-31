@@ -38,9 +38,8 @@
     const B = { learn: ['#lnMenu', 'body:not(.u2home) #inkBar', '#settings', '#clov'], notes: ['#nqMoreM', '#lnPgM', 'aside[class*="_sheet_"]', '#nqPg .menu', 'main > nav[aria-label="工具列"]', 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])'], shell: ['#nav'] }[window.LINE_PAGE] || [];
     const T = { learn: [], notes: ['#lnBead'], shell: ['#nav #segi'] }[window.LINE_PAGE] || [];
     const all = (P, l) => l.map(q => P + ' ' + q).join();
-    st.textContent = `html.gd${Z}{--lqS:${lite(1, .85, .10, .11, '0 1px 2px rgba(40,30,12,.05),0 9px 20px -9px rgba(40,30,12,.26)')};--lqB:${lite(1, .9, .09, .10, '0 14px 34px -16px rgba(40,30,12,.34)')};--lqF:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.62))}
-      html.gd.gdK${Z}{--lqS:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.24),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 10px 22px -10px rgba(0,0,0,.7);--lqB:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.22),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.85);--lqF:rgba(255,255,255,.07)}
-      html.gd[data-lk=paper]${Z}{--lqF:linear-gradient(180deg,rgba(255,252,242,.95),rgba(255,248,228,.62))}`
+    st.textContent = `html.gd${Z}{--lqS:${lite(1, .85, .10, .11, '0 1px 2px rgba(40,30,12,.05),0 9px 20px -9px rgba(40,30,12,.26)')};--lqB:${lite(1, .9, .09, .10, '0 14px 34px -16px rgba(40,30,12,.34)')};--lqF:none}
+      html.gd.gdK${Z}{--lqS:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.24),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 10px 22px -10px rgba(0,0,0,.7);--lqB:inset 1.2px 1.2px .8px -.4px rgba(255,255,255,.22),inset -1.2px -1.2px .8px -.4px rgba(255,255,255,.1),0 0 0 .75px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.85);--lqF:none}`
       + (S.length ? all(K, S) + '{background:var(--lqF)!important;box-shadow:var(--lqS)!important;border-color:transparent!important}' : '')
       + (M.length ? all(K, M) + `{box-shadow:inset .8px 1px .7px -.4px rgba(255,255,255,.3),0 9px 20px -9px rgba(40,30,12,.42)!important}` : '')
       + (B.length ? all(K, B) + '{box-shadow:var(--lqB)!important}' : '')
@@ -77,7 +76,7 @@
   const VS = `#version 300 es
     in vec2 a;uniform vec4 box;uniform vec2 v;out vec2 p;void main(){p=box.xy+a*box.zw;gl_Position=vec4(p.x/v.x*2.-1.,1.-p.y/v.y*2.,0.,1.);}`;
   const FS = `#version 300 es
-    precision highp float;in vec2 p;out vec4 o;uniform sampler2D T;uniform vec2 v;uniform float dpr,dark,al,ls,Q,pr;uniform vec4 R;uniform vec3 pri,tint;uniform vec4 glow;${OPT}
+    precision highp float;in vec2 p;out vec4 o;uniform sampler2D T;uniform vec2 v;uniform float dpr,dark,al,ls,Q,pr;uniform vec4 R;uniform vec3 pri;uniform vec4 glow;${OPT}
     float map(vec2 q){return rb(q,R,Q);}
     vec4 take(vec2 q,float l){return textureLod(T,q/v,l+ls);}
     /* 主鍵後面那盞燈：柔和的一團光，在中間偏下；z＝換成那顆鍵的比例（膠囊就跟著拉長） */
@@ -88,10 +87,10 @@
       vec2 e=vec2(.6,0.),g=vec2(map(p+e.xy)-map(p-e.xy),map(p+e.yx)-map(p-e.yx));g=length(g)>1e-4?normalize(g):vec2(0.);
       float b=19.,x=clamp(-d/b,0.,1.),u=1.-x,m=bend(u,b,17.),l=mix(1.5,.0,smoothstep(.1,.7,u));
       vec4 c;if(m>.4){vec4 r=take(p-g*m*.93,l),q=take(p-g*m,l),z=take(p-g*m*1.07,l);c=vec4(r.r,q.g,z.b,max(max(r.a,q.a),z.a));}else c=take(p,l);
-      c*=mix(mix(.42,.7,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=mix(mix(.34,.08,smoothstep(.1,.8,u)),mix(.30,.12,smoothstep(.1,.8,u)),dark);vec3 k=tint;
+      c*=mix(mix(.42,.7,pr),1.,smoothstep(.3,.8,u));   /* 中間的線淡掉，字才讀得到；彎進來的線留在邊上 */ float L=u*u*u*u,hi=shine(g),t=0.;vec3 k=pri;   /* 沒有顏色的鍵：不墊任何底色，直接透明（12/31 Richard） */
       /* 有色的：玻璃本身只有很淡的一層色，顏色來自後面那盞燈；光經過玻璃，邊上被彎過去，紅綠藍差一點點。
          後面全黑也看得出是玻璃，不是一整片金色（12/30 Richard） */
-      vec3 lv=vec3(lamp(p-g*m*.9),lamp(p-g*m),lamp(p-g*m*1.1));k=mix(k,pri,pr);t=mix(t,mix(.12+.14*u*u,.08+.09*u*u,dark),pr);
+      vec3 lv=vec3(lamp(p-g*m*.9),lamp(p-g*m),lamp(p-g*m*1.1));t=mix(t,mix(.12+.14*u*u,.08+.09*u*u,dark),pr);
       vec3 col=c.rgb*(1.-t)+k*t;float a=c.a*(1.-t)+t;{vec3 q=lv*pr*mix(.78,.74,dark);float h=q.g;col=col*(1.-h)+mix(pri,pri*1.12+.04,h)*q;a=a*(1.-h)+max(max(q.r,q.g),q.b);}
       /* 邊：先一圈極細的暗，再一道亮，兩個疊起來才像有厚度 */
       float ed=(1.-dark*.6)*.17*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi)+.07*L*(1.-hi)*(1.-.8*pr);col*=1.-ed;a+=ed*(1.-a);
@@ -101,7 +100,7 @@
   function boot() {
     gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); if (!gl) return false;
     P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.warn('玻璃', gl.getShaderInfoLog(h)); return false; } gl.attachShader(P, h); }
-    gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return false; gl.useProgram(P); U = {}; for (const k of ['box', 'v', 'T', 'dpr', 'dark', 'R', 'Q', 'pr', 'al', 'ls', 'pri', 'tint', 'glow']) U[k] = gl.getUniformLocation(P, k);
+    gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return false; gl.useProgram(P); U = {}; for (const k of ['box', 'v', 'T', 'dpr', 'dark', 'R', 'Q', 'pr', 'al', 'ls', 'pri', 'glow']) U[k] = gl.getUniformLocation(P, k);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.T, 0); W = 0; return true;
@@ -109,7 +108,7 @@
   const hex = s => { s = (s || '').trim(); if (/^#\w{6}/.test(s)) return [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255); return (s.match(/[\d.]+/g) || [160, 120, 50]).slice(0, 3).map(v => v / 255); };
   /* 顏色跟著外觀：主鍵用那種外觀的主色（紙本是朱紅印章），字的深淺看主色多亮 */
   const TK = () => ['gd', 'gdK', 'lnDk', 'lnMx'].map(c => H.classList.contains(c) ? 1 : 0).join('') + (H.dataset.lk || '') + (H.dataset.u2look || '');   /* 只有外觀換了才重算顏色：H 上還有很多跟顏色無關的 class，每換一次就逼整頁重算樣式（切換時卡的原因之一） */
-  function tone() { const s = getComputedStyle(H), dk = H.classList.contains('gdK') ? 1 : 0, look = H.dataset.lk || ''; let p = look === 'paper' ? hex('#b8452f') : look ? hex(s.getPropertyValue('--gdLn')) : dk ? hex('#d9b873') : hex('#b98d3c'); const lu = p[0] * .3 + p[1] * .59 + p[2] * .11; H.style.setProperty('--lqOn', lu > .64 ? '#1c1710' : '#ffffff'); H.style.setProperty('--lqMi', `rgb(${p.map(v => Math.round((dk ? mix(v, 1, .45) : v * .42) * 255))})`); H.style.setProperty('--lqP', `rgb(${p.map(v => Math.round(v * 255))})`); const pn = hex(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')); C = { key: TK(), dk, pri: p, tint: dk ? pn.map(v => v * .8 + .05) : pn.map(v => mix(v, 1, .7)), ink: hex(dk ? '#e9e3d6' : '#26231d') }; }
+  function tone() { const s = getComputedStyle(H), dk = H.classList.contains('gdK') ? 1 : 0, look = H.dataset.lk || ''; let p = look === 'paper' ? hex('#b8452f') : look ? hex(s.getPropertyValue('--gdLn')) : dk ? hex('#d9b873') : hex('#b98d3c'); const lu = p[0] * .3 + p[1] * .59 + p[2] * .11; H.style.setProperty('--lqOn', lu > .64 ? '#1c1710' : '#ffffff'); H.style.setProperty('--lqMi', `rgb(${p.map(v => Math.round((dk ? mix(v, 1, .45) : v * .42) * 255))})`); H.style.setProperty('--lqP', `rgb(${p.map(v => Math.round(v * 255))})`); const pn = hex(s.getPropertyValue('--gdP').replace(/^.*(#\w{6}).*$/, '$1')); C = { key: TK(), dk, pri: p, ink: hex(dk ? '#e9e3d6' : '#26231d') }; }
   /* 量按鍵：只有會動的那一小段時間才量。位置和大小就是按鍵當下的樣子，玻璃和圖示永遠疊在一起 */
   function read() {
     let lo = 1e9; const vh = innerHeight, qp = document.body.classList.contains('quiet') && $('qPanel'), Q0 = qp && qp.offsetWidth ? qp.getBoundingClientRect() : null; for (const k of m.values()) k.on = 0; for (const id of IDS) { const e = get(id); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (r.bottom < vh - 230 || r.top > vh || e.offsetWidth > 420) continue; if (Q0 && r.top > Q0.top - 4 && r.left > Q0.left && r.right < Q0.right) continue;   /* 打字面板是透的，後面那顆不要畫出來 */ let o = 1; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden') { o = 0; break; } if (q !== e || id !== 'vbtn' || +c.opacity < .3) o *= +c.opacity; } if (o < .02) continue;
@@ -133,7 +132,7 @@
   function draw() {
     if (!C || C.key !== TK()) tone(); const show = [...m.values()].some(k => k.o > .02); if (!show && clear) { dk0 = ''; return; } { const k = [C.key, ver, cv.width, cv.height, Y0, press ? [press.id, glow.map(v => v.toFixed(3))] : '', ...[...m.values()].map(k => [k.id, k.x, k.y, k.w, k.h, k.o, k.p].map(v => v.toFixed ? v.toFixed(2) : v))].join(); if (src && !clear && k === dk0) return; dk0 = src ? k : ''; }   /* 和上一格一模一樣就不重畫 */ gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clear = !show; if (!show) return;
     if (!src) { tmp.width = Math.round(W * TS); tmp.height = Math.round(V * TS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; ver++; window.__ntLq.sig = ''; window.__ntLq.want && window.__ntLq.want(); }
-    gl.uniform2f(U.v, W, V); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.dark, C.dk); gl.uniform1f(U.ls, Math.log2(TS)); gl.uniform3fv(U.pri, C.pri); gl.uniform3fv(U.tint, C.tint); 
+    gl.uniform2f(U.v, W, V); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.dark, C.dk); gl.uniform1f(U.ls, Math.log2(TS)); gl.uniform3fv(U.pri, C.pri); 
     for (const k of m.values()) { if (k.o <= .02 || k.w < 2) continue; const y = k.y - Y0; gl.uniform4f(U.R, k.x, y, k.w, k.h); gl.uniform1f(U.Q, Math.min(k.w, k.h)); gl.uniform1f(U.pr, k.p); gl.uniform1f(U.al, k.o); gl.uniform4f(U.glow, glow[0], glow[1] - Y0, 0, press && press.id === k.id ? glow[3] : 0);
       gl.uniform4f(U.box, k.x - k.w - 36, y - k.h - 36, k.w * 2 + 72, k.h * 2 + 76); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (!H.classList.contains('lqOn')) H.classList.add('lqOn');
