@@ -1378,7 +1378,7 @@ const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offset
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
   lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
-  const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=true;}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i]&&(split||k===lazy.need()))win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
+  const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=true;}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i]&&(prev!==m||sp0!==split)&&(split||k===lazy.need()))win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
   geo();setTimeout(geo,500);state();
   const ent=(m==='N'||m==='Q')&&prev==='L';fuse(ent);setTimeout(()=>fuse(),500);
 }
