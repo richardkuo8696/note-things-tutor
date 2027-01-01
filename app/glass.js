@@ -76,9 +76,10 @@
   const VS = `#version 300 es
     in vec2 a;uniform vec4 box;uniform vec2 v;out vec2 p;void main(){p=box.xy+a*box.zw;gl_Position=vec4(p.x/v.x*2.-1.,1.-p.y/v.y*2.,0.,1.);}`;
   const FS = `#version 300 es
-    precision highp float;in vec2 p;out vec4 o;uniform sampler2D T;uniform vec2 v;uniform float dpr,dark,al,ls,Q,pr;uniform vec4 R;uniform vec3 pri;uniform vec4 glow;${OPT}
+    precision highp float;in vec2 p;out vec4 o;uniform sampler2D T;uniform vec2 v;uniform vec3 tv;uniform float dpr,dark,al,ls,Q,pr;uniform vec4 R;uniform vec3 pri;uniform vec4 glow;${OPT}
     float map(vec2 q){return rb(q,R,Q);}
-    vec4 take(vec2 q,float l){return textureLod(T,q/v,l+ls);}
+    /* tv＝貼圖從哪裡開始、多寬、多高：只有按鍵附近那一段，外面是空的 */
+    vec4 take(vec2 q,float l){vec2 t=vec2(q.x-tv.x,q.y)/tv.yz;return t.x<0.||t.x>1.?vec4(0.):textureLod(T,t,l+ls);}
     /* 主鍵後面那盞燈：柔和的一團光，在中間偏下；z＝換成那顆鍵的比例（膠囊就跟著拉長） */
     float lamp(vec2 q){vec2 z=(q-R.xy)/R.zw-vec2(0.,.62);z.x*=.85;return exp(-dot(z,z)*2.1);}
     void main(){float d=map(p),s=map(p-vec2(0.,6.));
@@ -96,11 +97,11 @@
       float ed=(1.-dark*.6)*.17*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi)+.07*L*(1.-hi)*(1.-.8*pr);col*=1.-ed;a+=ed*(1.-a);
       float r=smoothstep(-1.55,-.35,d)*hi*mix(.72,.56,dark)+exp(d/3.2)*hi*mix(.07,.08,dark)+glow.w*exp(-dot(p-glow.xy,p-glow.xy)/3600.)*mix(.34,.24,dark);r=clamp(r,0.,1.);
       col=col*(1.-r)+r;a=a*(1.-r)+r;o=vec4(min(col,vec3(a)),a)*cv+vec4(0.,0.,0.,sh)*(1.-cv)*(1.-a*cv);o*=al;}`;
-  let cv, gl, P, U = {}, tex, tmp = document.createElement('canvas'), tx = tmp.getContext('2d'), W = 0, V = 0, Y0 = 0, dpr = 1, raf = 0, watch = 0, m = new Map(), last = 0, lineAt = 0, TS = 1, SP = null, src = false, clear = true, glow = [0, 0, 0, 0], press = null, C = null;
+  let cv, gl, P, U = {}, tex, tmp = document.createElement('canvas'), tx = tmp.getContext('2d'), W = 0, V = 0, Y0 = 0, dpr = 1, raf = 0, watch = 0, m = new Map(), last = 0, lineAt = 0, TS = 1, TV = [0, 1, 1], SP = null, src = false, clear = true, glow = [0, 0, 0, 0], press = null, C = null;
   function boot() {
     gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); if (!gl) return false;
     P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.warn('玻璃', gl.getShaderInfoLog(h)); return false; } gl.attachShader(P, h); }
-    gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return false; gl.useProgram(P); U = {}; for (const k of ['box', 'v', 'T', 'dpr', 'dark', 'R', 'Q', 'pr', 'al', 'ls', 'pri', 'glow']) U[k] = gl.getUniformLocation(P, k);
+    gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return false; gl.useProgram(P); U = {}; for (const k of ['box', 'v', 'tv', 'T', 'dpr', 'dark', 'R', 'Q', 'pr', 'al', 'ls', 'pri', 'glow']) U[k] = gl.getUniformLocation(P, k);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(U.T, 0); W = 0; return true;
@@ -131,8 +132,8 @@
   let dk0 = '', ver = 0;
   function draw() {
     if (!C || C.key !== TK()) tone(); const show = [...m.values()].some(k => k.o > .02); if (!show && clear) { dk0 = ''; return; } { const k = [C.key, ver, cv.width, cv.height, Y0, press ? [press.id, glow.map(v => v.toFixed(3))] : '', ...[...m.values()].map(k => [k.id, k.x, k.y, k.w, k.h, k.o, k.p].map(v => v.toFixed ? v.toFixed(2) : v))].join(); if (src && !clear && k === dk0) return; dk0 = src ? k : ''; }   /* 和上一格一模一樣就不重畫 */ gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clear = !show; if (!show) return;
-    if (!src) { tmp.width = Math.round(W * TS); tmp.height = Math.round(V * TS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; ver++; window.__ntLq.sig = ''; window.__ntLq.want && window.__ntLq.want(); }
-    gl.uniform2f(U.v, W, V); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.dark, C.dk); gl.uniform1f(U.ls, Math.log2(TS)); gl.uniform3fv(U.pri, C.pri); 
+    if (!src) { tmp.width = tmp.height = 1; TV = [0, 1, 1]; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; ver++; window.__ntLq.sig = ''; window.__ntLq.want && window.__ntLq.want(); }
+    gl.uniform2f(U.v, W, V); gl.uniform3f(U.tv, TV[0], TV[1], TV[2]); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.dark, C.dk); gl.uniform1f(U.ls, Math.log2(TS)); gl.uniform3fv(U.pri, C.pri); 
     for (const k of m.values()) { if (k.o <= .02 || k.w < 2) continue; const y = k.y - Y0; gl.uniform4f(U.R, k.x, y, k.w, k.h); gl.uniform1f(U.Q, Math.min(k.w, k.h)); gl.uniform1f(U.pr, k.p); gl.uniform1f(U.al, k.o); gl.uniform4f(U.glow, glow[0], glow[1] - Y0, 0, press && press.id === k.id ? glow[3] : 0);
       gl.uniform4f(U.box, k.x - k.w - 36, y - k.h - 36, k.w * 2 + 72, k.h * 2 + 76); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (!H.classList.contains('lqOn')) H.classList.add('lqOn');
@@ -151,8 +152,8 @@
   const kick = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(step); }, look = (ms = 700) => { watch = Math.max(watch, now() + ms); kick(); };
   window.__ntLq = {
     /* line-ui.js 每畫完一格就交過來：q＝那張畫布最上面在畫面的哪裡 */
-    src: null, sig: '', line(c, q, d, sg) { this.src = [c, q, d]; if (window.__ntPace.cheap || !gl || !W || gl.isContextLost()) return; if (!seen()) { src = false; return; }   /* 學習頁藏著：不抓線、不傳圖 */ const t = now(); lineAt = t; if (t < watch || alive) move(t); let a = 1e9, b = -1e9; for (const k of m.values()) { a = Math.min(a, k.x - k.w); b = Math.max(b, k.x + k.w); } a = Math.max(0, Math.floor(a / 40 - 2) * 40); b = Math.min(c.width / d, Math.ceil(b / 40 + 2) * 40);
-      /* 線沒在動、按鍵也沒跑出上次抓的範圍：圖和上一格一樣，不用再傳一次給顯示卡 */ const g = sg && [sg, a, b, Y0, W, V, TS].join(); if (g && g === this.sig && src) { if (!document.body.classList.contains('v15m')) draw(); if (!raf && (alive || press)) raf = requestAnimationFrame(step); return; } this.sig = g || ''; const w = Math.round(W * TS), v = Math.round(V * TS); if (tmp.width !== w || tmp.height !== v) { tmp.width = w; tmp.height = v; } else tx.clearRect(0, 0, w, v); const h = c.height / d; if (b > a) tx.drawImage(c, a * d, 0, (b - a) * d, c.height, a * TS, (q - Y0) * TS, (b - a) * TS, h * TS);   /* 只抓按鍵附近那一段 */ gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; ver++; if (seen() && !document.body.classList.contains('v15m')) draw(); if (!raf && (alive || press)) raf = requestAnimationFrame(step); },
+    src: null, sig: '', line(c, q, d, sg) { this.src = [c, q, d]; if (window.__ntPace.cheap || !gl || !W || gl.isContextLost()) return; if (!seen()) { src = false; return; }   /* 學習頁藏著：不抓線、不傳圖 */ const t = now(); lineAt = t; if (t < watch || alive) move(t); if (!m.size) { src = false; this.sig = ''; if (!clear) draw(); return; }   /* 1/1：上課大半時間按鍵都收起來，沒有玻璃要折射線；以前照樣每格把整張空圖傳給顯示卡 */ let a = 1e9, b = -1e9; for (const k of m.values()) { a = Math.min(a, k.x - k.w); b = Math.max(b, k.x + k.w); } a = Math.max(0, Math.floor(a / 40 - 2) * 40); b = Math.min(c.width / d, Math.ceil(b / 40 + 2) * 40);
+      /* 線沒在動、按鍵也沒跑出上次抓的範圍：圖和上一格一樣，不用再傳一次給顯示卡 */ const g = sg && [sg, a, b, Y0, W, V, TS].join(); if (g && g === this.sig && src) { if (!document.body.classList.contains('v15m')) draw(); if (!raf && (alive || press)) raf = requestAnimationFrame(step); return; } this.sig = g || ''; const w = Math.max(1, Math.round((b - a) * TS)), v = Math.round(V * TS); if (tmp.width !== w || tmp.height !== v) { tmp.width = w; tmp.height = v; } else tx.clearRect(0, 0, w, v); const h = c.height / d; if (b > a) tx.drawImage(c, a * d, 0, (b - a) * d, c.height, 0, (q - Y0) * TS, (b - a) * TS, h * TS); TV = [a, w / TS, v / TS];   /* 只抓、只傳按鍵附近那一段。1/1：以前傳整條螢幕寬，老師講話時線每格都在動，平板上是講課最花顯示卡的一件事 */ gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp); gl.generateMipmap(gl.TEXTURE_2D); src = true; ver++; if (seen() && !document.body.classList.contains('v15m')) draw(); if (!raf && (alive || press)) raf = requestAnimationFrame(step); },
     shape,
     look, get st() { return { keys: [...m.values()], W, V, Y0, on: H.classList.contains('lqOn'), raf: !!raf }; }, frames: 0
   };
