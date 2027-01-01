@@ -24,10 +24,13 @@
      量的是「正常那一格的兩倍以上」或「每秒不到 25 格」，所以 iPad 開省電模式（整台鎖 30 格）不會被誤判。設定 › 進階看得到數字；nt_lqS=0 不自動切換 */
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } }, pace = { d: [], t: 0, cheap: +(LS.get('nt_lqS') || 0) > Date.now(), off: null };
   window.__ntPace = Object.assign(pace, { tick() {
-    const t = performance.now(), d = t - pace.t; pace.t = t; if (d > 120 || d < 3) return; pace.d.push(d); if (pace.d.length < 120) return;
+    const t = performance.now(), d = t - pace.t; pace.t = t; if (d > (pace.w ? 500 : 120) || d < 3) return; pace.d.push(d); if (pace.d.length < 120) return;
     const s = pace.d.slice().sort((a, b) => a - b), mid = s[60], best = s[12], fps = Math.round(1000 * s.length / s.reduce((a, b) => a + b, 0)), late = Math.round(s.filter(v => v > mid * 1.8).length / 1.2); pace.d = [];
-    LS.set('nt_pace_' + window.LINE_PAGE, fps + ',' + late); if (!pace.cheap && LS.get('nt_lqS') !== '0' && (mid > best * 1.8 && mid > 24 || mid > 40)) { if (++pace.bad < 2) return; pace.cheap = true; LS.set('nt_lqS', Date.now() + 864e5); pace.off && pace.off(); } else pace.bad = 0;
-  }, bad: 0 });
+    LS.set('nt_pace_' + (window.LINE_PAGE === 'notes' ? 'notes2' : window.LINE_PAGE), fps + ',' + late); if (!pace.cheap && !(window.__ntLens && window.__ntLens.bars()) && LS.get('nt_lqS') !== '0' && (mid > best * 1.8 && mid > 24 || mid > 40)) { if (++pace.bad < 2) return; pace.cheap = true; LS.set('nt_lqS', Date.now() + 864e5); pace.off && pace.off(); } else pace.bad = 0;
+  }, bad: 0, w: 0, r: 0,
+  /* 筆記頁：紙在動的時候盯著瀏覽器每一格。1/1：以前只在 edge-veil.js 畫玻璃時才記，電腦從 12/30 起改用 lens.js，那段不會跑，設定裡的數字一直停在舊的；
+     而且滑鼠滾輪一格一格轉，紙沒動的空檔也被算成慢。電腦只記數字，不因此換玻璃 */
+  watch() { const go = () => { pace.tick(); pace.r = performance.now() < pace.w ? requestAnimationFrame(go) : 0; if (!pace.r) pace.w = 0; }; pace.w = performance.now() + 160; if (!pace.r) { pace.t = performance.now(); pace.r = requestAnimationFrame(go); } } });
   /* 底下是一般網頁元素、沒有東西可以折射的鍵（檔案頁、面板裡、切換列在學習頁時）：同一種玻璃的靜態版。
      只有光：左上一道亮、右下一道淡的亮、內側一圈很淡的暗、外面一圈極細的邊和散開的影子。沒有即時模糊，不花電。
      位置、大小、圓角都不動；--lqS 是鍵，--lqB 是工具列和面板 */

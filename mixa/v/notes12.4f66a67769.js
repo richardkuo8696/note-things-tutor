@@ -1194,7 +1194,7 @@
     for (let i = 0; i < 2; i++) { let any = false; for (const p of pills) { if ((p[1] + p[3] / 2 < V / 2 ? 0 : 1) !== i || p[3] > 90 && p[2] > 90) continue; if (!any) { any = true; for (let k = 0; k < 4; k++) { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, c[i][k].t); } g.uniform1f(l.a0, sp[i][0]); g.uniform1f(l.sh, c[i][0].h); g.uniform3f(l.ve, i ? GB : GT + safe(), V, i); }
       const M = 38, x = Math.max(0, p[0] - M), y = Math.max(0, p[1] - M), x1 = Math.min(W, p[0] + p[2] + M), y1 = Math.min(V, p[1] + p[3] + M); if (x1 <= x || y1 <= y) continue; const a = Math.round(x * DP), b = Math.round((V - y1) * DP), w = Math.round((x1 - x) * DP), h = Math.round((y1 - y) * DP);
       g.viewport(a, b, w, h); g.uniform4f(l.bx, a / DP, V - (b + h) / DP, w / DP, h / DP); g.uniform4f(l.r, p[0] + p[2] / 2, p[1] + p[3] / 2, p[2] / 2, p[3] / 2); g.uniform4f(l.q, p[4], 0, (p[5] ?? 100) / 100, p[6] || 0); g.drawArrays(g.TRIANGLES, 0, 3); } }
-    g.disable(g.BLEND); g.activeTexture(g.TEXTURE0); if (pc) pc.tick(); if (!H.classList.contains('lqN')) mine(true);
+    g.disable(g.BLEND); g.activeTexture(g.TEXTURE0); if (!H.classList.contains('lqN')) mine(true);
   }
 
   /* 浮在紙上的按鍵在哪裡（左上切換列在外框） */
@@ -1239,7 +1239,7 @@
   function hook() {
     const e = ed(); if (!e || e === E) return; E = e; if (e.__veil) return; e.__veil = 1; let cam = ''; const f = e.frame;
     /* 跟在引擎畫完的同一格後面：鏡頭動了就每一格跟著畫（隔格畫會比紙慢，看起來在跳）；寫字時多了筆跡，等手停下來再畫；復原、貼上這類就馬上畫 */
-    e.frame = function (t) { const ink = this.dirty.paper || this.dirty.ink || this.pendingAppend, r = f.call(this, t), c = this.cam, k = c.x + ',' + c.y + ',' + c.scale; if (this !== E) return r; if (k !== cam) { cam = k; for (const q of holes) shut(q); paint(); stale = true; later(260); } else if (ink) { rev++; if (busy() || pen) { stale = true; later(260); } else paint(); } return r; };
+    e.frame = function (t) { const ink = this.dirty.paper || this.dirty.ink || this.pendingAppend, r = f.call(this, t), c = this.cam, k = c.x + ',' + c.y + ',' + c.scale; if (this !== E) return r; if (k !== cam) { cam = k; if (window.__ntPace && window.__ntPace.watch) window.__ntPace.watch(); for (const q of holes) shut(q); paint(); stale = true; later(260); } else if (ink) { rev++; if (busy() || pen) { stale = true; later(260); } else paint(); } return r; };
     stale = true; later(60);
   }
   /* 筆畫到（或快要到）上下那一帶：附近先讓開，跟著筆變寬，停筆 4 秒合起來。只重畫最後兩步，不重抓紙面 */
