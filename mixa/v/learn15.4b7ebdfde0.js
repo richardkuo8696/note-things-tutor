@@ -637,12 +637,14 @@
   const waiting = () => { try { return B.dataset.ux === 'think' || !!window.__mixWaitOn(); } catch (e) { return false; } };
   const lastSay = () => { try { const T = window.__triLive.turn; return T && T.why === '學生說話' ? String(T.utt || '').trim().replace(/[。．.]$/, '') : ''; } catch (e) { return ''; } };
   const headline = () => { if (!live()) return '今天想搞懂什麼？'; { const h = window.__ntHear && window.__ntHear(); if (h) return h.length > 34 ? '…' + h.slice(-33) : h; } const Q = window.__solve; if (Q && (Q.on || Q.state === 'solving')) return Q.title ? '我看到了：' + Q.title : '正在看你的照片'; const t = lastSay() || (tap && Date.now() - tap.at < 20000 ? tap.t : ''); if (t && !lastSay()) return t.length > 34 ? t.slice(0, 33) + '…' : t; return !waiting() || !t ? '我在聽，直接說' : t.length > 34 ? t.slice(0, 33) + '…' : t; };
+  /* 白板上有東西（例如剛上傳的講義）時標題讓開，不疊在上面 */
+  const boardHas = () => { try { return window.__board.count() > 0; } catch (e) { return false; } };
   function tick() {
     { const v = live(); if (v && !(on0 > off0)) on0 = Date.now(); else if (!v && on0 > off0) off0 = Date.now(); }
     if (H.classList.contains('u2off')) return; listenBars(); navBack();
     const ho = homeOn(); if (home.classList.contains('on') !== ho) { home.classList.toggle('on', ho); if (ho) { shots = []; curKey = ''; hide(); geoK = ''; } kick(); }
     /* 開始聽了、老師還沒開始畫：標題留著，不要變成一片空白 */
-    const ask = !ho && (live() || H.classList.contains('lnGo')) && !lesson() && (waiting() || !($('idle') && $('idle').classList.contains('off'))); if (home.classList.contains('ask') !== ask) home.classList.toggle('ask', ask);
+    const ask = !ho && (live() || H.classList.contains('lnGo')) && !lesson() && !boardHas() && (waiting() || !($('idle') && $('idle').classList.contains('off'))); if (home.classList.contains('ask') !== ask) home.classList.toggle('ask', ask);
     const pq = phone() && B.classList.contains('quiet') && !B.classList.contains('agnv'); H.classList.toggle('lnPq', pq);   /* 並排的一半畫面：打字列放最底，「＋」跟平板一樣在它右上方 */
     { /* 打字上課時「思考中」原本在畫面最上面，壓到課程路線 → 騎在打字列上緣，不蓋到圖卡的字 */ const p = (!phone() || pq) && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); const ph = !p && !pq && !(phone() && (H.classList.contains('lnSv') || B.classList.contains('v15land'))); H.classList.toggle('lnTq', !!p || ph); if (ph) { /* 在線的正上方，不壓到線；停下來時線上有「繼續」鍵，再往上讓一點 */ const hd = H.classList.contains('lnHd') && H.classList.contains('lnS'); window.__ntVar('--lnTx', Math.round(phone() ? W / 2 : micBox().left + micBox().width / 2) + 'px','#triThink'); window.__ntVar('--lnTy', Math.round(phone() || H.classList.contains('lnS') ? Math.min(HH - 44, lineY() - (hd ? 64 : phone() ? 43 : 50)) : micBox().top - 46) + 'px','#triThink'); }   /* 按鍵在的時候：麥克風上方 */ if (p) { window.__ntVar('--lnTx', Math.round(p.classList.contains('moved') ? p.offsetLeft + p.offsetWidth / 2 : W / 2) + 'px','#triThink'); window.__ntVar('--lnTy', Math.round(Math.max(64, p.offsetTop - 15)) + 'px','#triThink'); } }
     if (ho && (!phone() || pq)) { /* 「＋」：跟打字鍵左右對稱；打字時移到輸入列旁邊，放不下就放它右上方 */ const p = B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), v = $('vbtn'), o = v && v.offsetParent; let x, y;
@@ -1253,7 +1255,9 @@ html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button.on{opacity:1;font
 
   /* 這一行從聲音的第幾毫秒開始：每一格的頭尾時間是確定的，中間照字數分，再對齊到真的停頓 */
   function when(T, S, i) { const pos = S.ch[i].p; let k = -1; while (k + 1 < S.cut.length && S.cut[k + 1].ch <= i) k++; const b = k < 0 ? null : S.brk[k]; if (k >= 0 && !b) return 1e12; const A0 = b ? b.a + b.ms : 0, P0 = k < 0 ? 0 : S.cut[k].pos, nb = S.brk[k + 1], nc = S.cut[k + 1];
-    if (S.ch[i].p <= P0 + .01 || !i) return A0; let an = S.anc && S.anc.k === k ? S.anc : { a: A0, p: P0 }; const done = nb || (!nc && (T.ttsDone || T.over)), A1 = nb ? nb.a : S.a, P1 = nc ? nc.pos : T.spC || 0; let r = 0;
+    if (S.ch[i].p <= P0 + .01 || !i) return A0;
+    /* 跟換圖用同一份對照（語音橋 spAt），兩個才不會各走各的。字幕的字數和念出來的字數不同（算式、數字），先對到最近的標點 */ const LV = window.__triLive; if (LV && LV.spAt && T.qw && T.pun) { const q = MID.test((S.ch[i - 1] || {}).c || '') || END.test((S.ch[i - 1] || {}).c || ''), u = q ? T.pun.reduce((b, x) => Math.abs(x[0] - pos) < Math.abs(b - pos) ? x[0] : b, 1e9) : 1e9; S.snap = null; return LV.spAt(T, Math.abs(u - pos) < 2.6 ? u : pos, !!(T.ttsDone || T.over)).a; }
+    let an = S.anc && S.anc.k === k ? S.anc : { a: A0, p: P0 }; const done = nb || (!nc && (T.ttsDone || T.over)), A1 = nb ? nb.a : S.a, P1 = nc ? nc.pos : T.spC || 0; let r = 0;
     if (done && A1 - A0 > 600) { r = (P1 - an.p) / Math.max(200, A1 - 150 - an.a); S.rate = (P1 - P0) / (A1 - A0); } if (!(r > 0)) { try { r = S.rate || +localStorage.getItem('qw_rate') || .0045; } catch (e) { r = .0045; } } r = Math.max(.002, Math.min(.012, r));
     const est = an.a + (pos - an.p) / r, win = Math.min(900, 260 + (est - an.a) * .15); let best = null, bs = 1e9;
     /* 停頓清單是 [開口的時刻, 停多久]（語音橋 qwScan）。標點停得比較久，換氣、中英交界停得短：靠得近、停得久的優先 */

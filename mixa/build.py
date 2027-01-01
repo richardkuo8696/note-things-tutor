@@ -433,6 +433,9 @@ MIXON = """\n<script id="ntMixOn">try{if(sessionStorage.getItem('mixa_mix2')===n
 
 def page():
     s = mic_guard(sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))))
+    # 1/1 Richard：高等微積分被併進「微積分」標籤，標籤沒變、白板就不清。程度不同（高等…）不是同一科
+    s = sub1(s, "function kbOf(name){const a=", "const catAdv=t=>/^(高等|高微)/.test(String(t||'').trim());\nfunction kbOf(name){if(catAdv(name))return null;const a=", '高等科目不併進一般科目')
+    s = sub1(s, "pool.find(p=>{const q=catNorm(p);const a=", "pool.find(p=>{const q=catNorm(p);if(catAdv(n)!==catAdv(q))return false;const a=", '高等科目不併進一般科目（名稱比對）')
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)

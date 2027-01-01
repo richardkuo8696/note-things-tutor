@@ -63,7 +63,9 @@
 
   /* 這一行從聲音的第幾毫秒開始：每一格的頭尾時間是確定的，中間照字數分，再對齊到真的停頓 */
   function when(T, S, i) { const pos = S.ch[i].p; let k = -1; while (k + 1 < S.cut.length && S.cut[k + 1].ch <= i) k++; const b = k < 0 ? null : S.brk[k]; if (k >= 0 && !b) return 1e12; const A0 = b ? b.a + b.ms : 0, P0 = k < 0 ? 0 : S.cut[k].pos, nb = S.brk[k + 1], nc = S.cut[k + 1];
-    if (S.ch[i].p <= P0 + .01 || !i) return A0; let an = S.anc && S.anc.k === k ? S.anc : { a: A0, p: P0 }; const done = nb || (!nc && (T.ttsDone || T.over)), A1 = nb ? nb.a : S.a, P1 = nc ? nc.pos : T.spC || 0; let r = 0;
+    if (S.ch[i].p <= P0 + .01 || !i) return A0;
+    /* 跟換圖用同一份對照（語音橋 spAt），兩個才不會各走各的。字幕的字數和念出來的字數不同（算式、數字），先對到最近的標點 */ const LV = window.__triLive; if (LV && LV.spAt && T.qw && T.pun) { const q = MID.test((S.ch[i - 1] || {}).c || '') || END.test((S.ch[i - 1] || {}).c || ''), u = q ? T.pun.reduce((b, x) => Math.abs(x[0] - pos) < Math.abs(b - pos) ? x[0] : b, 1e9) : 1e9; S.snap = null; return LV.spAt(T, Math.abs(u - pos) < 2.6 ? u : pos, !!(T.ttsDone || T.over)).a; }
+    let an = S.anc && S.anc.k === k ? S.anc : { a: A0, p: P0 }; const done = nb || (!nc && (T.ttsDone || T.over)), A1 = nb ? nb.a : S.a, P1 = nc ? nc.pos : T.spC || 0; let r = 0;
     if (done && A1 - A0 > 600) { r = (P1 - an.p) / Math.max(200, A1 - 150 - an.a); S.rate = (P1 - P0) / (A1 - A0); } if (!(r > 0)) { try { r = S.rate || +localStorage.getItem('qw_rate') || .0045; } catch (e) { r = .0045; } } r = Math.max(.002, Math.min(.012, r));
     const est = an.a + (pos - an.p) / r, win = Math.min(900, 260 + (est - an.a) * .15); let best = null, bs = 1e9;
     /* 停頓清單是 [開口的時刻, 停多久]（語音橋 qwScan）。標點停得比較久，換氣、中英交界停得短：靠得近、停得久的優先 */
