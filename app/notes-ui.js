@@ -13,9 +13,6 @@
   const NV = 'main > nav[aria-label="工具列"]', AN = ':is([data-side],:not([data-side]))', TB = NV + AN + AN, TT = NV + ':not([data-side=left]):not([data-side=right])', TV = NV + ':is([data-side=left],[data-side=right])';   /* TB 不管放哪邊、TT 放上方、TV 放左右側 */
   const PB = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
   const css = el('style', 'ntLineCss');
-  /* k 深或淺的墨水、c 細邊的顏色、base 外觀本來就會撞色的那種、no 玻璃翻面後不撞的、yes 翻面後才撞的 */
-  const INK = (k, c, base, no, yes) => { const A = [base, 'html.lnN ' + yes], L = `#lnBead[data-ik=${k}] .bk`, M = `.nqHlS[data-ik=${k}]`, D = `.pbd i[data-ik=${k}]`, N = 'html.lnN ' + no, all = q => A.map(a => `${a} ${q}`).join();
-    return `${all(L)}{display:inline;stroke:${c}}${N} ${L}{display:none}${all(M)}{filter:drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c})}${N} ${M}{filter:none}${all(D)}{box-shadow:0 0 0 1px ${c}!important}${N} ${D}{box-shadow:none!important}`; };
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
   html{--lnS:env(safe-area-inset-top,0px)}html.lnN{--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
@@ -80,8 +77,6 @@
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"]):is([aria-pressed=true],[class*="_on_"],[class*="_active_"]){background:var(--gdA)!important;box-shadow:var(--gdAs)!important;border-color:transparent!important}
   /* 代表墨水的線、色點、預覽：顏色就是紙上看到的，不跟著介面變。只有和底色太近的才加一圈很細的邊：深墨水在深底上是淺邊，淺墨水在淺底上是深邊。
      底是深是淺看玻璃當下（data-lq-t），沒翻的看外觀（12/30） */
-  ${INK('d', 'rgba(255,246,228,.95)', 'html.lnN.lnDk', '[data-lq-t=l]', '[data-lq-t=d]')}
-  ${INK('l', 'rgba(40,30,12,.62)', 'html.lnN:not(.lnDk)', '[data-lq-t=d]', '[data-lq-t=l]')}
   /* 面板裡的筆跡預覽：面板和紙一深一淺時，底下墊一小塊真正的紙，看到的就是寫出來的樣子 */
   :is(html.lnN.lnDk aside canvas[data-pp=l],html.lnN:not(.lnDk) aside canvas[data-pp=d]){background:var(--pp);border-radius:9px}
   html.lnN .pbd i{outline:0;box-shadow:none!important}html.lnN .pbd.on i{outline:2px solid var(--lnI);outline-offset:2.5px}
@@ -110,7 +105,6 @@
   html.lnN ${TB}
   #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 0 0 1px var(--gdFl,rgba(127,127,127,.2));transition:translate .32s cubic-bezier(.3,.1,.2,1),box-shadow .3s,opacity .2s}
   #lnBead svg{position:absolute;left:50%;bottom:4px;width:28px;height:10px;margin-left:-14px;overflow:visible;fill:none;stroke:var(--bc,#1b1b1b);stroke-linecap:round;stroke-linejoin:round}
-  #lnBead .bk{display:none}   /* 細邊直接畫在線的下面：平板為了寫字快，濾鏡是關掉的 */
   @media(prefers-reduced-motion:reduce){#lnBead{transition:none}}
   /* 常用顏色 */
   html.lnN #nqSw{${GL};translate:0 2px;border-radius:24px!important;padding:9px 12px!important;gap:11px!important}
@@ -345,10 +339,10 @@
     const r = b.getBoundingClientRect(), q = n.getBoundingClientRect(), V = H.classList.contains('lnV'), x = V ? Math.round(r.top + r.height / 2 - q.top - n.clientTop + n.scrollTop) : Math.round(r.left + r.width / 2 - q.left - n.clientLeft + n.scrollLeft), at = V ? '0 ' + x + 'px' : x + 'px 0', s = getComputedStyle(H), dk = H.classList.contains('lnDk');
     const p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0], t = U.tool;
     const I = window.__ntPage, real = t === 'pen' || t === 'highlighter', c = real ? I.show((t === 'pen' ? p : h).style.color) : t === 'ai' ? s.getPropertyValue('--lnA').trim() : 'var(--lnI)'; const w = clamp(p.style.width * .95, 1.8, 4.6).toFixed(1);
-    { const e = n.querySelector('.nqHlS'), q = I.show(h.style.color); if (e && e.dataset.c !== q) { e.dataset.c = q; e.style.stroke = q; e.dataset.ik = I.near(q); } }   /* 螢光筆圖示底下那條：也是真正的顏色 */
+    { const e = n.querySelector('.nqHlS'), q = I.show(h.style.color); if (e && e.dataset.c !== q) { e.dataset.c = q; e.style.stroke = q; } }   /* 螢光筆圖示底下那條：也是真正的顏色 */
     const k = [t, x, c, w, dk, V].join(); if (k === key) return; key = k; if (V !== bv) { bv = V; bx = null; }
-    bead.dataset.ik = real ? I.near(c) : ''; bead.style.setProperty('--bc', c); const m = MARK[t](w);
-    bead.innerHTML = '<svg viewBox="0 0 28 10">' + (real ? '<g class="bk">' + m.replace(/stroke-width="([\d.]+)"/g, (q, v) => `stroke-width="${+v + 1.6}"`).replace(/ opacity="[^"]*"/, '') + '</g>' : '') + m + '</svg>';
+    bead.style.setProperty('--bc', c); const m = MARK[t](w);
+    bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
     const d = bx === null ? 0 : Math.abs(x - bx), F = window.__ntFeel, draw = F && /^(chalk|paper)$/.test(F.kind());   /* 黑板、紙本：記號在新的筆上原地淡進來，不是滑過去 */
     if (bx === null || draw) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
     bead.style.opacity = 1; bx = x; if (d > 4 && draw) F.mark(bead); else if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });

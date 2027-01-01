@@ -14,9 +14,6 @@
   const NV = 'main > nav[aria-label="工具列"]', AN = ':is([data-side],:not([data-side]))', TB = NV + AN + AN, TT = NV + ':not([data-side=left]):not([data-side=right])', TV = NV + ':is([data-side=left],[data-side=right])';   /* TB 不管放哪邊、TT 放上方、TV 放左右側 */
   const PB = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
   const css = el('style', 'ntLineCss');
-  /* k 深或淺的墨水、c 細邊的顏色、base 外觀本來就會撞色的那種、no 玻璃翻面後不撞的、yes 翻面後才撞的 */
-  const INK = (k, c, base, no, yes) => { const A = [base, 'html.lnN ' + yes], L = `#lnBead[data-ik=${k}] .bk`, M = `.nqHlS[data-ik=${k}]`, D = `.pbd i[data-ik=${k}]`, N = 'html.lnN ' + no, all = q => A.map(a => `${a} ${q}`).join();
-    return `${all(L)}{display:inline;stroke:${c}}${N} ${L}{display:none}${all(M)}{filter:drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c})}${N} ${M}{filter:none}${all(D)}{box-shadow:0 0 0 1px ${c}!important}${N} ${D}{box-shadow:none!important}`; };
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
   html{--lnS:var(--ntst,env(safe-area-inset-top,0px))}html.lnN{--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
@@ -81,8 +78,6 @@
   html.lnN.gd aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._preset_1471r_37,._brushBtn_1471r_129):is([aria-pressed=true],.nq-none,._active_f8zd9_15){background:var(--gdA)!important;box-shadow:var(--gdAs)!important;border-color:transparent!important}
   /* 代表墨水的線、色點、預覽：顏色就是紙上看到的，不跟著介面變。只有和底色太近的才加一圈很細的邊：深墨水在深底上是淺邊，淺墨水在淺底上是深邊。
      底是深是淺看玻璃當下（data-lq-t），沒翻的看外觀（12/30） */
-  ${INK('d', 'rgba(255,246,228,.95)', 'html.lnN.lnDk', '[data-lq-t=l]', '[data-lq-t=d]')}
-  ${INK('l', 'rgba(40,30,12,.62)', 'html.lnN:not(.lnDk)', '[data-lq-t=d]', '[data-lq-t=l]')}
   /* 面板裡的筆跡預覽：面板和紙一深一淺時，底下墊一小塊真正的紙，看到的就是寫出來的樣子 */
   :is(html.lnN.lnDk aside canvas[data-pp=l],html.lnN:not(.lnDk) aside canvas[data-pp=d]){background:var(--pp);border-radius:9px}
   html.lnN .pbd i{outline:0;box-shadow:none!important}html.lnN .pbd.on i{outline:2px solid var(--lnI);outline-offset:2.5px}
@@ -111,7 +106,6 @@
   html.lnN ${TB}
   #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 0 0 1px var(--gdFl,rgba(127,127,127,.2));transition:translate .55s cubic-bezier(.28,.4,.1,1),box-shadow .3s,opacity .2s}
   #lnBead svg{position:absolute;left:50%;bottom:4px;width:28px;height:10px;margin-left:-14px;overflow:visible;fill:none;stroke:var(--bc,#1b1b1b);stroke-linecap:round;stroke-linejoin:round}
-  #lnBead .bk{display:none}   /* 細邊直接畫在線的下面：平板為了寫字快，濾鏡是關掉的 */
   @media(prefers-reduced-motion:reduce){#lnBead{transition:none}}
   /* 常用顏色 */
   html.lnN #nqSw{${GL};translate:0 2px;border-radius:24px!important;padding:9px 12px!important;gap:11px!important}
@@ -346,10 +340,10 @@
     const r = b.getBoundingClientRect(), q = n.getBoundingClientRect(), V = H.classList.contains('lnV'), x = V ? Math.round(r.top + r.height / 2 - q.top - n.clientTop + n.scrollTop) : Math.round(r.left + r.width / 2 - q.left - n.clientLeft + n.scrollLeft), at = V ? '0 ' + x + 'px' : x + 'px 0', s = getComputedStyle(H), dk = H.classList.contains('lnDk');
     const p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0], t = U.tool;
     const I = window.__ntPage, real = t === 'pen' || t === 'highlighter', c = real ? I.show((t === 'pen' ? p : h).style.color) : t === 'ai' ? s.getPropertyValue('--lnA').trim() : 'var(--lnI)'; const w = clamp(p.style.width * .95, 1.8, 4.6).toFixed(1);
-    { const e = n.querySelector('.nqHlS'), q = I.show(h.style.color); if (e && e.dataset.c !== q) { e.dataset.c = q; e.style.stroke = q; e.dataset.ik = I.near(q); } }   /* 螢光筆圖示底下那條：也是真正的顏色 */
+    { const e = n.querySelector('.nqHlS'), q = I.show(h.style.color); if (e && e.dataset.c !== q) { e.dataset.c = q; e.style.stroke = q; } }   /* 螢光筆圖示底下那條：也是真正的顏色 */
     const k = [t, x, c, w, dk, V].join(); if (k === key) return; key = k; if (V !== bv) { bv = V; bx = null; }
-    bead.dataset.ik = real ? I.near(c) : ''; bead.style.setProperty('--bc', c); const m = MARK[t](w);
-    bead.innerHTML = '<svg viewBox="0 0 28 10">' + (real ? '<g class="bk">' + m.replace(/stroke-width="([\d.]+)"/g, (q, v) => `stroke-width="${+v + 1.6}"`).replace(/ opacity="[^"]*"/, '') + '</g>' : '') + m + '</svg>';
+    bead.style.setProperty('--bc', c); const m = MARK[t](w);
+    bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
     const d = bx === null ? 0 : Math.abs(x - bx), F = window.__ntFeel, draw = F && /^(chalk|paper)$/.test(F.kind());   /* 黑板、紙本：記號在新的筆上原地淡進來，不是滑過去 */
     if (bx === null || draw) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
     bead.style.opacity = 1; bx = x; if (d > 4 && draw) F.mark(bead); else if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });
@@ -1219,17 +1213,18 @@
   const safe = () => parseFloat(getComputedStyle(H).getPropertyValue('--lnS')) || 0;
   const reach = () => { const mid = V / 2; hT = Math.max(TOP, GT) + safe(); hB = Math.max(BOT, GB); for (const [, t, , h] of pills) { if (t + h / 2 < mid) hT = Math.max(hT, t + h + HALO); else hB = Math.max(hB, V - t + HALO); } hT = Math.ceil(Math.min(hT, mid)); hB = Math.ceil(Math.min(hB, mid)); };
 
+  /* 筆跡那張只有引擎在捲動中（__glOn）才是空的、可以略過。不可以看它有沒有被 thin.js 藏起來：停下來的那一格這裡先畫、thin.js 才放回去，玻璃後面的字會不見（1/1 16:54 Richard） */
   /* 把紙的上下兩段照現在畫面上的樣子抓下來（紙、筆跡、捲動時用的整頁圖），只抓紙面 */
   /* 選單底下那一塊紙（glass.js 用）：q 已經移到畫面座標 */
   function grab(q, y, h) {
     const e = E; if (!e || !e.r.slots) return false; const b = e.r.paper.parentElement, k = e.cam.scale; q.fillStyle = `rgb(${bgc.map(v => Math.round(v * 255))})`; q.fillRect(0, y, W, h); q.save(); q.beginPath(); for (const z of e.r.slots) q.rect(e.cam.x + z.x * k, e.cam.y + z.y * k, z.w * k, z.h * k); q.clip();
-    for (const c of b.querySelectorAll('canvas')) { if (!c.width || c === e.r.live || c.style.visibility === 'hidden') continue; const r = c.getBoundingClientRect(); if (r.width > 1 && r.top < y + h && r.bottom > y) try { q.drawImage(c, r.left, r.top, r.width, r.height); } catch (x) {} } q.restore(); return true;
+    for (const c of b.querySelectorAll('canvas')) { if (!c.width || c === e.r.live || c === e.r.ink && e.__glOn) continue; const r = c.getBoundingClientRect(); if (r.width > 1 && r.top < y + h && r.bottom > y) try { q.drawImage(c, r.left, r.top, r.width, r.height); } catch (x) {} } q.restore(); return true;
   }
   /* 紙的左右邊動了（縮放、左右移）：壓在紙邊上的圖示要馬上重看自己在哪一邊 */
   let sk = '', mt = 0; const moved = () => { if (mt) return; mt = setTimeout(() => { mt = 0; for (const w of [window, parent]) try { w.__ntLens && w.__ntLens.tones(); } catch (e) {} }, 60); };
   function paint() {
     const e = E; if (!e || !W || !G || D.hidden || lost()) return; stale = true; if (away()) return; stale = false; const b = e.r.paper.parentElement, o = b.getBoundingClientRect(), k = e.cam.scale, list = [], sl = e.r.slots.map(q => [e.cam.x + q.x * k, e.cam.y + q.y * k, q.w * k, q.h * k]).filter(q => q[1] < V && q[1] + q[3] > 0); side = [Math.min(...sl.map(q => q[0])), Math.max(...sl.map(q => q[0] + q[2]))]; if (!sl.length) side = [0, W]; { const k = side.map(Math.round).join(); if (k !== sk) { sk = k; moved(); } }
-    for (const c of b.querySelectorAll('canvas')) { if (!c.width || c === e.r.live || c.style.visibility === 'hidden') continue; const r = c.getBoundingClientRect(); if (r.width < 2 || r.bottom < o.top || r.top > o.bottom || r.right < o.left || r.left > o.right) continue; list.push([c, r]); }
+    for (const c of b.querySelectorAll('canvas')) { if (!c.width || c === e.r.live || c === e.r.ink && e.__glOn) continue; const r = c.getBoundingClientRect(); if (r.width < 2 || r.bottom < o.top || r.top > o.bottom || r.right < o.left || r.left > o.right) continue; list.push([c, r]); }
     span().forEach(([y, h], i) => { const [src, sx] = srcs[i];
       if (src.width !== W || src.height !== h) { src.width = W; src.height = h; } sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, W, h); sx.save(); sx.beginPath(); for (const q of sl) sx.rect(q[0], q[1] - y, q[2], q[3]); sx.clip();
       for (const [c, r] of list) if (r.top < y + h && r.bottom > y) try { sx.drawImage(c, r.left, r.top - y, r.width, r.height); } catch (q) {} sx.restore();
@@ -1268,7 +1263,7 @@
      現在整個畫面先在顯示卡上縮成八分之一，一次讀回來，同一輪問的大家共用 */
   const SN = 8, tiny = D.createElement('canvas'), tx = tiny.getContext('2d', { willReadFrequently: false }), memo = new Map(); let sn = null;
   const snap = key => { if (sn && sn.key === key && now() - sn.t < 120) return sn; const e = E, c = e.cam, k = c.scale, w = Math.ceil(W / SN), h = Math.ceil(V / SN); if (tiny.width !== w || tiny.height !== h) { tiny.width = w; tiny.height = h; } tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, w, h); tx.setTransform(1 / SN, 0, 0, 1 / SN, 0, 0); tx.save(); tx.beginPath(); for (const z of e.r.slots) tx.rect(c.x + z.x * k, c.y + z.y * k, z.w * k, z.h * k); tx.clip();
-    for (const q of e.r.paper.parentElement.querySelectorAll('canvas')) { if (!q.width || q === e.r.live || q.style.visibility === 'hidden') continue; const r = q.getBoundingClientRect(); if (r.width > 1 && r.top < V && r.bottom > 0) try { tx.drawImage(q, r.left, r.top, r.width, r.height); } catch (x) {} } tx.restore(); return sn = { key, t: now(), w, h, d: tx.getImageData(0, 0, w, h).data }; };
+    for (const q of e.r.paper.parentElement.querySelectorAll('canvas')) { if (!q.width || q === e.r.live || q === e.r.ink && e.__glOn) continue; const r = q.getBoundingClientRect(); if (r.width > 1 && r.top < V && r.bottom > 0) try { tx.drawImage(q, r.left, r.top, r.width, r.height); } catch (x) {} } tx.restore(); return sn = { key, t: now(), w, h, d: tx.getImageData(0, 0, w, h).data }; };
   const lum = b => { const e = E; if (!e || !e.r.slots || !e.r.paper) return null; const c = e.cam, id = [b.left, b.top, b.width, b.height].map(Math.round).join(), key = [c.x, c.y, c.scale, rev, TK()].map(v => typeof v === 'number' ? Math.round(v * 10) : v).join(), m = memo.get(id); if (m && (m.key === key || busy() || pen)) return m.v; const k = c.scale, cx = b.left + b.width / 2, cy = b.top + b.height / 2; let on = 0; for (const z of e.r.slots) { const w = Math.min(b.left + b.width, c.x + (z.x + z.w) * k) - Math.max(b.left, c.x + z.x * k), h = Math.min(b.top + b.height, c.y + (z.y + z.h) * k) - Math.max(b.top, c.y + z.y * k); if (w > 0 && h > 0) on += w * h; } on /= b.width * b.height; let v = null;
     if (on > .02) try { const { d, w, h } = snap(key), lim = (q, m) => Math.min(m, Math.max(0, q)), x0 = lim(Math.round(b.left / SN), w - 1), x1 = lim(Math.round((b.left + b.width) / SN), w), y0 = lim(Math.round(b.top / SN), h - 1), y1 = lim(Math.round((b.top + b.height) / SN), h), u = rgb(), ub = u[0] * .2126 + u[1] * .7152 + u[2] * .0722, gt = GT + safe(); let t = 0, al = 0, n = 0;
       for (let j = y0; j < Math.max(y1, y0 + 1); j++) { const y = (j + .5) * SN, q = gr(Math.max(1 - y / gt, 1 - (V - y) / GB));   /* 上下緣的漸層蓋在紙上，字看的是蓋完的亮暗 */ for (let i = x0; i < Math.max(x1, x0 + 1); i++) { const o = (j * w + i) * 4, a = d[o + 3] / 255; al += a; n++; t += ((d[o] * .2126 + d[o + 1] * .7152 + d[o + 2] * .0722) / 255 * a + ub * (1 - a)) * (1 - q) + ub * q; } }

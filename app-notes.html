@@ -393,10 +393,10 @@ return SKIN[P.id] && P.id !== 'dark' ? P.id : P.id !== 'custom' && P.dark ? 'dar
     col: (c, on) => { if (!S || on !== S.color || k === 'paper') return c; const id = c + on; let v = cm.get(id); if (!v) { const m = hex(c); v = c; if (m) { const b = lum(hex(on)); for (let t = 0; t <= 1; t += .04) { const q = m.map(x => Math.round(x + (255 - x) * t)); if ((lum(q) + .05) / (b + .05) >= 4) { v = t ? '#' + q.map(x => x.toString(16).padStart(2, '0')).join('') : c; break; } } } cm.set(id, v); } return v; },
     tex: (g, w, h, p) => { if (p && p.skin === 'chalk') { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(smear(), 0, 0, w, h); g.restore(); } },
     /* 工具列、筆面板上代表墨水的東西（線、色點、預覽）：一律是寫在現在這張紙上真正看到的顏色，不管介面是深是淺（12/30 22:12 Richard）。
-       near：顏色很深 'd' 或很淺 'l'，和底色太近時由樣式加一圈細邊，不改顏色本身（樣式在 notes-ui.js 的 data-ik） */
+       外面不加任何框線，和玻璃顏色接近也不加（1/1 16:53 Richard：「不用再特別加上那個白框線框住」） */
     paper: () => { try { const e = window.__hnqEditor(); return api.ink(e.doc.pages[e.pageIndex]); } catch (x) { return S ? S.color : '#ffffff'; } },
     show: c => { try { return window.__ntInk ? window.__ntInk(c, api.paper()) : c; } catch (x) { return c; } },
-    near: c => { const m = hex(c), v = m ? lum(m) : .3; return v < .14 ? 'd' : v > .42 ? 'l' : ''; },
+    near: c => { const m = hex(c), v = m ? lum(m) : .3; return v < .14 ? 'd' : v > .42 ? 'l' : ''; },   /* 很深 'd'、很淺 'l'：筆刷面板的筆跡預覽墊紙用 */
     /* 貼在頁面上的圖（題目的附圖多半是透明底、黑線）：深色紙上先墊一塊原本的紙 */
     pad: (g, p, x, y, w, h) => { if (!p || !p.skin || p.skin === 'paper') return; g.save(); g.fillStyle = '#fcfaf5'; g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill(); g.restore(); },
     /* 外觀換了：清掉引擎存的整頁圖，重畫 */
@@ -1620,7 +1620,7 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
 <script type="application/json" id="nqData">
 /*NQ_START*/{"title": "", "items": []}/*NQ_END*/
 </script>
-<script charset="utf-8" src="mixa/v/notes5.558420a1f9.js"></script>
+<script charset="utf-8" src="mixa/v/notes5.efc99ab6f2.js"></script>
 <script>
 /* 紙張面板：換預設紙張、格線、顏色、間距時，每一頁保留自己的內容（貼上的題目、題目附圖、講義、Claude 寫的字、文字框）；
    只換紙張本身與版面框線。「所有頁面」也只改那一項設定，不會把這一頁的題目複製到每一頁。一次復原就回到換之前。 */
@@ -3576,7 +3576,7 @@ window.LINE_PAGE="notes";/* 面板裡固定在上面或下面的按鍵：內容�
   };
 })();
 
-</script><script id="ntGlass" charset="utf-8" src="mixa/v/notes11.b33c39cf3d.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes12.271c9ed32e.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes13.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes14.c6f950b8ed.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes15.6ed5efe8cd.js"></script><script>
+</script><script id="ntGlass" charset="utf-8" src="mixa/v/notes11.dfe04bb660.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes12.8cb055509b.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes13.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes14.c6f950b8ed.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes15.6ed5efe8cd.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。
