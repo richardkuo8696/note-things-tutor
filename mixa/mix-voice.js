@@ -1448,7 +1448,7 @@ const SBV=(()=>{
   /* 多出題、少出題不影響用現成的 */
   /* 只有要換掉教案內容的要求（用英文、多一點推導…）才不能用現成的。「只教微積分」「講重點」是範圍和長短，Haiku 照著講就好（12/30 模擬：記下這種話之後整堂改叫 Sonnet 寫） */
   /* 1/1 Richard：「必須讓 Haiku 去選教案…找到教案以後拿來用」。只有現成的真的給不了的（用外語講、要推導證明）才改寫；別的要求 Haiku 照著教案講的時候做得到 */
-  const sfHard=R=>(Array.isArray(R)?R:RL.l).some(r=>/(用|全|講|說|改)[^，。]{0,4}(英文|英語|日文|日語|台語|外語)|(多|要|加|寫|完整|嚴格|詳細)[^，。不]{0,4}(推導|證明)/.test(r)&&!/(不要|別|不用|不想)[^，。]{0,4}(推導|證明|英文|英語)/.test(r));
+  const sfHard=R=>(Array.isArray(R)?R:RL.l).some(r=>/(用|全|講|說|改)[^，。]{0,4}(英文|英語|日文|日語|台語|外語)|(多|要|加|寫|完整|嚴格|詳細)[^，。不]{0,4}(推導|證明)|(不要|別|不用)再?(用|舉)?生活|(不要|別|不用)再?舉例/.test(r)&&!/(不要|別|不用|不想)[^，。]{0,4}(推導|證明|英文|英語)/.test(r));
   const sfOn=()=>MIX2()&&!!SF.S&&!MAT.on,sfN=id=>olT(SF.by.get(id).n);
   /* 這一節是庫裡的哪個重點：自己排的路線記著；別人排的、重新整理以後，看節名 */
   function sfId(st){if(!sfOn()||!st||st.sec>=st.secs.length)return null;const o=SF.of.get(st.secs);if(o)return o[st.sec]||null;const n=rdT(st.secs[st.sec]),L=SF.I.filter(u=>rdT(olT(u.n))===n);const b=LVB[sfLv('')],w=u=>(b&&sfBand(u)===b?2:0)+(u.s===st.sj?1:0);return L.length?L.sort((a,c)=>w(c)-w(a))[0].i:null;}

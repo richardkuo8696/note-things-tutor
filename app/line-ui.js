@@ -383,6 +383,7 @@
     if (M !== Mt) { const t = clamp((now - tM) / (RM ? 1 : 760), 0, 1); M = mix(m0, Mt, t); busy = true; if (t >= 1) M = Mt; }
     if (tDraw < 0) tDraw = now; if (drawn < 1) { drawn = RM ? 1 : clamp((now - tDraw - 250) / 2300, 0, 1); busy = true; }
     const dr = 1 - Math.pow(1 - drawn, 2.2); home.querySelectorAll('.lnG').forEach((b, i) => { const on = ho && spans[i] && dr * N >= spans[i][1] - 20; if (on !== b.classList.contains('in')) b.classList.toggle('in', !!on); });
+    if (H.classList.contains('ntBoot') && !H.classList.contains('ntBootOut')) { kick(); return; }   /* 1/1：開啟畫面還蓋著，線畫了也看不到，又要整頁傳給顯示卡，揭幕反而要等它。時間照算，揭幕時接著畫 */
     const st = state(), talk = !ho && (st === 'speak' || st === 'listen'); if (talk) { lv = mix(lv, st === 'listen' && B.classList.contains('mxMicPaused') ? 0 : barLv(), .35); }   /* 暫停收音時線是平的：沒在聽就不要跟著聲音動 */
    
     const a1 = ho ? 0 : st === 'speak' ? (() => { const v = voice(now); return v < 0 ? .42 + .58 * Math.abs(Math.sin(now / 410) * Math.sin(now / 173 + 1)) : .12 + .88 * v; })() : st === 'listen' ? (lv > LOUD ? Math.min(1, .22 + Math.sqrt(lv) * .75) : asking() && !RM ? .1 : 0) : 0; amp = mix(amp, a1, Math.min(1, dt / 90)); if (amp > .004 || a1) busy = true; else amp = 0;
@@ -465,7 +466,9 @@
   const live = () => B.classList.contains('live');
   const asking = () => home.classList.contains('ask') && !lesson();   /* 還沒有圖、正在聽第一句：畫面是空的，線可以大一點 */
   const penOn = () => !!document.querySelector('#board.inking') || !!document.querySelector('#inkBar button.act');
-  const panelOpen = () => { const c = B.classList; return H.classList.contains('lnM') || c.contains('agmenu') || c.contains('v15rail') || c.contains('quiet') || c.contains('agnv') || !!document.querySelector('#settings.show,#clov.show,#themes.show,#mxSkEd,.pop.show,#cvPanel.show,[role=dialog][open]') || ($('cvPanel') && $('cvPanel').offsetWidth > 0 && getComputedStyle($('cvPanel')).opacity > .5 && getComputedStyle($('cvPanel')).pointerEvents !== 'none') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || ''); };
+  /* 一秒問幾十次：照編號和現成的名單找，不要每次掃整頁（1/1） */
+  const popL = document.getElementsByClassName('pop'), dlgL = document.getElementsByTagName('dialog'), shown = () => { if ($('mxSkEd')) return true; for (const i of ['settings', 'clov', 'themes', 'cvPanel']) { const e = $(i); if (e && e.classList.contains('show')) return true; } for (const e of popL) if (e.classList.contains('show')) return true; for (const e of dlgL) if (e.open) return true; return false; };
+  const panelOpen = () => { const c = B.classList; return H.classList.contains('lnM') || c.contains('agmenu') || c.contains('v15rail') || c.contains('quiet') || c.contains('agnv') || shown() || ($('cvPanel') && $('cvPanel').offsetWidth > 0 && getComputedStyle($('cvPanel')).opacity > .5 && getComputedStyle($('cvPanel')).pointerEvents !== 'none') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || ''); };
   let tUse = performance.now();
   /* 更多：打開選單（more.js），點別的地方就收回 */
   const mo = el('button', 'lnMo', '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>'); mo.type = 'button'; mo.setAttribute('aria-label', '更多'); mo.setAttribute('aria-haspopup', 'dialog'); B.append(mo);
