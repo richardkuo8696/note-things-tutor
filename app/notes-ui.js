@@ -14,8 +14,8 @@
   const PB = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
   const css = el('style', 'ntLineCss');
   /* k 深或淺的墨水、c 細邊的顏色、base 外觀本來就會撞色的那種、no 玻璃翻面後不撞的、yes 翻面後才撞的 */
-  const INK = (k, c, base, no, yes) => { const A = [base, 'html.lnN ' + yes], L = `#lnBead[data-ik=${k}] svg`, M = `.nqHlS[data-ik=${k}]`, D = `.pbd i[data-ik=${k}]`, N = 'html.lnN ' + no, all = q => A.map(a => `${a} ${q}`).join();
-    return `${all(L)},${all(M)}{filter:drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c})}${N} :is(${L},${M}){filter:none}${all(D)}{box-shadow:0 0 0 1px ${c}!important}${N} ${D}{box-shadow:none!important}`; };
+  const INK = (k, c, base, no, yes) => { const A = [base, 'html.lnN ' + yes], L = `#lnBead[data-ik=${k}] .bk`, M = `.nqHlS[data-ik=${k}]`, D = `.pbd i[data-ik=${k}]`, N = 'html.lnN ' + no, all = q => A.map(a => `${a} ${q}`).join();
+    return `${all(L)}{display:inline;stroke:${c}}${N} ${L}{display:none}${all(M)}{filter:drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c}) drop-shadow(0 0 .4px ${c})}${N} ${M}{filter:none}${all(D)}{box-shadow:0 0 0 1px ${c}!important}${N} ${D}{box-shadow:none!important}`; };
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
   html{--lnS:env(safe-area-inset-top,0px)}html.lnN{--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
@@ -32,8 +32,8 @@
   /* 紙面上下兩端慢慢融進狀態列、導覽列的底色（App 外殼用的是同一個 --v5bg），不要一刀切。只是兩條不動的漸層，不用即時模糊，寫字不會變慢 */
   #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
   /* 12/28 Richard：像 Vision Pro、不要過於凸顯。最靠邊接得上底色，往內很快變淡，尾巴拉長到看不出在哪裡結束 */
-  #lnEd::before,#lnEd::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(116px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(color-mix(in srgb,var(--e) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--e) 81.2%,transparent) 8.3%,color-mix(in srgb,var(--e) 64.6%,transparent) 16.7%,color-mix(in srgb,var(--e) 50.1%,transparent) 25.0%,color-mix(in srgb,var(--e) 37.8%,transparent) 33.3%,color-mix(in srgb,var(--e) 27.4%,transparent) 41.7%,color-mix(in srgb,var(--e) 18.9%,transparent) 50.0%,color-mix(in srgb,var(--e) 12.2%,transparent) 58.3%,color-mix(in srgb,var(--e) 7.2%,transparent) 66.7%,color-mix(in srgb,var(--e) 3.6%,transparent) 75.0%,color-mix(in srgb,var(--e) 1.4%,transparent) 83.3%,color-mix(in srgb,var(--e) 0.3%,transparent) 91.7%,transparent)}
-  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}#lnEd.lnW::before{height:calc(84px + var(--lnS,0px))}#lnEd.lnW::after{height:66px}#lnEd.gl::before,#lnEd.gl::after{display:none}   /* 橫拿收小（12/28 18:27） */
+  #lnEd::before,#lnEd::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(116px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(color-mix(in srgb,var(--e) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--e) 92.0%,transparent) 8.3%,color-mix(in srgb,var(--e) 84.7%,transparent) 16.7%,color-mix(in srgb,var(--e) 78.1%,transparent) 25.0%,color-mix(in srgb,var(--e) 72.2%,transparent) 33.3%,color-mix(in srgb,var(--e) 67.0%,transparent) 41.7%,color-mix(in srgb,var(--e) 62.5%,transparent) 50.0%,color-mix(in srgb,var(--e) 55.0%,transparent) 58.3%,color-mix(in srgb,var(--e) 42.6%,transparent) 66.7%,color-mix(in srgb,var(--e) 28.1%,transparent) 75.0%,color-mix(in srgb,var(--e) 14.4%,transparent) 83.3%,color-mix(in srgb,var(--e) 4.1%,transparent) 91.7%,transparent)}
+  #lnEd::after{top:auto;bottom:0;height:92px;rotate:180deg}#lnEd.lnW::before{height:calc(100px + var(--lnS,0px))}#lnEd.lnW::after{height:84px}#lnEd.gl::before,#lnEd.gl::after{display:none}   /* 橫拿收小（12/28 18:27） */
   /* 內容自己化開的那一張由 app/edge-veil.js 畫；這裡只有位置。黑或白的漸層疊在上面，淡淡的 */
   #lnEd canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
@@ -110,6 +110,7 @@
   html.lnN ${TB}
   #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 0 0 1px var(--gdFl,rgba(127,127,127,.2));transition:translate .32s cubic-bezier(.3,.1,.2,1),box-shadow .3s,opacity .2s}
   #lnBead svg{position:absolute;left:50%;bottom:4px;width:28px;height:10px;margin-left:-14px;overflow:visible;fill:none;stroke:var(--bc,#1b1b1b);stroke-linecap:round;stroke-linejoin:round}
+  #lnBead .bk{display:none}   /* 細邊直接畫在線的下面：平板為了寫字快，濾鏡是關掉的 */
   @media(prefers-reduced-motion:reduce){#lnBead{transition:none}}
   /* 常用顏色 */
   html.lnN #nqSw{${GL};translate:0 2px;border-radius:24px!important;padding:9px 12px!important;gap:11px!important}
@@ -347,7 +348,7 @@
     { const e = n.querySelector('.nqHlS'), q = I.show(h.style.color); if (e && e.dataset.c !== q) { e.dataset.c = q; e.style.stroke = q; e.dataset.ik = I.near(q); } }   /* 螢光筆圖示底下那條：也是真正的顏色 */
     const k = [t, x, c, w, dk, V].join(); if (k === key) return; key = k; if (V !== bv) { bv = V; bx = null; }
     bead.dataset.ik = real ? I.near(c) : ''; bead.style.setProperty('--bc', c); const m = MARK[t](w);
-    bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
+    bead.innerHTML = '<svg viewBox="0 0 28 10">' + (real ? '<g class="bk">' + m.replace(/stroke-width="([\d.]+)"/g, (q, v) => `stroke-width="${+v + 1.6}"`).replace(/ opacity="[^"]*"/, '') + '</g>' : '') + m + '</svg>';
     const d = bx === null ? 0 : Math.abs(x - bx), F = window.__ntFeel, draw = F && /^(chalk|paper)$/.test(F.kind());   /* 黑板、紙本：記號在新的筆上原地淡進來，不是滑過去 */
     if (bx === null || draw) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
     bead.style.opacity = 1; bx = x; if (d > 4 && draw) F.mark(bead); else if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });

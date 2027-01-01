@@ -13,37 +13,39 @@
   { const X = 'html.lqN:not(#_#_#_#_#_#_#_#_)', st = document.createElement('style'); st.textContent = `${X} main > nav[aria-label="工具列"],${X} main > div.glass.solid:has(> button[aria-label="頁面總覽"]){background:none!important;box-shadow:none!important;border-color:transparent!important}${X} #nqAI{background:none!important;box-shadow:none!important;color:var(--lqOn)!important;outline:0!important}`; document.head.appendChild(st); }
   const D = document, H = D.documentElement, edg = window.__lnEdge; if (!edg) return; try { if (localStorage.getItem('nt_glass') === '0') return; } catch (e) {}
   /* 橫拿的螢幕矮，同樣的高度看起來佔很多：範圍收到七成、糊度也低一點（12/28 18:27 Richard：橫版太明顯，直版還好）。12/30 他說整體再不要那麼糊、但還是要有：糊度直拿 1→.68、橫拿 .7→.46，範圍不變，所以變化更緩、銜接更順。黑或白的漸層同一個比例，要和 notes-ui.js 的 lnW 一樣 */
-  let TOP = 136, BOT = 108, HALO = 30, GAIN = 1, GT = 116, GB = 92; const fit = () => { const w = edg.classList.contains('lnW'); [TOP, BOT, HALO, GAIN, GT, GB] = w ? [94, 76, 18, .46, 84, 66] : [136, 108, 30, .68, 116, 92]; return w; };
+  let TOP = 46, BOT = 40, GAIN = 1, GT = 116, GB = 92; const HALO = 14; const fit = () => { const w = edg.classList.contains('lnW'); [TOP, BOT, GAIN, GT, GB] = w ? [34, 30, .46, 100, 84] : [46, 40, .68, 116, 92]; return w; };   /* 1/1 Richard：玻璃後面不要有任何底。糊只留在畫面最邊邊，按鍵後面的字要清楚透過來 */
   const MORE = 48, N = 5, PN = 8;   /* 上下各多高；多抓一段才糊得到邊；按鍵外面多寬；縮幾級；最多幾顆按鍵 */
   const cv = D.createElement('canvas'), src = D.createElement('canvas'), sx = src.getContext('2d'); cv.className = 'vb'; cv.dataset.nqGhost = cv.dataset.moGhost = '1';
   const ed = () => { try { return window.__hnqEditor(); } catch (e) { return null; } }, now = () => performance.now();
-  let W = 0, V = 0, DP = 1, lk = null, E = null, pills = [], aim = [], hT = 0, hB = 0, stale = true, penT = -1e9, tm = 0, mv = 0, G = null, rev = 0; const bgE = [null, null];   /* 上、下兩端自己的顏色（紙和外觀相反時才有） */
+  let W = 0, V = 0, DP = 1, lk = null, E = null, pills = [], aim = [], hT = 0, hB = 0, stale = true, penT = -1e9, tm = 0, mv = 0, G = null, rev = 0;
 
   /* ---- 顯示卡 ---- */
   const VS = 'attribute vec2 a;varying vec2 u;void main(){u=a*.5+.5;gl_Position=vec4(a,0.,1.);}', P = 'precision highp float;varying vec2 u;';
   /* 縮一半：先糊再縮（1331 的濾波，四次取樣就夠），細筆畫移動時亮度不會忽明忽暗 */
   const DOWN = P + 'uniform sampler2D s;uniform vec2 d;void main(){gl_FragColor=(texture2D(s,u+d)+texture2D(s,u-d)+texture2D(s,u+vec2(d.x,-d.y))+texture2D(s,u+vec2(-d.x,d.y)))*.25;}';
+  /* 上下緣的漸層：按鍵那一段停在差不多六成，圖示才讀得到、後面的字也還在；再往裡平滑淡掉。t＝離邊多近（1 是最邊） */
+  const GR = 'float gd(float t){t=clamp(t,0.,1.);return .5*smoothstep(0.,1.,t*2.)+.5*t*t;}', gr = t => { t = Math.min(1, Math.max(0, t)); const k = Math.min(1, t * 2); return .5 * k * k * (3 - 2 * k) + .5 * t * t; };
   /* 筆附近讓開的那一段：o＝左、右、讓開多少 */
   const HOLE = 'uniform vec3 o;float hole(float x){vec2 q=clamp(vec2(x-o.x+120.,o.y+120.-x)/120.,0.,1.);q=q*q*(3.-2.*q);return o.z*q.x*q.y;}';
   /* 化開：每個點依糊度在相鄰兩級之間平滑取色。只算一半大小（本來就是糊的，看不出來，省四分之三），糊度本身放在透明度那一格 */
-  const MIX = P + `uniform sampler2D ${Array.from({ length: N }, (_, i) => 's' + (i + 1))};uniform vec2 v;uniform float a0,y0,sh,oh,eT,eB,ha,ga;${HOLE}uniform vec3 bg;uniform vec4 p[${PN}];uniform float r[${PN}];
+  const MIX = P + `uniform sampler2D ${Array.from({ length: N }, (_, i) => 's' + (i + 1))};uniform vec2 v;uniform float a0,y0,sh,oh,eT,eB,ga;${HOLE}uniform vec3 bg;
     vec4 cub(sampler2D s,vec2 t,vec2 n){vec2 q=t*n-.5,f=fract(q),i=q-f,g=1.-f,w0=g*g*g/6.,w1=2./3.-.5*f*f*(2.-f),w2=2./3.-.5*g*g*(2.-g),w3=f*f*f/6.,a=w0+w1,b=w2+w3;vec2 A=(i-.5+w1/a)/n,B=(i+1.5+w3/b)/n;return (texture2D(s,A)*a.x+texture2D(s,vec2(B.x,A.y))*b.x)*a.y+(texture2D(s,vec2(A.x,B.y))*a.x+texture2D(s,B)*b.x)*b.y;}
     float ease(float t){t=clamp(t,0.,1.);return t*t*(3.-2.*t);}
     void main(){vec2 c=vec2(u.x*v.x,y0+u.y*oh),t=vec2(u.x,(c.y-a0)/sh);
-      float e=ease(max(1.-c.y/eT,1.-(v.y-c.y)/eB)),k=1.;
-      for(int i=0;i<${PN};i++){if(p[i].z<1.)break;vec2 h=p[i].zw*.5,q=abs(c-p[i].xy-h)-h+r[i];float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r[i];k*=1.-.5*ease(1.-max(d,0.)/ha);}
-      float f=(1.-(1.-e)*k)*ga*(1.-hole(c.x));if(f<.002){gl_FragColor=vec4(bg,0.);return;}
+      float e=ease(max(1.-c.y/eT,1.-(v.y-c.y)/eB));
+      float f=e*ga*(1.-hole(c.x));if(f<.002){gl_FragColor=vec4(bg,0.);return;}
       float l=max(1.,pow(f,.8)*${N}.);vec2 n=vec2(v.x,sh);vec4 z=vec4(0.);
       ${Array.from({ length: N }, (_, i) => `{float w=max(0.,1.-abs(l-${i + 1}.));if(w>0.)z+=w*cub(s${i + 1},t,floor(n/${2 ** (i + 1)}.+.5));}`).join('')}
       float m=z.a;vec3 col=z.rgb/max(m,.004);col=clamp(mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.+.22*f),0.,1.);
       gl_FragColor=vec4(mix(bg,col,ease((m-.5)*2.)),f);}`;
   /* 上畫面：剛開始糊的那一小段和原尺寸的紙接起來，外面照紙的形狀切齊 */
-  const OUT = P + `uniform sampler2D s,h;uniform float a0,y0,sh,oh;uniform vec2 pg;uniform vec3 bg;uniform float gh,vh,dp,cl;${HOLE}void main(){vec4 b=texture2D(h,vec2(u.x,1.-u.y));float y=y0+(1.-u.y)*oh,g=pow(clamp(1.-(y0>0.?vh-y:y)/gh,0.,1.),2.4)*(1.-.5*hole(gl_FragCoord.x/dp));g*=mix(1.,clamp(gl_FragCoord.x-pg.x*dp+.5,0.,1.)*clamp(pg.y*dp-gl_FragCoord.x+.5,0.,1.),cl);
+  const OUT = P + `uniform sampler2D s,h;uniform float a0,y0,sh,oh;uniform vec2 pg;uniform vec3 bg;uniform float gh,vh,dp;uniform vec4 p[${PN}];uniform float r[${PN}];${GR}${HOLE}void main(){vec4 b=texture2D(h,vec2(u.x,1.-u.y));float y=y0+(1.-u.y)*oh,g=gd(1.-(y0>0.?vh-y:y)/gh);float H=hole(gl_FragCoord.x/dp);if(H>.001){vec2 c=vec2(gl_FragCoord.x/dp,y);for(int i=0;i<${PN};i++){if(p[i].z<1.)break;vec2 h=p[i].zw*.5,w=abs(c-p[i].xy-h)-h+r[i];H*=smoothstep(4.,44.,length(max(w,0.))+min(max(w.x,w.y),0.)-r[i]);}g*=1.-.92*H;}   /* 正在寫的地方漸層讓開，看得清楚；按鍵旁邊不讓，圖示才讀得到 */
+      
       vec4 q=texture2D(s,vec2(u.x,(y0+(1.-u.y)*oh-a0)/sh));float l=pow(b.a,.8)*${N}.,al=b.a<.003?0.:q.a*smoothstep(0.,.5,l)*clamp(gl_FragCoord.x-pg.x*dp+.5,0.,1.)*clamp(pg.y*dp-gl_FragCoord.x+.5,0.,1.);vec3 col=mix(q.rgb/max(q.a,.004),b.rgb,min(l,1.));
       col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*(1.+2.*b.a)/255.;gl_FragColor=vec4(clamp(col,0.,1.)*al*(1.-g)+bg*g,al*(1.-g)+g);}`;
   /* 液態玻璃的按鍵（12/30，光學在 glass.js）：紙的那一小段已經抓在顯示卡上，按鍵範圍直接拿它折射，不必再抓一次，捲動時也不多傳任何東西。
      s0 是原尺寸，s1～s3 一級比一級糊：靠邊用清楚的（看得到線彎進來），中間用糊的（字才讀得到）。q.w＝這一顆有沒有顏色（AI 圓鍵） */
-  const OPT = window.__ntOpt, GLASS = OPT && 'precision highp float;varying vec2 u;' + `uniform sampler2D s0,s1,s2,s3;uniform vec4 bx,r,q;uniform vec2 pg;uniform float vw,a0,sh,dp;uniform vec3 bg,pr;${OPT}
+  const OPT = window.__ntOpt, GLASS = OPT && 'precision highp float;varying vec2 u;' + `uniform sampler2D s0,s1,s2,s3;uniform vec4 bx,r,q;uniform vec2 pg;uniform float vw,a0,sh,dp;uniform vec3 bg,pr,ve;${GR}${OPT}
     /* ka＝紙蓋了多少。桌面那半不畫任何底色，直接露出後面真的桌面（12/31 19:14 Richard：不要白霧，直接透明就好） */
     float ed1(float x,float w){return smoothstep(-w,w,x-pg.x)*smoothstep(-w,w,pg.y-x);}
     vec4 raw(vec2 p,float l){vec2 t=vec2(p.x/vw,(p.y-a0)/sh);vec4 c=l<1.?mix(texture2D(s0,t),texture2D(s1,t),l):l<2.?mix(texture2D(s1,t),texture2D(s2,t),l-1.):mix(texture2D(s2,t),texture2D(s3,t),min(l-2.,1.));return c;}
@@ -52,12 +54,12 @@
     void main(){vec2 p=bx.xy+vec2(u.x,1.-u.y)*bx.zw;float d=rb(p,r,q.x),s=rb(p-vec2(0.,6.),r,q.x),al=q.z,cv=clamp(.5-d*dp,0.,1.);vec4 z=(raw(p,3.)+raw(p+vec2(15.,5.),3.)+raw(p-vec2(15.,5.),3.)+raw(p+vec2(5.,-13.),3.)+raw(p-vec2(5.,-13.),3.))*.2*ed1(p.x,.5/dp);float Lz=dot(z.rgb+bg*(1.-z.a),vec3(.2126,.7152,.0722)),dk=1.-smoothstep(.3,.55,Lz),h=(d>-1.?mix(.46,.12,smoothstep(.1,.5,Lz)):0.)*(.72*exp(-pow(max(s,0.)/17.,2.)*2.2)+.28*exp(-max(d,0.)/2.2));
       if(cv<=0.){gl_FragColor=vec4(0.,0.,0.,h*al*(1.-smoothstep(24.,32.,d)));return;}
       vec2 e=vec2(.6,0.),g=vec2(rb(p+e.xy,r,q.x)-rb(p-e.xy,r,q.x),rb(p+e.yx,r,q.x)-rb(p-e.yx,r,q.x));g=length(g)>1e-4?normalize(g):vec2(0.);
-      float b=min(19.,r.w*.98),v=1.-clamp(-d/b,0.,1.),m=bend(v,b,17.),l=mix(2.3,.0,smoothstep(.05,.7,v));vec4 c;if(m>.4){vec4 x=at(p-g*m*.945,l),y=at(p-g*m,l),w=at(p-g*m*1.055,l);c=vec4(x.r,y.g,w.b,y.a);}else c=at(p,l);
+      float b=min(19.,r.w*.98),v=1.-clamp(-d/b,0.,1.),m=bend(v,b,17.),l=0.;vec4 c;if(m>.4){vec4 x=at(p-g*m*.97,l),y=at(p-g*m,l),w=at(p-g*m*1.03,l);c=vec4(x.r,y.g,w.b,y.a);}else c=at(p,l);
       float f=v*v*v*v,hi=shine(g);
-      /* 中間的筆跡往它旁邊紙的顏色淡一點，字才讀得到；不加任何顏色 */
-      c=mix(c,z,.8*(1.-smoothstep(.45,1.,v)));
       /* 紙在這裡、但彎過來的是桌面：要蓋住底下的紙 */
       float A=max(c.a,at(p,0.,.5/dp).a);vec3 k=c.rgb+bg*max(0.,A-c.a);
+      /* 上下緣的漸層也透過玻璃看得到，不然玻璃會比旁邊亮一塊，又像墊了底色 */
+      float gr=gd(1.-(ve.z>.5?ve.y-p.y:p.y)/ve.x);k=k*(1.-gr)+bg*gr;A=A*(1.-gr)+gr;
       if(q.w>.5){float t=mix(.74,.46,smoothstep(.2,.95,v));k=mix(k,pr*(.99+.05*f),t);A=mix(A,1.,t);}
       float o=(1.-dk*.6)*.18*exp(-pow((d+.2)/.8,2.))*(1.-.6*hi);k*=1.-o;A+=o*(1.-A);o=mix(.10,.16,dk)*f*(1.-hi);k*=1.-o;A+=o*(1.-A);
       o=min(1.,smoothstep(-1.55,-.35,d)*hi*mix(.68,.56,dk)+exp(d/3.2)*hi*mix(.06,.08,dk));k=k*(1.-o)+o;A=A*(1.-o)+o;
@@ -83,11 +85,10 @@
   let bgc = [.87, .87, .87], side = [0, 9999];   /* 桌面顏色；紙的左右邊在哪裡 */
   function draw() {
     if (!G || !G.ok || G.g.isContextLost()) return; const { g, mix, out, c, h: half } = G, l = mix.l, sp = span(), bind = (k, t) => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, t); }, at = (u, i) => { const [a, , y, o] = sp[i]; g.uniform1f(u.a0, a); g.uniform1f(u.y0, y); g.uniform1f(u.sh, c[i][0].h); g.uniform1f(u.oh, o); const q = holes[i]; g.uniform3f(u.o, q.a, q.b, q.v * q.v * (3 - 2 * q.v)); };
-    const P4 = new Float32Array(PN * 4), R = new Float32Array(PN); pills.slice(0, PN).forEach((p, i) => { P4.set(p.slice(0, 4), i * 4); R[i] = p[4]; });
-    g.activeTexture(g.TEXTURE0); g.useProgram(mix.o); g.uniform4fv(l.p, P4); g.uniform1fv(l.r, R); g.uniform2f(l.v, W, V); g.uniform1f(l.eT, TOP + safe()); g.uniform1f(l.eB, BOT); g.uniform1f(l.ha, HALO); g.uniform1f(l.ga, GAIN); 
-    sp.forEach(([, , , o], i) => { g.uniform3fv(l.bg, bgE[i] || bgc); into(half[i], W / 2, o / 2); for (let k = 1; k <= N; k++) { bind(k, c[i][k].t); g.uniform1i(l['s' + k], k); } at(l, i); g.drawArrays(g.TRIANGLES, 0, 3); g.activeTexture(g.TEXTURE0); });
-    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, cv.width, cv.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.useProgram(out.o); g.uniform1i(out.l.s, 0); g.uniform1i(out.l.h, 1); g.uniform2f(out.l.pg, side[0], side[1]); g.uniform1f(out.l.vh, V);  g.uniform1f(out.l.dp, DP);
-    sp.forEach(([, , y, o], i) => { g.uniform3fv(out.l.bg, bgE[i] || bgc); g.uniform1f(out.l.cl, bgE[i] ? 1 : 0); bind(0, c[i][0].t); bind(1, half[i].t); g.viewport(0, Math.round((V - y - o) * DP), cv.width, Math.round(o * DP)); at(out.l, i); g.uniform1f(out.l.gh, i ? GB : GT + safe()); g.drawArrays(g.TRIANGLES, 0, 3); }); g.activeTexture(g.TEXTURE0); drops(); edg.classList.add('gl');
+    g.activeTexture(g.TEXTURE0); g.useProgram(mix.o); g.uniform2f(l.v, W, V); g.uniform1f(l.eT, TOP + safe()); g.uniform1f(l.eB, BOT); g.uniform1f(l.ga, GAIN); 
+    sp.forEach(([, , , o], i) => { g.uniform3fv(l.bg, bgc); into(half[i], W / 2, o / 2); for (let k = 1; k <= N; k++) { bind(k, c[i][k].t); g.uniform1i(l['s' + k], k); } at(l, i); g.drawArrays(g.TRIANGLES, 0, 3); g.activeTexture(g.TEXTURE0); });
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, cv.width, cv.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.useProgram(out.o); g.uniform1i(out.l.s, 0); g.uniform1i(out.l.h, 1); { const P4 = new Float32Array(PN * 4), R = new Float32Array(PN); pills.slice(0, PN).forEach((p, i) => { P4.set(p.slice(0, 4), i * 4); R[i] = p[4]; }); g.uniform4fv(out.l.p, P4); g.uniform1fv(out.l.r, R); } g.uniform2f(out.l.pg, side[0], side[1]); g.uniform1f(out.l.vh, V);  g.uniform1f(out.l.dp, DP);
+    sp.forEach(([, , y, o], i) => { g.uniform3fv(out.l.bg, bgc); bind(0, c[i][0].t); bind(1, half[i].t); g.viewport(0, Math.round((V - y - o) * DP), cv.width, Math.round(o * DP)); at(out.l, i); g.uniform1f(out.l.gh, i ? GB : GT + safe()); g.drawArrays(g.TRIANGLES, 0, 3); }); g.activeTexture(g.TEXTURE0); drops(); edg.classList.add('gl');
   }
 
   /* 每一顆按鍵畫成玻璃。顏色跟著外觀，和 glass.js 的 tone() 一樣 */
@@ -99,7 +100,7 @@
   function drops() {
     const { g, gls, c } = G; const pc = window.__ntPace; if (!gls || pc && pc.cheap || !H.classList.contains('gd') || window.__ntLens && window.__ntLens.bars()) { if (lk) { lk = null; mine(false); } return; } if (!lk || lk.key !== TK()) lk = tone(); const l = gls.l, sp = span();
     g.useProgram(gls.o); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); for (let k = 0; k < 4; k++) g.uniform1i(l['s' + k], k); g.uniform1f(l.vw, W); g.uniform1f(l.dp, DP); g.uniform2f(l.pg, side[0], side[1]); g.uniform3fv(l.bg, bgc); g.uniform3fv(l.pr, lk.pr);
-    for (let i = 0; i < 2; i++) { let any = false; for (const p of pills) { if ((p[1] + p[3] / 2 < V / 2 ? 0 : 1) !== i || p[3] > 90 && p[2] > 90) continue; if (!any) { any = true; for (let k = 0; k < 4; k++) { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, c[i][k].t); } g.uniform1f(l.a0, sp[i][0]); g.uniform1f(l.sh, c[i][0].h); }
+    for (let i = 0; i < 2; i++) { let any = false; for (const p of pills) { if ((p[1] + p[3] / 2 < V / 2 ? 0 : 1) !== i || p[3] > 90 && p[2] > 90) continue; if (!any) { any = true; for (let k = 0; k < 4; k++) { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, c[i][k].t); } g.uniform1f(l.a0, sp[i][0]); g.uniform1f(l.sh, c[i][0].h); g.uniform3f(l.ve, i ? GB : GT + safe(), V, i); }
       const M = 38, x = Math.max(0, p[0] - M), y = Math.max(0, p[1] - M), x1 = Math.min(W, p[0] + p[2] + M), y1 = Math.min(V, p[1] + p[3] + M); if (x1 <= x || y1 <= y) continue; const a = Math.round(x * DP), b = Math.round((V - y1) * DP), w = Math.round((x1 - x) * DP), h = Math.round((y1 - y) * DP);
       g.viewport(a, b, w, h); g.uniform4f(l.bx, a / DP, V - (b + h) / DP, w / DP, h / DP); g.uniform4f(l.r, p[0] + p[2] / 2, p[1] + p[3] / 2, p[2] / 2, p[3] / 2); g.uniform4f(l.q, p[4], 0, (p[5] ?? 100) / 100, p[6] || 0); g.drawArrays(g.TRIANGLES, 0, 3); } }
     g.disable(g.BLEND); g.activeTexture(g.TEXTURE0); if (pc) pc.tick(); if (!H.classList.contains('lqN')) mine(true);
@@ -113,7 +114,7 @@
     return out;
   }
   const safe = () => parseFloat(getComputedStyle(H).getPropertyValue('--lnS')) || 0;
-  const reach = () => { const mid = V / 2; hT = TOP + safe(); hB = BOT; for (const [, t, , h] of pills) { if (t + h / 2 < mid) hT = Math.max(hT, t + h + HALO); else hB = Math.max(hB, V - t + HALO); } hT = Math.ceil(Math.min(hT, mid)); hB = Math.ceil(Math.min(hB, mid)); };
+  const reach = () => { const mid = V / 2; hT = Math.max(TOP, GT) + safe(); hB = Math.max(BOT, GB); for (const [, t, , h] of pills) { if (t + h / 2 < mid) hT = Math.max(hT, t + h + HALO); else hB = Math.max(hB, V - t + HALO); } hT = Math.ceil(Math.min(hT, mid)); hB = Math.ceil(Math.min(hB, mid)); };
 
   /* 把紙的上下兩段照現在畫面上的樣子抓下來（紙、筆跡、捲動時用的整頁圖），只抓紙面 */
   /* 選單底下那一塊紙（glass.js 用）：q 已經移到畫面座標 */
@@ -162,12 +163,10 @@
   /* 某一塊紙多亮（0～1；不在紙上＝null）。lens.js 用來決定玻璃上的字要深要淺。鏡頭和內容沒變就用上次的，正在寫字也用上次的 */
   const tiny = D.createElement('canvas'), tx = tiny.getContext('2d', { willReadFrequently: true }), memo = new Map(); tiny.width = 12; tiny.height = 4;
   const lum = b => { const e = E; if (!e || !e.r.slots || !e.r.paper) return null; const c = e.cam, id = [b.left, b.top, b.width, b.height].map(Math.round).join(), key = [c.x, c.y, c.scale, rev, TK()].map(v => typeof v === 'number' ? Math.round(v * 10) : v).join(), m = memo.get(id); if (m && (m.key === key || busy() || pen)) return m.v; const k = c.scale, cx = b.left + b.width / 2, cy = b.top + b.height / 2; let on = 0; for (const z of e.r.slots) { const w = Math.min(b.left + b.width, c.x + (z.x + z.w) * k) - Math.max(b.left, c.x + z.x * k), h = Math.min(b.top + b.height, c.y + (z.y + z.h) * k) - Math.max(b.top, c.y + z.y * k); if (w > 0 && h > 0) on += w * h; } on /= b.width * b.height; let v = null;
-    if (on > .02) { tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, 12, 4); tx.setTransform(12 / b.width, 0, 0, 4 / b.height, -b.left * 12 / b.width, -b.top * 4 / b.height); tx.save(); tx.beginPath(); for (const z of e.r.slots) tx.rect(c.x + z.x * k, c.y + z.y * k, z.w * k, z.h * k); tx.clip(); for (const q of e.r.paper.parentElement.querySelectorAll('canvas')) { if (!q.width || q === e.r.live) continue; const r = q.getBoundingClientRect(); if (r.width > 1 && r.top < b.top + b.height && r.bottom > b.top) try { tx.drawImage(q, r.left, r.top, r.width, r.height); } catch (x) {} } tx.restore(); try { const d = tx.getImageData(0, 0, 12, 4).data; const u = rgb(), ub = u[0] * .2126 + u[1] * .7152 + u[2] * .0722; let t = 0, al = 0; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; al += a; t += (d[i] * .2126 + d[i + 1] * .7152 + d[i + 2] * .0722) / 255 * a + ub * (1 - a); } v = t / 48; if (al / 48 < on * .6) return m ? m.v : null;   /* 紙還沒畫出來（剛切回來）：不要把桌面的黑當成紙的顏色記住 */ } catch (x) {} }
+    if (on > .02) { tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, 12, 4); tx.setTransform(12 / b.width, 0, 0, 4 / b.height, -b.left * 12 / b.width, -b.top * 4 / b.height); tx.save(); tx.beginPath(); for (const z of e.r.slots) tx.rect(c.x + z.x * k, c.y + z.y * k, z.w * k, z.h * k); tx.clip(); for (const q of e.r.paper.parentElement.querySelectorAll('canvas')) { if (!q.width || q === e.r.live) continue; const r = q.getBoundingClientRect(); if (r.width > 1 && r.top < b.top + b.height && r.bottom > b.top) try { tx.drawImage(q, r.left, r.top, r.width, r.height); } catch (x) {} } tx.restore(); try { const d = tx.getImageData(0, 0, 12, 4).data; const u = rgb(), ub = u[0] * .2126 + u[1] * .7152 + u[2] * .0722; let t = 0, al = 0; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; al += a; const y = b.top + ((i / 48 | 0) + .5) * b.height / 4, q = gr(Math.max(1 - y / (GT + safe()), 1 - (V - y) / GB));   /* 上下緣的漸層蓋在紙上，字看的是蓋完的亮暗 */ t += ((d[i] * .2126 + d[i + 1] * .7152 + d[i + 2] * .0722) / 255 * a + ub * (1 - a)) * (1 - q) + ub * q; } v = t / 48; if (al / 48 < on * .6) return m ? m.v : null;   /* 紙還沒畫出來（剛切回來）：不要把桌面的黑當成紙的顏色記住 */ } catch (x) {} }
     if (memo.size > 40) memo.clear(); memo.set(id, { key, v }); return v; };
-  /* 上下緣化開成什麼顏色：平常是桌面的黑或白；紙和外觀相反時（黑金外觀寫白紙）化進紙的顏色，不然白紙上會浮一片灰（Apple：內容要化進背景） */
-  const ends = () => { if (busy() || pen || D.hidden || !W || away()) return; const base = rgb(), bl = base[0] * .2126 + base[1] * .7152 + base[2] * .0722, x0 = Math.max(0, side[0]), x1 = Math.min(W, side[1]); let ch = base.some((q, i) => Math.abs(q - bgc[i]) > .01); if (ch) bgc = base;
-    for (const i of [0, 1]) { const v = x1 - x0 > 60 ? lum({ left: x0, top: i ? V - hB * .7 : hT * .2, width: x1 - x0, height: (i ? hB : hT) * .5 }) : null, n = v != null && (bl < .5 ? v > .56 : v < .42) ? (v > .5 ? [.985, .98, .965] : [.09, .09, .095]) : null; if (String(n) !== String(bgE[i])) { bgE[i] = n; ch = true; } }
-    if (ch) { stale = true; later(60); } };
+  /* 上下緣的漸層一律是桌面的顏色：深色外觀往深、淺色外觀往淺（1/1 Richard：深色模式配白紙，上下卻是白的。之前會改用紙的顏色，不要加回去） */
+  const ends = () => { if (busy() || pen || D.hidden || !W || away()) return; const b = rgb(); if (b.some((q, i) => Math.abs(q - bgc[i]) > .01)) { bgc = b; stale = true; later(60); } };
   let sf = -1, bg = '', wd = fit(); const tick = () => { if (D.hidden || !innerWidth) return; hook(); if (away()) { mine(H.classList.contains('lqN')); return; } if (stale && !busy() && !pen) later(0); edg.__wide && edg.__wide(); if (edg.classList.contains('lnW') !== wd) { wd = fit(); if (W) shape(true); } all(); if (busy()) return; const s = safe(), b = getComputedStyle(H).getPropertyValue('--v5bg'); if (s !== sf) { sf = s; shape(true); } else shape(); if (b !== bg) { bg = b; rev++; ends(); later(120); } };
   G = boot(); if (!G) return; edg.appendChild(cv); { const w = () => { const f = D.getElementById('ntFiles'); if (!f) return void setTimeout(w, 800); let o = files(); new MutationObserver(() => { const v = files(); if (o !== v) { o = v; tick(); if (!v && stale) paint(); } }).observe(f, { attributes: true }); }; w(); }   /* 檔案頁一收起來就照現在的紙畫 */
   /* 平板省電時會把顯示卡的東西收走：先藏起來，還回來再重建 */

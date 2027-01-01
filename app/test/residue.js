@@ -1,0 +1,14 @@
+// 玻璃有沒有留下重畫的殘影（1/1 檔案頁右緣的彩色雜點）：xvfb-run -s "-screen 0 1440x920x24" node app/test/residue.js（約 40 秒）
+// 用會「只重畫一小塊」的方式開真的視窗，滑過、點過每顆玻璃鍵，拍一張；再逼整頁重畫拍一張。兩張要一樣
+const pw = require('playwright'), o = pw.chromium.launch.bind(pw.chromium); pw.chromium.launch = a => o({ ...a, headless: false, args: [...a.args, '--disable-gpu', '--window-size=1420,900', '--window-position=0,0'] });
+const { open, sleep } = require('./h'), { execSync } = require('child_process'), os = require('os'), path = require('path'), T = path.join(os.tmpdir(), 'nt-residue-');
+(async () => {
+  const a = await open({ page: 'app.html', w: 1400, h: 800, touch: false, dark: !process.env.LIGHT, ls: { nt_lqS: '0', nt_np_wrote: '1' } }), p = a.pg; let bad = 0; await sleep(3500);
+  const snap = n => execSync(`import -window root ${T}${n}.png`), all = async f => { for (const w of p.frames()) await w.evaluate(f).catch(() => {}); };
+  const check = async n => { await p.mouse.move(700, 560); await sleep(1500); snap(n + '-a'); await all(() => { document.documentElement.style.opacity = '.9999'; }); await sleep(250); await all(() => { document.documentElement.style.opacity = ''; }); await sleep(500); snap(n + '-b');
+    const C = n.startsWith('學習') ? '-extract 1400x170+0+0 ' : '';   /* 學習首頁的線上有一顆一直在走的金點，只比上面那排鍵 */ const d = +execSync(`compare ${C}-metric AE -fuzz 9% ${T}${n}-a.png ${T}${n}-b.png ${T}${n}-d.png 2>&1 || true`).toString().trim().split(/\s/)[0]; if (d > 12) bad++; console.log(d > 12 ? '不過' : '過', n, '重畫前後不一樣的點', d, d > 12 ? T + n + '-a.png' : ''); };
+  const spots = async () => { const l = []; for (const w of p.frames()) { const e = await w.frameElement().then(x => x.boundingBox()).catch(() => null), r = await w.evaluate(() => [...document.querySelectorAll('[data-lq-v],[data-lq-v] button,#nav button')].map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, +getComputedStyle(e).opacity]; }).filter(q => q[2] > 12 && q[2] < 300 && q[3] > .5)).catch(() => []); if (w === p.mainFrame() || e) for (const q of r) l.push([q[0] + (e ? e.x : 0), q[1] + (e ? e.y : 0)]); } return l.filter(q => q[0] > 0 && q[0] < 1400 && q[1] > 0 && q[1] < 800); };
+  for (const [n, q] of [['學習', '#seg button[data-m=L]'], ['檔案', '#bFolder'], ['筆記', '#seg button[data-m=N]']]) { await p.click(q); await sleep(2600); await check(n + '-剛進來'); for (let k = 0; k < 2; k++) for (const [x, y] of await spots()) { await p.mouse.move(x, y, { steps: 2 }); await sleep(90); } await check(n + '-滑過每顆鍵'); }
+  const f = a.N(); await f.locator('main > nav button[aria-label="筆"]').first().click().catch(() => {}); await sleep(1200); await p.keyboard.press('Escape'); await p.mouse.click(700, 600); await sleep(600); await check('筆記-開關筆刷面板');
+  console.log(bad ? bad + ' 項不過' : '全部通過'); await a.close(); process.exit(bad ? 1 : 0);
+})();
