@@ -406,7 +406,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 0101.0919）
+/* Note Things Beta：三段式語音轉接層（build 0101.0949）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -23184,7 +23184,7 @@ html body #nttBtn:focus-visible,#ntt button:focus-visible{outline:2px solid curr
      量的是「正常那一格的兩倍以上」或「每秒不到 25 格」，所以 iPad 開省電模式（整台鎖 30 格）不會被誤判。設定 › 進階看得到數字；nt_lqS=0 不自動切換 */
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   /* 以前判定跟不上、換成靜態玻璃的裝置：玻璃的程式一改就不算數，重新量（1/1 Richard：平板看不到液態玻璃。效能改好了還照舊的判定等 24 小時）。GEN 由 build.py 照玻璃程式的內容算 */
-  const GEN = '3e3f1228'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
+  const GEN = 'f736fe0e'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
   const pace = { d: [], t: 0, cheap: +(LS.get('nt_lqS') || 0) > Date.now(), off: null };
   window.__ntPace = Object.assign(pace, { tick() {
     const t = performance.now(), d = t - pace.t; pace.t = t; if (d > (pace.w ? 500 : 120) || d < 3) return; pace.d.push(d); if (pace.d.length < 120) return;

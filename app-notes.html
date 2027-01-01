@@ -2633,15 +2633,15 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
 /* 進出動畫重做（12/20 Richard：檔案頁的過渡不好看）
    進來：整頁直接淡入（12/20 夜：原本底色從深色桌面色開始，但畫面大多是淺色紙，中間會閃一格灰濁），上方按鈕列、左側資料夾、右側清單分三層依序滑進（不是整頁一起跳）。
    離開（開檔）：內容先往前縮一點淡掉，底色同時變成桌面色，最後才整片淡出 → 不會出現白頁疊深色桌面的灰濁中間格。 */
-html.nt-files #ntFiles{animation:nfIn2 .55s cubic-bezier(.28,.4,.1,1) both}
-html.nt-files #ntFiles header{animation:nfHdIn .55s cubic-bezier(.28,.4,.1,1) .03s both}
-html.nt-files #nfFolders{animation:nfSdIn .55s cubic-bezier(.28,.4,.1,1) .07s both}
-html.nt-files #ntFiles .nfBody > main{animation:nfMnIn .55s cubic-bezier(.28,.4,.1,1) .11s both}
+html.nt-files #ntFiles{animation:nfIn2 .391s linear(0,0.0458,0.0996,0.1635,0.2391,0.326,0.4186,0.5071,0.5841,0.6483,0.7012,0.7451,0.7819,0.8131,0.8398,0.8628,0.8827,0.9003,0.9216,0.9445,0.9651,0.9813,0.9923,0.9983,1) both}
+html.nt-files #ntFiles header{animation:nfHdIn .391s linear(0,0.0458,0.0996,0.1635,0.2391,0.326,0.4186,0.5071,0.5841,0.6483,0.7012,0.7451,0.7819,0.8131,0.8398,0.8628,0.8827,0.9003,0.9216,0.9445,0.9651,0.9813,0.9923,0.9983,1) .03s both}
+html.nt-files #nfFolders{animation:nfSdIn .391s linear(0,0.0458,0.0996,0.1635,0.2391,0.326,0.4186,0.5071,0.5841,0.6483,0.7012,0.7451,0.7819,0.8131,0.8398,0.8628,0.8827,0.9003,0.9216,0.9445,0.9651,0.9813,0.9923,0.9983,1) .07s both}
+html.nt-files #ntFiles .nfBody > main{animation:nfMnIn .391s linear(0,0.0458,0.0996,0.1635,0.2391,0.326,0.4186,0.5071,0.5841,0.6483,0.7012,0.7451,0.7819,0.8131,0.8398,0.8628,0.8827,0.9003,0.9216,0.9445,0.9651,0.9813,0.9923,0.9983,1) .11s both}
 @keyframes nfIn2{from{opacity:0}to{opacity:1}}
 @keyframes nfHdIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes nfSdIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @keyframes nfMnIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
-html.nt-files-out #ntFiles{animation:nfOut2 .55s cubic-bezier(.28,.4,.1,1) both}
+html.nt-files-out #ntFiles{animation:nfOut2 .391s linear(0,0.0458,0.0996,0.1635,0.2391,0.326,0.4186,0.5071,0.5841,0.6483,0.7012,0.7451,0.7819,0.8131,0.8398,0.8628,0.8827,0.9003,0.9216,0.9445,0.9651,0.9813,0.9923,0.9983,1) both}
 html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .28s cubic-bezier(.28,.4,.1,1) both}
 @keyframes nfOut2{0%{opacity:1}50%{opacity:1;background-color:var(--desk,#1e1c19)}100%{opacity:0;background-color:var(--desk,#1e1c19)}}
 @keyframes nfKidOut{to{opacity:0;transform:scale(.985) translateY(-4px)}}
@@ -3576,7 +3576,7 @@ window.LINE_PAGE="notes";/* 面板裡固定在上面或下面的按鍵：內容�
   };
 })();
 
-</script><script id="ntGlass" charset="utf-8" src="mixa/v/notes11.dfe04bb660.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes12.8cb055509b.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes13.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes14.c6f950b8ed.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes15.6ed5efe8cd.js"></script><script>
+</script><script id="ntGlass" charset="utf-8" src="mixa/v/notes11.f93cc0b22a.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes12.039ac33736.js"></script><script id="ntSdocx" charset="utf-8" src="mixa/v/notes13.9410fc0480.js"></script><script id="ntMove" charset="utf-8" src="mixa/v/notes14.c6f950b8ed.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes15.6ed5efe8cd.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。
