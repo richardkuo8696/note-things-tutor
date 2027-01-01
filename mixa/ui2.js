@@ -121,8 +121,6 @@
       `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::before,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::after{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}`),
     'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
     'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
-    /* 外框把學習頁藏起來（在寫筆記、看檔案）時暫停所有常駐動畫；上課中不停，免得回來時狀態不同步 */
-    'html.u2pz *,html.u2pz *::before,html.u2pz *::after{animation-play-state:paused!important}',
     /* 設定「雲端空間」的勾選框被設定頁通用 input 規則撐成 364×44 的大黑框、字掉到下一行：改回跟其他勾選一樣 18px、同一行 */
     'html :is(#settings,#shSet) .mxCloudBlk label{display:flex!important;align-items:center;gap:8px;margin:8px 0!important;font-size:14px}',
     'html :is(#settings,#shSet) .mxCloudBlk input[type=checkbox]{width:18px!important;height:18px!important;min-width:0!important;flex:none;margin:0 2px 0 0!important;padding:0!important;accent-color:var(--ink,#111)}',

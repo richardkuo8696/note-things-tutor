@@ -806,7 +806,7 @@ window.LINE_PAGE="shell";/* 面板裡固定在上面或下面的按鍵：內容�
      量的是「正常那一格的兩倍以上」或「每秒不到 25 格」，所以 iPad 開省電模式（整台鎖 30 格）不會被誤判。設定 › 進階看得到數字；nt_lqS=0 不自動切換 */
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   /* 以前判定跟不上、換成靜態玻璃的裝置：玻璃的程式一改就不算數，重新量（1/1 Richard：平板看不到液態玻璃。效能改好了還照舊的判定等 24 小時）。GEN 由 build.py 照玻璃程式的內容算 */
-  const GEN = 'f736fe0e'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
+  const GEN = '622f4859'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
   const pace = { d: [], t: 0, cheap: +(LS.get('nt_lqS') || 0) > Date.now(), off: null };
   window.__ntPace = Object.assign(pace, { tick() {
     const t = performance.now(), d = t - pace.t; pace.t = t; if (d > (pace.w ? 500 : 120) || d < 3) return; pace.d.push(d); if (pace.d.length < 120) return;
@@ -1067,7 +1067,7 @@ window.LINE_PAGE="shell";/* 面板裡固定在上面或下面的按鍵：內容�
     /* 切換列（定案樣本）：平常是一塊淡淡的膠囊、選到的字是金色；按住浮起來變成透鏡，拖過去把底下的字放大、變金色 */
     ${X} #nav>:is(.lqP,.lqG,.lqL){position:absolute;left:0;top:0;pointer-events:none;margin:0}${X} #nav>.lqP{background:var(--lqCap);will-change:transform;z-index:0;transform-origin:0 0}${X} #nav>.lqG{inset:0;z-index:2;visibility:hidden}${X} #nav>.lqG>span{position:absolute;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;color:var(--mut)}${X} #nav>.lqG svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}${X} #nav>.lqG>.ic0 svg{width:20px;height:20px}
     ${X} #nav>.lqG.g{z-index:4}${X} #nav>.lqG.g>span,${X} #nav :is(#seg button.on,#bFolder.on),${X} #nav :is(#seg button.on,#bFolder.on)>svg{color:var(--lqAc)!important}${X} #nav{--lqAc:#94691a}html.gd.gdK.lqS${Z} #nav:not([data-lq-t]){--lqAc:#e6c988}${X} #nav[data-lq-t=l]{--lqAc:#94691a}${X} #nav[data-lq-t=d]{--lqAc:#e6c988}html.gd.lqS[data-lk]${Z} #nav:not([data-lq-t]){--lqAc:var(--gdLn)}
-    ${X} #nav.lqMv>.lqG{visibility:visible}${X} #nav#nav.lqMv :is(#bFolder,#seg button).ic,${X} #nav#nav.lqMv :is(#bFolder,#seg button),${X} #nav#nav.lqMv :is(#bFolder,#seg button)>svg{color:transparent!important;transition:none!important}${X} #nav #seg .sgi{transform:none!important}${X} #nav#nav.lqMv :is(#bFolder,#seg button)>svg{opacity:0!important;transition:none!important}${X} #nav #seg button{font-weight:500!important}
+    ${X} #nav.lqMv>.lqG{visibility:visible}${X} #nav#nav.lqMv :is(#bFolder,#seg button).ic,${X} #nav#nav.lqMv :is(#bFolder,#seg button),${X} #nav#nav.lqMv :is(#bFolder,#seg button)>svg{color:transparent!important;transition:none!important}${X} #nav#nav.lqEd :is(#bFolder,#seg button),${X} #nav#nav.lqEd :is(#bFolder,#seg button)>svg{transition:none!important}${X} #nav #seg .sgi{transform:none!important}${X} #nav#nav.lqMv :is(#bFolder,#seg button)>svg{opacity:0!important;transition:none!important}${X} #nav #seg button{font-weight:500!important}
     ${X} #nav>.lqL{z-index:3;visibility:hidden;background:color-mix(in srgb,var(--lqCap) calc(var(--lqG,0)*100%),transparent);box-shadow:var(--lqE),0 7px 18px -5px rgba(20,14,4,.34);-webkit-backdrop-filter:var(--lqf);backdrop-filter:var(--lqf);transform-origin:50% 50%}${X} #nav.lqMv>.lqL{visibility:visible}
     ${X} #lnBead{background:var(--lqCap)!important;box-shadow:none!important}
     /* 會滑的選取框（12/30 20:17 Richard：側邊欄也要液態玻璃）：和左上切換列同一套。平常是字下面一塊淡膠囊，按下去浮起來變透鏡、滑到要去的那一列 */
@@ -1156,7 +1156,7 @@ window.LINE_PAGE="shell";/* 面板裡固定在上面或下面的按鍵：內容�
     const wide = x => { for (let i = 1; i < B.length; i++) if (x < B[i].x) { const a = B[i - 1], b = B[i]; return mix(a.w, b.w, clamp((x - a.x) / (b.x - a.x), 0, 1)); } return B.length ? B[B.length - 1].w : 80; };
     const size = w => { w = Math.round(w + 18); const h = Math.round(B[0].h + 22); if (box[0] === w && box[1] === h) return; box = [w, h]; L.style.width = w + 'px'; L.style.height = h + 'px'; const id = filter(w, h, h / 2, 'bead', 0); L.style.setProperty('--lqf', `url(#${id})`); L.dataset.lqId = id; L.style.setProperty('--lqR', rim(h / 2, dark(nav), .9)); node = [...document.querySelectorAll(`#${id} feDisplacementMap`)]; S0 = node.map(n => +(n.dataset.s || (n.dataset.s = n.getAttribute('scale')))); };
     const draw = () => { if (!B.length) return; const u = U0.x, w = W0.x, h = B[0].h, y = B[0].y + h / 2, x = X0.x, R = h / 2; cap.style.width = w + 'px'; cap.style.height = h + 'px'; cap.style.borderRadius = R + 'px'; cap.style.transform = `translate(${x - w / 2}px,${B[0].y}px)`; cap.style.opacity = u > .01 ? 0 : 1; L.style.setProperty('--lqG', (1 - u).toFixed(3));
-      const mv = u > .01; nav.classList.toggle('lqMv', mv); const bar = nav.querySelector(':scope>.lqB'); if (!mv) { if (bar) bar.style.clipPath = ''; return; } const lw = w + 18 * u, lh = h + 22 * u, sx = lw / box[0], sy = lh / box[1], r = lh / 2; L.style.transform = `translate(${x - box[0] / 2}px,${y - box[1] / 2}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`; L.style.borderRadius = `${(r / sx).toFixed(1)}px/${(r / sy).toFixed(1)}px`; L.style.opacity = 1; { const z = Math.round(u * 10) / 10; if (node.z !== z) { node.z = z; node.forEach((n, i) => n.setAttribute('scale', (S0[i] * z).toFixed(2))); } }   /* 改一次濾鏡就要整張重算，分十段就看不出來 */
+      const mv = u > .01; if (!mv && nav.classList.contains('lqMv')) { nav.classList.add('lqEd'); clearTimeout(nav.__ed); nav.__ed = setTimeout(() => nav.classList.remove('lqEd'), 120); } nav.classList.toggle('lqMv', mv); const bar = nav.querySelector(':scope>.lqB'); if (!mv) { if (bar) bar.style.clipPath = ''; return; } const lw = w + 18 * u, lh = h + 22 * u, sx = lw / box[0], sy = lh / box[1], r = lh / 2; L.style.transform = `translate(${x - box[0] / 2}px,${y - box[1] / 2}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`; L.style.borderRadius = `${(r / sx).toFixed(1)}px/${(r / sy).toFixed(1)}px`; L.style.opacity = 1; { const z = Math.round(u * 10) / 10; if (node.z !== z) { node.z = z; node.forEach((n, i) => n.setAttribute('scale', (S0[i] * z).toFixed(2))); } }   /* 改一次濾鏡就要整張重算，分十段就看不出來 */
       const a = x - lw / 2, b = x + lw / 2, t = y - lh / 2, q = y + lh / 2, p = `M${a + r} ${t}H${b - r}A${r} ${r} 0 0 1 ${b - r} ${q}H${a + r}A${r} ${r} 0 0 1 ${a + r} ${t}Z`, m = 1 + .13 * u, gw = lw / 2 / m - 1, gh = lh / 2 / m - 1, G = Math.min(gw, gh); gold.style.transformOrigin = `${x}px ${y}px`; gold.style.transform = `scale(${m})`; gold.style.clipPath = `path("M${x - gw + G} ${y - gh}H${x + gw - G}A${G} ${G} 0 0 1 ${x + gw - G} ${y + gh}H${x - gw + G}A${G} ${G} 0 0 1 ${x - gw + G} ${y - gh}Z")`; gray.style.clipPath = `path(evenodd,"M-40 -40H${N.w + 40}V${N.h + 40}H-40Z${p}")`; if (bar) bar.style.clipPath = gray.style.clipPath;   /* 透鏡蓋住的那一段切換列挖掉，不然它的上下邊會穿過透鏡，變成兩層框 */ };
     const tick = t => { const dt = Math.min(.032, Math.max(.001, (t - last) / 1000)); last = t; let go = X0.go(dt); go = W0.go(dt) || go; if (!d && Math.abs(X0.x - X0.t) < 3) U0.t = 0; go = U0.go(dt) || go; draw(); raf = go || d ? requestAnimationFrame(tick) : 0; };
     let got = 0; const ready = () => { if (!box[0] && B.length) size(W0.t); }, run = () => { ready(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }; setTimeout(() => idle(ready), 3000);
@@ -1218,7 +1218,7 @@ body.S #fT,body.S #fN{opacity:1;transform:none;pointer-events:auto;visibility:vi
 body{--a:50%;--b:50%}
 body.S #fT{width:var(--a)}body.S #fN{left:var(--a);width:var(--b)}
 body.S.left #fN{left:0}body.S.left #fT{left:var(--b)}
-body.drag .fr{transition:none!important;pointer-events:none!important}body.drag,body.drag *{cursor:col-resize!important}
+body.drag{background:var(--gdBc,var(--bg))}body.drag .fr{transition:none!important;pointer-events:none!important}body.drag,body.drag *{cursor:col-resize!important}
 #sdiv{position:fixed;top:0;bottom:0;left:var(--a);width:28px;margin-left:-14px;z-index:55;display:none;place-items:center;cursor:col-resize;touch-action:none}
 body.S.left #sdiv{left:var(--b)}
 body.S #sdiv{display:grid}
@@ -1353,6 +1353,8 @@ const lazy={asked:{},q:{T:[],N:[]},cb:{T:[],N:[]},last:0,calm:0,SRC:{T:'app-lear
   after(k,f){lazy.cb[k].push(f);lazy.load(k);if(ready[k])lazy.ready(k);},
   ready(k){let w=null;try{w=win(k);if(!w.__ntMsg)return;}catch(e){return;}if(k==='N'&&!w.__ntFiles)return;ready[k]=true;
     const q=lazy.q[k].splice(0),c=lazy.cb[k].splice(0);q.forEach(s=>{try{w.__ntMsg(s);}catch(e){}});c.forEach(f=>{try{f();}catch(e){}});}};
+let navT=0;const navOut=ms=>{navT=Math.max(navT,performance.now()+ms);const H=document.documentElement;if(!H.classList.contains('lqN'))return;H.classList.remove('lqN');try{win('N').__ntVeil.nav();}catch(e){}};
+window.__ntNavBusy=()=>performance.now()<navT||document.getElementById('nav').classList.contains('lqMv');document.getElementById('nav').addEventListener('pointerdown',()=>navOut(700),true);
 const win=k=>{try{return F[k].contentWindow;}catch(e){return null;}};
 const other=w=>w===win('T')?'N':'T';
 const nativeName=()=>split?'split':(mode==='L'?'tutor':'notes');
@@ -1371,12 +1373,12 @@ const reveal=()=>{if(shown)return;shown=true;$('cover').classList.add('off');};
 setTimeout(reveal,6000);
 const nMode=()=>{try{const w=win('N');return w.__nqMode&&w.__nqMode()==='quiz'?'Q':'N';}catch(e){return 'N';}};
 const close=()=>$('menu').classList.remove('open');
-const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();if(w.__ntTell)w.__ntTell.place();}catch(e){}};function set(m,sp,keep){const V=set.vt;if(V&&V.t&&!V.in&&sp!==undefined){const back=m===V.m&&!!sp===V.sp,fwd=m===V.to&&!!sp!==V.sp;if(back!==!!V.rv&&(back||fwd)){V.rv=back?[m,sp,keep]:null;for(const a of document.getAnimations())if((a.effect.pseudoElement||'').startsWith('::view-transition'))a.reverse();return;}if(back||fwd)return;V.rv=null;V.go=[m,sp,keep];V.t.skipTransition();return;}if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const v=set.vt={m:mode,sp:!!split,to:m},H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{v.in=1;try{set(m,sp,keep);lnNow();}finally{v.in=0;}});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}v.t=t;t.ready.catch(()=>{});t.finished.finally(()=>{const q=v.rv;if(q)set.vt=1,set(...q),lnNow();set.vt=0;requestAnimationFrame(()=>set.vt||H.classList.remove('vtS'));H.classList.remove('vtIn','vtOut');if(v.go)set(...v.go);});return;}close();const prev=mode,sp0=split;mode=m;if(sp!==undefined)split=sp;lookTo();if(m!=='L'||split)try{win('N').__ntAway(false);}catch(e){}
+const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{if(!split&&f===F[mode==='L'?'N':'T'])continue;f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();if(w.__ntTell)w.__ntTell.place();}catch(e){}};function set(m,sp,keep){const V=set.vt;if(V&&V.t&&!V.in&&sp!==undefined){const back=m===V.m&&!!sp===V.sp,fwd=m===V.to&&!!sp!==V.sp;if(back!==!!V.rv&&(back||fwd)){V.rv=back?[m,sp,keep]:null;for(const a of document.getAnimations())if((a.effect.pseudoElement||'').startsWith('::view-transition'))a.reverse();return;}if(back||fwd)return;V.rv=null;V.go=[m,sp,keep];V.t.skipTransition();return;}if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const v=set.vt={m:mode,sp:!!split,to:m},H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{v.in=1;try{set(m,sp,keep);lnNow();}finally{v.in=0;}});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}v.t=t;t.ready.catch(()=>{});t.finished.finally(()=>{const q=v.rv;if(q)set.vt=1,set(...q),lnNow();set.vt=0;requestAnimationFrame(()=>set.vt||H.classList.remove('vtS'));H.classList.remove('vtIn','vtOut');if(v.go)set(...v.go);});return;}close();navOut(450);const prev=mode,sp0=split;mode=m;if(sp!==undefined)split=sp;lookTo();if(m!=='L'||split)try{win('N').__ntAway(false);}catch(e){}
   B.className=m+(split?' S':'')+(hand()==='left'?' left':'');
   const w=win('N');
   if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide(prev==='L'&&!sp0);}catch(e){}
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
-  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();
+  lazy.see();hush();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
   const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=true;}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i]&&(prev!==m||sp0!==split)&&(split||k===lazy.need()))win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
   geo();setTimeout(geo,500);state();
@@ -1419,10 +1421,13 @@ const SPLO=()=>Math.min(45,Math.max(28,360/Math.max(1,innerWidth)*100));
 const SP=v=>{const lo=SPLO();v=Math.max(lo,Math.min(100-lo,v));B.style.setProperty('--a',v+'%');B.style.setProperty('--b',(100-v)+'%');return v;};
 let spv=50;try{spv=SP(+localStorage.getItem('v5_split')||50);}catch(e){}
 addEventListener('resize',()=>{try{spv=SP(+localStorage.getItem('v5_split')||spv);}catch(e){}});
-{const d=$('sdiv');let on=false,id=0;
-  d.addEventListener('pointerdown',e=>{on=true;id=e.pointerId;try{d.setPointerCapture(id);}catch(x){}B.classList.add('drag');e.preventDefault();});
-  d.addEventListener('pointermove',e=>{if(!on)return;let x=(matchMedia('(orientation:portrait)').matches?e.clientY/innerHeight:e.clientX/innerWidth)*100;if(B.classList.contains('left'))x=100-x;window.__spRaw=x;B.classList.toggle('snapT',x<12);B.classList.toggle('snapN',x>88);spv=SP(Math.round(x*10)/10);geo();});
-  const up=()=>{if(!on)return;on=false;B.classList.remove('drag');const sT=B.classList.contains('snapT'),sN=B.classList.contains('snapN');B.classList.remove('snapT','snapN');window.__spRaw=null;if(sT||sN){spv=SP(+localStorage.getItem('v5_split')||50);set(sT?nMode():'L',false);return;}try{localStorage.setItem('v5_split',spv);}catch(e){}
+{const d=$('sdiv');let on=false,id=0,v0=spv,tm=0;
+  const put=q=>{for(const e of[F.T,F.N,d]){e.style.transform='';e.style.zIndex='';}if(!q)return;const e=B.classList.contains('left')?F.T:F.N;e.style.transform=q;e.style.zIndex=1;d.style.transform=q;},
+    done=()=>{clearTimeout(tm);put('');if(v0!==spv){v0=SP(spv);geo();}},
+    slide=v=>{const lo=SPLO(),P=matchMedia('(orientation:portrait)').matches;spv=Math.max(lo,Math.min(100-lo,v));const k=(spv-v0)*(P?innerHeight:innerWidth)/100*(B.classList.contains('left')?-1:1);put(P?`translateY(${k}px)`:`translateX(${k}px)`);clearTimeout(tm);tm=setTimeout(done,180);};
+  d.addEventListener('pointerdown',e=>{on=true;v0=spv;id=e.pointerId;try{d.setPointerCapture(id);}catch(x){}B.classList.add('drag');e.preventDefault();});
+  d.addEventListener('pointermove',e=>{if(!on)return;let x=(matchMedia('(orientation:portrait)').matches?e.clientY/innerHeight:e.clientX/innerWidth)*100;if(B.classList.contains('left'))x=100-x;window.__spRaw=x;B.classList.toggle('snapT',x<12);B.classList.toggle('snapN',x>88);slide(Math.round(x*10)/10);});
+  const up=()=>{if(!on)return;on=false;done();F.N.offsetWidth;B.classList.remove('drag');const sT=B.classList.contains('snapT'),sN=B.classList.contains('snapN');B.classList.remove('snapT','snapN');window.__spRaw=null;if(sT||sN){spv=SP(+localStorage.getItem('v5_split')||50);set(sT?nMode():'L',false);return;}try{localStorage.setItem('v5_split',spv);}catch(e){}
     ['T','N'].forEach(k=>{try{win(k).dispatchEvent(new Event('resize'));}catch(e){}});setTimeout(geo,80);};
   d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);
   d.addEventListener('dblclick',()=>{spv=SP(50);try{localStorage.setItem('v5_split',50);}catch(e){}['T','N'].forEach(k=>{try{win(k).dispatchEvent(new Event('resize'));}catch(e){}});geo();});}
@@ -1504,7 +1509,11 @@ $('bVer').onclick=e=>{e.stopPropagation();$('vmenu').classList.toggle('open');};
 addEventListener('click',()=>$('vmenu').classList.remove('open'));
 addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#vmenu,#bVer')))$('vmenu').classList.remove('open');},true);
 /* 效能（12/20 夜）：寫筆記時學習頁只是藏起來（visibility），裡面的常駐動畫照跑、照重畫，閒置 CPU 多三分之一。藏起來時告訴學習頁暫停動畫（不影響上課中） */
-setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);const pz=off&&!win('T').document.body.classList.contains('live');if(h.classList.contains('u2pz')!==pz)h.classList.toggle('u2pz',pz);}catch(e){}
+/* 1/1 Richard 平板切換掉格：以前用 class 讓整頁一千多個元件「暫停動畫」，每次進出學習頁都要把整頁樣式重算一遍，剛好卡在切換列滑到一半。
+   現在直接叫正在跑的那幾個動畫停、動，樣式完全不用重算。要看學習頁時馬上動；離開等看不見才停 */
+function hush(){try{const see=mode==='L'||split,w=win('T'),h=w.document.documentElement,off=!see&&getComputedStyle($('fT')).visibility==='hidden';if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);
+  const pz=off&&!w.document.body.classList.contains('live'),L=hush.L||(hush.L=new Set());if(pz){const n=performance.now();if(!hush.t||n-hush.t>1500){hush.t=n;for(const a of w.document.getAnimations())if(w.CSSAnimation&&a instanceof w.CSSAnimation&&a.playState==='running'){a.pause();L.add(a);}}}else if(L.size||hush.t){hush.t=0;for(const a of L)if(a.playState==='paused')a.play();L.clear();}}catch(e){}}
+setInterval(()=>{hush();
   try{const s=getComputedStyle($('fN'));win('N').__ntAway(mode==='L'&&!split&&(s.visibility==='hidden'||+s.opacity<.05));}catch(e){}},400);   /* 反過來也一樣：看不到筆記時，筆記頁的檢查放慢 */
 ['T','N'].forEach(k=>{try{F[k].addEventListener('load',()=>{try{win(k).addEventListener('pointerdown',()=>$('vmenu').classList.remove('open'),true);}catch(e){}});}catch(e){}});
 const audOn=()=>{try{return localStorage.getItem('nt_media_audio')!=='0';}catch(e){return true;}};
@@ -1538,7 +1547,7 @@ $('pgT').onclick=()=>{const k=pgK(),o=pgO();if(!k)return;o[k]=o[k]?0:1;try{local
    以前檔案頁疊在筆記上面：離開檔案頁去學習時它還開著，再按「檔案」會先收掉、露出筆記、再打開一次；筆記還沒載好時也是先切到筆記等。
    現在：檔案頁先在背後畫好才換過去；還沒載好就留在原來那頁等（標記先移過去）；已經在檔案頁再按一次不會跳回筆記。lazy.want＝正要去檔案頁，中途按別的就取消 */
 {const fl=()=>{try{return win('N').__ntFiles;}catch(e){return null;}},libOK=()=>{try{return win('N').__hnqLib().get().ready;}catch(e){return false;}};let seq=0;
-$('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;segPos.p=0;aft(()=>segPos());return;}
+$('bFolder').onclick=()=>{close();navOut(700);const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;segPos.p=0;aft(()=>segPos());return;}
   const id=lazy.want=++seq;segPos(1,true);let n=0;
   const run=()=>{if(lazy.want!==id)return;if(!libOK()&&n++<40){setTimeout(run,100);return;}
     const f=fl(),away=mode==='L'||split;if(!f){lazy.want=0;segPos();return;}try{win('N').document.documentElement.classList.toggle('nt-files-now',away);}catch(e){}
@@ -1663,7 +1672,7 @@ lazy.see();lazy.up=1;
     const sl = slide(t); menus();
     if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.dataset.moGhost = n.dataset.nqGhost = '1'; n.append(b); document.body.appendChild(n); rips.push(n);   /* 標記起來，不要被當成新視窗再做一次進場（第一次點會歪掉 5 px，還多算一次） */
     }
-    if (t.closest('#seg')) return;   /* 切換列有自己的水滴滑過去 */
+    if (t.closest('#seg,#nav>#bFolder')) return;   /* 切換列有自己的水滴滑過去 */
     const rd0 = /^0(px|%)?$/.test(rad) ? '12px' : rad, own = window.__ntFeel && window.__ntFeel.tap(r, rd0, e.clientX, e.clientY, !!sl);   /* 每種外觀自己的反應（feel.js）；沒有的才用這圈光 */
     if (!own) {const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = (rip.__t = t, rip.__off && rip.__off.cancel(), rip.__off = null, rip.firstChild), op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
     /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */
