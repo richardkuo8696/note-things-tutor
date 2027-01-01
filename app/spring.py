@@ -82,3 +82,38 @@ def one(h):
         k = re.search(r'\bid="?([\w-]+)', m[2])
         return m[0] if k and k[1] in SKIP else '<%s%s>%s</%s>' % (m[1], m[2], _body(m[3], 'window.__main=' in m[3]), m[1])
     return calm(re.sub(r'<(script|style)([^>]*)>(.*?)</\1>', tag, h, flags=re.S))
+
+
+# 1/1 Richard：平板切換「學習／筆記／檔案」很卡。整頁淡入淡出時，新舊兩整頁都要先各畫一張再疊起來，是切換時顯示卡最重的工作。
+# SPRING 在七成時間就走到 97%，後面三成幾乎看不出來、卻照樣每格畫兩整頁 → 前七成同一條曲線（最多差 3.3%），走到就收，時間縮成 .711 倍。
+# 只用在整頁的淡入淡出（外框的 .fr、檔案頁整頁和它的兩大塊），其他動畫不動
+def _bez(t, x1=.28, y1=.4, x2=.1, y2=1.):
+    a, b = 0., 1.
+    for _ in range(50):
+        m = (a + b) / 2
+        a, b = (m, b) if 3 * (1 - m) ** 2 * m * x1 + 3 * (1 - m) * m * m * x2 + m ** 3 < t else (a, m)
+    return 3 * (1 - m) ** 2 * m * y1 + 3 * (1 - m) * m * m * y2 + m ** 3
+
+
+CUT = .711
+
+
+def _cut():
+    o = []
+    for i in range(25):
+        u = i / 24
+        v = _bez(u * CUT)
+        k = max(0., (u - .7) / .3)
+        o.append('%g' % round(v + (1 - v) * k * k * (3 - 2 * k), 4))
+    return 'linear(' + ','.join(o) + ')'
+
+
+SHORT = _cut()
+
+
+def page(css, name, sec):
+    """某一條整頁動畫換成收得早的那條；沒找到就讓建置停下來"""
+    old = '%s %ss %s' % (name, ('%g' % sec).lstrip('0'), SPRING)
+    if old not in css:
+        raise SystemExit('app/spring.py: 找不到 ' + old)
+    return css.replace(old, '%s %ss %s' % (name, ('%.3g' % (sec * CUT)).lstrip('0'), SHORT))

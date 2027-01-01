@@ -806,7 +806,7 @@ window.LINE_PAGE="shell";/* 面板裡固定在上面或下面的按鍵：內容�
      量的是「正常那一格的兩倍以上」或「每秒不到 25 格」，所以 iPad 開省電模式（整台鎖 30 格）不會被誤判。設定 › 進階看得到數字；nt_lqS=0 不自動切換 */
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   /* 以前判定跟不上、換成靜態玻璃的裝置：玻璃的程式一改就不算數，重新量（1/1 Richard：平板看不到液態玻璃。效能改好了還照舊的判定等 24 小時）。GEN 由 build.py 照玻璃程式的內容算 */
-  const GEN = '3e3f1228'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
+  const GEN = 'f736fe0e'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
   const pace = { d: [], t: 0, cheap: +(LS.get('nt_lqS') || 0) > Date.now(), off: null };
   window.__ntPace = Object.assign(pace, { tick() {
     const t = performance.now(), d = t - pace.t; pace.t = t; if (d > (pace.w ? 500 : 120) || d < 3) return; pace.d.push(d); if (pace.d.length < 120) return;
@@ -1209,7 +1209,7 @@ window.LINE_PAGE="shell";/* 面板裡固定在上面或下面的按鍵：內容�
 html,body{height:100%;background:var(--bg);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 .fr{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:var(--bg);opacity:0;transform:scale(.985);pointer-events:none;
-  visibility:hidden;transition:opacity var(--T) var(--ez),transform var(--T) var(--ez),visibility 0s linear var(--T)}
+  --Tp:0.32s;--ezp:linear(0,0.0458,0.0996,0.1635,0.2391,0.326,0.4186,0.5071,0.5841,0.6483,0.7012,0.7451,0.7819,0.8131,0.8398,0.8628,0.8827,0.9003,0.9216,0.9445,0.9651,0.9813,0.9923,0.9983,1);visibility:hidden;transition:opacity var(--Tp) var(--ezp),transform var(--Tp) var(--ezp),visibility 0s linear var(--Tp)}
 /* 看不到的那一頁在淡出後設成 visibility:hidden：瀏覽器停止畫它（學習頁的動畫、光暈不會在背後一直耗顯示晶片）；
    並排切換不再逐格改 iframe 的寬度（每一格都要整頁重排、筆記畫布重畫，平板會卡），改成直接換寬度＋淡入 */
 body.L #fT,body.N #fN,body.Q #fN{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
@@ -1356,7 +1356,7 @@ const lazy={asked:{},q:{T:[],N:[]},cb:{T:[],N:[]},last:0,calm:0,SRC:{T:'app-lear
 const win=k=>{try{return F[k].contentWindow;}catch(e){return null;}};
 const other=w=>w===win('T')?'N':'T';
 const nativeName=()=>split?'split':(mode==='L'?'tutor':'notes');
-const tell=()=>{['T','N'].forEach(k=>{const w=win(k);try{w&&w.__ntMode&&w.__ntMode(nativeName());}catch(e){}});};
+const tell1=k=>{const w=win(k),m=nativeName();try{if(!w||!w.__ntMode||w.__ntTold===m)return;w.__ntTold=m;w.__ntMode(m);}catch(e){}},tell=()=>{clearTimeout(tell.t);['T','N'].forEach(k=>{let now=split||k===lazy.need();if(!now&&k==='T')try{now=!!(win('T').__voiceOn&&win('T').__voiceOn());}catch(e){}if(now)tell1(k);});if(!split)tell.t=setTimeout(()=>{const go=()=>{if(!split){tell1('T');tell1('N');}};window.requestIdleCallback?requestIdleCallback(go,{timeout:1200}):go();},700);};
 const hand=()=>{try{return localStorage.getItem('v5_hand')||'right';}catch(e){return 'right';}};
 /* 給兩個頁面用的 NativeMode（App 外殼的網頁版） */
 window.__v5Bridge=w=>({
@@ -1378,7 +1378,7 @@ const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offset
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
   lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
-  const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
+  const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=true;}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i]&&(split||k===lazy.need()))win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
   geo();setTimeout(geo,500);state();
   const ent=(m==='N'||m==='Q')&&prev==='L';fuse(ent);setTimeout(()=>fuse(),500);
 }

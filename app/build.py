@@ -212,7 +212,7 @@ t = t.replace(MQ, "matchMedia('(max-width:760px),(max-height:560px) and (max-wid
 sys.path.insert(0, os.path.join(ROOT, 'app'))
 import root_vars
 from split import split
-from spring import one as one_spring   # 全 App 同一條彈簧，說明在 app/spring.py
+from spring import one as one_spring, page as page_cut, SHORT, CUT   # 全 App 同一條彈簧，說明在 app/spring.py
 # 進出並排時，學習頁換手機／平板版面原本要等瀏覽器下一次畫面更新才換 → 整頁排兩次。外框改完寬度就先叫它換（V15.fit），只排一次
 t = rep(t, "mq.addEventListener('change',apply);", "V15.fit=sp=>{V15.fitQ=1;try{B.classList.toggle('nt-split',!!sp);apply();}finally{V15.fitQ=0;}};mq.addEventListener('change',apply);", 'app 版面先換')
 t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15.fitQ;if(!fq)readEnv();const m=", 'app 版面先換 3')
@@ -452,7 +452,12 @@ n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2,
         if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }''', 'app 圖片找空位')
 # 選了別的 App 的手勢（gest.js）時，橡皮擦設定不要被拉回「按住筆尖」，不然一打開就失效
 n = rep(n, 'if (s.eraserSwitch !== "hold" || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: "hold",', 'let own = true; try { own = (localStorage.getItem("nt_gest") || "own") === "own"; } catch (e) {} if ((own && s.eraserSwitch !== "hold") || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: own ? "hold" : x.eraserSwitch,', '手勢 橡皮擦')
-open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(safe(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(one_spring(n))))), 'notes'))
+# 檔案頁整頁淡入淡出收早一點（1/1，說明在 app/spring.py 最後）
+def files_cut(h):
+    for _n in ('nfIn2', 'nfOut2', 'nfSdIn', 'nfMnIn', 'nfHdIn'):
+        h = page_cut(h, _n, .55)
+    return h
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(safe(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(files_cut(one_spring(n)))))), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))
@@ -710,6 +715,16 @@ $('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
 /* 並排在動的時候瀏覽器把整頁換成快照，點擊都落在 html 上（像沒反應）→ 依位置交給底下那顆鍵 */
 addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documentElement)return;for(const b of document.querySelectorAll('#seg button,#bSplit,#bFolder')){const r=b.getBoundingClientRect();if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){b.click();return;}}},true);""", 'app 先亮再換')
+# 切換卡頓（1/1 Richard）：整頁淡入淡出收早一點
+sh = rep(sh, "visibility:hidden;transition:opacity var(--T) var(--ez),transform var(--T) var(--ez),visibility 0s linear var(--T)}",
+         "--Tp:%.3gs;--ezp:%s;visibility:hidden;transition:opacity var(--Tp) var(--ezp),transform var(--Tp) var(--ezp),visibility 0s linear var(--Tp)}" % (.45 * CUT, SHORT), 'app 整頁淡入淡出')
+# 要離開的那頁不必在動畫中重新排版：以前每按一次，兩頁都收到「換模式」加「大小變了」，離開的那頁整頁重算樣式，剛好卡在淡入淡出那幾格。
+# 現在只有要看的那頁馬上通知；離開的等它看不見、瀏覽器有空再補（連按時只補最後一次）。正在語音上課要馬上停，所以照舊立刻通知
+sh = rep(sh, "const tell=()=>{['T','N'].forEach(k=>{const w=win(k);try{w&&w.__ntMode&&w.__ntMode(nativeName());}catch(e){}});};",
+         "const tell1=k=>{const w=win(k),m=nativeName();try{if(!w||!w.__ntMode||w.__ntTold===m)return;w.__ntTold=m;w.__ntMode(m);}catch(e){}},tell=()=>{clearTimeout(tell.t);['T','N'].forEach(k=>{let now=split||k===lazy.need();if(!now&&k==='T')try{now=!!(win('T').__voiceOn&&win('T').__voiceOn());}catch(e){}if(now)tell1(k);});"
+         "if(!split)tell.t=setTimeout(()=>{const go=()=>{if(!split){tell1('T');tell1('N');}};window.requestIdleCallback?requestIdleCallback(go,{timeout:1200}):go();},700);};", 'app 離開的頁晚點通知')
+sh = rep(sh, "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});",
+         "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=true;}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i]&&(split||k===lazy.need()))win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 離開的頁不重排')
 sh = rep(sh, "const prev=mode;mode=m;", "const prev=mode,sp0=split;mode=m;", 'app 換模式前的樣子')
 k = sh.rfind('</body>')
 sh = sh[:k] + WATER + sh[k:]

@@ -25,7 +25,7 @@
      量的是「正常那一格的兩倍以上」或「每秒不到 25 格」，所以 iPad 開省電模式（整台鎖 30 格）不會被誤判。設定 › 進階看得到數字；nt_lqS=0 不自動切換 */
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   /* 以前判定跟不上、換成靜態玻璃的裝置：玻璃的程式一改就不算數，重新量（1/1 Richard：平板看不到液態玻璃。效能改好了還照舊的判定等 24 小時）。GEN 由 build.py 照玻璃程式的內容算 */
-  const GEN = '3e3f1228'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
+  const GEN = 'f736fe0e'; if (LS.get('nt_lqV') !== GEN) { if (LS.get('nt_lqS') !== '0') try { localStorage.removeItem('nt_lqS'); } catch (e) {} LS.set('nt_lqV', GEN); }
   const pace = { d: [], t: 0, cheap: +(LS.get('nt_lqS') || 0) > Date.now(), off: null };
   window.__ntPace = Object.assign(pace, { tick() {
     const t = performance.now(), d = t - pace.t; pace.t = t; if (d > (pace.w ? 500 : 120) || d < 3) return; pace.d.push(d); if (pace.d.length < 120) return;
