@@ -8676,9 +8676,11 @@ document.addEventListener('click', function (e) {
   const clear = c => /^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor) && c.backgroundImage === 'none';
   /* 滑動時全程只有一塊底：這顆自己的底先收起來，舊的那顆立刻清掉，滑到了才換回來。
      12/25 他截圖：兩塊底疊在一起。根因：分頁的底色樣式標了 !important，會壓過動畫，用動畫藏不掉；要寫在元素上並同樣標 !important。 */
+  /* 縮圖、卡片、排成好幾列的格子不滑：一個大框掃過別的縮圖很難看（1/1 Richard：講義排版的金框移動「很不美觀」）。原地淡出、淡入 */
+  const grid = (t, K) => { if (t.offsetHeight > 72) return true; const q = K.filter(e => e.tagName === t.tagName && e.offsetWidth); return new Set(q.map(e => e.offsetTop)).size > 1 && new Set(q.map(e => e.offsetLeft)).size > 1; };
   const pills = new WeakMap(), look = c => [c.background, c.boxShadow];
   function slide(t) {
-    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const K = [...p.children], o = K.find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return; const b0 = look(getComputedStyle(t));
+    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const K = [...p.children]; if (grid(t, K)) return; const o = K.find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return; const b0 = look(getComputedStyle(t));
     const go = () => {
       const was = pills.get(o), a = (was ? was.s : o).getBoundingClientRect();   /* 還在滑就又點別顆：從滑到一半的地方接著走 */
       requestAnimationFrame(() => {
