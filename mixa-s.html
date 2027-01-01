@@ -290,7 +290,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 0101.0717）
+/* Note Things Beta：三段式語音轉接層（build 0101.0743）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1867,7 +1867,7 @@ class TriLive extends EventTarget {
       if (!fin && !(z.ok && Q.aud > z.a + 900) && this.qwWall(Q, z.a) > now() + 350) break;
       /* 對得上也先不定案：聲音常比念的快很多送來，後面的停頓到了對得更準。快念到才定 */
       const ah = this.qwWall(Q, z.a) - now(); if (!fin && ah > 1200) { clearTimeout(T.qwT); T.qwT = setTimeout(() => { if (!T.cut && !T.cueStop) this.qwResolve(T, !!(T.ttsDone || T.over)); }, Math.min(ah - 1000, 1500)); break; }
-      T.cues.shift(); this.cueFire(T, c, this.qwWall(Q, c.end && fin && !z.ok ? Q.aud : Math.min(z.a, Q.aud)) + (c.extra || 0)); } }
+      T.cues.shift(); this.cueFire(T, c, this.qwWall(Q, c.end && fin ? Q.aud : Math.min(z.a, Q.aud)) + (c.extra || 0)); } }
   /* ── 念到第幾個字是聲音的第幾毫秒（1/1 Richard：「語音會跟字幕不同步」「動畫已經變完了，可是語音還沒講到那邊」）。
      以前換格和字幕各估各的，都只看附近最像的一個停頓，語速一變就認錯一個逗號，後面跟著全錯。
      現在只有一份：把所有標點和聲音裡所有停頓一起排（動態規劃），中間的字念起來多快要合理、句號配長停頓、換氣和沒停的逗號可以跳過。換格、字幕、圖裡的動作都看這一份 */
@@ -1883,6 +1883,7 @@ class TriLive extends EventTarget {
         const R = []; for (let j = best.j, i = best.i; j > 0;) { const f = F[j][i]; R.unshift([pu[j - 1][0], si[i - 1][0], 1]); i = f.x; j = f.y; } return { c: best.c, R, cp: () => { const e = R[R.length - 1]; if (!e) return 0; const i = si.findIndex(z => z[0] === e[1]) + 1, j = U.indexOf(e[0]) + 1; return (e[1] - a0 - qs[i]) / pc[j]; } }; };
       let bst = null; const c0 = T.spK && T.spK.cp || base; for (const q of [.72, .85, 1, 1.18, 1.38]) { let cp = c0 * q, o = solve(cp); const c1 = o.cp(); if (c1 > 60 && c1 < 600) { const o2 = solve(c1); if (o2.c <= o.c) { o = o2; cp = c1; } } const v = o.c + Math.abs(Math.log(cp / c0)) * (T.spK && T.spK.cp ? 4 : 1.2) + 12 * Math.max(0, Math.abs(Math.log(cp / base)) - .65);   /* 一個字念到 0.5 秒以上不合理 */ if (!bst || v < bst.v) bst = { v, o, cp }; }
       L.push(...bst.o.R); (L.cp = bst.cp); }
+    /* 全部念完了：最後一個字就在聲音的結尾。停頓很少或沒有的時候，照全長分才不會越估越晚 */ if (fin && T.spC > L[L.length - 1][0] + 1 && Q.aud > L[L.length - 1][1] + 300) L.push([T.spC, Q.run && Q.run > L[L.length - 1][1] + 300 ? Q.run : Q.aud, 1]);
     T.spK = { key, L, cp: L.cp || (T.spK && T.spK.cp) }; return L; }
   /* 第 pos 個字開始念的時刻。ok＝後面已經有聲音可以確定；沒有停頓可以對的（逗號沒停）照前後兩個確定的點分 */
   spAt(T, pos, fin) { const Q = T.qw, L = this.spAlign(T, fin), cp = T.spK && T.spK.cp || 1 / ((TTS.rate && TTS.rate()) || 0.0045), n = (a, b) => Math.max(0, b - a - (T.pun || []).filter(x => x[0] > a && x[0] <= b).length); let k = L.length - 1; while (k >= 0 && L[k][0] > pos + .01) k--; const A = L[k] || [0, 0, 1]; if (Math.abs(A[0] - pos) < 1.01) return { a: A[1], ok: true };
