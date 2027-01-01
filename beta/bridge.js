@@ -155,7 +155,7 @@ window.__triLog = Log;
   window.__useText = () => { const rows = Object.entries(D.r).sort((a, b) => b[1].out - a[1].out); if (!rows.length) return '今天各用途 Claude 用量：還沒有紀錄';
     return '今天各用途 Claude 用量（' + D.day + '；思考＝輸出減掉看得到的文字，估計值）：\n' + rows.map(([k, r]) => k + '：' + r.n + ' 次｜輸出 ' + r.out + '（文字約 ' + r.txt + '、思考約 ' + Math.max(0, r.out - r.txt) + '）｜快取寫 ' + r.cw + '｜快取讀 ' + r.cr + '｜一般輸入 ' + r.inp).join('\n'); }; })();
 window.__triReport = () => { try { const L = Log.lines, pick = re => L.filter(x => re.test(x));
-    const stu = pick(/\[學生\]/), lat = pick(/\[延遲\]/), drop = pick(/\[聽寫\] 忽略/), cut = pick(/\[打斷\]/), errs = pick(/^\s*[\d.]+s !/);
+    const stu = pick(/\[學生\]/), lat = pick(/\[延遲\]/), drop = pick(/\[聽寫\] 忽略/), cut = pick(/\[打斷\]/), errs = pick(/^\s*[\d.]+s !(?!\[念稿\] 接一條連線花了)/);
     const v = lat.map(x => { const m = x.match(/聽到聲音 ([\d.]+) 秒/); return m ? +m[1] : null; }).filter(x => x != null).sort((a, b) => a - b);
     const med = v.length ? v[Math.floor(v.length / 2)].toFixed(1) : '—', mx = v.length ? v[v.length - 1].toFixed(1) : '—';
     return '語音橋（MIX A 實際走的路）：你說了 ' + stu.length + ' 句；說完到聽到老師聲音 中位數 ' + med + ' 秒、最慢 ' + mx + ' 秒；被丟掉的話 ' + drop.length + ' 句；打斷 ' + cut.length + ' 次；錯誤 ' + errs.length + ' 個\n' +

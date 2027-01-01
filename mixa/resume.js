@@ -111,6 +111,7 @@
   const matPut = m => { const ks = Object.keys(m).sort((a, b) => (m[b].t || 0) - (m[a].t || 0)); ks.slice(3).forEach(k => delete m[k]); for (let i = Math.min(ks.length, 3); i >= 0; i--) { try { const j = JSON.stringify(m); if (j.length < 4e5) { localStorage.setItem(MK, j); return; } } catch (e) {} if (i > 0) delete m[ks[i - 1]]; } };
   let matSig = '';
   function matKeep(n, o) { const M = window.__mixMat && window.__mixMat.state && window.__mixMat.state(); if (!M) return;
+    if (M.rest) { const m = mats(); if (m[n] && !m[n].rest) { m[n].rest = 1; matPut(m); matSig = ''; } return; }   /* 學新主題時講義先放一旁：重開後也不要自己跑回來 */
     if (!M.items.length || !(M.on || M.pin >= 0)) { if (o && o.secs && !M.items.length) { const m = mats(); if (m[n]) { delete m[n]; matPut(m); matSig = ''; } } return; }
     const sig = [n, M.src, M.items.length, M.items[0].x.length, M.on, M.cur].join('|'); if (sig === matSig) return; matSig = sig; const m = mats();
     m[n] = {   /* 教完的也先留著（cur＝題數，mat() 不會還）：最後一題念到一半 App 被關掉時還要退得回來 */ t: Date.now(), src: M.src, on: !!M.on, cur: M.on ? M.cur : Math.max(0, M.pin), items: M.items.map(x => ({ t: x.t, x: x.x, info: !!x.info, q: !!x.q })) }; matPut(m); }
