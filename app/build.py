@@ -97,9 +97,9 @@ PLOOK = R('app/phone-look.js').replace('/*PALETTE*/', _sh[_sh.index('const STY=[
 if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
-GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js')) + '<script id="ntFeel">\n%s\n</script>' % R('app/feel.js') + '<script id="ntGlass">\n%s\n</script>' % (R('app/glass.js') + '\n' + R('app/lens.js'))   # 每種外觀自己的手感；時間是一種一種調的，spring.py 不動它
+GOLD = lambda page: ('' if page == 'phone' else '<script id="ntTuck">\n%s\n</script>' % ('window.LINE_PAGE="%s";' % page + R('app/tuck.js'))) + '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js')) + '<script id="ntFeel">\n%s\n</script>' % R('app/feel.js') + '<script id="ntGlass">\n%s\n</script>' % (R('app/glass.js') + '\n' + R('app/lens.js'))   # 每種外觀自己的手感；時間是一種一種調的，spring.py 不動它
 NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/pen-width.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/stick.js') + '\n' + SCRATCH + OPS + R('app/gest.js') + '\n' + R('app/page-slide.js') + '\n' + R('app/edge-veil.js') + '\n' + R('app/heal.js') + '\n' + R('app/side.js'))   # stick.js：膠帶、便利貼、放大書寫； gest.js：熟悉的手勢（12/27），說明在 app/gest.md
-if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 6:
+if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 7:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
 WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:()=>LSG('mixa_wait')==='0',"
