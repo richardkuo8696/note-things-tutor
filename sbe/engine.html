@@ -75,6 +75,7 @@ const glideTo=was=>{ free9(); const now=spots(); for(const [id,P] of SB.panels){
   const k=Math.min(a[2]/b[2],a[3]/b[3]), x=a[0]+(a[2]-b[2]*k)/2-b[4]-k*(b[0]-b[4]), y=a[1]+(a[3]-b[3]*k)/2-b[5]-k*(b[1]-b[5]); if(Math.abs(x)+Math.abs(y)<2&&Math.abs(k-1)<.01) continue; P.el.animate([{transformOrigin:'0 0',transform:`translate(${x}px,${y}px) scale(${k})`},{transformOrigin:'0 0',transform:'none'}],{duration:620,easing:'cubic-bezier(.4,0,.15,1)'}); } };
 const handle=(async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>parent.postMessage(Object.assign({id:m.id},x),'*');
   try{
+    if(m.cmd==='sp'){ try{ if(SB.live&&SB.live.sp&&m.sp){ m.sp.e+=(Date.now()-(m.t||Date.now()))/1000; SB.live.sp(m.fi,m.sp); } }catch(err){} return; }
     if(m.cmd==='goto'){ SB.cue(m.fi); if(!playing&&!SB.done) loopKeep(); return; }
     if(m.cmd==='play'){ stop(); SB.cueT=[]; await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='extend'||m.cmd==='resize'){ const rs=m.cmd==='resize', was=rs?(nail(),spots()):null; if(rs){ const z=m.spec||m; if(!await SB.resize(z.w,z.h)||!SB._spec||!SB.frames.length){ free9(); reply({ok:1}); return; } }   /* 轉向：用新的寬高重新排版 */

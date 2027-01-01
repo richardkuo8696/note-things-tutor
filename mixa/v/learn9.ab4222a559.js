@@ -3677,7 +3677,7 @@ const SBV=(()=>{
   /* 混合上課（mix.html，12/27 Richard：Haiku 開口、Sonnet 想）：平常的講課跟正式版一字不差；Sonnet 另外在背後先寫好後面兩段，
      他答對或說繼續就直接念那一段，小問題由 Haiku 照已經講過的內容回答。規則在 mixa/mixer.js，這裡只接上。只在 mix.html 的分頁打開 */
   const MXF=(()=>{try{return !HK()&&sessionStorage.getItem('mixa_mix2')==='1';}catch(e){return false;}})(),MIX2=()=>MXF&&SAVE()&&SYNC()&&!VAR();let ML=null;
-  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.0167e513d1.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.0a76f014e0.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
+  if(MXF)setTimeout(()=>{const e=document.createElement('script');e.src='mixa/v/mixer.acdf9d278f.js';e.onload=()=>{try{ML=window.__mixLib(msX());window.__mixM=ML;}catch(x){log('MIX A','混合層載入失敗：'+String(x&&x.message||x).slice(0,60));}};e.onerror=()=>log('MIX A','混合層載入失敗');document.head.appendChild(e);const r=document.createElement('script');r.src='mixa/v/ready.aee179a45e.js';document.head.appendChild(r);if(LSG('mixa_sf')!=='0'){const z=document.createElement('script');z.src='mixa/v/shelf.0a76f014e0.js';z.onload=()=>sfLoad();document.head.appendChild(z);}},0);
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -4483,16 +4483,18 @@ const SBV=(()=>{
       try{window.__cmpFirst&&window.__cmpFirst();}catch(e){}try{window.__triGateOpen&&window.__triGateOpen();}catch(e){}
       engCmd('play',spec).then(r=>onOv(r,my,a)).catch(e=>log('MIX A','播放失敗：'+String(e.message||e).slice(0,40)));}
     else engCmd('extend',spec).then(r=>onOv(r,my,a)).catch(()=>{});
-    if(first&&a.h)a.cues.forEach(k=>gotoF(k));
+    if(first&&a.h){a.cues.forEach(k=>gotoF(k));spSend(a,Math.max(0,...a.cues));}
     if(a===A)setBoard();}
   /* 語音念到第 k 格（bridge 用逐字時間算出來）：k＝0 開始播；之後換格 */
   const gotoF=k=>{if(k>0)engQ=engQ.then(()=>{try{fr.contentWindow.postMessage({cmd:'goto',fi:k},'*');}catch(e){}});};
+  /* 圖裡的滑動跟著話走（1/1 Richard：「動畫已經變完了，語音還沒講到那邊」）：換格之後告訴畫面這一格的話多長、每一小句幾秒開始、現在念到哪。聲音是一段一段來的，越後面越準，所以送幾次 */
+  let spT=[];function spSend(a,k){spT.forEach(clearTimeout);spT=[40,350,900,1700,2600].map(ms=>setTimeout(()=>{if(E!==a||a.dead)return;try{const L=window.__triLive,sp=L&&L.spFor&&L.spFor(a.h.id,k);if(sp)engQ.then(()=>{if(E===a)fr.contentWindow.postMessage({cmd:'sp',fi:k,sp,t:Date.now()},'*');});}catch(e){}},ms));}
   /* 念到問題的第一個字，題目就要在畫面上（12/26 Richard）。根因：問題以前接在最後一格的話後面念，沒有自己的換格點，要等整段聲音播完才放題目。
      現在問題算下一格：自己有換格點，念到就放。整段還沒寫完就等寫完（通常早就寫完了）；畫面已經換到別段就不放。 */
   const qSay=(a,q)=>{const n=a.said.length,l=a.said[n-1]||'';if(!/[。！？!?]$/.test(l))a.h.say(n-1,'。');a.qk=n;a.h.say(n,q);};
   function qShow(a,t0){if(a.qUp||a.dead||E!==a)return;if(!a.done&&T()-t0<4000)return setTimeout(()=>qShow(a,t0),80);a.qUp=1;const q=String(a.askSaid||'').replace(/\s+/g,' ').trim();if(q.length>=4&&!(window.__mixAskNo&&window.__mixAskNo(q)))window.__mixQ(q,a);}
   function cue(hid,k,end){const a=bySeg(hid);if(!a)return;if(MXF)msCue(a,k,end);if(!end&&a.qk!=null&&k===a.qk){qShow(a,T());return;}if(end){lagLog(a);if(k>=a.frames.length)return;}if(k>0||a.frames.length)(a.want=a.want||[])[k]=Date.now();   /* 第一格還沒寫好就開口＝在等圖，不算對不上 */
-    if(k===0){if(!a.go){a.go=true;push(a.my,a);}return;}if(!a.sent){a.cues.push(k);return;}if(E===a)gotoF(k);}   /* 畫面已經換到別段就不動，免得把新的那段往後跳 */
+    if(k===0){if(!a.go){a.go=true;push(a.my,a);}if(E===a)spSend(a,0);return;}if(!a.sent){a.cues.push(k);return;}if(E===a){gotoF(k);spSend(a,k);}}   /* 畫面已經換到別段就不動，免得把新的那段往後跳 */
   /* 報告用：這段每格「念到」和「圖真的出現」差多少，和老師語速 */
   function lagLog(a){try{const d=(a.want||[]).map((w,k)=>w==null||k>=a.frames.length?null:a.cueAt[k]==null?-1:Math.max(0,a.cueAt[k]-w)/1000).filter(x=>x!=null);if(!d.length)return;const no=d.filter(x=>x<0).length,mx=Math.max(0,...d);let v='正常';try{const C=window.__playClk;if(C&&C.rate()!==1)v=C.rate()+' 倍';if(MIX2())v=(PACE.r===BR?'平常 ':'')+(Math.round(PACE.r*(C?C.rate():1)*100)/100)+' 倍';}catch(e){}
     tlog('話圖',(no||mx>1.5?'沒對齊':'對齊')+'：'+d.length+' 格，圖最慢 '+mx.toFixed(1)+' 秒'+(no?'，'+no+' 格沒出現':'')+'，老師語速 '+v);

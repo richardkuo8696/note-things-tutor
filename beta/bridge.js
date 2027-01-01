@@ -1237,7 +1237,7 @@ class TriLive extends EventTarget {
     /* 還沒寫完的句子如果像是舞台說明（學生…、等…、略），先留著等整句到了再判斷要不要念（WAIT_RE 要看整句） */
     if (!flushNow) { const tl = raw.match(/(^|[。！？!?\n])([^。！？!?\n]*)$/); if (tl && tl[2] && tl[2].length < 60 && (/^\s*(學生|使用者|對方|等|略|不輸出|不用輸出|不要輸出|停下|保持)/.test(tl[2]) || (VAR() && /呼叫|request|畫面上要|工具|show/i.test(tl[2])))) { T.hold = tl[2] + (T.hold || ''); raw = raw.slice(0, raw.length - tl[2].length); } }
     if (!flushNow) { const op = raw.search(/[（(【\[][^）)】\]]*$/); if (op >= 0 && raw.length - op < 90) { T.hold = raw.slice(op) + (T.hold || ''); raw = raw.slice(0, op); } }
-    if (!raw) return; const sp = speakable(raw, String(T.spoken || '').slice(-60)).replace(/^[ \t]+(?=[\u3400-\u9fff])/, ''); if (!sp) return; if (/\d/.test(raw)) Log.add('念稿', raw.replace(/\s+/g, ' ').slice(-50) + ' → ' + sp.replace(/\s+/g, ' ').slice(-50));   /* 12/21：「六……十」查不到原因 → 有數字的句子記下原文和送去念的字 */ { const z = sp.replace(/\s/g, ''), p0 = T.spC || 0, P = T.pun = T.pun || []; for (let i = 0; i < z.length; i++) if (/[，。！？；：、,!?;:]/.test(z[i])) P.push([p0 + i + 1, /[。！？!?；;]/.test(z[i]) ? 2 : 1]); T.spC = p0 + z.length; } T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
+    if (!raw) return; const sp = speakable(raw, String(T.spoken || '').slice(-60)).replace(/^[ \t]+(?=[\u3400-\u9fff])/, ''); if (!sp) return; if (/\d/.test(raw)) Log.add('念稿', raw.replace(/\s+/g, ' ').slice(-50) + ' → ' + sp.replace(/\s+/g, ' ').slice(-50));   /* 12/21：「六……十」查不到原因 → 有數字的句子記下原文和送去念的字 */ { const z = sp.replace(/\s/g, ''), p0 = T.spC || 0, P = T.pun = T.pun || []; for (let i = 0; i < z.length; i++) if (/[，。！？；：、,!?;:]/.test(z[i])) P.push([p0 + i + 1, /[。！？!?；;]/.test(z[i]) ? 2 : 1]); T.spC = p0 + z.length; T.spZ = (T.spZ || '') + z; } T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
     /* 送念稿的時機：
        1. 這回合第一段、或 Haiku 那句之後 Sonnet 的第一個子句：一到逗號／句號就送（不讓第一句念完後出現空檔）
        2. 已排隊的聲音剩不到 1.8 秒：下一個子句一到就送（避免斷音）
@@ -1254,7 +1254,7 @@ class TriLive extends EventTarget {
     q.drop = () => { const i = T.narQ.indexOf(q); if (i >= 0) { T.narQ.splice(i, 1); clearTimeout(q.tm); q.res(''); } }; p.q = q; return p; }
   narSay(T, N, k, d) { if (T.cut || this.turn !== T || N.ended) return; if (!T.narOpen) { N.q.push([k, d]); return; }
     if (N.ack0 && !N.ackDone) { (N.hold = N.hold || []).push([k, d]); if (!N.holdT) N.holdT = setTimeout(() => this.ackFlush(T, N), 1500); return; }   /* A 版：接話還沒念完，第一格的話先等（最多 1.5 秒），不把接話砍半 */
-    if (k !== N.k) { this.say(T, '', true); let bi = null; const gp = PAUSE(k, !/學生|打字/.test(T.why || ''));   /* gp < 0：這一格跟前一格是同一段話，連著念，不另開一段念稿、不塞停頓（12/30 Richard：像一長串話被拆成好幾段分開講）；換圖對齊到聲音裡句子之間的停頓（qwResolve） */ if (gp >= 0 && (k > 0 || !N.imm) && T.tts && T.tts.brk && T.tts.brk(gp)) { bi = T.brkN || 0; T.brkN = bi + 1; } if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0, bi }); N.k = k; N.frames[k] = ''; }
+    if (k !== N.k) { this.say(T, '', true); let bi = null; const gp = PAUSE(k, !/學生|打字/.test(T.why || ''));   /* gp < 0：這一格跟前一格是同一段話，連著念，不另開一段念稿、不塞停頓（12/30 Richard：像一長串話被拆成好幾段分開講）；換圖對齊到聲音裡句子之間的停頓（qwResolve） */ if (gp >= 0 && (k > 0 || !N.imm) && T.tts && T.tts.brk && T.tts.brk(gp)) { bi = T.brkN || 0; T.brkN = bi + 1; (T.brkP = T.brkP || [])[bi] = T.spC || 0; } if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0, bi }); N.k = k; N.frames[k] = ''; (N.ps = N.ps || [])[k] = T.spC || 0; }
     N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
   /* A 版：分鏡還在思考、畫第一格前，先念的那句接話。第一格的話已經開始就不念（太晚了）；一出聲就不等圖。 */
   narAck(T, N, d, done) { if (T.cut || this.turn !== T || N.ended) return; if (N.k >= 0) { if (d && !N.ackLate) { N.ackLate = true; Log.add('接話', '太晚，第一格已經開始念，這句不念：' + d); } return; } if (!T.narOpen) { N.q.push(() => this.narAck(T, N, d, done)); return; }
@@ -1304,18 +1304,38 @@ class TriLive extends EventTarget {
     Q.aud += ms; }
   qwWall(Q, x) { let w = null; for (const [a0, t0] of Q.map) { if (a0 <= x) w = t0 + (x - a0); else break; } return w === null ? now() : w; }
   qwResolve(T, fin) { const Q = T.qw; if (!Q || !T.cues) return; const rt = (TTS.rate && TTS.rate()) || 0.0045;
-    while (T.cues.length) { const c0 = T.cues[0];
-      if (c0.bi != null) { const b = Q.brk && Q.brk[c0.bi]; if (b) { T.cues.shift(); Q.anc = { a: b.a + b.ms, pos: c0.pos }; this.cueFire(T, c0, this.qwWall(Q, b.a)); continue; } if (!fin) break; }
-      /* 12/30：同一段連著念以後，換圖全靠這裡對。只挑「最靠近估計」的停頓，語速估差 7% 以上就會一句一句越差越多（合成測試最多差 9 秒）。
-         現在每個停頓都當候選，看照它算出來的語速，前面每個逗號、句號是不是也都落在停頓上；最吻合的才算，算出來的語速留給後面的句子用 */
-      const c = T.cues[0], n = Math.max(1, c.pos - Q.anc.pos), r0 = Q.rt || rt, est = Q.anc.a + n / r0, dt = est - Q.anc.a, W = Math.min(6000, Math.max(700, dt * (Q.rt ? 0.25 : 0.45)));
-      if (!fin && Q.aud < est + W && this.qwWall(Q, est) > now() + 400) break;
-      let tgt = Math.min(est, Q.aud), best = null, bs = 1e9; const S = Q.sil.filter(z => z[0] > Q.anc.a + 150 && z[0] <= est + W), P = (T.pun || []).filter(z => z[0] > Q.anc.pos && z[0] < c.pos), mx = Math.max(1, ...S.map(z => z[1]));
-      S.forEach(z => { const t = z[0]; if (t < est - W) return; const k = (t - Q.anc.a) / n; let m = 0; P.forEach(q => { const x = Q.anc.a + (q[0] - Q.anc.pos) * k; m += Math.min(1, Math.min(...S.map(y => Math.abs(y[0] - x))) / 500); });
-        const in_ = S.filter(y => y[0] < t).length, sc = (P.length ? m / P.length : 0) + Math.abs(in_ - P.length) * 0.25 + (1 - z[1] / mx) * 0.6 + Math.abs(Math.log((t - Q.anc.a) / dt)) * (Q.rt ? 2.5 : 1.2); if (sc < bs) { bs = sc; best = t; } });
-      if (best !== null) { tgt = best; if (!c.end && n > 8) { const r1 = n / (best - Q.anc.a); Q.rt = Q.rt ? Q.rt * 0.5 + r1 * 0.5 : r1; } Q.anc = { a: best, pos: c.pos }; }
-      else if (c.end && fin) tgt = Q.aud;
-      T.cues.shift(); this.cueFire(T, c, this.qwWall(Q, tgt) + (c.extra || 0)); } }
+    while (T.cues.length) { const c = T.cues[0];
+      if (c.bi != null) { const b = Q.brk && Q.brk[c.bi]; if (b) { T.cues.shift(); /* 停頓快結束、要開口時才換，不搶先 */this.cueFire(T, c, this.qwWall(Q, b.a + Math.max(0, b.ms - 300))); continue; } if (!fin) break; }
+      const z = this.spAt(T, c.pos, fin);
+      /* 還沒念到附近、後面的聲音還會來：再等，資料多了比較準 */
+      if (!fin && !(z.ok && Q.aud > z.a + 900) && this.qwWall(Q, z.a) > now() + 350) break;
+      /* 對得上也先不定案：聲音常比念的快很多送來，後面的停頓到了對得更準。快念到才定 */
+      const ah = this.qwWall(Q, z.a) - now(); if (!fin && ah > 1200) { clearTimeout(T.qwT); T.qwT = setTimeout(() => { if (!T.cut && !T.cueStop) this.qwResolve(T, !!(T.ttsDone || T.over)); }, Math.min(ah - 1000, 1500)); break; }
+      T.cues.shift(); this.cueFire(T, c, this.qwWall(Q, c.end && fin && !z.ok ? Q.aud : Math.min(z.a, Q.aud)) + (c.extra || 0)); } }
+  /* ── 念到第幾個字是聲音的第幾毫秒（1/1 Richard：「語音會跟字幕不同步」「動畫已經變完了，可是語音還沒講到那邊」）。
+     以前換格和字幕各估各的，都只看附近最像的一個停頓，語速一變就認錯一個逗號，後面跟著全錯。
+     現在只有一份：把所有標點和聲音裡所有停頓一起排（動態規劃），中間的字念起來多快要合理、句號配長停頓、換氣和沒停的逗號可以跳過。換格、字幕、圖裡的動作都看這一份 */
+  spAlign(T, fin) { const Q = T.qw; if (!Q) return []; const P = T.pun || [], B = T.brkP || [], key = Q.sil.length + '|' + P.length + '|' + Q.brk.length + '|' + !!fin + '|' + Math.floor(Q.aud / 400); if (T.spK && T.spK.key === key) return T.spK.L;
+    const L = []; const base = 0.9 / ((TTS.rate && TTS.rate()) || 0.0045);
+    for (let g = 0; g <= Q.brk.length; g++) { const b0 = Q.brk[g - 1], b1 = Q.brk[g], p0 = g ? B[g - 1] : 0, a0 = b0 ? b0.a + b0.ms : 0, p1 = b1 ? B[g] : T.spC || 0, a1 = b1 ? b1.a : Q.aud; if (p0 == null || p1 == null) break; const done = !!(b1 || fin);
+      const pu = P.filter(x => x[0] > p0 && x[0] < p1 - 1), si = Q.sil.filter(z => z[0] > a0 + 200 && z[0] < a1 - 120), n = pu.length, m = si.length; L.push([p0, a0, 1]); if (!n) continue;
+      const qs = [0]; si.forEach(z => qs.push(qs[qs.length - 1] + z[1])); const np = (a, b) => Math.max(.6, b - a - P.filter(x => x[0] > a && x[0] <= b).length), U = pu.map(x => x[0]), pc = [0]; { let c = 0; for (let k = 0; k < n; k++) { c += np(k ? U[k - 1] : p0, U[k]); pc.push(c); } }
+      const nTail = np(U[n - 1], p1), solve = cp => { const F = [], sp = (d, c) => { const e = c * cp, l = Math.log(Math.max(40, d) / e) / .2; return Math.min(14, .5 * l * l * Math.min(1.3, .45 + c / 12)); }, sk = k => .55 + Math.min(3, Math.max(0, si[k][1] - 120) / 130), skip = []; skip.push(0); for (let k = 0; k < m; k++) skip.push(skip[k] + sk(k)); const pk = [0]; for (let k = 0; k < n; k++) pk.push(pk[k] + (pu[k][1] === 2 ? 4 : 1.5));
+        /* F[j][i]：第 j 個標點配第 i 個停頓（從 1 算；0,0 是起點） */ const at = i => i ? si[i - 1][0] : a0; for (let j = 0; j <= n; j++) F.push(Array(m + 1).fill(null)); F[0][0] = { c: 0 }; let best = null;
+        for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { if (j && i) { let b = null; for (let y = j - 1; y >= 0 && y >= j - 5; y--) for (let x = i - 1; x >= 0 && x >= i - 7; x--) { const f = F[y][x]; if (!f) continue; const d = at(i) - si[i - 1][1] - at(x) - (qs[i - 1] - qs[x]), c = f.c + sp(d, pc[j] - pc[y]) + pk[j - 1] - pk[y] + skip[i - 1] - skip[x]; if (!b || c < b.c) b = { c, y, x }; } if (b) { b.c += pu[j - 1][1] === 2 && si[i - 1][1] < 230 ? .8 : 0; F[j][i] = b; } }
+          const f = F[j][i]; if (!f) continue; /* 收尾：配完第 j 個標點之後剩下的聲音和字 */ const rest = a1 - at(i) - (qs[m] - qs[i]); let c = f.c + skip[m] - skip[i]; if (done) c += sp(rest, pc[n] - pc[j] + nTail) + pk[n] - pk[j]; else { let k = j; while (k < n && (pc[k + 1] - pc[j]) * cp < rest - 350) k++; c += pk[k] - pk[j] + Math.max(0, .5 - rest / 400) * .2; } if (!best || c < best.c) best = { c, j, i }; }
+        const R = []; for (let j = best.j, i = best.i; j > 0;) { const f = F[j][i]; R.unshift([pu[j - 1][0], si[i - 1][0], 1]); i = f.x; j = f.y; } return { c: best.c, R, cp: () => { const e = R[R.length - 1]; if (!e) return 0; const i = si.findIndex(z => z[0] === e[1]) + 1, j = U.indexOf(e[0]) + 1; return (e[1] - a0 - qs[i]) / pc[j]; } }; };
+      let bst = null; const c0 = T.spK && T.spK.cp || base; for (const q of [.72, .85, 1, 1.18, 1.38]) { let cp = c0 * q, o = solve(cp); const c1 = o.cp(); if (c1 > 60 && c1 < 600) { const o2 = solve(c1); if (o2.c <= o.c) { o = o2; cp = c1; } } const v = o.c + Math.abs(Math.log(cp / c0)) * (T.spK && T.spK.cp ? 4 : 1.2) + 12 * Math.max(0, Math.abs(Math.log(cp / base)) - .65);   /* 一個字念到 0.5 秒以上不合理 */ if (!bst || v < bst.v) bst = { v, o, cp }; }
+      L.push(...bst.o.R); (L.cp = bst.cp); }
+    T.spK = { key, L, cp: L.cp || (T.spK && T.spK.cp) }; return L; }
+  /* 第 pos 個字開始念的時刻。ok＝後面已經有聲音可以確定；沒有停頓可以對的（逗號沒停）照前後兩個確定的點分 */
+  spAt(T, pos, fin) { const Q = T.qw, L = this.spAlign(T, fin), cp = T.spK && T.spK.cp || 1 / ((TTS.rate && TTS.rate()) || 0.0045), n = (a, b) => Math.max(0, b - a - (T.pun || []).filter(x => x[0] > a && x[0] <= b).length); let k = L.length - 1; while (k >= 0 && L[k][0] > pos + .01) k--; const A = L[k] || [0, 0, 1]; if (Math.abs(A[0] - pos) < 1.01) return { a: A[1], ok: true };
+    const E = L[k + 1], sum = (a, b) => Q.sil.filter(z => z[0] > a + 1 && z[0] < b - 1).reduce((x, z) => x + z[1], 0);
+    if (E) { const z = Q.sil.find(z => z[0] === E[1]), b = Q.brk.find(z => z.a + z.ms === E[1]), e = b ? b.a : E[1] - (z ? z[1] : 0), d = (e - A[1] - sum(A[1], e)) * n(A[0], pos) / Math.max(1, n(A[0], E[0])); let t = A[1] + d; Q.sil.forEach(z => { if (z[0] > A[1] + 1 && z[0] - z[1] < t && z[0] < e) t += z[1]; }); return { a: Math.min(e, t), ok: true }; }
+    const ps = (T.pun || []).filter(x => x[0] > A[0] && x[0] <= pos); return { a: A[1] + n(A[0], pos) * cp + ps.reduce((x, y) => x + (y[1] === 2 ? 380 : 180), 0), ok: false }; }
+  /* 給畫面排動作用：這一格的話多長、每個小句從第幾秒開始，e＝喇叭現在念到這一格的第幾秒。還沒有聲音就回 null */
+  spFor(id, k) { for (const T of (this.cueTs || []).concat(this.turn || [])) { if (T.cut || T.cueStop) continue; const N = (T.narList || []).find(x => x.id === id); if (!N || !T.qw) continue; const o = this.spOf(T, N, k), C = CLK(), M = this.pmap || []; if (!o || !C) return null; const at = this.qwWall(T.qw, o.a); let e = null; for (let i = M.length - 1; i >= 0; i--) if (M[i].w <= at + 1) { e = M[i]; break; } if (!e || e.ep !== C.epoch()) return null; o.e = +((C.played() - e.p - Math.min(at - e.w, e.ms)) / 1000 / (C.rate() || 1)).toFixed(3); if (C.rate() !== 1) { const r = C.rate(); o.d /= r; o.cl.forEach(x => x[1] /= r); } return o; } return null; }
+  spOf(T, N, k) { const ps = N.ps || [], p0 = ps[k], p1 = ps[k + 1] != null ? ps[k + 1] : T.spC || 0; if (p0 == null || !T.qw || !(p1 > p0)) return null; const fin = !!(T.ttsDone || T.over), a0 = this.spAt(T, p0, fin).a, cl = []; let q = p0; (T.pun || []).filter(x => x[0] > p0 && x[0] <= p1).map(x => x[0]).concat(p1).forEach(e => { if (e - q < 2) return; cl.push([(T.spZ || '').slice(q, e), +(Math.max(0, this.spAt(T, q, fin).a - a0) / 1000).toFixed(2)]); q = e; }); const d = (this.spAt(T, p1, fin).a - a0) / 1000; return d > .5 ? { k, a: a0, d: +d.toFixed(2), cl } : null; }
   /* 這回合的聲音全部到了：剩下還沒換的格都要換（ElevenLabs 也一樣，放在最後一段聲音念完時） */
   cueFinish(T) { if (T.qw) { this.qwResolve(T, true); return; } while (T.cues && T.cues.length) { const c = T.cues.shift(); this.cueFire(T, c, Math.max(now(), this.nomEnd || 0) + (c.extra || 0) - (c.end ? 0 : 300)); } }
 
