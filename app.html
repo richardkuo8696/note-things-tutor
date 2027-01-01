@@ -953,7 +953,7 @@
   }[P] || [];
   /* 選取框底下是半透明的切換列：三色分開再疊回來透明度會算錯（變灰），所以它不分色 */
   /* b 斜面寬、t 厚、f 中間多糊、c 色散、z 放大 */
-  const K = { bar: { b: 19, t: 21, f: 3.4, c: .085, s: 1.18 }, key: { b: 17, t: 21, f: 3.4, c: .085, s: 1.18 }, panel: { b: 36, t: 42, f: 7, c: .06, s: 1.25 }, main: { b: 17, t: 21, f: 0, c: .085 }, bead: { b: 15, t: 17, f: 0, c: 0 } };
+  const K = { bar: { b: 19, t: 21, f: 0, c: .012, s: 1.18 }, key: { b: 17, t: 21, f: 0, c: .012, s: 1.18 }, panel: { b: 36, t: 42, f: 7, c: .06, s: 1.25 }, main: { b: 17, t: 21, f: 0, c: .085 }, bead: { b: 15, t: 17, f: 0, c: 0 } };
   const NS = 'http://www.w3.org/2000/svg', el = (n, a, ...k) => { const e = document.createElementNS(NS, n); for (const x in a) e.setAttribute(x, a[x]); e.append(...k); return e; };
   let svg = null; const have = new Map(); let no = 0;
   const bend = (u, b, t) => { const y = Math.pow(Math.max(1 - u ** 4, 1e-4), .25), h = Math.atan(Math.min(u ** 3 / y ** 3, 9)); return (y * b * .55 + t) * Math.tan(h - Math.asin(Math.sin(h) / 1.5)); };
@@ -973,9 +973,10 @@
     const key = [w, h, r, kind, d].join(); let id = have.get(key); if (id) return id; const k = K[kind], [map, rim, S] = maps(w, h, r, k); id = 'lq' + (++no);
     if (!svg) { svg = el('svg', { width: 0, height: 0, 'aria-hidden': 'true' }); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'; svg.dataset.moGhost = svg.dataset.nqGhost = '1'; H.appendChild(svg); }
     const box = { x: 0, y: 0, width: w, height: h }, im = (u, n) => el('feImage', { ...box, href: u, preserveAspectRatio: 'none', result: n }), mv = (s, n) => el('feDisplacementMap', { in: 'SourceGraphic', in2: 'm', scale: (S * s).toFixed(2), xChannelSelector: 'R', yChannelSelector: 'G', result: n }), only = (a, n, i) => el('feColorMatrix', { in: a, type: 'matrix', values: [0, 1, 2].map(q => [0, 1, 2, 3, 4].map(z => z === i && q === i ? 1 : 0).join(' ')).join(' ') + ' 0 0 0 0 1 0'.slice(2), result: n });
-    const f = el('filter', { id, ...box, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, im(map, 'm'), ...!k.c ? [mv(1, 'c0'), el('feGaussianBlur', { in: 'c0', stdDeviation: .55, result: 'c' })] : [mv(1 - k.c, 'r0'), only('r0', 'r', 0), mv(1, 'g0'), only('g0', 'g', 1), mv(1 + k.c, 'b0'), only('b0', 'b', 2), el('feBlend', { in: 'r', in2: 'g', mode: 'screen', result: 'rg' }), el('feBlend', { in: 'rg', in2: 'b', mode: 'screen', result: 'c' })]);
+    const f = el('filter', { id, ...box, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, im(map, 'm'), ...!k.c ? [mv(1, 'c0'), el('feGaussianBlur', { in: 'c0', stdDeviation: .55, result: 'c' })] : [mv(1 - k.c, 'r0'), only('r0', 'r', 0), mv(1, 'g0'), only('g0', 'g', 1), mv(1 + k.c, 'b0'), only('b0', 'b', 2), el('feBlend', { in: 'r', in2: 'g', mode: 'screen', result: 'rg' }), el('feBlend', { in: 'rg', in2: 'b', mode: 'screen', result: 'd' }), el('feGaussianBlur', { in: 'd', stdDeviation: .8, result: 'c' })]);
     if (k.s) f.append(...toned('c', k, 'c'));
     if (k.f) f.append(im(rim, 'e'), el('feComposite', { in: 'c', in2: 'e', operator: 'in', result: 'sharp' }), el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: k.f, edgeMode: 'duplicate', result: 'soft' }), ...toned('soft', k, 'soft'), el('feMerge', {}, el('feMergeNode', { in: 'soft' }), el('feMergeNode', { in: 'sharp' })));
+    else if (k.c && kind !== 'main') f.append(im(rim, 'e'), el('feComposite', { in: 'c', in2: 'e', operator: 'in', result: 'sharp' }), ...toned('SourceGraphic', k, 'soft'), el('feMerge', {}, el('feMergeNode', { in: 'soft' }), el('feMergeNode', { in: 'sharp' })));   /* 中間完全不動、不糊；只有彎過來的邊順一下鋸齒 */
     svg.append(f); have.set(key, id); if (have.size > 60) { const [a, b] = have.entries().next().value; if (!document.querySelector(`[data-lq-id="${b}"]`)) { have.delete(a); const o = document.getElementById(b); o && o.remove(); } } return id;
   }
   /* 定案樣本的光邊：左上一個光源，左上亮、右下接到一道淡的，其他方向幾乎沒有；內側暗一點點才有厚度。做成九宮格圖，同樣圓角共用一張。c＝有顏色的玻璃，光從左上進去、在右下聚起來 */
@@ -987,15 +988,15 @@
     g.putImageData(I, 0, 0); v = `url(${x.toDataURL()}) ${s} fill / ${S}px / 0 stretch`; if (rims.size > 80) rims.delete(rims.keys().next().value); rims.set(key, v); return v; };
   const Z = ':not(#_#_#_#_#_#_#_#_)', X = 'html.gd.lqS' + Z, SWS = '#settings input[type=checkbox],#dnT i,#pgT i', SW = ([c, a = '', b = a], n) => [P === 'learn' && `${X} #settings input[type=checkbox]${c}${n ? '::before' : ''}`, P === 'shell' && `${X} ${a || '#dnT i'}${n ? '::after' : ''}`, P === 'shell' && `${X} ${b || '#pgT i'}${n ? '::after' : ''}`].filter(Boolean).join() || 'x-none', st = document.createElement('style');
   st.textContent = `${X}{--lqCap:rgba(60,48,24,.12);--lqT:var(--gdPanF,#faf9f6);--lqK:none;
-      --lqE:inset .8px 1px .7px -.4px rgba(255,255,255,.9),inset -.8px -1px .7px -.4px rgba(255,255,255,.6),inset 0 -3px 5px -4px rgba(72,82,108,.16),0 0 0 .6px rgba(52,42,22,.14);--lqD:0 0 3px rgba(40,30,12,.05),0 6px 18px -2px rgba(40,30,12,.13);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42)}
+      --lqE:inset .8px 1px .7px -.4px rgba(255,255,255,.9),inset -.8px -1px .7px -.4px rgba(255,255,255,.6),inset 0 -3px 5px -4px rgba(72,82,108,.16),0 0 0 .6px rgba(52,42,22,.14);--lqD:0 0 3px rgba(40,30,12,.05),0 6px 18px -2px rgba(40,30,12,.13);--lqDk:0 0 3px rgba(40,30,12,.05),0 5px 10px -6px rgba(40,30,12,.26);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42)}
     html.gd.gdK.lqS${Z}{--lqCap:rgba(255,255,255,.17);--lqK:none;
-      --lqE:inset 0 0 0 .6px rgba(255,255,255,.085),inset .8px 1px .7px -.4px rgba(255,255,255,.3),inset -.8px -1px .7px -.4px rgba(255,255,255,.13),0 0 0 .6px rgba(0,0,0,.4);--lqD:0 0 3px rgba(0,0,0,.16),0 6px 18px -2px rgba(0,0,0,.42);--lqDp:0 28px 60px -20px rgba(0,0,0,.9)}
+      --lqE:inset 0 0 0 .6px rgba(255,255,255,.085),inset .8px 1px .7px -.4px rgba(255,255,255,.3),inset -.8px -1px .7px -.4px rgba(255,255,255,.13),0 0 0 .6px rgba(0,0,0,.4);--lqD:0 0 3px rgba(0,0,0,.16),0 6px 18px -2px rgba(0,0,0,.42);--lqDk:0 0 3px rgba(0,0,0,.16),0 5px 10px -6px rgba(0,0,0,.62);--lqDp:0 28px 60px -20px rgba(0,0,0,.9)}
     /* 後面亮就深色字、後面暗就淺色字（Apple 的規則）：小的鍵和橫列各看各的，大面板不換 */
     ${X} [data-lq-t=l]{--lqK:none;
-      --lqE:inset .8px 1px .7px -.4px rgba(255,255,255,.9),inset -.8px -1px .7px -.4px rgba(255,255,255,.6),inset 0 -3px 5px -4px rgba(72,82,108,.16),0 0 0 .6px rgba(52,42,22,.14);--lqD:0 0 3px rgba(40,30,12,.05),0 6px 18px -2px rgba(40,30,12,.13);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42);--gdInk:#1c1a16;--ink:#1c1a16;--lnI:#1c1a16;--mut:#665d50;--gdLn:#9c7430;--gdFl:rgba(84,62,24,.17);--lqCap:rgba(60,48,24,.12);color:#1c1a16!important}
+      --lqE:inset .8px 1px .7px -.4px rgba(255,255,255,.9),inset -.8px -1px .7px -.4px rgba(255,255,255,.6),inset 0 -3px 5px -4px rgba(72,82,108,.16),0 0 0 .6px rgba(52,42,22,.14);--lqD:0 0 3px rgba(40,30,12,.05),0 6px 18px -2px rgba(40,30,12,.13);--lqDk:0 0 3px rgba(40,30,12,.05),0 5px 10px -6px rgba(40,30,12,.26);--lqDp:0 3px 8px rgba(40,30,12,.08),0 26px 54px -20px rgba(40,30,12,.42);--gdInk:#1c1a16;--ink:#1c1a16;--lnI:#1c1a16;--mut:#665d50;--gdLn:#9c7430;--gdFl:rgba(84,62,24,.17);--lqCap:rgba(60,48,24,.12);color:#1c1a16!important}
     ${X} [data-lq-t=d]{--lqK:none;
-      --lqE:inset 0 0 0 .6px rgba(255,255,255,.085),inset .8px 1px .7px -.4px rgba(255,255,255,.3),inset -.8px -1px .7px -.4px rgba(255,255,255,.13),0 0 0 .6px rgba(0,0,0,.4);--lqD:0 0 3px rgba(0,0,0,.16),0 6px 18px -2px rgba(0,0,0,.42);--lqDp:0 28px 60px -20px rgba(0,0,0,.9);--gdInk:#f3f0ea;--ink:#f3f0ea;--lnI:#f3f0ea;--mut:#b9b2a5;--gdLn:#dcc08a;--gdFl:rgba(255,248,232,.145);--lqCap:rgba(255,255,255,.17);color:#f3f0ea!important}
-    ${X} [data-lq-w]:not([data-lq-t]){--lqD:0 0 3px rgba(40,30,12,.05),0 6px 18px -2px rgba(40,30,12,.13)}
+      --lqE:inset 0 0 0 .6px rgba(255,255,255,.085),inset .8px 1px .7px -.4px rgba(255,255,255,.3),inset -.8px -1px .7px -.4px rgba(255,255,255,.13),0 0 0 .6px rgba(0,0,0,.4);--lqD:0 0 3px rgba(0,0,0,.16),0 6px 18px -2px rgba(0,0,0,.42);--lqDk:0 0 3px rgba(0,0,0,.16),0 5px 10px -6px rgba(0,0,0,.62);--lqDp:0 28px 60px -20px rgba(0,0,0,.9);--gdInk:#f3f0ea;--ink:#f3f0ea;--lnI:#f3f0ea;--mut:#b9b2a5;--gdLn:#dcc08a;--gdFl:rgba(255,248,232,.145);--lqCap:rgba(255,255,255,.17);color:#f3f0ea!important}
+    ${X} [data-lq-w]:not([data-lq-t]){--lqD:0 0 3px rgba(40,30,12,.05),0 6px 18px -2px rgba(40,30,12,.13);--lqDk:0 0 3px rgba(40,30,12,.05),0 5px 10px -6px rgba(40,30,12,.26)}
     /* 一半壓在紙上、一半在桌面：玻璃一樣全透明，每個圖示和字各看各的；剛好壓在紙邊上的，就在紙邊那一刀換色 */
     ${X} [data-lq-t=l]{--lqAc:#94691a}${X} [data-lq-t=d]{--lqAc:#e6c988}html.gd.gdK.lqS[data-lk]${Z} [data-lq-t=d]{--lqAc:var(--lqLn);--gdLn:var(--lqLn)}html.gd.lqS[data-lk]:not(.gdK)${Z} [data-lq-t=l]{--lqAc:var(--lqLn);--gdLn:var(--lqLn)}
     ${X} [data-lq-c]:not(svg){background:linear-gradient(90deg,var(--lqC1) var(--lqCx),var(--lqC2) 0)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}${X} .lqMv [data-lq-c]{background:none!important}${X} [data-lq-g]{--lqCap:rgba(128,128,128,.3)}
@@ -1003,6 +1004,9 @@
     ${X} [data-lq]:not([data-lq=in]){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}${X} [data-lq-v]:not([data-lq=in],[data-lq-n]){-webkit-backdrop-filter:var(--lqf)!important;backdrop-filter:var(--lqf)!important}
     ${X} [data-lq]:not([data-lq=in]){border-color:transparent!important;outline-color:transparent}
     ${X} :is([data-lq=key],[data-lq=bar]){background:var(--lqK)!important;box-shadow:var(--lqE),var(--lqD)!important}
+    /* 排在一起的鍵，影子不可以碰到隔壁的鍵（間隔 10px）。碰到的話，這顆一重畫，瀏覽器只重畫隔壁被影子蓋到的那一小條；隔壁的折射會去抓那一條外面、上一格已經畫好的自己，一格疊一格，右緣就冒出彩色雜點（1/1 Richard 的檔案頁截圖） */
+    ${X} [data-lq=key]{--lqD:var(--lqDk)!important}${X} [data-lq=main]:not(#nqAI,.mxVoice){--lqD:var(--lqDk)!important}
+    ${X} [data-lq-v][data-lq-h]:not([data-lq=in],[data-lq-n],[data-lq=panel]){-webkit-backdrop-filter:var(--lqf) opacity(.9999)!important;backdrop-filter:var(--lqf) opacity(.9999)!important}
     ${X} [data-lq=panel]{background:var(--lqK)!important;box-shadow:var(--lqE),var(--lqDp)!important}
     /* 大面板用霧面，不折射（12/30 20:16 Richard：筆刷這種頁面的液態玻璃效果差，改霧面就好）：黑面板壓在白講義上，後面的字會透上來、邊緣會多一圈灰。只有打字面板還是液態玻璃 */
     ${X} body:not(.nt-split) [data-lq=panel]:not(#qPanel){--gdPan:transparent;background:none!important}${X} [data-lq=panel][data-lq-v]:not(#qPanel){-webkit-backdrop-filter:blur(40px) saturate(1.15)!important;backdrop-filter:blur(40px) saturate(1.15)!important}html.gd.gdK.lqS${Z} [data-lq=panel][data-lq-v]:not(#qPanel){-webkit-backdrop-filter:blur(40px) saturate(1.25) brightness(var(--lqDm,.9))!important;backdrop-filter:blur(40px) saturate(1.25) brightness(var(--lqDm,.9))!important}   /* 12/31 19:14 Richard：不要白霧。面板不墊底色，靠把後面整個化開；深色外觀再把後面調暗，淺色字才讀得到。調多暗看後面：白紙壓到三成，本來就暗的幾乎不動（data-lq-p＝那張紙是亮 l 還是暗 d）。淺色外觀配黑紙：面板的字翻成淺色 */
@@ -1063,7 +1067,9 @@
      有人點、有東西開始動、換 class 時盯一下子，其他時間一秒看一次 */
   let till = 0, vr = 0, vn = 0; const show = e => { if (!e.offsetWidth) return false; for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden' && q === e || +c.opacity < .01) return false; } return true; };
   const eye = () => [...document.querySelectorAll('[data-lq]:not([data-lq=in],[data-lq-n])')].map(e => [e, show(e)]).forEach(([e, v]) => { if (v !== 'lqV' in e.dataset) v ? e.dataset.lqV = '1' : delete e.dataset.lqV; });
-  const step = () => { vr = 0; if (!(vn++ % 2)) eye(); if (performance.now() < till) vr = requestAnimationFrame(step); }, wake = (ms = 700) => { if (hid()) return; till = Math.max(till, performance.now() + ms); if (!vr && !document.hidden) { vn = 0; vr = requestAnimationFrame(step); } };
+  /* 動完之後，看得到的玻璃整片重畫一次：別的東西疊上來又離開，也可能只重畫到玻璃的一角，留下抓到舊畫面的痕跡 */
+  const whole = () => { const l = document.querySelectorAll('[data-lq-v]:is([data-lq=key],[data-lq=bar],[data-lq=main])'); if (!l.length) return; for (const e of l) e.dataset.lqH = '1'; requestAnimationFrame(() => requestAnimationFrame(() => { for (const e of l) delete e.dataset.lqH; })); };
+  const step = () => { vr = 0; if (!(vn++ % 2)) eye(); if (performance.now() < till) vr = requestAnimationFrame(step); else whole(); }, wake = (ms = 700) => { if (hid()) return; till = Math.max(till, performance.now() + ms); if (!vr && !document.hidden) { vn = 0; vr = requestAnimationFrame(step); } };
   for (const k of ['pointerdown', 'pointerup', 'keydown', 'transitionrun']) addEventListener(k, () => wake(), { capture: true, passive: true });
   setInterval(() => { if (!document.hidden && !vr && !hid()) eye(); }, 1000);
   if (P !== 'shell') try { let o = hid(); if (parent !== window) new MutationObserver(() => { const v = hid(); if (o && !v) { re(); eye(); wake(); } o = v; }).observe(parent.document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
@@ -1547,9 +1553,11 @@ lazy.see();lazy.up=1;
   const clear = c => /^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor) && c.backgroundImage === 'none';
   /* 滑動時全程只有一塊底：這顆自己的底先收起來，舊的那顆立刻清掉，滑到了才換回來。
      12/25 他截圖：兩塊底疊在一起。根因：分頁的底色樣式標了 !important，會壓過動畫，用動畫藏不掉；要寫在元素上並同樣標 !important。 */
+  /* 縮圖、卡片、排成好幾列的格子不滑：一個大框掃過別的縮圖很難看（1/1 Richard：講義排版的金框移動「很不美觀」）。原地淡出、淡入 */
+  const grid = (t, K) => { if (t.offsetHeight > 72) return true; const q = K.filter(e => e.tagName === t.tagName && e.offsetWidth); return new Set(q.map(e => e.offsetTop)).size > 1 && new Set(q.map(e => e.offsetLeft)).size > 1; };
   const pills = new WeakMap(), look = c => [c.background, c.boxShadow];
   function slide(t) {
-    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const K = [...p.children], o = K.find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return; const b0 = look(getComputedStyle(t));
+    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const K = [...p.children]; if (grid(t, K)) return; const o = K.find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return; const b0 = look(getComputedStyle(t));
     const go = () => {
       const was = pills.get(o), a = (was ? was.s : o).getBoundingClientRect();   /* 還在滑就又點別顆：從滑到一半的地方接著走 */
       requestAnimationFrame(() => {
