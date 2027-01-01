@@ -1263,14 +1263,16 @@ html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button.on{opacity:1;font
   /* 位置：聲音線（或打字列）上方固定的一行。跟著版面算，不跟著按鍵的出沒跳 */
   const place = () => { const st = window.__ntLine.v.geo(), m = has('v15m'), land = has('v15land'), q = !m && has('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), k = m && has('agnv') && $('v15kb'), kt = k && k.offsetHeight ? k.offsetTop : 0;
     const bot = q ? q.getBoundingClientRect().top - 8 : kt ? Math.min(kt - 8, st.LY - 20) : m ? st.LY - (land ? 8 : 20) : st.LY - 47, y = Math.round(bot - (m ? 36 : 46)), x = Math.round(m && land && !kt ? innerWidth / 2 : m || q ? innerWidth / 2 : st.cen); if (G.y !== y) { G.y = y; box.style.top = y + 'px'; } if (G.x !== x) { G.x = x; box.style.left = x + 'px'; } };
+  /* 設定、選單這種大面板蓋到字幕的位置時先收起來，關掉再回來（1/1 14:32 Richard 的截圖：字幕壓在設定的「關閉、儲存」上） */
+  const PAN = '#settings,#cvPanel,#clov,#lnMenu,#agMenu,#ntAgentPanel,#catDel,#ntt,.ntq-card,.mxCard,#lnTell'; let ct = 0, cv = false; const covered = () => { const t = now(); if (t - ct < 180) return cv; ct = t; place(); const x = G.x, y = G.y, w = Math.max(160, line.offsetWidth || 0) / 2; cv = [...document.querySelectorAll(PAN)].some(e => { if (!e.offsetWidth) return false; const r = e.getBoundingClientRect(), c = getComputedStyle(e); return c.visibility !== 'hidden' && +c.opacity > .05 && r.left < x + w && r.right > x - w && r.top < y + 46 && r.bottom > y; }); return cv; };
   const ime = () => parseFloat(B.style.getPropertyValue('--v15ime')) > 0;
   /* type-ui.js 用：字幕的上緣在哪（圖卡不要排到它底下）。上課期間一直留著，不會一句一跳 */
   window.__ntSubs = { top: () => on() && has('live') && !has('v15mute') && !ime() ? (place(), G.y) : null, now: () => curTx, turns: () => turns, set: v => { try { localStorage.setItem('nt_sub', v ? '1' : '0'); } catch (e) {} if (!v) put(''); } };
   const tick = () => { const L = window.__triLive; if (!L || !turns.length || !on() || has('v15mute') || !has('live') || ime()) { if (curTx) put(''); return; }
     const w = wall(L), h = w == null ? null : at(w); if (!h || h.over > 1400 && !L.held) { if (curTx && (!offAt && (offAt = now()), !h || now() - offAt > 250)) { put(''); offAt = 0; } return; } offAt = 0;
-    const no = e => e && e.classList.contains('on') && !e.classList.contains('lnOff'); if (!L.held && (no($('lnWd')) || no($('triThink')))) return put('');   /* 聽到的字、「思考中」也在這個位置，一次只出現一個 */
+    const no = e => e && e.classList.contains('on') && !e.classList.contains('lnOff'); if (!L.held && (no($('lnWd')) || no($('triThink')))) return put(''); const hide = covered();   /* 聽到的字、「思考中」也在這個位置，一次只出現一個 */
     const S = h.T.sb; let tx = null; for (let g = 0; g < 40; g++) { const n = next(S, S.end); if (!n || when(h.T, S, n.i) > h.x + 60) break; if (S.snap) S.anc = S.snap; S.end = n.j; tx = show(S.ch.slice(n.i, n.j)) || tx; }
-    if (tx == null) tx = S.tx || ''; else S.tx = tx; { place(); put(tx); } };
+    if (tx == null) tx = S.tx || ''; else S.tx = tx; { place(); put(hide ? '' : tx); } };
   setInterval(() => { try { tick(); } catch (e) { if (!tick.e) { tick.e = 1; console.warn('[字幕]', e); } } }, 60); addEventListener('resize', () => curTx && place()); setInterval(() => curTx && place(), 300);
   /* 設定 › 教學 */
   setInterval(() => ['settings', 'shSet'].forEach(id => { const h = $(id), d = h && h.querySelector('.mxTiBlk'); if (!d || d.querySelector('.ntSubSw')) return; const l = document.createElement('label'); l.className = 'ntSubSw'; l.innerHTML = '<input type="checkbox"><span>字幕<small>老師說的話顯示在下方</small></span>'; const i = l.querySelector('input'); i.checked = on(); i.onchange = () => window.__ntSubs.set(i.checked); d.append(l); }), 700);
