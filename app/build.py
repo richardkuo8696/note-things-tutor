@@ -719,12 +719,12 @@ addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documen
 sh = rep(sh, "visibility:hidden;transition:opacity var(--T) var(--ez),transform var(--T) var(--ez),visibility 0s linear var(--T)}",
          "--Tp:%.3gs;--ezp:%s;visibility:hidden;transition:opacity var(--Tp) var(--ezp),transform var(--Tp) var(--ezp),visibility 0s linear var(--Tp)}" % (.45 * CUT, SHORT), 'app 整頁淡入淡出')
 # 要離開的那頁不必在動畫中重新排版：以前每按一次，兩頁都收到「換模式」加「大小變了」，離開的那頁整頁重算樣式，剛好卡在淡入淡出那幾格。
-# 現在只有要看的那頁馬上通知；離開的等它看不見、瀏覽器有空再補（連按時只補最後一次）。正在語音上課要馬上停，所以照舊立刻通知
+# 現在只有要看的那頁馬上通知（檔案收起來回筆記是同一頁、大小沒變，也不重排）；離開的等它看不見、瀏覽器有空再補（連按時只補最後一次）。正在語音上課要馬上停，所以照舊立刻通知
 sh = rep(sh, "const tell=()=>{['T','N'].forEach(k=>{const w=win(k);try{w&&w.__ntMode&&w.__ntMode(nativeName());}catch(e){}});};",
          "const tell1=k=>{const w=win(k),m=nativeName();try{if(!w||!w.__ntMode||w.__ntTold===m)return;w.__ntTold=m;w.__ntMode(m);}catch(e){}},tell=()=>{clearTimeout(tell.t);['T','N'].forEach(k=>{let now=split||k===lazy.need();if(!now&&k==='T')try{now=!!(win('T').__voiceOn&&win('T').__voiceOn());}catch(e){}if(now)tell1(k);});"
          "if(!split)tell.t=setTimeout(()=>{const go=()=>{if(!split){tell1('T');tell1('N');}};window.requestIdleCallback?requestIdleCallback(go,{timeout:1200}):go();},700);};", 'app 離開的頁晚點通知')
 sh = rep(sh, "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});",
-         "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=true;}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i]&&(split||k===lazy.need()))win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 離開的頁不重排')
+         "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=true;}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i]&&(prev!==m||sp0!==split)&&(split||k===lazy.need()))win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 離開的頁不重排')
 sh = rep(sh, "const prev=mode;mode=m;", "const prev=mode,sp0=split;mode=m;", 'app 換模式前的樣子')
 k = sh.rfind('</body>')
 sh = sh[:k] + WATER + sh[k:]

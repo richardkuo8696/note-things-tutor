@@ -284,8 +284,10 @@
   /* 下面那一排：輸入列放在頁碼列和圓鍵中間，盡量置中；頁碼列的名字擋到就先收起來 */
   let rk = ''; function row() {
     const p = pbar(); if (!p) return; const t = p.querySelector('._title_a0upv_8>span'), ai = H.classList.contains('nq-ai'), k0 = [innerWidth, ai, p.childElementCount, t && t.textContent, (p.querySelector(':is(._count_a0upv_23,._count_wqv0i_7)') || {}).textContent, H.classList.contains('lnLH')].join(); if (k0 === rk) return; rk = k0;
-    const W = innerWidth, X = W < 560 ? 12 : 20, G = 10, was = H.classList.contains('lnBc'); if (t) t.style.setProperty('transition', 'none', 'important');
-    H.classList.remove('lnBc'); H.style.removeProperty('--bT'); const full = p.offsetWidth; if (t) H.style.setProperty('--bT', (t.offsetWidth + 1) + 'px'); H.classList.add('lnBc'); const small = p.offsetWidth; if (!was) { H.classList.remove('lnBc'); void p.offsetWidth; } if (t) t.style.removeProperty('transition');
+    /* 量「名字全寬」和「名字收起來」兩種寬：只在名字自己身上量。以前為了量，把 <html> 的 class 和變數改來改去，整頁一千多個元件重算兩次，
+       名字每本不同，所以每從檔案頁點開一本就停一下（1/1 Richard：檔案到筆記會卡） */
+    const W = innerWidth, X = W < 560 ? 12 : 20, G = 10; let full = p.offsetWidth, small = full;
+    if (t) { const s = t.style; s.setProperty('transition', 'none', 'important'); s.setProperty('max-width', '220px', 'important'); full = p.offsetWidth; const w = t.offsetWidth + 1 + 'px'; s.setProperty('max-width', '0', 'important'); small = p.offsetWidth; s.setProperty('--bT', w); s.removeProperty('max-width'); void p.offsetWidth; s.removeProperty('transition'); }
     const L = H.classList.contains('lnLH'), box = pw => { const a = pw ? X + pw + G : X, b = X + 48 + G, w = Math.min(560, W - a - b), l = L ? b : a, r = W - (L ? a : b); return [Math.max(l + w / 2, Math.min(W / 2, r - w / 2)), w]; };
     let c = false, h = false, B = box(full); if (B[1] < 560) { c = true; B = box(small); } if (B[1] < 300) { h = true; B = box(0); }
     H.classList.toggle('lnBc', ai ? c : X + full + G + 48 + X > W); H.classList.toggle('lnBh', h); H.style.setProperty('--dkL', Math.round(B[0]) + 'px'); H.style.setProperty('--dkW', Math.round(B[1]) + 'px');
