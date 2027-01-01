@@ -291,7 +291,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 0101.1040）
+/* Note Things Beta：三段式語音轉接層（build 0101.1304）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -21263,8 +21263,6 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::before,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::after{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}`),
     'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
     'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
-    /* 外框把學習頁藏起來（在寫筆記、看檔案）時暫停所有常駐動畫；上課中不停，免得回來時狀態不同步 */
-    'html.u2pz *,html.u2pz *::before,html.u2pz *::after{animation-play-state:paused!important}',
     /* 設定「雲端空間」的勾選框被設定頁通用 input 規則撐成 364×44 的大黑框、字掉到下一行：改回跟其他勾選一樣 18px、同一行 */
     'html :is(#settings,#shSet) .mxCloudBlk label{display:flex!important;align-items:center;gap:8px;margin:8px 0!important;font-size:14px}',
     'html :is(#settings,#shSet) .mxCloudBlk input[type=checkbox]{width:18px!important;height:18px!important;min-width:0!important;flex:none;margin:0 2px 0 0!important;padding:0!important;accent-color:var(--ink,#111)}',
@@ -21726,7 +21724,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const sl = slide(t); menus();
     if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.dataset.moGhost = n.dataset.nqGhost = '1'; n.append(b); document.body.appendChild(n); rips.push(n);   /* 標記起來，不要被當成新視窗再做一次進場（第一次點會歪掉 5 px，還多算一次） */
     }
-    if (t.closest('#seg')) return;   /* 切換列有自己的水滴滑過去 */
+    if (t.closest('#seg,#nav>#bFolder')) return;   /* 切換列有自己的水滴滑過去 */
     const rd0 = /^0(px|%)?$/.test(rad) ? '12px' : rad, own = window.__ntFeel && window.__ntFeel.tap(r, rd0, e.clientX, e.clientY, !!sl);   /* 每種外觀自己的反應（feel.js）；沒有的才用這圈光 */
     if (!own) {const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = (rip.__t = t, rip.__off && rip.__off.cancel(), rip.__off = null, rip.firstChild), op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
     /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */

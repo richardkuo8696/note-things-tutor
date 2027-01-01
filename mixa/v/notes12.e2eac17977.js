@@ -1193,7 +1193,7 @@
   const rgb6 = v => { const m = /#(\w{6})/.exec(v || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255) : null; };
   const TK = () => ['gd', 'gdK', 'lnDk', 'lnMx'].map(c => H.classList.contains(c) ? 1 : 0).join('') + (H.dataset.lk || '') + (H.dataset.u2look || '');
   function tone() { const s = getComputedStyle(H), k = H.dataset.lk || '', dk = H.classList.contains('gdK') ? 1 : 0, p = k === 'paper' ? rgb6('#b8452f') : k ? rgb6(s.getPropertyValue('--gdLn')) || [.6, .5, .3] : rgb6(dk ? '#d9b873' : '#b98d3c'); H.style.setProperty('--lqOn', p[0] * .3 + p[1] * .59 + p[2] * .11 > .64 ? '#1c1710' : '#ffffff'); return { key: TK(), dk, pr: p }; }
-  const files = () => { try { return !!window.__ntFiles.shown(); } catch (e) { return false; } }, away = () => { try { return parent !== window && (!parent.document.body.matches('.N,.Q,.S') || files()); } catch (e) { return false; } }, bar = () => { try { return parent !== window && parent.document.body.matches('.N,.Q') && !files() && !(parent.__ntLens && parent.__ntLens.nav && parent.__ntLens.nav()); } catch (e) { return false; } };
+  const files = () => { try { return !!window.__ntFiles.shown(); } catch (e) { return false; } }, away = () => { try { return parent !== window && (!parent.document.body.matches('.N,.Q,.S') || files()); } catch (e) { return false; } }, bar = () => { try { return parent !== window && parent.document.body.matches('.N,.Q') && !files() && !/ nt-files/.test(' ' + H.className) && !(parent.__ntNavBusy && parent.__ntNavBusy()) && !(parent.__ntLens && parent.__ntLens.nav && parent.__ntLens.nav()); } catch (e) { return false; } };
   const mine = on => { H.classList.toggle('lqN', on); try { if (parent !== window) parent.document.documentElement.classList.toggle('lqN', on && bar()); } catch (e) {} };
   function drops(sp) {
     const pc = window.__ntPace; if (!G.v[0].gls || pc && pc.cheap || !H.classList.contains('gd') || window.__ntLens && window.__ntLens.bars()) { if (lk) { lk = null; mine(false); } return; } if (!lk || lk.key !== TK()) lk = tone();
@@ -1280,7 +1280,9 @@
   /* 平板省電時會把顯示卡的東西收走：先藏起來，還回來再重建 */
 for (const c of cvs) { c.addEventListener('webglcontextlost', e => { e.preventDefault(); cvs.forEach(q => q.style.visibility = 'hidden'); edg.classList.remove('gl'); lk = null; mine(false); }); c.addEventListener('webglcontextrestored', () => { if (lost()) return;   /* 兩張都還回來才重建 */ G = boot() || G; paint(); cvs.forEach(q => q.style.visibility = ''); }); }
   addEventListener('resize', () => setTimeout(tick, 60)); setInterval(tick, 400); setInterval(ends, 450); tick();
-  window.__ntVeil = { lum, get side() { return side; }, get desk() { const u = rgb(); return u[0] * .2126 + u[1] * .7152 + u[2] * .0722; }, touch: () => { rev++; }, tick, paint, grab, cv, cvs, px: (x, y) => { paint(); const d = new Uint8Array(4), i = y < hh[0] ? 0 : y >= at0[1] ? 1 : -1; if (i < 0) return [0, 0, 0, 0]; const { g } = G.v[i]; g.readPixels(Math.round(x * DP), cvs[i].height - 1 - Math.round((y - at0[i]) * DP), 1, 1, g.RGBA, g.UNSIGNED_BYTE, d); return [...d]; }, holes, get pills() { return pills; } };
+  /* 切換列交回外框：同一格就把畫布上的那一條拿掉，只重畫、不重抓紙 */
+  const nav = () => { const n = find(); if (n.length === pills.length) return; cancelAnimationFrame(mv); aim = pills = n; draw(); };
+  window.__ntVeil = { nav, lum, get side() { return side; }, get desk() { const u = rgb(); return u[0] * .2126 + u[1] * .7152 + u[2] * .0722; }, touch: () => { rev++; }, tick, paint, grab, cv, cvs, px: (x, y) => { paint(); const d = new Uint8Array(4), i = y < hh[0] ? 0 : y >= at0[1] ? 1 : -1; if (i < 0) return [0, 0, 0, 0]; const { g } = G.v[i]; g.readPixels(Math.round(x * DP), cvs[i].height - 1 - Math.round((y - at0[i]) * DP), 1, 1, g.RGBA, g.UNSIGNED_BYTE, d); return [...d]; }, holes, get pills() { return pills; } };
 })();
 
 /* iPad：紙的畫布內容被系統弄丟時自己補畫（12/28）。

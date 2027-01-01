@@ -496,7 +496,11 @@ $('bVer').onclick=e=>{e.stopPropagation();$('vmenu').classList.toggle('open');};
 addEventListener('click',()=>$('vmenu').classList.remove('open'));
 addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#vmenu,#bVer')))$('vmenu').classList.remove('open');},true);
 /* 效能（12/20 夜）：寫筆記時學習頁只是藏起來（visibility），裡面的常駐動畫照跑、照重畫，閒置 CPU 多三分之一。藏起來時告訴學習頁暫停動畫（不影響上課中） */
-setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);const pz=off&&!win('T').document.body.classList.contains('live');if(h.classList.contains('u2pz')!==pz)h.classList.toggle('u2pz',pz);}catch(e){}
+/* 1/1 Richard 平板切換掉格：以前用 class 讓整頁一千多個元件「暫停動畫」，每次進出學習頁都要把整頁樣式重算一遍，剛好卡在切換列滑到一半。
+   現在直接叫正在跑的那幾個動畫停、動，樣式完全不用重算。要看學習頁時馬上動；離開等看不見才停 */
+function hush(){try{const see=mode==='L'||split,w=win('T'),h=w.document.documentElement,off=!see&&getComputedStyle($('fT')).visibility==='hidden';if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);
+  const pz=off&&!w.document.body.classList.contains('live'),L=hush.L||(hush.L=new Set());if(pz){const n=performance.now();if(!hush.t||n-hush.t>1500){hush.t=n;for(const a of w.document.getAnimations())if(w.CSSAnimation&&a instanceof w.CSSAnimation&&a.playState==='running'){a.pause();L.add(a);}}}else if(L.size||hush.t){hush.t=0;for(const a of L)if(a.playState==='paused')a.play();L.clear();}}catch(e){}}
+setInterval(()=>{hush();
   try{const s=getComputedStyle($('fN'));win('N').__ntAway(mode==='L'&&!split&&(s.visibility==='hidden'||+s.opacity<.05));}catch(e){}},400);   /* 反過來也一樣：看不到筆記時，筆記頁的檢查放慢 */
 ['T','N'].forEach(k=>{try{F[k].addEventListener('load',()=>{try{win(k).addEventListener('pointerdown',()=>$('vmenu').classList.remove('open'),true);}catch(e){}});}catch(e){}});
 const audOn=()=>{try{return localStorage.getItem('nt_media_audio')!=='0';}catch(e){return true;}};
@@ -572,7 +576,7 @@ sh = rep(sh, '#bSplit.on svg{color:var(--g2)}' + UI2CSS, '#bSplit.on svg{color:v
 # 做法：換並排狀態時用 View Transition：瀏覽器先拍下前後兩張畫面，用合成層把學習頁從整頁「收」到半邊、筆記從旁邊滑進來（離開時反過來），
 # 動畫期間兩個頁面都不用重排。不支援的瀏覽器或開了「減少動態」就照舊直接切換。
 sh = rep(sh, "function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;",
-         "const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();if(w.__ntTell)w.__ntTell.place();}catch(e){}};"
+         "const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{if(!split&&f===F[mode==='L'?'N':'T'])continue;f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();if(w.__ntTell)w.__ntTell.place();}catch(e){}};"
          # 動到一半又按一次：以前底下直接換掉（畫面跳一下）→ 按回原樣就把同一段動畫倒著放，再按一次又往前放；去別的地方就先收掉再換
          "function set(m,sp,keep){const V=set.vt;if(V&&V.t&&!V.in&&sp!==undefined){const back=m===V.m&&!!sp===V.sp,fwd=m===V.to&&!!sp!==V.sp;if(back!==!!V.rv&&(back||fwd)){V.rv=back?[m,sp,keep]:null;for(const a of document.getAnimations())if((a.effect.pseudoElement||'').startsWith('::view-transition'))a.reverse();return;}if(back||fwd)return;V.rv=null;V.go=[m,sp,keep];V.t.skipTransition();return;}"
          "if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){"
@@ -682,7 +686,7 @@ sh = rep(sh, "post:s=>{const t=win(other(w));setTimeout(()=>{try{t&&t.__ntMsg&&t
          "post:s=>{const k=other(w);setTimeout(()=>lazy.post(k,s),0);},", 'app 訊息排隊')
 sh = rep(sh, "ready:k=>{ready[k==='tutor'?'T':'N']=true;if(ready.T&&ready.N||k==='tutor')reveal();},",
          "ready:k=>{const f=k==='tutor'?'T':'N';ready[f]=true;lazy.ready(f);if(lazy.need()===f||ready.T&&ready.N)reveal();},", 'app 哪頁好了就顯示')
-sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();\n", 'app 換模式時載入')
+sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();hush();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide(1);}});segPos.p=0;if(!keep){lazy.want=0;$('bFolder').classList.remove('on');}else if(lazy.want&&ready.N&&w.__ntFiles.shown()){lazy.want=0;$('bFolder').classList.add('on');}segPos();\n", 'app 換模式時載入')
 # 先亮再換（12/22 量：慢 4 倍時按「檔案」要 0.38～0.52 秒畫面才有第一個反應，因為換頁、畫檔案清單、量版面全擠在同一下點擊裡）。
 # 改成按下去那一格先把滑塊移過去，下一格才換頁；檔案頁先畫好再換過去，少量一次版面。連按時只做最後一次
 sh = rep(sh, "set.z=nz;['T','N']", "set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N']", 'app 換寬度先換版面')
@@ -705,7 +709,7 @@ $('pgT').onclick=()=>{const k=pgK(),o=pgO();if(!k)return;o[k]=o[k]?0:1;try{local
    以前檔案頁疊在筆記上面：離開檔案頁去學習時它還開著，再按「檔案」會先收掉、露出筆記、再打開一次；筆記還沒載好時也是先切到筆記等。
    現在：檔案頁先在背後畫好才換過去；還沒載好就留在原來那頁等（標記先移過去）；已經在檔案頁再按一次不會跳回筆記。lazy.want＝正要去檔案頁，中途按別的就取消 */
 {const fl=()=>{try{return win('N').__ntFiles;}catch(e){return null;}},libOK=()=>{try{return win('N').__hnqLib().get().ready;}catch(e){return false;}};let seq=0;
-$('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;segPos.p=0;aft(()=>segPos());return;}
+$('bFolder').onclick=()=>{close();navOut(700);const f=fl();if(mode!=='L'&&!split&&ready.N&&f&&f.shown()){lazy.want=0;segPos.p=0;aft(()=>segPos());return;}
   const id=lazy.want=++seq;segPos(1,true);let n=0;
   const run=()=>{if(lazy.want!==id)return;if(!libOK()&&n++<40){setTimeout(run,100);return;}
     const f=fl(),away=mode==='L'||split;if(!f){lazy.want=0;segPos();return;}try{win('N').document.documentElement.classList.toggle('nt-files-now',away);}catch(e){}
@@ -715,6 +719,22 @@ $('bFolder').onclick=()=>{close();const f=fl();if(mode!=='L'&&!split&&ready.N&&f
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
 /* 並排在動的時候瀏覽器把整頁換成快照，點擊都落在 html 上（像沒反應）→ 依位置交給底下那顆鍵 */
 addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documentElement)return;for(const b of document.querySelectorAll('#seg button,#bSplit,#bFolder')){const r=b.getBoundingClientRect();if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){b.click();return;}}},true);""", 'app 先亮再換')
+# 拖並排中間線會卡（1/1 Richard）：以前手指每動一下就改兩頁的寬度，兩整頁每一格都重新排版、重畫紙（慢 4 倍時一格 0.45 秒）。
+# 現在手指在動時只平移後面那頁和中間線（不用排版），手指停住或放開才照新的寬度排一次。直拿（上下並排）、左撇子一樣
+sh = rep(sh, "spv=SP(Math.round(x*10)/10);geo();});", "slide(Math.round(x*10)/10);});", 'app 拖中線只平移')
+sh = rep(sh, "{const d=$('sdiv');let on=false,id=0;", """{const d=$('sdiv');let on=false,id=0,v0=spv,tm=0;
+  const put=q=>{for(const e of[F.T,F.N,d]){e.style.transform='';e.style.zIndex='';}if(!q)return;const e=B.classList.contains('left')?F.T:F.N;e.style.transform=q;e.style.zIndex=1;d.style.transform=q;},
+    done=()=>{clearTimeout(tm);put('');if(v0!==spv){v0=SP(spv);geo();}},
+    slide=v=>{const lo=SPLO(),P=matchMedia('(orientation:portrait)').matches;spv=Math.max(lo,Math.min(100-lo,v));const k=(spv-v0)*(P?innerHeight:innerWidth)/100*(B.classList.contains('left')?-1:1);put(P?`translateY(${k}px)`:`translateX(${k}px)`);clearTimeout(tm);tm=setTimeout(done,180);};""", 'app 拖中線程式')
+sh = rep(sh, "on=true;id=e.pointerId;try{d.setPointerCapture(id);}catch(x){}B.classList.add('drag');", "on=true;v0=spv;id=e.pointerId;try{d.setPointerCapture(id);}catch(x){}B.classList.add('drag');", 'app 拖中線起點')
+sh = rep(sh, "const up=()=>{if(!on)return;on=false;B.classList.remove('drag');", "const up=()=>{if(!on)return;on=false;done();F.N.offsetWidth;B.classList.remove('drag');", 'app 拖中線放開')
+sh = rep(sh, "body.drag .fr{transition:none!important;", "body.drag{background:var(--gdBc,var(--bg))}body.drag .fr{transition:none!important;", 'app 拖中線底色')
+# 切換列的玻璃由誰畫（1/1 20:50 Richard：筆記和檔案互切時切換列會消失一下再出現、跳一下）。平板看筆記時由筆記頁的畫布畫，其他時候由外框畫。
+# 以前一按就換人，但檔案頁還蓋在筆記上面、筆記頁還半透明，畫布畫的那一條看不到。現在一碰切換列就先交回外框，等滑完、換完頁、檔案頁完全收起來，才在同一格交給畫布
+sh = rep(sh, "const prev=mode;mode=m;", "navOut(450);const prev=mode;mode=m;", 'app 切換列先交回外框')
+sh = rep(sh, "const win=k=>{", """let navT=0;const navOut=ms=>{navT=Math.max(navT,performance.now()+ms);const H=document.documentElement;if(!H.classList.contains('lqN'))return;H.classList.remove('lqN');try{win('N').__ntVeil.nav();}catch(e){}};
+window.__ntNavBusy=()=>performance.now()<navT||document.getElementById('nav').classList.contains('lqMv');document.getElementById('nav').addEventListener('pointerdown',()=>navOut(700),true);
+const win=k=>{""", 'app 切換列誰畫')
 # 切換卡頓（1/1 Richard）：整頁淡入淡出收早一點
 sh = rep(sh, "visibility:hidden;transition:opacity var(--T) var(--ez),transform var(--T) var(--ez),visibility 0s linear var(--T)}",
          "--Tp:%.3gs;--ezp:%s;visibility:hidden;transition:opacity var(--Tp) var(--ezp),transform var(--Tp) var(--ezp),visibility 0s linear var(--Tp)}" % (.45 * CUT, SHORT), 'app 整頁淡入淡出')
