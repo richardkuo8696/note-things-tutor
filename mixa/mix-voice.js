@@ -413,7 +413,10 @@ const SBV=(()=>{
   /* 讀音（12/30）：平常的破音字程式有讀音表；只有這一課才會出現的，由寫的人標在外層，句子裡的字不動 */
   const PRONF='\n\n【讀音】話裡有念稿會念錯的詞（古文、詩詞、古人名地名、通假字、一字多音的術語），在最外層、frames 或 beats 前面寫 "pron":{"不亦說乎":"bu2 yi4 yue4 hu1"}：照台灣的音，2～8 個字、連前後字一起寫，一字一個拼音加聲調數字（輕聲 5）。say、core 照原字寫，不加注音；平常的詞不用寫。';
   let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+(MIX2()?TOPF+PRONF:'')+svt();
-  window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
+  /* 1/2 Richard 嫌貴：整條路線都用教案庫、Sonnet 一次都沒用到，還是每四分鐘付一次存說明的錢（一次約 NT$1.5）。
+     開課那次照舊（第一張現寫的圖才不會變慢）；之後只有最近真的用過 Sonnet、或這條路線有庫裡沒有的節，才續 */
+  let warmN=0,useT=-1e9;const warmNeed=()=>{try{if(!MIX2()||!sfOn()||!OL.secs||!warmN)return true;if(T()-useT<600000)return true;return OL.secs.some((x,i)=>i>=OL.cur&&!sfId({secs:OL.secs,sec:i,sj:'',epoch:0}));}catch(e){return true;}};
+  window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000||!warmNeed())return;warmT=T();warmN++;const M={};
     Claude.call({system:sbSys(sbFixed(),varyOf([],'',1),matSys('')),messages:[{role:'user',content:'warmup'}],m:warmM,effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
   setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
@@ -1846,7 +1849,7 @@ const SBV=(()=>{
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:imgNote(img)+user2}]:user2;
       const qk=quick(job,img);if(!mx||!mx.t)tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
       for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=!tryN&&qk,m1=q1&&Q55()?S55:S56;
-        try{if(!job.fine&&!(mx&&mx.t&&!tryN)){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>{if(!tryN&&mx&&mx.t){A.meta=mx.t.meta;return msPlay(mx.t,o);}a.mx=null;return !tryN&&mx&&mx.race?msRace(mx,o,a,x=>raceCall(x,a,pf)):raceCall(o,a,pf);};const r=await call({meta:(A.meta={}),system:sbSys(h?sbFixed():AP+FIRST+VOICE+svt(),varyOf(a.kids,A.q),matSys(stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(content,a,prevA)}],qMsg(q1,m1)),m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{if(!job.fine&&!(mx&&mx.t&&!tryN)){warmT=useT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>{if(!tryN&&mx&&mx.t){A.meta=mx.t.meta;return msPlay(mx.t,o);}a.mx=null;return !tryN&&mx&&mx.race?msRace(mx,o,a,x=>raceCall(x,a,pf)):raceCall(o,a,pf);};const r=await call({meta:(A.meta={}),system:sbSys(h?sbFixed():AP+FIRST+VOICE+svt(),varyOf(a.kids,A.q),matSys(stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(content,a,prevA)}],qMsg(q1,m1)),m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(rcl(svFull(s.frames[seen++],a),a),a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
