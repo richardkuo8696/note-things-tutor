@@ -524,3 +524,124 @@ acidb 酸鹼平衡
 fluid 體液和電解質
 mens 月經週期
 preg 懷孕和分娩
+
+@engmath 工程數學
+whatode 什麼是微分方程：階數、線性、常和偏
+odesol 通解、特解和初始條件
+dirfield 方向場和歐拉法
+homode 齊次型和變數代換
+exact 正合微分方程
+intfac 積分因子怎麼找
+lin1 一階線性微分方程
+bernode 伯努利方程和人口成長
+model1 一階應用：混合槽、落體、RC 電路
+ortho 正交軌線
+exuniq 解的存在和唯一
+lin2 二階線性：疊加和兩個獨立的解
+wronsk 朗斯基行列式
+redorder 降階法
+constco 二階常係數：相異實根和重根
+complexroot 二階常係數：複數根和振盪
+euler 歐拉－柯西方程
+undet 未定係數法
+varpar 參數變換法
+freeosc 自由振動和三種阻尼
+forced 強迫振動和共振
+rlcode RLC 電路的微分方程
+highode 高階線性微分方程
+odesys 聯立微分方程和特徵值
+phase 相平面和穩定性
+powode 冪級數解法
+frobenius 弗羅貝尼烏斯法
+legendre 勒壤得方程和多項式
+bessel 貝索方程和貝索函數
+sturm 史特姆－萊歐維爾問題和正交函數
+laplace 拉普拉斯轉換是什麼
+lapshift 第一平移定理
+lapderiv 導數和積分的拉普拉斯轉換
+laplode 用拉普拉斯解微分方程
+invlap 反拉普拉斯和部分分式
+step 單位步階函數和第二平移
+delta 脈衝函數
+convol 摺積和積分方程
+lapdiff 轉換的微分和積分、週期函數
+lapsys 用拉普拉斯解聯立方程
+fourser 傅立葉級數
+halfrange 奇偶函數和半幅展開
+fourcplx 複數傅立葉級數和頻譜
+parseval 帕塞瓦爾等式和收斂
+fourint 傅立葉積分
+fourtrans 傅立葉轉換
+pdeintro 偏微分方程是什麼、怎麼分類
+wave 波動方程和分離變數
+dalembert 達朗貝爾解
+heat 熱傳方程
+laplaceeq 拉普拉斯方程和穩態
+pdecoord 圓柱、球坐標的偏微分方程
+cplxnum 複數、複數平面和極式
+cplxroot 複數的次方和 n 次方根
+cplxfun 複變函數：把一個平面搬到另一個平面
+analytic 可微、解析函數
+creq 柯西－黎曼方程和調和函數
+cplxexp 複數指數、三角和歐拉公式
+cplxlog 複數對數、次方和主值
+cplxint 複數線積分
+cauchythm 柯西積分定理
+cauchyform 柯西積分公式
+cplxser 複數的冪級數和泰勒級數
+laurent 洛朗級數
+singular 奇異點、零點和極點
+residue 留數定理
+realres 用留數算實數積分
+conformal 保角映射
+mobius 分式線性變換
+
+@circuit 電路學
+charge 電荷、電流、電壓和功率
+source 獨立源和相依源
+ohmlaw 歐姆定律、開路和短路
+kcl 節點、分支、迴路和 KCL
+kvl KVL：繞一圈電壓加起來是零
+divider 串聯並聯、分壓和分流
+wye Y－Δ 轉換
+nodal 節點分析
+supernode 超節點
+mesh 網目分析
+supermesh 超網目
+superpos 重疊定理
+srctrans 電源轉換
+thevenin 戴維寧定理
+norton 諾頓定理
+depthev 有相依源的等效電阻
+maxpower 最大功率傳輸
+opamp 理想運算放大器
+opampcirc 反相、非反相、加法和差動放大
+cap 電容：電壓不能突然變
+ind 電感：電流不能突然變
+intdiff 積分器和微分器
+rcfree 無源 RC 電路和時間常數
+rlfree 無源 RL 電路
+rcstep RC 步階響應
+rlstep RL 步階響應
+switch 開關切換的初值和終值
+rlcfree 無源 RLC：過阻尼、臨界、欠阻尼
+rlcstep RLC 步階響應
+sinus 弦波：振幅、頻率、相位
+phasor 相量
+imped 阻抗和導納
+acanaly 交流的節點、網目和戴維寧
+acpower 瞬時功率和平均功率
+rms 有效值
+pf 視在功率、功率因數和複數功率
+pfcorr 功率因數改善
+threeph 三相電：Y 和 Δ
+threepow 三相功率
+mutual 互感和打點規則
+xformer 變壓器
+transfer 轉移函數
+bode 波德圖
+reson 串聯和並聯諧振
+filter 被動和主動濾波器
+lapcirc 用拉普拉斯解電路
+fourcirc 週期訊號進電路
+twoport 雙埠網路
