@@ -148,10 +148,15 @@ window.__triLog = Log;
   let D; try { D = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { D = null; } if (!D || D.day !== day()) D = { day: day(), r: {} };
   const est = t => { t = String(t || ''); const cjk = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return Math.round(cjk + (t.length - cjk) / 4); };
   const NAME = { sbdraw: '分鏡（畫面＋旁白）', v15route: '排教學路線', mixkin: 'Kinema 元件', index: '講義索引', handout_sum: '講義摘要' };
-  window.__useTap = (task, model, u, text) => { if (!u) return; if (D.day !== day()) D = { day: day(), r: {} };
+  window.__useTap = (task, model, u, text) => { if (!u) return; lsn(task, model, u); if (D.day !== day()) D = { day: day(), r: {} };
     const k = (NAME[task] || task || '其他') + '｜' + (/haiku/.test(model || '') ? 'Haiku' : /sonnet/.test(model || '') ? 'Sonnet' : String(model || '')), R = D.r[k] || (D.r[k] = { n: 0, out: 0, txt: 0, cw: 0, cr: 0, inp: 0 });
     R.n++; R.out += u.output_tokens || 0; R.txt += Math.min(u.output_tokens || 0, est(text)); R.cw += u.cache_creation_input_tokens || 0; R.cr += u.cache_read_input_tokens || 0; R.inp += u.input_tokens || 0;
     try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} };
+  /* 1/2 Richard 每堂都問「這堂多少錢、是誰寫的」：另外記這一堂（隔 30 分鐘沒用就算新的一堂），報告最前面直接寫 */
+  const KL = K + '_ls'; let LN; try { LN = JSON.parse(localStorage.getItem(KL) || 'null'); } catch (e) {} const PR = { haiku: [.1, .5, .125, .01], sonnet: [2, 10, 2.5, .1] };
+  const lsn = (task, model, u) => { const n = Date.now(), p = PR[/haiku/.test(model || '') ? 'haiku' : 'sonnet']; if (!LN || n - LN.at > 18e5) LN = { t: n, r: {} }; LN.at = n; const k = /haiku/.test(model || '') ? 'Haiku' : task === 'mxnotes' ? 'Sonnet 寫教案' : task === 'sbdraw' ? 'Sonnet 現寫和補圖' : 'Sonnet 其他', R = LN.r[k] || (LN.r[k] = { n: 0, c: 0 });
+    R.n++; R.c += ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1] + (u.cache_creation_input_tokens || 0) * p[2] + (u.cache_read_input_tokens || 0) * p[3]) / 1e6 * 32; try { localStorage.setItem(KL, JSON.stringify(LN)); } catch (e) {} };
+  window.__useLesson = () => { if (!LN) return ''; const L = Object.entries(LN.r).sort((a, b) => b[1].c - a[1].c), m = Math.max(1, Math.round((LN.at - LN.t) / 60000)); return '這一堂的費用：約 NT$' + L.reduce((n, x) => n + x[1].c, 0).toFixed(1) + '（' + m + ' 分鐘，不含語音，1 美元算 32 元）\n' + L.map(([k, r]) => '・' + k + '：' + r.n + ' 次，約 NT$' + r.c.toFixed(2)).join('\n'); };
   window.__useText = () => { const rows = Object.entries(D.r).sort((a, b) => b[1].out - a[1].out); if (!rows.length) return '今天各用途 Claude 用量：還沒有紀錄';
     return '今天各用途 Claude 用量（' + D.day + '；思考＝輸出減掉看得到的文字，估計值）：\n' + rows.map(([k, r]) => k + '：' + r.n + ' 次｜輸出 ' + r.out + '（文字約 ' + r.txt + '、思考約 ' + Math.max(0, r.out - r.txt) + '）｜快取寫 ' + r.cw + '｜快取讀 ' + r.cr + '｜一般輸入 ' + r.inp).join('\n'); }; })();
 window.__triReport = () => { try { const L = Log.lines, pick = re => L.filter(x => re.test(x));
@@ -506,7 +511,10 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
 /* 12/30～31 Richard：講快、講慢不要慢放也不要快放，聲音和腔調要跟原本一樣。根因：以前靠千問的 rate，0.78、0.66 量起來聲音比較悶；加指示請它慢慢講會變成別的腔調，不可以用。
    現在：語速只在聽不出差別的範圍動（0.85～1），快慢主要靠標點停頓的長短（beta/say-gap.js）。回到以前：localStorage nt_slow=0（只給測試） */
-const paceP = r => LS.get('nt_slow', '1') === '0' ? { rate: r } : r < 0.72 ? { rate: 0.85, add: 600 } : r < 0.87 ? { rate: 0.87, add: 360 } : r > 1 ? { rate: 1, cut: 1 } : { rate: r };
+/* 1/2 Richard：「稍微快一點就非常快，稍微慢一點點就非常慢」。根因：只有六個檔位，停頓一次加 0.36 秒，快和慢差到 1.4 倍（用他的聲音錄音量的）。
+   現在是連續的：r/0.9 就是實際快慢。先算出這個速度下「一小句話＋一個停頓」該多長，聲音在聽不出差別的範圍動，剩下的才由停頓補。g＝停頓長短（他嫌停頓久就小於 1） */
+const paceP = (r, g = 1) => { if (LS.get('nt_slow', '1') === '0') return { rate: r }; const s = Math.max(.75, Math.min(1.35, r / .9)), V = 2100, P = 330, rate = Math.round((s < 1 ? Math.max(.85, .9 - (1 - s) * .4) : Math.min(1.1, .9 + (s - 1) * .7)) * 1000) / 1000, p = ((V + P) / s - V * .9 / rate) * Math.min(1, g) + (g > 1 ? P * (g - 1) * .5 : 0);
+  const d = Math.round((p - P) / 10) * 10; return d >= 20 ? { rate, add: Math.min(450, d) } : d <= -20 ? { rate, cut: Math.min(1, -d / P) } : { rate }; };
 window.__mixRateNow = r => { VRATE = r; };   /* 聽懂之後才知道他要快要慢：下一格開始就用新的速度 */
 const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
   /* 念稿連線池（12/30 真課：40 秒完全沒聲音）。根因：以前每一格、每一次重試都各開一條新連線；瀏覽器對同一台主機的 WebSocket 是一條接好才接下一條，
@@ -563,7 +571,7 @@ const QTTS = (() => { let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念
         else if (h.event === 'task-failed' && re && !got) { ready = false; again('同一條連線不能再念'); }
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); if (/clone|voice/i.test(h.error_message || '')) err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(false, '千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); } };
       w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { fin(false, '語音：' + QW.why(ev)); return; } again('千問念稿連線中斷'); } };
-      pz = paceP((+LS.get('tri_speed', '1') || 1) * VRATE);
+      pz = paceP((+LS.get('tri_speed', '1') || 1) * VRATE, window.__mixGapK ? window.__mixGapK() : 1);
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
         parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: pz.rate, pitch: 1, enable_ssml: false, ...(PRON.on() ? { hot_fix: { pronunciation: PRON.list() } } : {}) }, input: {} } }); pv = PRON.ver(); },
       e => { unq = null; fin(false, e.message || '連線失敗'); }); };
