@@ -26,3 +26,5 @@ jobs:
         run: node mixa/test/bye.js
       - name: 式子換行、加項、被打斷、換主題都不疊字、不憑空冒出、不跳
         run: node mixa/test/eq.js && NEXT=1 CUT=1 node mixa/test/eq.js
+      - name: 電路不通時電流小點不可以跑
+        run: node mixa/test/ckt-flow.js

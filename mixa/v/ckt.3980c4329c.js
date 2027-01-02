@@ -161,6 +161,8 @@
     const ac = hasC && (/charg|充|放電|交流|\bac\b|transient|暫態/i.test(String(mode)) || C.els.some(o => (o.e.k === 'V' || o.e.k === 'I') && /sin|cos|∿|~|\bac\b|交流|hz/i.test(String(o.e.val))));
     R = run(ac ? 1 : 0); if (!R) return; if (hasC && !ac && Math.max(0, ...R.filter(r => r.o).map(r => Math.abs(r.i))) < 1e-7) { R = run(1); if (!R) return; }
     const imax = Math.max(1e-12, ...R.map(r => Math.abs(r.i))), elec = mode === 'electron', colr = elec ? '#2f6fd6' : '#e0662b';
+    /* 整圈都不通（二極體反接、電壓不夠、開關開著）：算出來只剩解方程式用的微小漏電，以前拿它當最大值去比，小點照樣跑滿整圈（1/2） */
+    const vm = Math.max(0, ...C.els.filter(o => /^[VB]$/.test(o.e.k)).map(o => Math.abs(numv(o.e.val, 1)))); if (!C.els.some(o => o.e.k === 'I') && imax < 3e-9 * vm * (C.wires.length + C.els.length + 2)) return;
     const g = el('g', { 'data-k': 'cflow', 'data-late': 1, 'pointer-events': 'none' }, C.sv);
     const seg = (p1, p2, m) => {
       const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); if (L < 6) return; const sp = 45 + 150 * Math.sqrt(m), gap = 30;
