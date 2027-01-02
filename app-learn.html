@@ -117,7 +117,7 @@ void main(){
 };
 
 </script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>(function(){try{var md=navigator.mediaDevices;if(!md||!md.getUserMedia)return;if(!(location.hostname==="appassets.androidplatform.net"||/; wv\)/.test(navigator.userAgent)))return;var g=md.getUserMedia.bind(md);md.getUserMedia=function(c){try{if(localStorage.getItem("nt_media_audio")!=="0"&&c&&c.audio){var a=c.audio===true?{}:Object.assign({},c.audio);a.echoCancellation=false;c=Object.assign({},c,{audio:a});}}catch(e){}return g(c);};}catch(e){}})();</script><style id="appHide">#btPill,#cmpHud,#cmpList{display:none!important}</style>
-<script id="ntSrv" charset="utf-8" src="mixa/v/learn0.bbb9ac6db0.js"></script>
+<script id="ntSrv" charset="utf-8" src="mixa/v/learn0.c12fa04ce8.js"></script>
 <script id="ntBootJs">
 /* 開啟畫面（Richard 12/21：手機一點進去會卡、先看到沒排好的畫面）
    根因：手機首頁是好幾支程式接力排出來的（引擎 → 手機版面 v15m → 助理首頁、＋鍵 → ux／ui2／mobile 外觀），
@@ -183,7 +183,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 0102.1303）
+/* Note Things Beta：三段式語音轉接層（build 0102.1346）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -505,7 +505,7 @@ window.__triLog = Log;
   let D; try { D = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { D = null; } if (!D || D.day !== day()) D = { day: day(), r: {} };
   const est = t => { t = String(t || ''); const cjk = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return Math.round(cjk + (t.length - cjk) / 4); };
   const NAME = { sbdraw: '分鏡（畫面＋旁白）', v15route: '排教學路線', mixkin: 'Kinema 元件', index: '講義索引', handout_sum: '講義摘要' };
-  window.__useTap = (task, model, u, text) => { if (!u) return; if (D.day !== day()) D = { day: day(), r: {} };
+  window.__useTap = (task, model, u, text) => { if (!u) return; if (window.__ntHS && /sonnet/.test(model || '')) { model = 'claude-haiku-5-5'; task = (NAME[task] || task || '其他') + '（原本 Sonnet）'; } if (D.day !== day()) D = { day: day(), r: {} };
     const k = (NAME[task] || task || '其他') + '｜' + (/haiku/.test(model || '') ? 'Haiku' : /sonnet/.test(model || '') ? 'Sonnet' : String(model || '')), R = D.r[k] || (D.r[k] = { n: 0, out: 0, txt: 0, cw: 0, cr: 0, inp: 0 });
     R.n++; R.out += u.output_tokens || 0; R.txt += Math.min(u.output_tokens || 0, est(text)); R.cw += u.cache_creation_input_tokens || 0; R.cr += u.cache_read_input_tokens || 0; R.inp += u.input_tokens || 0;
     try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} };
@@ -3998,7 +3998,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn7.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn8.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn9.9b66706f9e.js"></script>
+<script charset="utf-8" src="mixa/v/learn9.05f79d014e.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；

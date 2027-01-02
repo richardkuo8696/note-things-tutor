@@ -148,7 +148,7 @@ window.__triLog = Log;
   let D; try { D = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { D = null; } if (!D || D.day !== day()) D = { day: day(), r: {} };
   const est = t => { t = String(t || ''); const cjk = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return Math.round(cjk + (t.length - cjk) / 4); };
   const NAME = { sbdraw: '分鏡（畫面＋旁白）', v15route: '排教學路線', mixkin: 'Kinema 元件', index: '講義索引', handout_sum: '講義摘要' };
-  window.__useTap = (task, model, u, text) => { if (!u) return; if (D.day !== day()) D = { day: day(), r: {} };
+  window.__useTap = (task, model, u, text) => { if (!u) return; if (window.__ntHS && /sonnet/.test(model || '')) { model = 'claude-haiku-5-5'; task = (NAME[task] || task || '其他') + '（原本 Sonnet）'; } if (D.day !== day()) D = { day: day(), r: {} };
     const k = (NAME[task] || task || '其他') + '｜' + (/haiku/.test(model || '') ? 'Haiku' : /sonnet/.test(model || '') ? 'Sonnet' : String(model || '')), R = D.r[k] || (D.r[k] = { n: 0, out: 0, txt: 0, cw: 0, cr: 0, inp: 0 });
     R.n++; R.out += u.output_tokens || 0; R.txt += Math.min(u.output_tokens || 0, est(text)); R.cw += u.cache_creation_input_tokens || 0; R.cr += u.cache_read_input_tokens || 0; R.inp += u.input_tokens || 0;
     try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} };

@@ -5959,7 +5959,7 @@ var Claude=(()=>{
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const month=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
   function usageAll(){try{return JSON.parse(localStorage.getItem('ntut_claude_usage')||'{}')||{};}catch(e){return {};}}
-  function addUsage(m,u){if(!u)return;const P=MODELS[m]||MODELS['claude-opus-5-5'];const usd=((u.input_tokens||0)*P.i+(u.cache_creation_input_tokens||0)*P.i*1.25+(u.cache_read_input_tokens||0)*P.cr+(u.output_tokens||0)*P.o)/1e6;
+  function addUsage(m,u){if(!u)return;const P=MODELS[window.__ntHS&&/sonnet/.test(m)?'claude-haiku-5-5':m]||MODELS['claude-opus-5-5'];const usd=((u.input_tokens||0)*P.i+(u.cache_creation_input_tokens||0)*P.i*1.25+(u.cache_read_input_tokens||0)*P.cr+(u.output_tokens||0)*P.o)/1e6;
     const all=usageAll();const k=month();const r=all[k]||{usd:0,n:0,in:0,out:0};r.usd+=usd;r.n++;r.in+=(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0);r.out+=u.output_tokens||0;r.m=r.m||{};const q=r.m[P.n]||(r.m[P.n]={usd:0,n:0});q.usd+=usd;q.n++;all[k]=r;
     try{localStorage.setItem('ntut_claude_usage',JSON.stringify(all));}catch(e){}showCost();}
   function showCost(){const e=$('ccost');if(!e)return;const r=usageAll()[month()];e.textContent='本月 Claude 花費約 US$'+(r?r.usd.toFixed(r.usd<1?3:2):'0.00')+(r?'（'+r.n+' 次）':'')+'，依回應的 token 用量估算。'+(r&&r.m?'（'+Object.entries(r.m).map(([n,q])=>n.split(' ')[0]+' US$'+q.usd.toFixed(3)+'／'+q.n+' 次').join('、')+'）':'');}
