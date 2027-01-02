@@ -35,8 +35,16 @@
 
   /* Haiku 對照版（haiku-only.html，1/2 Richard：架構、提示詞、教案都不改，只把 Sonnet 換成 Haiku，看差多少）。
      整個 App 照正式版跑、照樣以為自己在叫 Sonnet，只在請求送出去的最後一刻換掉模型，所以兩版的提示詞和流程一字不差。
-     現場寫過的教案、這堂的花費另外存一份（名稱加 _hk），兩版不會混在一起。只在那個分頁有效 */
-  const HS = (() => { try { return sessionStorage.getItem('mixa_hswap') === '1'; } catch (e) { return false; } })();
+     現場寫過的教案、這堂的花費另外存一份（名稱加 _hk），兩版不會混在一起。haiku-only.html 只在那個分頁有效 */
+  /* 平板 App 暫時用 Haiku（1/2 22:17 台灣 Richard：先放到平板正式版給自己和別人測，測完換回來）。
+     換回 Sonnet：下面這個 1 改成 0，跑 python3 mixa/build.py、python3 app/build.py、合併到 main，平板重開 App 就好。
+     只認平板外殼（MainActivity.java 的 NotesApp/）；iPad 外殼也帶 NotesApp/ 所以另外排除；手機 App 和瀏覽器沒有這個字。
+     不看也不寫任何存起來的開關，所以關掉後平板上不會殘留；_hk 那兩格正式版不讀。
+     開著的時候，平板上以前存過的思考模型、分頁裡別的測試版記號都不算數，不然有些人會測到別種組合 */
+  const TABLET_HAIKU = 1;
+  const TH = !!TABLET_HAIKU && /NotesApp\//.test(navigator.userAgent) && !/NoteThingsIOS/.test(navigator.userAgent);
+  if (TH) try { ['mixa_haiku', 'mixa_save'].forEach(k => sessionStorage.removeItem(k)); sessionStorage.setItem('mixa_mix2', '1'); } catch (e) {}   // 筆記頁也會跑到這裡，而且比較晚：用設的，不能用清的，不然上課頁的合作上課會被關掉
+  const HS = TH || (() => { try { return sessionStorage.getItem('mixa_hswap') === '1'; } catch (e) { return false; } })();
   if (HS) { window.__ntHS = 1; try { window.top.document.title = 'Note Things Haiku 對照版'; } catch (e) {} }
   const KN = k => HS && (k === 'mixa_sheets' || k === 'nt_use_ls') ? k + '_hk' : k;
 
@@ -45,6 +53,7 @@
   const OVR = { ntut_claude_key: () => FAKE, nqt_nbrain_key: () => FAKE, 'nqp:key': () => FAKE,
     tri_el_key: () => '', tri_dg_key: () => '', mixa_stt: () => 'qw', beta_stt: () => 'qw', beta_ttsp: () => 'qw',
     qw_relay: () => BASE, qw_pass: () => tok() };
+  if (TH) OVR.beta_brain = () => 'claude-sonnet-5-6';   // 送出去時一律換成 Haiku
   Storage.prototype.getItem = function (k) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return OVR[k](); return gi.call(this, this === S ? KN(k) : k); };
   Storage.prototype.setItem = function (k, v) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return; return si.call(this, this === S ? KN(k) : k, v); };
   Storage.prototype.removeItem = function (k) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return; return ri.call(this, this === S ? KN(k) : k); };
@@ -232,7 +241,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
         let arm = 0; y.onclick = async () => { if (Date.now() - arm > 4000) { arm = Date.now(); y.textContent = '再按一次確定'; return; } await logout(true); Gate.show(); Info.render(); }; b.appendChild(y); } }); }
   };
   const mo = new MutationObserver(() => { if (document.getElementById('btPanel') && !document.querySelector('#btPanel .ntSrvInfo')) Info.render(); });
-  document.addEventListener('DOMContentLoaded', () => { mo.observe(document.body, { childList: true }); Info.render(); if (!sess() || LOGIN) Gate.show(); else Gate.build(); });
+  document.addEventListener('DOMContentLoaded', () => { mo.observe(document.body, { childList: true }); Info.render(); if ((!sess() && !window.__ntSrvLazy) || LOGIN) Gate.show(); else Gate.build(); });
   window.__ntSrv = { base: BASE, token: tok, logout: async all => { await logout(all); Gate.show(); }, me: () => F(BASE + '/me', { headers: { authorization: 'Bearer ' + tok() } }).then(r => r.json()) };
 })();
 
