@@ -551,6 +551,7 @@ rlcode RLC 電路的微分方程
 highode 高階線性微分方程
 odesys 聯立微分方程和特徵值
 phase 相平面和穩定性
+nonhomsys 非齊次的聯立微分方程
 powode 冪級數解法
 frobenius 弗羅貝尼烏斯法
 legendre 勒壤得方程和多項式
@@ -572,12 +573,15 @@ fourcplx 複數傅立葉級數和頻譜
 parseval 帕塞瓦爾等式和收斂
 fourint 傅立葉積分
 fourtrans 傅立葉轉換
+fourcos 傅立葉餘弦和正弦轉換
 pdeintro 偏微分方程是什麼、怎麼分類
 wave 波動方程和分離變數
 dalembert 達朗貝爾解
 heat 熱傳方程
+membrane 二維波動：鼓面怎麼振
 laplaceeq 拉普拉斯方程和穩態
 pdecoord 圓柱、球坐標的偏微分方程
+pdelap 用拉普拉斯和傅立葉轉換解偏微分方程
 cplxnum 複數、複數平面和極式
 cplxroot 複數的次方和 n 次方根
 cplxfun 複變函數：把一個平面搬到另一個平面
@@ -608,6 +612,7 @@ nodal 節點分析
 supernode 超節點
 mesh 網目分析
 supermesh 超網目
+inspect 觀察法：直接寫出節點和網目的矩陣
 superpos 重疊定理
 srctrans 電源轉換
 thevenin 戴維寧定理
@@ -618,14 +623,17 @@ opamp 理想運算放大器
 opampcirc 反相、非反相、加法和差動放大
 cap 電容：電壓不能突然變
 ind 電感：電流不能突然變
+lccomb 電容、電感的串聯和並聯
 intdiff 積分器和微分器
 rcfree 無源 RC 電路和時間常數
 rlfree 無源 RL 電路
 rcstep RC 步階響應
 rlstep RL 步階響應
+firstop 一階運算放大器電路
 switch 開關切換的初值和終值
 rlcfree 無源 RLC：過阻尼、臨界、欠阻尼
 rlcstep RLC 步階響應
+general2 一般二階電路和對偶
 sinus 弦波：振幅、頻率、相位
 phasor 相量
 imped 阻抗和導納
@@ -634,14 +642,20 @@ acpower 瞬時功率和平均功率
 rms 有效值
 pf 視在功率、功率因數和複數功率
 pfcorr 功率因數改善
+acmax 交流的最大平均功率和共軛匹配
 threeph 三相電：Y 和 Δ
 threepow 三相功率
+unbal 不平衡三相和中性線
 mutual 互感和打點規則
 xformer 變壓器
+autoxf 線性變壓器和自耦變壓器
 transfer 轉移函數
+decibel 分貝
 bode 波德圖
 reson 串聯和並聯諧振
 filter 被動和主動濾波器
+scaling 大小縮放和頻率縮放
 lapcirc 用拉普拉斯解電路
+statevar 狀態變數
 fourcirc 週期訊號進電路
 twoport 雙埠網路
