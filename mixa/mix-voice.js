@@ -276,7 +276,7 @@ const SBV=(()=>{
   const gxClean=t=>String(t||'').replace(/（這是語音辨識的文字[\s\S]*?）/g,' ').replace(/"[A-Za-z_]\w*"\s*:/g,' ').replace(/\\+[A-Za-z]+/g,' ').replace(/[正餘]弦/g,'三角函數').replace(/曲[線面率]/g,'').replace(/專有名詞|名詞/g,' ');
   const gxHit=(re,t)=>{const g=new RegExp(re.source,re.flags.replace('g','')+'g');let m;while((m=g.exec(t))){const w=m[0];if(!w){g.lastIndex++;continue;}
     if(!/^[A-Za-z]{1,4}$/.test(w)||!(/[A-Za-z]/.test(t[m.index-1]||'')||/[A-Za-z]/.test(t[m.index+w.length]||'')))return true;}return false;};
-  const gxKeys=txt=>{const old=LSG('mixa_gxold')==='1',t=old?String(txt||''):gxClean(txt),on=new Set();if(LSG('mixa_genx')!=='0')Object.entries(GX).forEach(([k,v])=>{if(k==='surf'&&!MIX2())return;if(old?v[0].test(t):gxHit(v[0],t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});return on;};
+  const gxKeys=txt=>{const old=LSG('mixa_gxold')==='1',t=old?String(txt||''):gxClean(txt),on=new Set();if(LSG('mixa_genx')!=='0')Object.entries(GX).forEach(([k,v])=>{if(k==='surf'&&!MIX2())return;if(k.slice(0,3)==='sp_'&&!SPON())return;if(old?v[0].test(t):gxHit(v[0],t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});return on;};
   function genx(txt,keys){const on=keys||gxKeys(txt);
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
@@ -412,7 +412,23 @@ const SBV=(()=>{
     '- 不是函數的科目用該科的圖，一樣讓它跟著話一步一步變：同一張地圖上的移動、同一條時間線往前走、同一個句子一塊一塊亮起來。';
   /* 讀音（12/30）：平常的破音字程式有讀音表；只有這一課才會出現的，由寫的人標在外層，句子裡的字不動 */
   const PRONF='\n\n【讀音】話裡有念稿會念錯的詞（古文、詩詞、古人名地名、通假字、一字多音的術語），在最外層、frames 或 beats 前面寫 "pron":{"不亦說乎":"bu2 yi4 yue4 hu1"}：照台灣的音，2～8 個字、連前後字一起寫，一字一個拼音加聲調數字（輕聲 5）。say、core 照原字寫，不加注音；平常的詞不用寫。';
-  let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+(MIX2()?TOPF+PRONF:'')+svt();
+  /* 規則變短（1/2 Richard：「只留真正寫出來的講稿和圖」）：39 號以後是各科專用的圖，以前每次整份都送，用不到的佔三分之一。
+     現在固定那份只留通用的圖（每堂都一樣，快取不會重存），專用的照科目成組、用到那一科才接在後面，整堂只加不換。mixa_sp=0 送整份 */
+  const SPG={logic:[/邏輯|布林|卡諾|加法器|多工器|解碼器|正反器|時脈|時序|計數器|暫存器|狀態機|狀態圖|二進位|十六進位|進位轉換|NAND|NOR|XOR|flip-?flop/i,'logic kmap timing fsm baseconv'],
+    mat:[/矩陣|行列式|線性代數|線性變換|特徵值|特徵向量|聯立|高斯消去|基底|向量空間/,'matrix lintrans'],
+    prog:[/程式|陣列|迴圈|遞迴|資料結構|堆疊|佇列|鏈結串列|二元樹|二元搜尋|二分搜尋|排序|演算法|河內塔|圖論|最短路徑|走訪|生成樹|Python|Java|C\+\+/i,'code ds sort recursion bsearch hanoi network graphalgo'],
+    mech:[/力學|受力|牛頓|拋體|平拋|斜拋|加速度|自由落體|動量|碰撞|圓周運動|向心|斜面|摩擦|槓桿|力矩|滑輪|動能|位能|能量守恆|彈簧|單擺|簡諧|齒輪|克卜勒|行星|衛星|萬有引力/,'forces projectile motion collision circular incline lever atwood energycons shm gears kepler'],
+    ac:[/交流|相量|阻抗|RLC|電抗|相位差/i,'phasor'],em:[/電場|磁場|庫侖|電荷|電位|高斯定律|安培|磁力|電磁/,'field bfield'],
+    wave:[/波動|波長|聲波|光波|駐波|干涉|繞射|雙狹縫|都卜勒|透鏡|面鏡|折射|反射|成像|全反射|光學|電磁波|光譜/,'wave interference doppler optics snell spectrum'],
+    chem:[/化學|反應速率|活化能|催化|軌域|電子組態|電子殼層|共價|離子|分子|原子|酸鹼|滴定|pH|緩衝|勒沙特列|週期表|元素|熔化|汽化|相變|比熱|潛熱|氣體|半衰期|放射|能階|能帶|半導體/i,'levels profile orbitals molecule titration equilibrium heating periodic phscale atom gas decay'],
+    stat:[/機率|統計|常態|標準差|變異數|迴歸|相關係數|大數法則|貝氏|抽樣|期望值|骰子/,'dist ptree scatter lln'],
+    calc:[/微積分|導數|微分|切線|割線|斜率|積分|泰勒|馬克勞林|級數|傅立葉|極值/,'tangent integral taylor slopefield fourier'],
+    trig:[/三角|正弦|餘弦|畢氏|弧度|單位圓|圓錐曲線|橢圓|拋物線|雙曲線|複數|複變/,'unitcircle triangle conic complex'],
+    bio:[/遺傳|基因|孟德爾|DNA|RNA|轉錄|轉譯|密碼子/i,'punnett dna'],econ:[/經濟|供給|需求|供需|市場|均衡價格|剩餘|利息|複利|單利|利率|預算|會計|財務/,'market interest sankey'],
+    word:[/應用題|和差|倍數問題|份數/,'tape'],art:[/配色|色環|色彩|透視|素描|美術/,'colorwheel perspective']};
+  const SPN=(()=>{const N={};AP.split('\n').forEach(l=>{const m=/^(\d+)\. /.exec(l),k=m&&+m[1]>=39&&(l.match(/"kind":"(\w+)"/)||[])[1];if(k)N[k]=l;});Object.entries(SPG).forEach(([g,v])=>{GX['sp_'+g]=[v[0],v[1].split(' ').map(k=>N[k]?N[k].replace(/^\d+\. /,'• ')+'\n':'').join('')];});const use=new Set(Object.values(SPG).flatMap(v=>v[1].split(' ')));return new Set(Object.entries(N).filter(([k])=>use.has(k)).map(([,l])=>l));})();
+  const SPON=()=>MIX2()&&LSG('mixa_sp')!=='0',APS=AP.split('\n').filter(l=>!SPN.has(l)).join('\n')+'\n\n【專用的圖】後面提到的專用種類（logic、market、forces 這些），這一科用得到的寫法會附在後面的補充裡。沒附寫法的不要用，改用 live、plot、draw、scene 畫。\n';
+  let warmT=-1e9;const sbFixed=()=>(SPON()?APS:AP)+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+(MIX2()?TOPF+PRONF:'')+svt();
   /* 1/2 Richard 嫌貴：整條路線都用教案庫、Sonnet 一次都沒用到，還是每四分鐘付一次存說明的錢（一次約 NT$1.5）。
      開課那次照舊（第一張現寫的圖才不會變慢）；之後只有最近真的用過 Sonnet、或這條路線有庫裡沒有的節，才續 */
   let warmN=0,useT=-1e9;const warmNeed=()=>{try{if(!MIX2()||!sfOn())return true;if(T()-useT<600000)return true;if(MAT.on)return true;/* 1/2 Richard 要 10 分鐘 10 元內：開課先付的這筆（一次約 NT$2.7）改成要用到 Sonnet 才付。整堂都用教案庫就一次都不用付；mixa_warm0=1 照舊開課就付 */if(!OL.secs||!warmN&&LSG('mixa_warm0')==='1')return LSG('mixa_warm0')==='1'||!SFAI();return OL.secs.some((x,i)=>i>=OL.cur&&!sfId({secs:OL.secs,sec:i,sj:'',epoch:0}));}catch(e){return true;}};
@@ -1737,7 +1753,9 @@ const SBV=(()=>{
         const once=!R.ex&&!R.chg&&!n&&R.do==='live'&&R.req&&!R.quiz&&!R.alt&&!R.cutBy&&!R.pace&&!R.asks;let ad=0;
         if((R.chg||R.ex||once)&&OL.secs&&!OL.plans&&!R.nt&&v.s&&v.s.done&&LSG('mixa_adapt')!=='0'){if(t.t2)msAbort(t.t2.meta);if(yes)msRight();if(t.up)msAnsw(p,R.j);ad=1;if(R.ex)exSet(R.ex);else if(R.chg)chgAdd(R.lost?STEPT:R.chg);lead(say||(R.ex?'好，'+(R.ex.use?'改用'+R.ex.use+'來看。':'我們換一個例子。'):'好，照你說的來。'));
           if(R.ex&&R.alt&&await sfSwap(v.st,P0.stu)){if(gone())return {dead:1};a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told()+'\n（'+exTxt()+'）';tlog('例子','換成教案庫的另一種講法');continue;}}
-          const r1=gone()?0:await adNow(v.st,{stu:P0.stu,said:said(),once:once?R.req:R.lost?R.chg:'',lost:R.lost,li:prevA&&prevA.mx&&prevA.mx.teach&&prevA.mx.st&&prevA.mx.st.sec===v.st.sec?prevA.mx.i:-1},a);if(gone())return {dead:1};if(r1){a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told();continue;}}}
+          const r1=gone()?0:await adNow(v.st,{stu:P0.stu,said:said(),once:once?R.req:R.lost?R.chg:'',lost:R.lost,li:prevA&&prevA.mx&&prevA.mx.teach&&prevA.mx.st&&prevA.mx.st.sec===v.st.sec?prevA.mx.i:-1},a);if(gone())return {dead:1};if(r1){a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told();continue;}}
+          /* 聽不懂、又沒改成：拿教案庫的另一種講法，不要直接現寫 */
+          if((R.lost||R.alt)&&!R.ex&&await sfSwap(v.st,P0.stu)){if(gone())return {dead:1};a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told();tlog('教案庫','沒改成，換另一種講法教這一節');continue;}}}
         if(R.ex&&OL.secs&&!OL.plans){if(t.t2)msAbort(t.t2.meta);if(!ad){if(yes)msRight();if(t.up)msAnsw(p,R.j);exSet(R.ex);lead(say||'好，'+(R.ex.use?'改用'+R.ex.use+'來看。':'我們換一個例子。'));}
           if(!ad&&R.alt&&await sfSwap(v.st,P0.stu)){if(gone())return {dead:1};a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told()+'\n（'+exTxt()+'）';tlog('例子','換成教案庫的另一種講法');continue;}}
           if(gone())return {dead:1};const g=exGo(a,prevA);a.noJ=1;redo();const u=live();a.exAsk=!!g.last;u.user+=exUser(g);return u;}
