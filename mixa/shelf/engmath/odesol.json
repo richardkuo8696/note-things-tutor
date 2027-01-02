@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "通解、特解和初始條件",
- "re": "通解|特解(是什麼|跟通解|和通解)|初始條件|初值問題|初始值問題|任意常數|積分曲線|generalsolution|particularsolution(vs|and)|initial(value|condition)",
+ "re": "通解|特解(是什麼|跟通解|和通解)|初始條件|初值問題|初始值問題|奇異解|任意常數|積分曲線|generalsolution|particularsolution(vs|and)|initial(value|condition)",
  "gives": [
   "知道通解為什麼有 C",
   "用初始條件求出特解",

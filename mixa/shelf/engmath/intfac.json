@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "積分因子怎麼找",
- "re": "積分因子|(不是|不|非)正合|(變成|化成|湊成)正合|integratingfactors?|(non|in)-?exact",
+ "re": "積分因子|(^|[^是])不是正合|[不非]正合|(變成|化成|湊成)正合|integratingfactors?|(non|in)-?exact",
  "gives": [
   "不正合的方程怎麼變正合",
   "積分因子怎麼推出來",

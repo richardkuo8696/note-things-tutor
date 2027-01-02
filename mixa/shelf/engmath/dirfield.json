@@ -6,7 +6,7 @@
   "研究所"
  ],
  "name": "方向場和歐拉法",
- "re": "方向場|斜率場|歐拉(方法|法)|(direction|slope)fields?|euler.?s?method|微分方程.{0,6}(數值解|畫箭頭)",
+ "re": "方向場|斜率場|(歐|尤)拉(方法|法)|(direction|slope)fields?|euler.?s?method|微分方程.{0,6}(數值解|畫箭頭)",
  "gives": [
   "看懂方向場",
   "順著箭頭畫解曲線",
