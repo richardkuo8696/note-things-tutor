@@ -303,7 +303,7 @@ def report_fix(s):
     s = sub1(s, "+(e.ok?'成功':'失敗')+'｜'+e.s", "+(e.ok===2?'取消':e.ok?'成功':'失敗')+'｜'+e.s", '報告：清單的字')
     s = sub1(s, "const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,true,r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,false,String(e&&e.message||e));throw e;}",
              "const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,o.meta&&o.meta.aborted?2:true,o.meta&&o.meta.aborted?'他還在說，或用不到了':r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,o.meta&&o.meta.aborted?2:false,o.meta&&o.meta.aborted?'他還在說，或用不到了':String(e&&e.message||e));throw e;}", '報告：取消不寫逾時')
-    s = sub1(s, "return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", "if(window.__triReport&&/\\[學生\\]/.test(((window.__triLog||{}).lines||[]).join('\\n')))return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・說了幾句、等多久、被打斷幾次，看下面「語音橋」那一段';return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", '報告：開頭句數')
+    s = sub1(s, "return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", "if(window.__triReport&&/\\[學生\\]/.test(((window.__triLog||{}).lines||[]).join('\\n')))return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n'+(window.__mixSrc?window.__mixSrc():'')+'・說了幾句、等多久、被打斷幾次，看下面「語音橋」那一段';return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\\n・你說了 '", '報告：開頭句數')
     s = sub1(s, "text(){return a.slice(-60).map(", "text(){return a.slice(-300).map(", '報告：事件顯示 300 筆')
     return s
 

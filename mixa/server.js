@@ -34,10 +34,10 @@
 
   /* Haiku 對照版（haiku-only.html，1/2 Richard：架構、提示詞、教案都不改，只把 Sonnet 換成 Haiku，看差多少）。
      整個 App 照正式版跑、照樣以為自己在叫 Sonnet，只在請求送出去的最後一刻換掉模型，所以兩版的提示詞和流程一字不差。
-     現場寫過的教案另外存一份（mixa_sheets_hk），兩版不會互相拿來用。只在那個分頁有效 */
+     現場寫過的教案、這堂的花費另外存一份（名稱加 _hk），兩版不會混在一起。只在那個分頁有效 */
   const HS = (() => { try { return sessionStorage.getItem('mixa_hswap') === '1'; } catch (e) { return false; } })();
   if (HS) { window.__ntHS = 1; try { window.top.document.title = 'Note Things Haiku 對照版'; } catch (e) {} }
-  const KN = k => HS && k === 'mixa_sheets' ? 'mixa_sheets_hk' : k;
+  const KN = k => HS && (k === 'mixa_sheets' || k === 'nt_use_ls') ? k + '_hk' : k;
 
   /* ---- 3＋4：這一頁讀到的值 ---- */
   const FAKE = 'sk-ant-server';   // 不是金鑰，只是讓 App 的「有金鑰嗎」判斷通過；真正的請求由下面的 fetch 改走伺服器
