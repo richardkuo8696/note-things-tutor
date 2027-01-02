@@ -1774,11 +1774,17 @@ const SBV=(()=>{
         const R=t.R,p=t.p;if(!R){if(t.t2)msAbort(t.t2.meta);tlog('混合','沒接上（'+((T()-t.t0)/1000).toFixed(1)+' 秒），照平常講');fill('any');return live();}
         paceAct(R.pace,t.stu,R.by,R.gap);askAct(R.asks);if(R.keep&&!R.ex&&!R.chg&&!ruleOf(P0.stu))a.msKeep=R.keep;const yes=R.j==='yes'&&t.up,say=String(R.say||'').trim();
         if(!n&&R.nt&&OL.secs&&!OL.plans){if(t.t2)msAbort(t.t2.meta);const P=sfOn()&&SFAI()?await sfGet(P0.stu,R.nt):null;if(gone())return {dead:1};if(P&&P.length){dfDrop();sfOnly(P[0]);OL.tp=P.tp||R.nt;if(!await sfWait(msStamp(),4000)&&!h.alive())return {dead:1};lead('好，我們換到'+OL.tp+'。');a.noJ=1;redo();v=msView();q=true;more=told();continue;}if(!MS.sfSame)return ntGo(MS.nt&&MS.nt.tp||R.nt);}
+        /* 1/2 真課：「不用舉例，直接講微分形式的定義」。他同時指名另一節：先過去，再拿那一節的教案照他的要求改。已經備好的不作廢，還在寫的等它寫完 */
+        if(!n&&!q&&(R.chg||R.ex)&&R.to>=0&&OL.secs&&!OL.plans&&!R.nt&&R.to<OL.secs.length&&R.to!==OL.cur&&LSG('mixa_adapt')!=='0'){if(t.t2)msAbort(t.t2.meta);if(yes)msRight();if(t.up)msAnsw(p,R.j);msJudge(p,R,t.up);if(R.ex)exSet(R.ex,R.to);else chgAdd(R.lost?STEPT:R.chg,R.to);
+          const l0=say||'好，照你說的，直接講'+OL.secs[R.to].split(/[：:（(]/)[0]+'。',t1=T();a.goF=R.to;redo();const st=msStay(a,prevA);h.ack(l0,true,st===2?2:undefined);a.mxL=l0;msLead(l0);tlog('先接一句',l0);tlog('教法','他指名第 '+(R.to+1)+' 節：先過去，照他的要求改那一節');v=msView();
+          if(!v.todo)await near(null);for(const w=T();v.st&&ML.sheet(v.st)&&!ML.sheet(v.st).done&&T()-w<6000&&!gone();)await new Promise(z=>setTimeout(z,50));if(gone())return {dead:1};v=msView();
+          const fit=MS.nw.some(x=>x.ad&&x.t>=t1&&x.st.secs===v.st.secs&&x.st.sec===v.st.sec&&x.st.epoch===v.st.epoch);if(!fit&&v.s&&v.s.done&&v.todo)await adNow(v.st,{stu:P0.stu,said:l0,once:'',li:-1},a);if(gone())return {dead:1};
+          a.noJ=1;redo();v=msView();if(!v.todo){stale();return live(l0);}q=true;more=told();continue;}
         /* 他要換教法、換例子，或拿這個道理去解新的情況：Haiku 拿手上的教案改，不叫 Sonnet；真的要新的圖、或沒改成才往下走原本的路 */
         const once=!R.ex&&!R.chg&&!n&&R.do==='live'&&R.req&&!R.quiz&&!R.alt&&!R.cutBy&&!R.pace&&!R.asks;let ad=0;
         if((R.chg||R.ex||once)&&OL.secs&&!OL.plans&&!R.nt&&v.s&&v.s.done&&LSG('mixa_adapt')!=='0'){if(t.t2)msAbort(t.t2.meta);if(yes)msRight();if(t.up)msAnsw(p,R.j);ad=1;if(R.ex)exSet(R.ex);else if(R.chg)chgAdd(R.lost?STEPT:R.chg);lead(say||(R.ex?'好，'+(R.ex.use?'改用'+R.ex.use+'來看。':'我們換一個例子。'):'好，照你說的來。'));
           if(R.ex&&R.alt&&await sfSwap(v.st,P0.stu)){if(gone())return {dead:1};a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told()+'\n（'+exTxt()+'）';tlog('例子','換成教案庫的另一種講法');continue;}}
-          const r1=gone()?0:await adNow(v.st,{stu:P0.stu,said:said(),once:once?R.req:R.lost?R.chg:'',lost:R.lost,li:prevA&&prevA.mx&&prevA.mx.teach&&prevA.mx.st&&prevA.mx.st.sec===v.st.sec?prevA.mx.i:-1},a);if(gone())return {dead:1};if(r1){a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told();continue;}}
+          const bt=R.at>=0&&v.s.beats[R.at];if(bt&&bt.st!=='todo')ML.mark(v.st,R.at,'todo');const r1=gone()?0:await adNow(v.st,{stu:P0.stu,said:said(),once:bt?'他指名要先聽「'+bt.goal+'」：第一段就直接講它':once?R.req:R.lost?R.chg:'',lost:R.lost,li:prevA&&prevA.mx&&prevA.mx.teach&&prevA.mx.st&&prevA.mx.st.sec===v.st.sec?prevA.mx.i:-1},a);if(gone())return {dead:1};if(r1){a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told();continue;}}
           /* 聽不懂、又沒改成：拿教案庫的另一種講法，不要直接現寫 */
           if((R.lost||R.alt)&&!R.ex&&await sfSwap(v.st,P0.stu)){if(gone())return {dead:1};a.noJ=1;redo();v=msView();if(v.todo){q=true;more=told();tlog('教案庫','沒改成，換另一種講法教這一節');continue;}}}
         if(R.ex&&OL.secs&&!OL.plans){if(t.t2)msAbort(t.t2.meta);if(!ad){if(yes)msRight();if(t.up)msAnsw(p,R.j);exSet(R.ex);lead(say||'好，'+(R.ex.use?'改用'+R.ex.use+'來看。':'我們換一個例子。'));}
@@ -1806,7 +1812,7 @@ const SBV=(()=>{
   /* ── 照他的要求改教案（1/2 Richard：「你有權利去更改裡面的教案…根據使用者他所要的彈性來自行調整」「海苦來調應該都可以」） ──
      根因：以前聽懂了只在嘴上答應，後面要教的教案沒有改，他一停下來又照舊的念。現在要求記在這堂課，正在教的這一節馬上改，後面每一節放進來時也先改過 */
   const chgs=()=>MS.chg&&MS.chg.secs===OL.secs?MS.chg.l:[];
-  function chgAdd(t){const l=chgs().filter(x=>x!==t&&!msDup(x,t)).concat(t).slice(-5);MS.chg={secs:OL.secs,l};MS.pend=null;picDrop();tlog('教法','記住這堂課的要求：'+t);const n=msNext(msStamp());if(n&&ML.sheet(n))ML.drop('教法改了，下一節照他要的再改',n);}
+  function chgAdd(t,keep){const l=chgs().filter(x=>x!==t&&!msDup(x,t)).concat(t).slice(-5);MS.chg={secs:OL.secs,l};MS.pend=null;picDrop();tlog('教法','記住這堂課的要求：'+t);const n=msNext(msStamp());if(n&&n.sec!==keep&&ML.sheet(n))ML.drop('教法改了，下一節照他要的再改',n);}
   /* 他說要慢、跟不上，或說自己零基礎、從頭學：不只聲音放慢，後面每一節放進來前也先請 Haiku 把步子拆小（1/2 Richard：「講的跳得太快…沒辦法讓人從零基礎可以慢慢學」）。現在這一節照原樣講完，不用等 */
   const STEPT='每一步拆小：一次只講一個新東西，先用摸得到的東西做一遍，再說名稱和符號，沒學過的先補一句',ZERO=/零基礎|從零|完全(不會|不懂|沒學)|沒(有)?學過|第一次學|最(基本|基礎|簡單)的?(開始|地方|教)|從頭(開始|教|學)/;
   function stepAdd(why){if(!OL.secs||OL.plans||LSG('mixa_adapt')==='0'||chgs().some(x=>/拆小/.test(x)))return;MS.chg={secs:OL.secs,l:chgs().concat(STEPT).slice(-5)};tlog('教法',why+'：後面每一節都把步子拆小');const n=msNext(msStamp());if(n&&ML.sheet(n))ML.drop('步子要拆小',n);}
@@ -1818,9 +1824,9 @@ const SBV=(()=>{
   const exOn=()=>!!MS.exm&&MS.exm.secs===OL.secs,exNo=()=>exOn()?MS.exm.no:[];
   function exTxt(){if(!exOn())return '';const e=MS.exm,no=e.no.length?'不要出現：'+e.no.join('、')+'。':'';return e.sec===OL.cur?'例子用「'+(e.use||'別的生活例子')+'」，話、圖、題目都是它。'+no:(e.use?'合得上的話例子接著用「'+e.use+'」，合不上就換別的生活例子。':'')+no;}
   const exFor=st=>exOn()?{use:MS.exm.use,no:MS.exm.no,say:st.sec===MS.exm.sec?MS.exm.say||'':'',soft:st.sec!==MS.exm.sec}:null,exBad=o=>!!(ML&&exNo().length&&ML.hasEx({core:(o.beats||[]).map(b=>[b.goal,b.core,b.ask,b.key,b.trap,b.fig,b.move])},exNo()));
-  function exSet(x){const was=exOn()?MS.exm:null,use=x.use||'';MS.exm={use,no:[...new Set((was?was.no:[]).concat(x.no))].filter(w=>w&&!use.includes(w)).slice(-16),secs:OL.secs,sec:OL.cur};tlog('例子','改用「'+(use||'老師挑')+'」，不再出現：'+MS.exm.no.join('、'));MS.pend=null;picDrop();
+  function exSet(x,keep){const was=exOn()?MS.exm:null,use=x.use||'';MS.exm={use,no:[...new Set((was?was.no:[]).concat(x.no))].filter(w=>w&&!use.includes(w)).slice(-16),secs:OL.secs,sec:OL.cur};tlog('例子','改用「'+(use||'老師挑')+'」，不再出現：'+MS.exm.no.join('、'));MS.pend=null;picDrop();
     /* 下一節先寫好的：裡面有舊例子才作廢，等快教到時看著它改 */
-    const n=msNext(msStamp()),s=n&&ML.sheet(n);if(n&&(s&&s.done?exBad(s):MS.nw.some(y=>!y.end&&y.st.secs===n.secs&&y.st.sec===n.sec)))ML.drop('下一節有舊例子',n);}
+    const n=msNext(msStamp()),s=n&&ML.sheet(n);if(n&&n.sec!==keep&&(s&&s.done?exBad(s):MS.nw.some(y=>!y.end&&y.st.secs===n.secs&&y.st.sec===n.sec)))ML.drop('下一節有舊例子',n);}
   /* 這一節：正在講的那段交給現寫重講，其他還沒教的只換例子 */
   function exGo(a,prevA){if(MS.exm)MS.exm.say=a.mxL||'';/* 例子裡什麼代表什麼，背後換的那份要跟他剛聽到的一樣 */const st=msStamp(),s=st&&ML.sheet(st),X=prevA&&prevA.mx,cutI=X&&X.teach&&X.st&&X.st.secs===st.secs&&X.st.sec===st.sec&&(prevA.cutK!=null||!prevA.done)?X.i:-1;if(!s)return {goal:'',core:''};let i=cutI;if(i<0)s.beats.forEach((b,k)=>{if(b.st==='said')i=k;});if(i<0)i=0;const b=s.beats[i],r=ML.rest(st,i),asks=s.beats.some((y,k)=>k>i&&y.ask);
     if(s.done&&r&&r.beats.length&&(s.ready?exBad(r)||MS.exm.use:true)){ML.drop('換例子',st);msNotes(0,{st,base:r});}else if(s.done)ML.mark(st,i,'said');else ML.drop('換例子',st);return {goal:b.goal,core:b.core.join(''),last:!asks};}
@@ -1852,7 +1858,7 @@ const SBV=(()=>{
   function msCutSeg(x){const X=x.mx;if(x.msFin&&x.cutK<0)MS.closed=null;if(!x.done)msAbort(X.t.meta);if(X.teach&&(!x.done||x.frames.length>x.cutK+1))MS.pend=x.cutK<0&&!X.right&&!X.D.close&&!X.D.drop&&X.p||null;}
   /* 他說看不到圖：先把現在這一格重新放上去，不用等 Sonnet；短時間又說一次才重畫 */
   const NOPIC=u=>/(沒有?|沒看到|看不到|看不見|不見).{0,3}(畫面|圖|動畫)(?!.{0,4}(關|不))|(畫面|圖|動畫).{0,4}(不見|空白|空的|消失|沒了|沒有?(出來|出現|顯示|看到|了|$)|跑掉|看不到|沒出|呢[？?]?$)|哪裡有(圖|畫面|動畫)/.test(String(u||'').replace(/[。！，\s喔哦啊耶欸了]+$/,''));
-  function msNoPic(u){if(!NOPIC(u)||!E||!E.sent)return;const w=eyeBad(),two=MS.np&&T()-MS.np<90000;tlog('畫面','他說看不到圖；量到的：'+(w||'畫板上有東西（'+eyeTxt()+'）')+'，'+(w||two?'重開畫板再放一次':'重新放上去'));eyeT=T();eyeShow(!!(w||two));}
+  function msNoPic(u){if(!NOPIC(u)||!E||!E.sent)return;const w=eyeBad(),two=MS.np&&T()-MS.np<90000;tlog('畫面','他說看不到圖；量到的：'+(w||'畫板上有東西（'+eyeTxt()+'）')+'，'+(w||two?'重開畫板再放一次':'圖在畫板上，看是不是他要的那張'));eyeT=T();if(w||two)eyeShow(true);}
   const msLead=t=>{t=String(t||'').slice(0,40);if(!t)return;MS.leads.push(t);if(MS.leads.length>8)MS.leads.shift();};
   /* 照教案講的那段的記帳（正式版的在 olTake）：教過、換節都由程式決定 */
   /* 整份都教完、也收過尾了：回答完就等他開口，不要每次都再收尾一次（12/30 模擬：短的課收尾講了四次） */
