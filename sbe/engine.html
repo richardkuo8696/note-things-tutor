@@ -77,7 +77,7 @@ const handle=(async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>p
   try{
     if(m.cmd==='sp'){ try{ if(SB.live&&SB.live.sp&&m.sp){ m.sp.e+=(Date.now()-(m.t||Date.now()))/1000; SB.live.sp(m.fi,m.sp); } }catch(err){} return; }
     if(m.cmd==='goto'){ SB.cue(m.fi); if(!playing&&!SB.done) loopKeep(); return; }
-    if(m.cmd==='play'){ stop(); SB.cueT=[]; await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
+    if(m.cmd==='play'){ if(!SB.cueOn||!m.spec||!m.spec.cue) stop(); /* 新的一段要畫一下才好：這段時間畫面上的東西繼續動，不要停在半路（1/2） */ SB.cueT=[]; await SB.load(m.spec); stop(); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='extend'||m.cmd==='resize'){ const rs=m.cmd==='resize', was=rs?(nail(),spots()):null; if(rs){ const z=m.spec||m; if(!await SB.resize(z.w,z.h)||!SB._spec||!SB.frames.length){ free9(); reply({ok:1}); return; } }   /* 轉向：用新的寬高重新排版 */
       await SB.load(rs?SB._spec:m.spec,!rs); if(SB.kept){ if(!playing) loopKeep(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); return; }
       const t=SB._t0||0; stop(); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); if(SB.wake) SB.wake(); lastFi=SB.fi; if(was) glideTo(was); if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
