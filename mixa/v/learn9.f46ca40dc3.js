@@ -4728,7 +4728,7 @@ const SBV=(()=>{
   const SRCN={opus:'Opus 教案',new:'Sonnet 這次寫的教案',old:'Sonnet 以前寫的教案'};
   window.__mixSrc=()=>{try{if(!MIX2())return '';const G=new Map();let tell=0;HS.forEach(a=>{if(!a.said.length)return;const s=a.src;if(s&&s.tell){tell++;return;}const secs=s?s.secs:a.mxS,sec=s?s.sec:a.mxK;const k=secs?shSig(secs)+'.'+sec:'';if(!G.has(k))G.set(k,{secs,sec,n:{}});const w=s&&s.w?(SRCN[s.w.w]||'教案')+(s.w.w==='opus'&&!s.w.h?'，照原樣':s.w.h?'，Haiku 照你的要求改過':''):'Sonnet 現場寫';G.get(k).n[w]=(G.get(k).n[w]||0)+1;});
     const L=[...G.values()].map(g=>{const st=g.secs&&g.secs[g.sec]?{secs:g.secs,sec:g.sec,sj:subjNow()}:null,id=st&&sfId(st),no=Object.keys(g.n).some(w=>!/^Opus/.test(w)),why=!st?'':id?'庫裡有'+(no?'，但有幾段沒用到'+(SF.bad.has(id)?'（檔案沒載入成功）':'（那時還沒備好，或你要的圖庫裡沒有）'):''):sfOn()?'庫裡沒有這份教案':'教案庫沒載入';return (st?'・第 '+(g.sec+1)+' 節「'+g.secs[g.sec]+'」：'+why:'・還沒選路線')+'\n'+Object.entries(g.n).map(([w,n])=>'　　'+n+' 段：'+w).join('\n');});
-    return '【教案來源】\n'+(L.join('\n')||'・還沒開始教')+(tell?'\n・Haiku 直接回答你：'+tell+' 次':'')+'\n【'+(window.__useLesson&&window.__useLesson()||'這一堂的費用：還沒有紀錄').replace('：','】',1)+'\n【語速】現在'+spTxt(PACE.r)+(PACE.q?'，剛才是'+spTxt(PACE.q):'')+'\n\n';}catch(e){return '';}};
+    return '【教案來源】\n'+((window.__ntHS?L.map(x=>x.replace(/Sonnet/g,'Haiku（代替 Sonnet）')):L).join('\n')||'・還沒開始教')+(tell?'\n・Haiku 直接回答你：'+tell+' 次':'')+'\n【'+(window.__useLesson&&window.__useLesson()||'這一堂的費用：還沒有紀錄').replace('：','】',1)+'\n【語速】現在'+spTxt(PACE.r)+(PACE.q?'，剛才是'+spTxt(PACE.q):'')+'\n\n';}catch(e){return '';}};
   window.__mixStats=()=>{try{return ML&&ML.stats?ML.stats():'';}catch(e){return '';}};
   /* 先在畫面外畫一次：畫不出來的圖不用 */
   /* 電路網表：只碰到一個元件的節點＝線斷在那裡 */
@@ -5984,7 +5984,7 @@ var Claude=(()=>{
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const month=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
   function usageAll(){try{return JSON.parse(localStorage.getItem('ntut_claude_usage')||'{}')||{};}catch(e){return {};}}
-  function addUsage(m,u){if(!u)return;const P=MODELS[m]||MODELS['claude-opus-5-5'];const usd=((u.input_tokens||0)*P.i+(u.cache_creation_input_tokens||0)*P.i*1.25+(u.cache_read_input_tokens||0)*P.cr+(u.output_tokens||0)*P.o)/1e6;
+  function addUsage(m,u){if(!u)return;const P=MODELS[window.__ntHS&&/sonnet/.test(m)?'claude-haiku-5-5':m]||MODELS['claude-opus-5-5'];const usd=((u.input_tokens||0)*P.i+(u.cache_creation_input_tokens||0)*P.i*1.25+(u.cache_read_input_tokens||0)*P.cr+(u.output_tokens||0)*P.o)/1e6;
     const all=usageAll();const k=month();const r=all[k]||{usd:0,n:0,in:0,out:0};r.usd+=usd;r.n++;r.in+=(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0);r.out+=u.output_tokens||0;r.m=r.m||{};const q=r.m[P.n]||(r.m[P.n]={usd:0,n:0});q.usd+=usd;q.n++;all[k]=r;
     try{localStorage.setItem('ntut_claude_usage',JSON.stringify(all));}catch(e){}showCost();}
   function showCost(){const e=$('ccost');if(!e)return;const r=usageAll()[month()];e.textContent='本月 Claude 花費約 US$'+(r?r.usd.toFixed(r.usd<1?3:2):'0.00')+(r?'（'+r.n+' 次）':'')+'，依回應的 token 用量估算。'+(r&&r.m?'（'+Object.entries(r.m).map(([n,q])=>n.split(' ')[0]+' US$'+q.usd.toFixed(3)+'／'+q.n+' 次').join('、')+'）':'');}

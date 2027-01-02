@@ -148,13 +148,13 @@ window.__triLog = Log;
   let D; try { D = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { D = null; } if (!D || D.day !== day()) D = { day: day(), r: {} };
   const est = t => { t = String(t || ''); const cjk = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return Math.round(cjk + (t.length - cjk) / 4); };
   const NAME = { sbdraw: '分鏡（畫面＋旁白）', v15route: '排教學路線', mixkin: 'Kinema 元件', index: '講義索引', handout_sum: '講義摘要' };
-  window.__useTap = (task, model, u, text) => { if (!u) return; lsn(task, model, u); if (D.day !== day()) D = { day: day(), r: {} };
+  window.__useTap = (task, model, u, text) => { if (!u) return; const hs = window.__ntHS && /sonnet/.test(model || '') /* Haiku 對照版：原本叫 Sonnet 的，實際是 Haiku */; if (hs) model = 'claude-haiku-5-5'; lsn(task, model, u, hs); if (hs) task = (NAME[task] || task || '其他') + '（代替 Sonnet）'; if (D.day !== day()) D = { day: day(), r: {} };
     const k = (NAME[task] || task || '其他') + '｜' + (/haiku/.test(model || '') ? 'Haiku' : /sonnet/.test(model || '') ? 'Sonnet' : String(model || '')), R = D.r[k] || (D.r[k] = { n: 0, out: 0, txt: 0, cw: 0, cr: 0, inp: 0 });
     R.n++; R.out += u.output_tokens || 0; R.txt += Math.min(u.output_tokens || 0, est(text)); R.cw += u.cache_creation_input_tokens || 0; R.cr += u.cache_read_input_tokens || 0; R.inp += u.input_tokens || 0;
     try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} };
   /* 1/2 Richard 每堂都問「這堂多少錢、是誰寫的」：另外記這一堂（隔 30 分鐘沒用就算新的一堂），報告最前面直接寫 */
   const KL = K + '_ls'; let LN; try { LN = JSON.parse(localStorage.getItem(KL) || 'null'); } catch (e) {} const PR = { haiku: [.1, .5, .125, .01], sonnet: [2, 10, 2.5, .1] };
-  const lsn = (task, model, u) => { const n = Date.now(), p = PR[/haiku/.test(model || '') ? 'haiku' : 'sonnet']; if (!LN || n - LN.at > 18e5) LN = { t: n, r: {} }; LN.at = n; const k = /haiku/.test(model || '') ? 'Haiku' : task === 'mxnotes' ? 'Sonnet 寫教案' : task === 'sbdraw' ? 'Sonnet 現寫和補圖' : 'Sonnet 其他', R = LN.r[k] || (LN.r[k] = { n: 0, c: 0 });
+  const lsn = (task, model, u, hs) => { const n = Date.now(), p = PR[/haiku/.test(model || '') ? 'haiku' : 'sonnet']; if (!LN || n - LN.at > 18e5) LN = { t: n, r: {} }; LN.at = n; const k = !hs && /haiku/.test(model || '') ? 'Haiku' : (hs ? 'Haiku 代替 Sonnet ' : 'Sonnet ') + (task === 'mxnotes' ? '寫教案' : task === 'sbdraw' ? '現寫和補圖' : '其他'), R = LN.r[k] || (LN.r[k] = { n: 0, c: 0 });
     R.n++; R.c += ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1] + (u.cache_creation_input_tokens || 0) * p[2] + (u.cache_read_input_tokens || 0) * p[3]) / 1e6 * 32; try { localStorage.setItem(KL, JSON.stringify(LN)); } catch (e) {} };
   window.__useLesson = () => { if (!LN) return ''; const L = Object.entries(LN.r).sort((a, b) => b[1].c - a[1].c), m = Math.max(1, Math.round((LN.at - LN.t) / 60000)); return '這一堂的費用：約 NT$' + L.reduce((n, x) => n + x[1].c, 0).toFixed(1) + '（' + m + ' 分鐘，不含語音，1 美元算 32 元）\n' + L.map(([k, r]) => '・' + k + '：' + r.n + ' 次，約 NT$' + r.c.toFixed(2)).join('\n'); };
   window.__useText = () => { const rows = Object.entries(D.r).sort((a, b) => b[1].out - a[1].out); if (!rows.length) return '今天各用途 Claude 用量：還沒有紀錄';

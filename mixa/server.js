@@ -32,14 +32,30 @@
   const logout = async all => { const t = tok(); if (t) { try { await F0(BASE + '/auth/logout', { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ all: !!all }) }); } catch (e) {} }
     del('nt_srv_sess'); await cookie(''); try { google.accounts.id.disableAutoSelect(); } catch (e) {} };
 
+  /* Haiku 對照版（haiku-only.html，1/2 Richard：架構、提示詞、教案都不改，只把 Sonnet 換成 Haiku，看差多少）。
+     整個 App 照正式版跑、照樣以為自己在叫 Sonnet，只在請求送出去的最後一刻換掉模型，所以兩版的提示詞和流程一字不差。
+     現場寫過的教案、這堂的花費另外存一份（名稱加 _hk），兩版不會混在一起。haiku-only.html 只在那個分頁有效 */
+  /* 平板 App 暫時用 Haiku（1/2 22:17 台灣 Richard：先放到平板正式版給自己和別人測，測完換回來）。
+     換回 Sonnet：下面這個 1 改成 0，跑 python3 mixa/build.py、python3 app/build.py、合併到 main，平板重開 App 就好。
+     只認平板外殼（MainActivity.java 的 NotesApp/）；iPad 外殼也帶 NotesApp/ 所以另外排除；手機 App 和瀏覽器沒有這個字。
+     不看也不寫任何存起來的開關，所以關掉後平板上不會殘留；_hk 那兩格正式版不讀。
+     開著的時候，平板上以前存過的思考模型、分頁裡別的測試版記號都不算數，不然有些人會測到別種組合 */
+  const TABLET_HAIKU = 1;
+  const TH = !!TABLET_HAIKU && /NotesApp\//.test(navigator.userAgent) && !/NoteThingsIOS/.test(navigator.userAgent);
+  if (TH) try { ['mixa_haiku', 'mixa_save'].forEach(k => sessionStorage.removeItem(k)); sessionStorage.setItem('mixa_mix2', '1'); } catch (e) {}   // 筆記頁也會跑到這裡，而且比較晚：用設的，不能用清的，不然上課頁的合作上課會被關掉
+  const HS = TH || (() => { try { return sessionStorage.getItem('mixa_hswap') === '1'; } catch (e) { return false; } })();
+  if (HS) { window.__ntHS = 1; try { window.top.document.title = 'Note Things Haiku 對照版'; } catch (e) {} }
+  const KN = k => HS && (k === 'mixa_sheets' || k === 'nt_use_ls') ? k + '_hk' : k;
+
   /* ---- 3＋4：這一頁讀到的值 ---- */
   const FAKE = 'sk-ant-server';   // 不是金鑰，只是讓 App 的「有金鑰嗎」判斷通過；真正的請求由下面的 fetch 改走伺服器
   const OVR = { ntut_claude_key: () => FAKE, nqt_nbrain_key: () => FAKE, 'nqp:key': () => FAKE,
     tri_el_key: () => '', tri_dg_key: () => '', mixa_stt: () => 'qw', beta_stt: () => 'qw', beta_ttsp: () => 'qw',
     qw_relay: () => BASE, qw_pass: () => tok() };
-  Storage.prototype.getItem = function (k) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return OVR[k](); return gi.call(this, k); };
-  Storage.prototype.setItem = function (k, v) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return; return si.call(this, k, v); };
-  Storage.prototype.removeItem = function (k) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return; return ri.call(this, k); };
+  if (TH) OVR.beta_brain = () => 'claude-sonnet-5-6';   // 送出去時一律換成 Haiku
+  Storage.prototype.getItem = function (k) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return OVR[k](); return gi.call(this, this === S ? KN(k) : k); };
+  Storage.prototype.setItem = function (k, v) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return; return si.call(this, this === S ? KN(k) : k, v); };
+  Storage.prototype.removeItem = function (k) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return; return ri.call(this, this === S ? KN(k) : k); };
 
   /* ---- 2：Claude 請求改走伺服器 ---- */
   const F = F0, API = 'https://api.anthropic.com/';
@@ -57,6 +73,12 @@
     if (/不開放/.test(m) && m.includes(S56)) return go({ ...noTh(b), model: 'claude-sonnet-5-5' });
     if (/thinking|different conversation/i.test(m) && (b.messages || []).some(x => Array.isArray(x.content) && x.content.some(isTh))) return go(noTh(b));
     return r; }
+  /* 對照版：換成 Haiku 5.5。思考跟原本一樣：5.6 一定會想（拿掉設定、強弱照 effort）；5.5 的「不先想」between_tools Haiku 不認得，改成它的寫法 disabled */
+  async function sendHk(u, o, b) {
+    const off = b.thinking && b.thinking.type !== 'adaptive' && !/5[-]6$/.test(b.model); b = { ...b, model: 'claude-haiku-5-5' };
+    if (off) b.thinking = { type: 'disabled' }; else if (b.thinking && b.thinking.type !== 'adaptive') delete b.thinking;
+    const go = x => sure(u, { ...o, body: JSON.stringify(x) }), r = await go(b); if (r.status !== 400) return r;
+    return (b.messages || []).some(x => Array.isArray(x.content) && x.content.some(isTh)) ? go(noTh(b)) : r; }
   /* 12/22 抓 bug（B02）：上課中網路閃斷一下，學生那句話就不見了，還跳英文「Failed to fetch」。根因：連不上時沒有人重試。
      所有 AI 請求都經過這裡，所以只在這裡處理一次：連不上（fetch 直接失敗，伺服器沒收到）就等網路回來再送，最多約 12 秒；被取消（插話、結束上課）立刻放棄。
      有收到回應的（不管狀態碼）不重送，避免重複計費。 */
@@ -91,7 +113,8 @@
     h.set('authorization', 'Bearer ' + t);
     const u2 = BASE + '/claude/' + url.slice(API.length), o2 = { ...init, headers: h, ...(input instanceof Request && !init.body ? { method: input.method, body: input.body, duplex: 'half' } : {}) };
     let b56 = null; if (typeof o2.body === 'string' && o2.body.includes(S56)) { try { b56 = JSON.parse(o2.body); } catch (e) {} if (b56 && b56.model !== S56) b56 = null; }
-    const p = b56 ? send56(u2, o2, b56) : sure(u2, o2);
+    let bhk = null; if (HS && typeof o2.body === 'string' && o2.body.includes('claude-sonnet-')) { try { bhk = JSON.parse(o2.body); } catch (e) {} if (bhk && !/^claude-sonnet-/.test(bhk.model || '')) bhk = null; }
+    const p = bhk ? sendHk(u2, o2, bhk) : b56 ? send56(u2, o2, b56) : sure(u2, o2);
     return p.then(r => { if (r.status === 401) { del('nt_srv_sess'); cookie(''); Gate.show('登入已失效，請重新登入'); } return r; });
   };
 

@@ -117,7 +117,7 @@ void main(){
 };
 
 </script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>(function(){try{var md=navigator.mediaDevices;if(!md||!md.getUserMedia)return;if(!(location.hostname==="appassets.androidplatform.net"||/; wv\)/.test(navigator.userAgent)))return;var g=md.getUserMedia.bind(md);md.getUserMedia=function(c){try{if(localStorage.getItem("nt_media_audio")!=="0"&&c&&c.audio){var a=c.audio===true?{}:Object.assign({},c.audio);a.echoCancellation=false;c=Object.assign({},c,{audio:a});}}catch(e){}return g(c);};}catch(e){}})();</script><style id="appHide">#btPill,#cmpHud,#cmpList{display:none!important}</style>
-<script id="ntSrv" charset="utf-8" src="mixa/v/learn0.bbb9ac6db0.js"></script>
+<script id="ntSrv" charset="utf-8" src="mixa/v/learn0.e486ef7990.js"></script>
 <script id="ntBootJs">
 /* 開啟畫面（Richard 12/21：手機一點進去會卡、先看到沒排好的畫面）
    根因：手機首頁是好幾支程式接力排出來的（引擎 → 手機版面 v15m → 助理首頁、＋鍵 → ux／ui2／mobile 外觀），
@@ -183,7 +183,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 0102.1325）
+/* Note Things Beta：三段式語音轉接層（build 0102.1420）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -505,13 +505,13 @@ window.__triLog = Log;
   let D; try { D = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { D = null; } if (!D || D.day !== day()) D = { day: day(), r: {} };
   const est = t => { t = String(t || ''); const cjk = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return Math.round(cjk + (t.length - cjk) / 4); };
   const NAME = { sbdraw: '分鏡（畫面＋旁白）', v15route: '排教學路線', mixkin: 'Kinema 元件', index: '講義索引', handout_sum: '講義摘要' };
-  window.__useTap = (task, model, u, text) => { if (!u) return; lsn(task, model, u); if (D.day !== day()) D = { day: day(), r: {} };
+  window.__useTap = (task, model, u, text) => { if (!u) return; const hs = window.__ntHS && /sonnet/.test(model || '') /* Haiku 對照版：原本叫 Sonnet 的，實際是 Haiku */; if (hs) model = 'claude-haiku-5-5'; lsn(task, model, u, hs); if (hs) task = (NAME[task] || task || '其他') + '（代替 Sonnet）'; if (D.day !== day()) D = { day: day(), r: {} };
     const k = (NAME[task] || task || '其他') + '｜' + (/haiku/.test(model || '') ? 'Haiku' : /sonnet/.test(model || '') ? 'Sonnet' : String(model || '')), R = D.r[k] || (D.r[k] = { n: 0, out: 0, txt: 0, cw: 0, cr: 0, inp: 0 });
     R.n++; R.out += u.output_tokens || 0; R.txt += Math.min(u.output_tokens || 0, est(text)); R.cw += u.cache_creation_input_tokens || 0; R.cr += u.cache_read_input_tokens || 0; R.inp += u.input_tokens || 0;
     try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} };
   /* 1/2 Richard 每堂都問「這堂多少錢、是誰寫的」：另外記這一堂（隔 30 分鐘沒用就算新的一堂），報告最前面直接寫 */
   const KL = K + '_ls'; let LN; try { LN = JSON.parse(localStorage.getItem(KL) || 'null'); } catch (e) {} const PR = { haiku: [.1, .5, .125, .01], sonnet: [2, 10, 2.5, .1] };
-  const lsn = (task, model, u) => { const n = Date.now(), p = PR[/haiku/.test(model || '') ? 'haiku' : 'sonnet']; if (!LN || n - LN.at > 18e5) LN = { t: n, r: {} }; LN.at = n; const k = /haiku/.test(model || '') ? 'Haiku' : task === 'mxnotes' ? 'Sonnet 寫教案' : task === 'sbdraw' ? 'Sonnet 現寫和補圖' : 'Sonnet 其他', R = LN.r[k] || (LN.r[k] = { n: 0, c: 0 });
+  const lsn = (task, model, u, hs) => { const n = Date.now(), p = PR[/haiku/.test(model || '') ? 'haiku' : 'sonnet']; if (!LN || n - LN.at > 18e5) LN = { t: n, r: {} }; LN.at = n; const k = !hs && /haiku/.test(model || '') ? 'Haiku' : (hs ? 'Haiku 代替 Sonnet ' : 'Sonnet ') + (task === 'mxnotes' ? '寫教案' : task === 'sbdraw' ? '現寫和補圖' : '其他'), R = LN.r[k] || (LN.r[k] = { n: 0, c: 0 });
     R.n++; R.c += ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1] + (u.cache_creation_input_tokens || 0) * p[2] + (u.cache_read_input_tokens || 0) * p[3]) / 1e6 * 32; try { localStorage.setItem(KL, JSON.stringify(LN)); } catch (e) {} };
   window.__useLesson = () => { if (!LN) return ''; const L = Object.entries(LN.r).sort((a, b) => b[1].c - a[1].c), m = Math.max(1, Math.round((LN.at - LN.t) / 60000)); return '這一堂的費用：約 NT$' + L.reduce((n, x) => n + x[1].c, 0).toFixed(1) + '（' + m + ' 分鐘，不含語音，1 美元算 32 元）\n' + L.map(([k, r]) => '・' + k + '：' + r.n + ' 次，約 NT$' + r.c.toFixed(2)).join('\n'); };
   window.__useText = () => { const rows = Object.entries(D.r).sort((a, b) => b[1].out - a[1].out); if (!rows.length) return '今天各用途 Claude 用量：還沒有紀錄';
@@ -4006,7 +4006,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn7.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn8.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn9.8936dc3373.js"></script>
+<script charset="utf-8" src="mixa/v/learn9.f46ca40dc3.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
@@ -5452,7 +5452,7 @@ window.LINE_PAGE="learn";/* 面板裡固定在上面或下面的按鍵：內容�
   };
 })();
 
-</script><script id="ntGlass" charset="utf-8" src="mixa/v/learn14.53d54665d8.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn15.7030c5ce10.js"></script><script id="ntMergeL">
+</script><script id="ntGlass" charset="utf-8" src="mixa/v/learn14.53d54665d8.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn15.205da10f13.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };
